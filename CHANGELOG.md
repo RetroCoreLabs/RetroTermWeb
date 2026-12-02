@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- C terminal library in `c/`: TDV2200 and VT100 emulation as a C11 library with no drawing and no
+  operating system, compared with the TypeScript emulators by `ctest`
+
 ## 0.1.0 (2026-02-27)
 
 Initial release.

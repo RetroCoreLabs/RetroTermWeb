@@ -45,6 +45,7 @@ src/
 test/
   unit/         — Unit tests (vitest)
 demo/           — Test web application
+c/              — The emulators as a C library, with its own tests (see README)
 ```
 
 ## Code Style

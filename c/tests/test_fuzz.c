@@ -91,6 +91,7 @@ static void run_model(RtModel model)
             size_t length = make_token(token, sizeof token);
 
             put_bytes(&f, token, length);
+            rt_term_clear_key(f.t); /* a privacy message would keep the rest waiting */
         }
         check_state(f.t);
         CHECK_INT(rt_term_unhandled(f.t) <= (uint32_t)f.unhandled, true);

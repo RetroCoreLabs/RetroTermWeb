@@ -309,6 +309,8 @@ void rt_term_reset(RtTerm *term)
     t->dle_left = 0;
     t->has_work = false;
     t->has_rect = false;
+    t->message_shown = false;
+    t->waiting_count = 0u;
     t->unhandled = 0u;
     rt_touch_all(t);
 }
@@ -393,14 +395,15 @@ RtLampState rt_term_lamp(const RtTerm *term, int lamp)
 
 void rt_term_clear_key(RtTerm *term)
 {
-    if (term->model != RT_MODEL_TDV2200 || term->tdv.cll == 2)
+    if (term->model != RT_MODEL_TDV2200)
     {
-        return; /* SYN: only the SYN code puts the lamps out */
+        return;
     }
-    for (int lamp = 0; lamp < 3; lamp++)
+    for (int lamp = 0; term->tdv.cll != 2 && lamp < 3; lamp++)
     {
-        rt_set_lamp(term, lamp, RT_LAMP_OFF);
+        rt_set_lamp(term, lamp, RT_LAMP_OFF); /* with CLL on SYN only the SYN code does this */
     }
+    rt_tdv_message_clear(term);
 }
 
 const uint8_t *rt_term_push_key(const RtTerm *term, int key, size_t *length)

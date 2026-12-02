@@ -354,6 +354,9 @@ static void test_push_keys(void)
     put(&f, "\x1bPP0141414141414141414141414141\x1b\\");
     (void)rt_term_push_key(f.t, 1, &length); /* only the length is of interest */
     CHECK_INT((int)length, 4);
+    put(&f, "\x1bPP0941414141414141414141414141\x1b\\");
+    (void)rt_term_push_key(f.t, 9, &length); /* only the length is of interest */
+    CHECK_INT((int)length, 13);
     put(&f, "\x1bPP1741\x1b\\");
     CHECK(rt_term_push_key(f.t, 17, &length) == NULL);
     close_fixture(&f);
@@ -366,6 +369,8 @@ static void test_character_sets(void)
 
     put(&f, "\x1bN!a\x1bO0\x1bO!b\x1b"
             "1x");
+    put(&f, "\x1bOP");
+    CHECK_CURSOR(&f, 0, 5);
     CHECK_INT(rt_term_row(f.t, 0)[0].font, 2);
     CHECK_INT(rt_term_row(f.t, 0)[1].font, 0);
     CHECK_INT(rt_term_row(f.t, 0)[2].font, 3);
@@ -469,12 +474,30 @@ static void test_ped(void)
     close_fixture(&f);
 }
 
+/* 2215 8.5 and 7.9.2: privacy message. */
+static void test_privacy_message(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1b[25;1Hbottom\x1b^secret\x1b\\\x1b[1;1Hlater");
+    CHECK_ROW(&f, 24, "secret");
+    CHECK_ROW(&f, 0, "");
+    rt_term_clear_key(f.t);
+    CHECK_ROW(&f, 24, "bottom");
+    CHECK_ROW(&f, 0, "later");
+    put(&f, "\x1b^oops\x1b[2;1Hgone on");
+    CHECK_ROW(&f, 24, "bottom");
+    CHECK_ROW(&f, 1, "gone on");
+    CHECK_INT(f.unhandled, 1);
+    close_fixture(&f);
+}
+
 /* Unknown sequences are counted and named, never silent. */
 static void test_unhandled(void)
 {
     Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
 
-    put(&f, "\x1b[5i\x1b[3U\x1b^hello\x1b\\\x1b[?40h\x1b[1;2`");
+    put(&f, "\x1b[5i\x1b[3U\x1b_hello\x1b\\\x1b[?40h\x1b[1;2`");
     CHECK_INT(f.unhandled, 5);
     CHECK_INT((int)rt_term_unhandled(f.t), 5);
     CHECK_STR(f.last_unhandled, "CSI 1;2`");
@@ -518,6 +541,7 @@ int main(int argc, char **argv)
         {"rectangles", test_rectangles},
         {"work_area", test_work_area},
         {"ped", test_ped},
+        {"privacy_message", test_privacy_message},
         {"unhandled", test_unhandled},
         {"dirty", test_dirty},
     };

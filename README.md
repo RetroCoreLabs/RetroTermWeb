@@ -166,6 +166,22 @@ npm run build
 npm run dev
 ```
 
+## C Library
+
+`c/` holds the TDV2200 (80x25, SINTRAN terminal type 93) and VT100 (80x24, type 6) emulation in C11:
+host bytes in, a grid of cells, changed rows, lamps and answers out. The API is in
+`c/include/retroterm/rt_term.h`. It draws nothing and holds no font data. It follows the Tandberg and
+Norsk Data manuals where they differ from the TypeScript emulators; `c/tests/known-differences.txt`
+lists those cases with the manual's section.
+
+```bash
+cmake -S c -B <build> && cmake --build <build>
+cd <build> && ctest
+
+# After a change of test/fixtures or of an emulator in src
+node c/tools/gen-cases.mjs
+```
+
 ## Browser Support
 
 - Chrome 90+

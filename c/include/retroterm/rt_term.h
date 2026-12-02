@@ -242,7 +242,8 @@ void rt_term_state(const RtTerm *term, RtState *state);
 RtLampState rt_term_lamp(const RtTerm *term, int lamp);
 
 /**
- * @brief The CLEAR key of the TDV was pressed: puts out lamps L1 to L3 (2215 4.2.10).
+ * @brief The CLEAR key of the TDV was pressed: puts out lamps L1 to L3 (2215 4.2.10) and takes
+ *        away a privacy message; the bytes that came after the message are then carried out.
  * @param term Terminal.
  */
 void rt_term_clear_key(RtTerm *term);

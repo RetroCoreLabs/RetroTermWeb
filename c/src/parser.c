@@ -219,6 +219,10 @@ static void dispatch_string(RtTerm *t, ParseState state)
     {
         dispatch_osc(t);
     }
+    else if (state == PS_STRING && is_tdv(t) && p->string_kind == '^')
+    {
+        t->message_shown = true;
+    }
     else if (state == PS_STRING)
     {
         rt_report(t, (p->string_kind == '^') ? "PM" : (p->string_kind == 'X') ? "SOS" : "APC");
@@ -320,6 +324,11 @@ static void string_byte(RtTerm *t, uint8_t byte)
         }
         return;
     }
+    if (p->state == PS_STRING && is_tdv(t) && p->string_kind == '^')
+    {
+        rt_tdv_message_byte(t, byte);
+        return;
+    }
     if (p->text_length + 1u < RT_STRING_MAX)
     {
         p->text[p->text_length] = byte;
@@ -344,6 +353,10 @@ static void escape_byte(RtTerm *t, uint8_t byte)
     }
     if (from != PS_GROUND)
     {
+        if (from == PS_STRING && is_tdv(t) && p->string_kind == '^')
+        {
+            rt_tdv_message_end(t);
+        }
         rt_report(t, "string without ST");
     }
     if (byte == '[')
@@ -362,6 +375,10 @@ static void escape_byte(RtTerm *t, uint8_t byte)
     else if (byte == '_' || byte == '^' || byte == 'X')
     {
         start_string(t, byte, PS_STRING);
+        if (byte == '^' && is_tdv(t))
+        {
+            rt_tdv_message_start(t);
+        }
     }
     else if (byte >= 0x20u && byte <= 0x2Fu)
     {
@@ -539,8 +556,25 @@ static void escape_2115(RtTerm *t, uint8_t byte)
     rt_parse(t, byte);
 }
 
+/* 2215 7.9.2: what follows a privacy message waits in the receive buffer for the CLEAR key. */
+static void keep_waiting(RtTerm *t, uint8_t byte)
+{
+    if (t->waiting_count == sizeof t->waiting)
+    {
+        rt_report(t, "byte lost behind a privacy message");
+        return;
+    }
+    t->waiting[t->waiting_count] = byte;
+    t->waiting_count++;
+}
+
 void rt_parse(RtTerm *t, uint8_t byte)
 {
+    if (t->message_shown)
+    {
+        keep_waiting(t, byte);
+        return;
+    }
     if (t->dle_left > 0)
     {
         rt_tdv_dle_byte(t, byte);

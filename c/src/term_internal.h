@@ -9,10 +9,11 @@
 
 #include "retroterm/rt_term.h"
 
-#define RT_MAX_PARAMS  32
-#define RT_MAX_INTER   2
-#define RT_STRING_MAX  256
-#define RT_PARAM_LIMIT 99999
+#define RT_MAX_PARAMS     32
+#define RT_MAX_INTER      2
+#define RT_STRING_MAX     256
+#define RT_PARAM_LIMIT    99999
+#define RT_RECEIVE_BUFFER 256 /* 2215 7.7 */
 
 typedef enum
 {
@@ -135,6 +136,12 @@ struct RtTerm
     Area rect_area;
     bool has_rect;
 
+    RtCell message_under[RT_MAX_COLS]; /* last line while a privacy message covers it */
+    RtLineSize message_size;
+    bool message_shown; /* terminated; the CLEAR key has to take it away */
+    uint8_t waiting[RT_RECEIVE_BUFFER];
+    size_t waiting_count;
+
     uint32_t unhandled;
 };
 
@@ -187,6 +194,12 @@ void rt_tdv_csi(RtTerm *t, uint8_t final);
 void rt_tdv_dle_byte(RtTerm *t, uint8_t byte);
 void rt_tdv_set_extended(RtTerm *t, bool on);
 void rt_tdv_set_grm(RtTerm *t, RtGrm grm);
+
+/* tdv_message.c: the privacy message, 2215 8.5 and 7.9.2 */
+void rt_tdv_message_start(RtTerm *t);
+void rt_tdv_message_byte(RtTerm *t, uint8_t byte);
+void rt_tdv_message_end(RtTerm *t);
+void rt_tdv_message_clear(RtTerm *t);
 
 /* tdv_edit.c: editing and the attribute mode */
 void rt_tdv_refresh_fields(RtTerm *t);
