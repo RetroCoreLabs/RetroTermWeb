@@ -495,6 +495,10 @@ static bool csi_edit(RtTerm *t, uint8_t final)
         return true;
     case 'S':
     case 'T':
+        if (final == 'T' && t->p.count > 1)
+        {
+            return true; /* highlight mouse tracking; ignored, as the C# emulator */
+        }
         for (int i = 0; i < count && i < t->rows; i++)
         {
             if (final == 'S')

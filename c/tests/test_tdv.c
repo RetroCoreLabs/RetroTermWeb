@@ -135,7 +135,7 @@ static void test_cursor_load(void)
     close_fixture(&f);
 }
 
-/* 2215 8.4 and 4.2.10: lamps L1 to L3; video. 2200/9 11.2: CSI S, T, R. */
+/* 2215 8.4 and 4.2.10: lamps L1 to L3; video. CSI ? A, B, C as the C# emulator. */
 static void test_lamps(void)
 {
     Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
@@ -147,15 +147,21 @@ static void test_lamps(void)
     CHECK_INT(rt_term_lamp(f.t, 3), RT_LAMP_OFF);
     put(&f, "\x16");
     CHECK_INT(rt_term_lamp(f.t, 0), RT_LAMP_OFF);
-    put(&f, "\x1b[2;4S\x1b[3T");
+    put(&f, "\x1b[?2;4B\x1b[?3C");
     CHECK_INT(rt_term_lamp(f.t, 1), RT_LAMP_ON);
     CHECK_INT(rt_term_lamp(f.t, 3), RT_LAMP_ON);
     CHECK_INT(rt_term_lamp(f.t, 2), RT_LAMP_BLINK);
-    put(&f, "\x1b[S\x1b[T\x1b[2R");
-    CHECK_INT(rt_term_lamp(f.t, 0), RT_LAMP_OFF);
+    put(&f, "\x1b[?2A");
     CHECK_INT(rt_term_lamp(f.t, 1), RT_LAMP_OFF);
-    put(&f, "\x1b[R");
+    CHECK_INT(rt_term_lamp(f.t, 2), RT_LAMP_BLINK);
+    put(&f, "\x1b[?B");
+    CHECK_INT(rt_term_lamp(f.t, 0), RT_LAMP_ON);
+    CHECK_INT(rt_term_lamp(f.t, 3), RT_LAMP_ON);
+    put(&f, "\x1b[?C");
+    CHECK_INT(rt_term_lamp(f.t, 2), RT_LAMP_BLINK);
+    put(&f, "\x1b[?A\x1b[?5B");
     CHECK_INT(rt_term_lamp(f.t, 2), RT_LAMP_OFF);
+    CHECK_INT(f.unhandled, 0);
     put(&f, "\x1b[61h\x05\x16");
     CHECK_INT(rt_term_lamp(f.t, 0), RT_LAMP_ON);
     rt_term_clear_key(f.t);
@@ -492,6 +498,28 @@ static void test_privacy_message(void)
     close_fixture(&f);
 }
 
+/* CSI S and T scroll the region, T only without a second parameter; CSI R is nothing. The C#
+ * emulator. The firmware of the 2200/9 S uses the three for the lamps. */
+static void test_scroll_region(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "one\r\ntwo\r\nthree\x1b[S");
+    CHECK_ROW(&f, 0, "two");
+    CHECK_ROW(&f, 1, "three");
+    CHECK_CURSOR(&f, 2, 5);
+    put(&f, "\x1b[2T");
+    CHECK_ROW(&f, 0, "");
+    CHECK_ROW(&f, 2, "two");
+    put(&f, "\x1b[1;2T");
+    CHECK_ROW(&f, 2, "two");
+    CHECK_INT(rt_term_lamp(f.t, 0), RT_LAMP_OFF);
+    CHECK_INT(f.unhandled, 0);
+    put(&f, "\x1b[1R");
+    CHECK_INT(f.unhandled, 1);
+    close_fixture(&f);
+}
+
 /* Unknown sequences are counted and named, never silent. */
 static void test_unhandled(void)
 {
@@ -542,6 +570,7 @@ int main(int argc, char **argv)
         {"work_area", test_work_area},
         {"ped", test_ped},
         {"privacy_message", test_privacy_message},
+        {"scroll_region", test_scroll_region},
         {"unhandled", test_unhandled},
         {"dirty", test_dirty},
     };

@@ -443,42 +443,26 @@ void rt_tdv_escape(RtTerm *t, uint8_t final)
     }
 }
 
-/* CSI n ... S, T and R: 2200/9 11.2; R is read from PED's exit sequence, the print is lost. */
+/* CSI ? n ... A, B and C: the message lamps off, on and blinking, as the C# emulator. No number
+ * and 0 are all lamps; other numbers than 1 to 4 are ignored. */
 static bool lamp_sequence(RtTerm *t, uint8_t final)
 {
-    bool marked = (t->p.marker == '?');
-    RtLampState state = RT_LAMP_OFF;
+    static const RtLampState k_states[3] = {RT_LAMP_OFF, RT_LAMP_ON, RT_LAMP_BLINK};
 
-    if (final == (marked ? 'B' : 'S'))
-    {
-        state = RT_LAMP_ON;
-    }
-    else if (final == (marked ? 'C' : 'T'))
-    {
-        state = RT_LAMP_BLINK;
-    }
-    else if (final != (marked ? 'A' : 'R'))
+    if (final < 'A' || final > 'C')
     {
         return false;
     }
-    for (int n = 0; t->p.count == 0 && state == RT_LAMP_OFF && n < RT_LAMPS; n++)
+    for (int i = 0; i == 0 || i < t->p.count; i++)
     {
-        rt_set_lamp(t, n, RT_LAMP_OFF); /* 2200/9 11.2 note 1: no numbers clears all */
-    }
-    for (int i = 0; i < t->p.count; i++)
-    {
-        int lamp = t->p.params[i];
+        int lamp = rt_param(t, i, 0);
 
         for (int n = 0; n < RT_LAMPS; n++)
         {
-            if (lamp == n + 1 || (lamp == 0 && marked))
+            if (lamp == 0 || lamp == n + 1)
             {
-                rt_set_lamp(t, n, state);
+                rt_set_lamp(t, n, k_states[final - 'A']);
             }
-        }
-        if (lamp > RT_LAMPS)
-        {
-            rt_report_sequence(t, "CSI", final);
         }
     }
     return true;
@@ -572,7 +556,7 @@ void rt_tdv_csi(RtTerm *t, uint8_t final)
     {
         rt_vt_csi(t, final);
     }
-    else if (!lamp_sequence(t, final) && !rt_tdv_edit(t, final) && !rt_tdv_rect(t, final))
+    else if (!rt_tdv_edit(t, final) && !rt_tdv_rect(t, final))
     {
         plain_sequence(t, final);
     }
