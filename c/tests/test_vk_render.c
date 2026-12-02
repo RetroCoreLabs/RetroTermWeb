@@ -105,6 +105,7 @@ static void test_on(void)
     RtVKeyboard keyboard = {.language = RT_LANG_NORWEGIAN};
     int left = 0;
     int right = 0;
+    int changed = 0;
     int other = 0;
 
     (void)key_of("B99", &left);
@@ -117,14 +118,16 @@ static void test_on(void)
     {
         for (int x = 0; x < 1579; x++)
         {
-            const int at = rt_vkeyboard_at(x, y);
-
-            if (s_pixels[y][x] != s_other[y][x] && at != left && at != right)
+            if (s_pixels[y][x] != s_other[y][x])
             {
-                other++;
+                const int at = rt_vkeyboard_at(x, y);
+
+                changed++;
+                other += (at != left && at != right) ? 1 : 0;
             }
         }
     }
+    CHECK(changed > 0);
     CHECK_INT(other, 0);
     const RtVKey shift = key_of("B99", &left);
 
