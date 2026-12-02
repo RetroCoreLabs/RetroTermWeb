@@ -717,8 +717,8 @@ static const HandCase s_hand[] =
     {"C13", RT_MOD_LOCK, 'e', "0d"},
 };
 
-/* VT100KeyboardMapper; VT420 tables 3-3 and 3-4. Mode: 'n' normal, 'a' application keypad, 'c' application cursor,
- * 'l' new line. */
+/* VT100KeyboardMapper; VT420 tables 3-3 and 3-4. Mode: 'n' normal, 'a' application keypad,
+ * 'c' application cursor, 'l' new line. */
 typedef struct
 {
     int host;
