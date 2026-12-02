@@ -1,0 +1,579 @@
+/*
+ * tdv2200.c - the TDV 2200/9 S (SINTRAN terminal type 93): control codes, characters, ESC.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ */
+#include <string.h>
+
+#include "term_internal.h"
+
+/* Font bank of each character set, CHARSET_TYPE_TO_FONTNUM of TS. */
+static const uint8_t k_set_font[10] = {0u, 2u, 3u, 2u, 2u, 0u, 2u, 0u, 2u, 4u};
+
+void rt_tdv_erase_page(RtTerm *t)
+{
+    rt_blank_rows(t, 0, t->rows - 1);
+    rt_vt_home(t);
+}
+
+/* 2215 4.2.8: on the bottom line the page rolls, or nothing happens. */
+static void line_feed(RtTerm *t)
+{
+    if (t->row == t->bottom)
+    {
+        if (!t->sw.page_mode)
+        {
+            rt_roll_up(t, t->top, t->bottom);
+        }
+    }
+    else if (t->row < t->rows - 1)
+    {
+        rt_move_to(t, t->row + 1, t->col);
+    }
+}
+
+/* Cursor right, also after a character is written (2215 4.2.7 and 4.2.8). */
+static void cursor_right(RtTerm *t)
+{
+    if (t->col < rt_last_col(t, t->row))
+    {
+        rt_move_to(t, t->row, t->col + 1);
+        return;
+    }
+    bool at_end = (t->row == t->bottom) || (t->row == t->rows - 1);
+
+    if (!t->sw.end_wrap || (t->sw.page_mode && at_end))
+    {
+        return;
+    }
+    line_feed(t);
+    rt_move_to(t, t->row, 0);
+}
+
+/* 2215 4.2.6. */
+static void cursor_left(RtTerm *t)
+{
+    if (t->col > 0)
+    {
+        rt_move_to(t, t->row, t->col - 1);
+    }
+    else if (t->sw.begin_wrap && t->row > 0)
+    {
+        rt_move_to(t, t->row - 1, t->cols - 1);
+    }
+}
+
+/* SO and SI, 2215 4.2.3. */
+static void shift_code(RtTerm *t, bool out)
+{
+    if (t->sw.grm != RT_GRM_SGR)
+    {
+        t->so_active = out;
+    }
+}
+
+static void clear_lamps(RtTerm *t)
+{
+    if (t->tdv.cll == 1)
+    {
+        return; /* KEY: only the CLEAR key puts the lamps out */
+    }
+    for (int lamp = 0; lamp < 3; lamp++)
+    {
+        rt_set_lamp(t, lamp, RT_LAMP_OFF);
+    }
+}
+
+static void set_video(RtTerm *t, bool on)
+{
+    if (t->video_on != on)
+    {
+        t->video_on = on;
+        if (t->cb.lamps != NULL)
+        {
+            t->cb.lamps(t->cb.ctx);
+        }
+    }
+}
+
+/* Control codes that move or roll. Returns false for any other code. */
+static bool execute_movement(RtTerm *t, uint8_t control)
+{
+    switch (control)
+    {
+    case 0x08:
+        cursor_left(t);
+        return true;
+    case 0x09:
+        rt_tab_forward(t);
+        return true;
+    case 0x0A:
+        line_feed(t);
+        return true;
+    case 0x0B:
+        rt_move_to(t, t->row + 1, t->col);
+        return true;
+    case 0x0C:
+        rt_roll_up(t, t->top, t->bottom);
+        return true;
+    case 0x0D:
+        rt_move_to(t, t->row, 0);
+        if (t->sw.cr_is_crlf)
+        {
+            line_feed(t);
+        }
+        return true;
+    case 0x10:
+        t->dle_left = 2;
+        return true;
+    case 0x17:
+        rt_roll_down(t, t->top, t->bottom);
+        return true;
+    case 0x18:
+        cursor_right(t);
+        return true;
+    case 0x1C:
+        rt_move_to(t, t->row - 1, t->col);
+        return true;
+    case 0x1D:
+        rt_vt_home(t);
+        return true;
+    default:
+        return false;
+    }
+}
+
+/* 2215 8.4. Codes that are not in that table are ignored by the terminal. */
+void rt_tdv_execute(RtTerm *t, uint8_t control)
+{
+    if (execute_movement(t, control))
+    {
+        return;
+    }
+    switch (control)
+    {
+    case 0x02:
+    case 0x03:
+        set_video(t, control == 0x03u);
+        break;
+    case 0x04:
+        rt_blank(t, t->row, 0, t->cols - 1);
+        rt_move_to(t, t->row, 0);
+        break;
+    case 0x05:
+    case 0x06:
+        rt_set_lamp(t, control - 0x05, RT_LAMP_ON);
+        break;
+    case 0x07:
+        if (t->cb.bell != NULL)
+        {
+            t->cb.bell(t->cb.ctx);
+        }
+        break;
+    case 0x0E:
+    case 0x0F:
+        shift_code(t, control == 0x0Eu);
+        break;
+    case 0x15:
+        rt_set_lamp(t, 2, RT_LAMP_ON);
+        break;
+    case 0x16:
+        clear_lamps(t);
+        break;
+    case 0x19:
+        rt_tdv_erase_page(t);
+        break;
+    default:
+        break;
+    }
+}
+
+/* Cursor Load, 2215 8.4 and 7.9.1: line 0 to 24, column 0 to 79, else ignored. */
+void rt_tdv_dle_byte(RtTerm *t, uint8_t byte)
+{
+    t->dle_left--;
+    if (t->dle_left == 1)
+    {
+        t->dle_line = byte;
+    }
+    else if (t->dle_line < t->rows && byte < t->cols)
+    {
+        rt_move_to(t, t->dle_line, byte);
+    }
+    else
+    {
+        rt_report(t, "DLE out of range");
+    }
+}
+
+/* Attribute character: the three top bits of Y say which rendition, 2215 figure 4.1. */
+static void write_attribute(RtTerm *t, uint32_t y)
+{
+    static const uint8_t k_rendition[6] = {RT_ATTR_DIM,       RT_ATTR_BLINK,  RT_ATTR_REVERSE,
+                                           RT_ATTR_UNDERLINE, RT_ATTR_HIDDEN, 0u};
+    RtCell *cell = rt_cell_at(t, t->row, t->col);
+
+    *cell = (RtCell){.codepoint = 0x20u,
+                     .field = (uint8_t)(1u | k_rendition[((y >> 4u) & 0x07u) - 2u])};
+    t->fields_dirty = true;
+    rt_touch(t, t->row);
+    cursor_right(t);
+}
+
+/* Font and alternate set of the next character; a single shift is used up. */
+static void choose_font(RtTerm *t, RtCell *cell)
+{
+    int set = t->sets[t->active_set];
+
+    if (t->single_shift >= 10)
+    {
+        cell->alt_set = (uint8_t)(t->single_shift - 10);
+    }
+    else if (t->single_shift != 0)
+    {
+        set = t->sets[t->single_shift];
+    }
+    if (t->single_shift != 0 && cell->codepoint == 0x20u)
+    {
+        set = 0; /* 2215 8.5: a space from the second or third set is a space */
+        cell->alt_set = 0u;
+    }
+    t->single_shift = 0;
+    cell->font = k_set_font[set];
+    if (cell->font == 0u && cell->alt_set == 0u && t->sw.national != RT_NATIONAL_ASCII)
+    {
+        cell->font = (uint8_t)(4 + (int)t->sw.national);
+    }
+}
+
+/* SS3 takes 30 to 4F only, SS2 and NDSS 21 to 7E, 2215 8.5 and ND-1200 5.54. */
+static bool shift_accepts(const RtTerm *t, uint32_t codepoint)
+{
+    if (t->single_shift == 0 || codepoint == 0x20u)
+    {
+        return true;
+    }
+    if (t->single_shift == 3)
+    {
+        return codepoint >= 0x30u && codepoint <= 0x4Fu;
+    }
+    return codepoint >= 0x21u && codepoint <= 0x7Eu;
+}
+
+/* Rendition of a written character; a wide line shows none (2215 7.8.5). */
+static uint16_t write_attrs(const RtTerm *t)
+{
+    if (t->sizes[t->screen][t->row] != RT_LINE_SINGLE)
+    {
+        return 0u;
+    }
+    if (t->tdv.neutral)
+    {
+        return t->screens[t->screen][t->row][t->col].attrs; /* SGR 50 */
+    }
+    if (t->sw.grm == RT_GRM_UNDERLINE)
+    {
+        return t->so_active ? rt_tdv_underline_attrs(t) : 0u;
+    }
+    return t->attrs;
+}
+
+void rt_tdv_print(RtTerm *t, uint32_t codepoint)
+{
+    RtCell cell = {.codepoint = codepoint};
+
+    if (t->sw.grm == RT_GRM_ATTR && t->so_active && codepoint >= 0x20u && codepoint <= 0x7Eu)
+    {
+        write_attribute(t, codepoint);
+        return;
+    }
+    if (!shift_accepts(t, codepoint))
+    {
+        t->single_shift = 0;
+        return; /* the manuals: no action */
+    }
+    choose_font(t, &cell);
+    if (t->insert && t->col < t->cols - 1)
+    {
+        rt_insert_cells(t, t->row, t->col, 1, t->cols - 1);
+    }
+    cell.attrs = write_attrs(t);
+    cell.fg = t->fg;
+    cell.bg = t->bg;
+    *rt_cell_at(t, t->row, t->col) = cell;
+    t->fields_dirty = true;
+    rt_touch(t, t->row);
+    cursor_right(t);
+}
+
+/* A change of GRM erases the screen, 2215 4.2.3. */
+void rt_tdv_set_grm(RtTerm *t, RtGrm grm)
+{
+    if (t->sw.grm != grm)
+    {
+        t->sw.grm = grm;
+        t->so_active = false;
+        t->attrs = 0u;
+        t->tdv.neutral = false;
+        rt_blank_rows(t, 0, t->rows - 1);
+    }
+}
+
+/* Extended Control, 2215 3.1 and 7.9.3: turning it off leaves SGR for ATTR. */
+void rt_tdv_set_extended(RtTerm *t, bool on)
+{
+    t->sw.extended = on;
+    if (!on && t->sw.grm == RT_GRM_SGR)
+    {
+        rt_tdv_set_grm(t, RT_GRM_ATTR);
+    }
+}
+
+/* ESC ( n and ESC ) n, sets 0 to 9 as TS. */
+static void designate(RtTerm *t, int slot, uint8_t final)
+{
+    if (final >= '0' && final <= '9')
+    {
+        t->sets[slot] = final - '0';
+    }
+    else if (final == 'B')
+    {
+        t->sets[slot] = 0;
+    }
+    else
+    {
+        rt_report_sequence(t, "ESC", final);
+    }
+}
+
+/* ESC % I, N, S and G: the display character set, as TS and the C# emulator. */
+static void national_set(RtTerm *t, uint8_t final)
+{
+    static const char k_letters[] = "INSG";
+    const char *at = strchr(k_letters, final);
+
+    if (at == NULL)
+    {
+        rt_report_sequence(t, "ESC", final);
+        return;
+    }
+    t->sw.national = (RtNational)(at - k_letters);
+}
+
+static void escape_intermediate(RtTerm *t, uint8_t final)
+{
+    uint8_t lead = t->p.inter[0];
+
+    if (t->p.inter_count == 1 && lead == '%')
+    {
+        national_set(t, final);
+    }
+    else if (t->p.inter_count == 1 && lead >= '(' && lead <= '+')
+    {
+        designate(t, lead - '(', final);
+    }
+    else if (t->p.inter_count == 1 && lead == '#' && final == '6' && t->sw.grm == RT_GRM_SGR)
+    {
+        rt_blank(t, t->row, 39, t->cols - 1); /* 2215 7.8: what is right of 39 is lost */
+        for (int col = 0; col < 39; col++)
+        {
+            rt_cell_at(t, t->row, col)->attrs = 0u; /* 7.8.5: normal rendition only */
+        }
+        rt_vt_escape(t, final);
+    }
+    else if (t->p.inter_count == 1 && lead == '#' && final == '5')
+    {
+        rt_vt_escape(t, final);
+    }
+    else
+    {
+        rt_report_sequence(t, "ESC", final);
+    }
+}
+
+/* The number of an NDSS code, ND-1200 5.54, or 0. ESC 7 and ESC 8 are NDSC and NDRC. */
+static int ndss_number(uint8_t final)
+{
+    if (final >= '1' && final <= '6')
+    {
+        return final - '0';
+    }
+    if (final >= '9' && final <= ';')
+    {
+        return final - '9' + 7;
+    }
+    return 0;
+}
+
+void rt_tdv_escape(RtTerm *t, uint8_t final)
+{
+    if (t->p.inter_count > 0)
+    {
+        escape_intermediate(t, final);
+        return;
+    }
+    if (ndss_number(final) != 0)
+    {
+        t->single_shift = 10 + ndss_number(final);
+        return;
+    }
+    switch (final)
+    {
+    case 'Q':
+        break; /* PU1 while extended control is on: ignored (2215 8.5) */
+    case 'N':
+        t->single_shift = 2;
+        break;
+    case 'O':
+        t->single_shift = 3;
+        break;
+    case 'n':
+        t->active_set = 2;
+        break;
+    case 'o':
+        t->active_set = 3;
+        break;
+    case 'Z':
+        rt_send(t, "\x1b[?220;0c"); /* TS and the C# emulator; not in the 2215 manual */
+        break;
+    default:
+        rt_vt_escape(t, final);
+        break;
+    }
+}
+
+/* CSI n ... S, T and R: 2200/9 11.2; R is read from PED's exit sequence, the print is lost. */
+static bool lamp_sequence(RtTerm *t, uint8_t final)
+{
+    bool marked = (t->p.marker == '?');
+    RtLampState state = RT_LAMP_OFF;
+
+    if (final == (marked ? 'B' : 'S'))
+    {
+        state = RT_LAMP_ON;
+    }
+    else if (final == (marked ? 'C' : 'T'))
+    {
+        state = RT_LAMP_BLINK;
+    }
+    else if (final != (marked ? 'A' : 'R'))
+    {
+        return false;
+    }
+    for (int n = 0; t->p.count == 0 && state == RT_LAMP_OFF && n < RT_LAMPS; n++)
+    {
+        rt_set_lamp(t, n, RT_LAMP_OFF); /* 2200/9 11.2 note 1: no numbers clears all */
+    }
+    for (int i = 0; i < t->p.count; i++)
+    {
+        int lamp = t->p.params[i];
+
+        for (int n = 0; n < RT_LAMPS; n++)
+        {
+            if (lamp == n + 1 || (lamp == 0 && marked))
+            {
+                rt_set_lamp(t, n, state);
+            }
+        }
+        if (lamp > RT_LAMPS)
+        {
+            rt_report_sequence(t, "CSI", final);
+        }
+    }
+    return true;
+}
+
+static void back_tab(RtTerm *t)
+{
+    int col = t->col - 1;
+
+    while (col > 0 && !t->tabs[col])
+    {
+        col--;
+    }
+    rt_move_to(t, t->row, col);
+}
+
+static void marked_sequence(RtTerm *t, uint8_t final)
+{
+    const Parser *p = &t->p;
+
+    if (p->inter_count == 0 && p->marker == '?' && lamp_sequence(t, final))
+    {
+        return;
+    }
+    if (p->inter_count == 0 && (final == 'h' || final == 'l') &&
+        (p->marker == '?' || p->marker == '>'))
+    {
+        for (int i = 0; i < p->count; i++)
+        {
+            if (p->marker == '?')
+            {
+                rt_vt_dec_mode(t, p->params[i], final == 'h');
+            }
+            else
+            {
+                rt_tdv_nd_mode(t, p->params[i], final == 'h');
+            }
+        }
+    }
+    else if (p->inter_count == 0 && p->marker == '>' && final == 'c')
+    {
+        rt_send(t, "\x1b[>220;0;0c"); /* TS and the C# emulator */
+    }
+    else
+    {
+        rt_report_sequence(t, "CSI", final);
+    }
+}
+
+static void plain_sequence(RtTerm *t, uint8_t final)
+{
+    switch (final)
+    {
+    case 'Z':
+        back_tab(t);
+        break;
+    case 'm':
+        rt_tdv_sgr(t);
+        break;
+    case 'h':
+    case 'l':
+        for (int i = 0; i < t->p.count; i++)
+        {
+            rt_tdv_mode(t, t->p.params[i], final == 'h');
+        }
+        break;
+    case 'n':
+        if (rt_param(t, 0, 0) == 6)
+        {
+            rt_vt_csi(t, final);
+            break;
+        }
+        rt_report_sequence(t, "CSI", final); /* 2215 8.7: ignored */
+        break;
+    case 'c':
+        rt_send(t, "\x1b[?220;0c"); /* TS and the C# emulator; not in the 2215 manual */
+        break;
+    default:
+        rt_vt_csi(t, final);
+        break;
+    }
+}
+
+void rt_tdv_csi(RtTerm *t, uint8_t final)
+{
+    if (t->p.marker != 0u)
+    {
+        marked_sequence(t, final);
+    }
+    else if (t->p.inter_count > 0)
+    {
+        rt_vt_csi(t, final);
+    }
+    else if (!lamp_sequence(t, final) && !rt_tdv_edit(t, final) && !rt_tdv_rect(t, final))
+    {
+        plain_sequence(t, final);
+    }
+}

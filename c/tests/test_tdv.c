@@ -1,0 +1,522 @@
+/*
+ * test_tdv.c - the TDV 2200/9 against its manuals; the section is named at each test.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ */
+#include "test_support.h"
+
+static const RtSwitches k_wrap = {.end_wrap = true, .extended = true, .grm = RT_GRM_SGR};
+
+/* Parameters reach the limits of 2215 7.9.3; the screen is 80 x 25 (2215 9). */
+static void test_size(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    CHECK_INT(rt_term_rows(f.t), 25);
+    CHECK_INT(rt_term_cols(f.t), 80);
+    CHECK(rt_term_row(f.t, 25) == NULL);
+    put(&f, "\x1b[25;80HX");
+    CHECK_CELL(&f, 24, 79, 'X', 0);
+    close_fixture(&f);
+}
+
+/* 2215 4.2.7: STOP overwrites the last position. */
+static void test_end_of_line_stop(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1b[1;80HABC");
+    CHECK_CURSOR(&f, 0, 79);
+    CHECK_CELL(&f, 0, 79, 'C', 0);
+    CHECK_CELL(&f, 1, 0, ' ', 0);
+    close_fixture(&f);
+}
+
+/* 2215 4.2.7 and 4.2.8: WRAP moves at once, and rolls from the bottom line. */
+static void test_end_of_line_wrap(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, &k_wrap);
+
+    put(&f, "\x1b[1;80HA");
+    CHECK_CURSOR(&f, 1, 0);
+    put(&f, "\x1b[25;80HB");
+    CHECK_CURSOR(&f, 24, 0);
+    CHECK_CELL(&f, 23, 79, 'B', 0);
+    CHECK_INT(f.lines_off, 1);
+    put(&f, "\x1b[47h\x1b[25;80HCD");
+    CHECK_CURSOR(&f, 24, 79);
+    CHECK_CELL(&f, 24, 79, 'D', 0);
+    CHECK_INT(f.lines_off, 1);
+    close_fixture(&f);
+}
+
+/* 2215 8.4: the C0 codes. */
+static void test_control_codes(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "ABC\x08\x08");
+    CHECK_CURSOR(&f, 0, 1);
+    put(&f, "\x18");
+    CHECK_CURSOR(&f, 0, 2);
+    put(&f, "\x0b\x0b\x1c");
+    CHECK_CURSOR(&f, 1, 2);
+    put(&f, "\x1c\x1c\x1c");
+    CHECK_CURSOR(&f, 0, 2);
+    put(&f, "\x0aZ\x04");
+    CHECK_CURSOR(&f, 1, 0);
+    CHECK_ROW(&f, 1, "");
+    put(&f, "\x1b[25;1HQ\x0b\x0b");
+    CHECK_CURSOR(&f, 24, 1);
+    CHECK_ROW(&f, 24, "Q");
+    put(&f, "\x0c");
+    CHECK_ROW(&f, 23, "Q");
+    CHECK_CURSOR(&f, 24, 1);
+    put(&f, "\x17\x17");
+    CHECK_ROW(&f, 24, "");
+    CHECK_CURSOR(&f, 24, 1);
+    put(&f, "\x1d");
+    CHECK_CURSOR(&f, 0, 0);
+    put(&f, "text\x19");
+    CHECK_ROW(&f, 0, "");
+    CHECK_CURSOR(&f, 0, 0);
+    put(&f, "\x07");
+    CHECK_INT(f.bells, 1);
+    close_fixture(&f);
+}
+
+/* 2215 4.2.8: PAGE does not roll on LF; ROLL does. */
+static void test_roll_and_page(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "top\x1b[25;1H\x0a");
+    CHECK_ROW(&f, 0, "");
+    put(&f, "\x1b[47h\x1b[1;1Htop\x1b[25;1H\x0a");
+    CHECK_ROW(&f, 0, "top");
+    CHECK_CURSOR(&f, 24, 0);
+    close_fixture(&f);
+}
+
+/* 2215 4.2.5 and 4.2.6. */
+static void test_return_and_begin_wrap(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "ab\r");
+    CHECK_CURSOR(&f, 0, 0);
+    put(&f, "\x08");
+    CHECK_CURSOR(&f, 0, 0);
+    put(&f, "\x1b[32hab\r");
+    CHECK_CURSOR(&f, 1, 0);
+    put(&f, "\x1b[31h\x08");
+    CHECK_CURSOR(&f, 0, 79);
+    close_fixture(&f);
+}
+
+/* 2215 8.4 and 7.9.1: DLE takes two binary bytes, also ESC and NUL, and has a range. */
+static void test_cursor_load(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put_bytes(&f, "\x10\x05\x1b", 3);
+    CHECK_CURSOR(&f, 5, 27);
+    put_bytes(&f, "\x10\x00\x00", 3);
+    CHECK_CURSOR(&f, 0, 0);
+    put_bytes(&f, "\x10\x19\x00", 3);
+    CHECK_CURSOR(&f, 0, 0);
+    put_bytes(&f, "\x10\x00\x50", 3);
+    CHECK_CURSOR(&f, 0, 0);
+    CHECK_INT(f.unhandled, 2);
+    put_bytes(&f, "\x10\x18", 2);
+    put_bytes(&f, "\x4f", 1);
+    CHECK_CURSOR(&f, 24, 79);
+    close_fixture(&f);
+}
+
+/* 2215 8.4 and 4.2.10: lamps L1 to L3; video. 2200/9 11.2: CSI S, T, R. */
+static void test_lamps(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+    RtState state;
+
+    put(&f, "\x05\x06\x15");
+    CHECK_INT(rt_term_lamp(f.t, 0), RT_LAMP_ON);
+    CHECK_INT(rt_term_lamp(f.t, 2), RT_LAMP_ON);
+    CHECK_INT(rt_term_lamp(f.t, 3), RT_LAMP_OFF);
+    put(&f, "\x16");
+    CHECK_INT(rt_term_lamp(f.t, 0), RT_LAMP_OFF);
+    put(&f, "\x1b[2;4S\x1b[3T");
+    CHECK_INT(rt_term_lamp(f.t, 1), RT_LAMP_ON);
+    CHECK_INT(rt_term_lamp(f.t, 3), RT_LAMP_ON);
+    CHECK_INT(rt_term_lamp(f.t, 2), RT_LAMP_BLINK);
+    put(&f, "\x1b[S\x1b[T\x1b[2R");
+    CHECK_INT(rt_term_lamp(f.t, 0), RT_LAMP_OFF);
+    CHECK_INT(rt_term_lamp(f.t, 1), RT_LAMP_OFF);
+    put(&f, "\x1b[R");
+    CHECK_INT(rt_term_lamp(f.t, 2), RT_LAMP_OFF);
+    put(&f, "\x1b[61h\x05\x16");
+    CHECK_INT(rt_term_lamp(f.t, 0), RT_LAMP_ON);
+    rt_term_clear_key(f.t);
+    CHECK_INT(rt_term_lamp(f.t, 0), RT_LAMP_OFF);
+    put(&f, "\x1b[?1B\x1b[?2C");
+    CHECK_INT(rt_term_lamp(f.t, 0), RT_LAMP_ON);
+    CHECK_INT(rt_term_lamp(f.t, 1), RT_LAMP_BLINK);
+    put(&f, "\x1b[?0A\x02");
+    CHECK_INT(rt_term_lamp(f.t, 1), RT_LAMP_OFF);
+    rt_term_state(f.t, &state);
+    CHECK(!state.video_on);
+    put(&f, "\x03");
+    rt_term_state(f.t, &state);
+    CHECK(state.video_on);
+    close_fixture(&f);
+}
+
+/* 2215 8.7 and 7.9.3: accepted renditions and combinations only. */
+static void test_sgr(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1b[2;4;7mA\x1b[4mB\x1b[0;5;7mC\x1b[mD");
+    CHECK_CELL(&f, 0, 0, 'A', RT_ATTR_DIM | RT_ATTR_UNDERLINE | RT_ATTR_REVERSE);
+    CHECK_CELL(&f, 0, 1, 'B', RT_ATTR_UNDERLINE);
+    CHECK_CELL(&f, 0, 2, 'C', RT_ATTR_BLINK | RT_ATTR_REVERSE);
+    CHECK_CELL(&f, 0, 3, 'D', 0);
+    CHECK_INT(f.unhandled, 0);
+    put(&f, "\x1b[7m\x1b[2;4;5mE\x1b[1mF\x1b[31;4mG\x1b[8mH");
+    CHECK_CELL(&f, 0, 4, 'E', RT_ATTR_REVERSE);
+    CHECK_CELL(&f, 0, 5, 'F', RT_ATTR_REVERSE);
+    CHECK_CELL(&f, 0, 6, 'G', RT_ATTR_UNDERLINE);
+    CHECK_CELL(&f, 0, 7, 'H', RT_ATTR_HIDDEN);
+    CHECK_INT(f.unhandled, 3);
+    put(&f, "\x1b[50m\x1b[1;1HX\x1b[0mY");
+    CHECK_CELL(&f, 0, 0, 'X', RT_ATTR_DIM | RT_ATTR_UNDERLINE | RT_ATTR_REVERSE);
+    CHECK_CELL(&f, 0, 1, 'Y', 0);
+    close_fixture(&f);
+}
+
+/* 2215 4.2.3 and 4.2.4: SO and SI underline, UR picks the rendition. */
+static void test_underline_mode(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "lost\x1b[62l\x1b[62h\x1b[1;1HA\x0e"
+            "B\x0f"
+            "C");
+    CHECK_ROW(&f, 0, "ABC");
+    CHECK_CELL(&f, 0, 0, 'A', 0);
+    CHECK_CELL(&f, 0, 1, 'B', RT_ATTR_UNDERLINE);
+    CHECK_CELL(&f, 0, 2, 'C', 0);
+    put(&f, "\x1b[56;56h\x0e"
+            "D\x0f");
+    CHECK_CELL(&f, 0, 3, 'D', RT_ATTR_REVERSE);
+    put(&f, "\x1b[7mE");
+    CHECK_CELL(&f, 0, 4, 'E', 0);
+    close_fixture(&f);
+}
+
+/* 2215 4.2.3, figure 4.1, and 7.6.2: attribute characters. */
+static void test_attribute_mode(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1b[62l\x1b[1;1HA\x0e"
+            "A\x0f"
+            "BC\x1b[3;1H\x0eq\x0f");
+    CHECK_CELL(&f, 0, 0, 'A', 0);
+    CHECK_CELL(&f, 0, 1, ' ', RT_ATTR_REVERSE);
+    CHECK_CELL(&f, 0, 2, 'B', RT_ATTR_REVERSE);
+    CHECK_CELL(&f, 1, 79, ' ', RT_ATTR_REVERSE);
+    CHECK_CELL(&f, 2, 0, ' ', 0);
+    CHECK_CURSOR(&f, 2, 1);
+    put(&f, "\x1b[1;1H\x1b[K");
+    CHECK_ROW(&f, 0, "  BC");
+    CHECK_CELL(&f, 0, 2, 'B', RT_ATTR_REVERSE);
+    put(&f, "\x1b[L\x1b[M");
+    CHECK_CELL(&f, 0, 2, 'B', RT_ATTR_REVERSE);
+    put(&f, "\x1b[1;2HX");
+    CHECK_CELL(&f, 0, 2, 'B', 0);
+    put(&f, "\x0e\x0f\x1b[1;1H\x0e"
+            "a\x1d"
+            "Q\x1b\x0f");
+    CHECK_CELL(&f, 0, 0, ' ', RT_ATTR_UNDERLINE);
+    close_fixture(&f);
+}
+
+/* 2215 3.1, 7.9.2 and 7.9.3: 2115 operation, and ESC Q back. */
+static void test_extended_control(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+    RtState state;
+
+    put(&f, "X\x1b[66l");
+    rt_term_state(f.t, &state);
+    CHECK(!state.extended);
+    CHECK_INT(state.grm, RT_GRM_ATTR);
+    CHECK_ROW(&f, 0, "");
+    put(&f, "\x1d\x1b[2J");
+    CHECK_ROW(&f, 0, "[2J");
+    put(&f, "\x1bQ\x1b[2J");
+    rt_term_state(f.t, &state);
+    CHECK(state.extended);
+    CHECK_ROW(&f, 0, "");
+    close_fixture(&f);
+}
+
+/* 2215 8.7: editing; counts that are too large are ignored, except for lines. */
+static void test_editing(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "ABCDEF\x1b[1;2H\x1b[2@");
+    CHECK_ROW(&f, 0, "A  BCDEF");
+    put(&f, "\x1b[2P");
+    CHECK_ROW(&f, 0, "ABCDEF");
+    put(&f, "\x1b[80P\x1b[80@");
+    CHECK_ROW(&f, 0, "ABCDEF");
+    CHECK_INT(f.unhandled, 2);
+    put(&f, "\x1b[3X");
+    CHECK_ROW(&f, 0, "A   EF");
+    put(&f, "\x1b[1;80H\x1b[2XZ\x1b[2;1HY\x1b[1;80H\x1b[2X");
+    CHECK_ROW(&f, 1, "");
+    put(&f, "\x1b[1;1H1\x1b[2;1H2\x1b[3;1H3\x1b[2;1H\x1b[200L");
+    CHECK_CELL(&f, 0, 0, '1', 0);
+    CHECK_ROW(&f, 2, "");
+    put(&f, "\x1b[1;1H\x1b[J\x1b[1;1H1\x1b[2;1H2\x1b[3;1H3\x1b[7h\x1b[2;1H\x1b[M");
+    CHECK_ROW(&f, 0, "");
+    CHECK_ROW(&f, 1, "1");
+    CHECK_ROW(&f, 2, "3");
+    put(&f, "\x1b[L");
+    CHECK_ROW(&f, 0, "1");
+    CHECK_ROW(&f, 1, "");
+    CHECK_CURSOR(&f, 1, 0);
+    put(&f, "\x1b[3J\x1b[3K");
+    CHECK_INT(f.unhandled, 4);
+    close_fixture(&f);
+}
+
+/* 2215 7.8: wide lines have 39 positions. */
+static void test_wide_line(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1b[7mA\x1b[1;50HB\x1b#6");
+    CHECK_INT(rt_term_line_size(f.t, 0), RT_LINE_WIDE);
+    CHECK_CURSOR(&f, 0, 38);
+    CHECK_CELL(&f, 0, 0, 'A', 0);
+    CHECK_CELL(&f, 0, 49, ' ', 0);
+    put(&f, "\x1b[1;1HC\x1b[2;1HD");
+    CHECK_CELL(&f, 0, 0, 'C', 0);
+    CHECK_CELL(&f, 1, 0, 'D', RT_ATTR_REVERSE);
+    put(&f, "\x1b[1;1H\x1b#5");
+    CHECK_INT(rt_term_line_size(f.t, 0), RT_LINE_SINGLE);
+    put(&f, "\x1b#6\x1b[2J");
+    CHECK_INT(rt_term_line_size(f.t, 0), RT_LINE_SINGLE);
+    close_fixture(&f);
+}
+
+/* 2215 8.5 and 8.7: tabulators. */
+static void test_tabs(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1b[3g\x1b[1;5H\x1bH\x1b[1;20H\x1bH\r\t");
+    CHECK_CURSOR(&f, 0, 4);
+    put(&f, "\t\t");
+    CHECK_CURSOR(&f, 0, 79);
+    put(&f, "\x1b[Z");
+    CHECK_CURSOR(&f, 0, 19);
+    put(&f, "\x1b[g\x1b[Z\x1b[Z");
+    CHECK_CURSOR(&f, 0, 0);
+    put(&f, "\x1b[5g\t\t");
+    CHECK_CURSOR(&f, 0, 79);
+    CHECK_INT(f.unhandled, 1);
+    close_fixture(&f);
+}
+
+/* 2215 7.5, 7.9.2: PUSH keys. */
+static void test_push_keys(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+    size_t length = 0u;
+    const uint8_t *text;
+
+    put(&f, "\x1bPP014C495354\x1b\\");
+    text = rt_term_push_key(f.t, 1, &length);
+    CHECK_INT((int)length, 4);
+    CHECK(text != NULL && memcmp(text, "LIST", 4) == 0);
+    put(&f, "\x1bPP010g");
+    CHECK_INT(f.unhandled, 1);
+    put(&f, "\x1bPP0141\x1b[1;1H");
+    (void)rt_term_push_key(f.t, 1, &length); /* only the length is of interest */
+    CHECK_INT((int)length, 4);
+    put(&f, "\x1bPP0141414141414141414141414141\x1b\\");
+    (void)rt_term_push_key(f.t, 1, &length); /* only the length is of interest */
+    CHECK_INT((int)length, 4);
+    put(&f, "\x1bPP1741\x1b\\");
+    CHECK(rt_term_push_key(f.t, 17, &length) == NULL);
+    close_fixture(&f);
+}
+
+/* 2215 8.5: single shifts. ND-1200 5.54: NDSS. */
+static void test_character_sets(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1bN!a\x1bO0\x1bO!b\x1b"
+            "1x");
+    CHECK_INT(rt_term_row(f.t, 0)[0].font, 2);
+    CHECK_INT(rt_term_row(f.t, 0)[1].font, 0);
+    CHECK_INT(rt_term_row(f.t, 0)[2].font, 3);
+    CHECK_INT((int)rt_term_row(f.t, 0)[3].codepoint, 'b');
+    CHECK_INT(rt_term_row(f.t, 0)[4].alt_set, 1);
+    CHECK_INT((int)rt_cell_unicode(&rt_term_row(f.t, 0)[4]), 0);
+    put(&f, "\x1b%N[}\x1b%S{\x1b%G~\x1b%I[");
+    CHECK_INT((int)rt_cell_unicode(&rt_term_row(f.t, 0)[5]), 0xC6);
+    CHECK_INT((int)rt_cell_unicode(&rt_term_row(f.t, 0)[6]), 0xE5);
+    CHECK_INT((int)rt_cell_unicode(&rt_term_row(f.t, 0)[7]), 0xE4);
+    CHECK_INT((int)rt_cell_unicode(&rt_term_row(f.t, 0)[8]), 0xDF);
+    CHECK_INT((int)rt_cell_unicode(&rt_term_row(f.t, 0)[9]), '[');
+    close_fixture(&f);
+}
+
+/* 2215 8.3.2 and 7.9.3: cursor report. The limits of a sequence. */
+static void test_reports_and_limits(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1b[3;7H\x1b[6n");
+    CHECK_STR(f.sent, "\x1b[3;7R");
+    f.sent[0] = '\0';
+    put(&f, "\x1b[n\x1b[5n");
+    CHECK_STR(f.sent, "");
+    put(&f, "\x1b[256;1HA");
+    CHECK_CELL(&f, 2, 6, 'A', 0);
+    put(&f, "\x1b[1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1HB");
+    CHECK_CELL(&f, 2, 7, 'B', 0);
+    put(&f, "\x1b[1\x0a");
+    CHECK_CURSOR(&f, 2, 8);
+    CHECK_INT(f.unhandled, 5);
+    close_fixture(&f);
+}
+
+/* ND-1200 5.36 to 5.53. */
+static void test_rectangles(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1b[2;3;3;4;65;66}");
+    CHECK_ROW(&f, 1, "  AB");
+    CHECK_ROW(&f, 2, "  AB");
+    put(&f, "\x1b[2;3;2;4;7z\x1b[2;4;2;4;4{\x1b[2;3;2;3;7|");
+    CHECK_CELL(&f, 1, 2, 'A', 0);
+    CHECK_CELL(&f, 1, 3, 'B', RT_ATTR_REVERSE | RT_ATTR_UNDERLINE);
+    put(&f, "\x1b[2;3;3;4u\x1b[2J\x1b[1v");
+    CHECK_ROW(&f, 1, "  AB");
+    CHECK_STR(f.sent, "\x1b[8v");
+    f.sent[0] = '\0';
+    put(&f, "\x1b[v\x1b[v");
+    CHECK_STR(f.sent, "\x1b[8v\x1b[9v");
+    put(&f, "\x1b[5;5;4;5z");
+    CHECK_INT(f.unhandled, 1);
+    close_fixture(&f);
+}
+
+/* ND-1200 5.39 to 5.45. */
+static void test_work_area(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1b[1;1H111\x1b[2;1H222\x1b[3;1H333\x1b[1;2;3;2~\x1b[1;2p");
+    CHECK_ROW(&f, 0, "111");
+    CHECK_ROW(&f, 1, "2 2");
+    CHECK_ROW(&f, 2, "323");
+    put(&f, "\x1b[1;1q");
+    CHECK_ROW(&f, 0, "1 1");
+    CHECK_ROW(&f, 1, "222");
+    put(&f, "\x1b[4p");
+    CHECK_INT(f.unhandled, 1);
+    put(&f, "\x1b[5;1HABCDEF\x1b[5;2H\x1b[1;4s");
+    CHECK_ROW(&f, 4, "A BCEF");
+    put(&f, "\x1b[1;4t");
+    CHECK_ROW(&f, 4, "ABC EF");
+    put(&f, "\x1b[1\"q\x1b[2 q");
+    CHECK_ROW(&f, 4, "ABC EF");
+    close_fixture(&f);
+}
+
+/* What PED sends to terminal type 93 at start and at exit; row 25 is used. */
+static void test_ped(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+    RtState state;
+
+    put(&f, "\x1bQ\x1b[30;7;80l\x1b[62;62h\x1bPL10\x1b\\\x1bPL20\x1b\\\x1bPL30\x1b\\\x1bPL40\x1b\\"
+            "\x1b[001;001H\x1b[2J\x1b[025;001Hmenu");
+    rt_term_state(f.t, &state);
+    CHECK(state.extended);
+    CHECK_INT(state.grm, RT_GRM_SGR);
+    CHECK_ROW(&f, 24, "menu");
+    CHECK_INT(f.unhandled, 5); /* mode 30 and the four DCS L */
+    put(&f, "\x1b[1;2;3;4R\x1b[66;62;80l");
+    rt_term_state(f.t, &state);
+    CHECK(!state.extended);
+    close_fixture(&f);
+}
+
+/* Unknown sequences are counted and named, never silent. */
+static void test_unhandled(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1b[5i\x1b[3U\x1b^hello\x1b\\\x1b[?40h\x1b[1;2`");
+    CHECK_INT(f.unhandled, 5);
+    CHECK_INT((int)rt_term_unhandled(f.t), 5);
+    CHECK_STR(f.last_unhandled, "CSI 1;2`");
+    close_fixture(&f);
+}
+
+/* Changed rows. */
+static void test_dirty(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    rt_term_clear_dirty(f.t);
+    CHECK(!rt_term_row_is_dirty(f.t, 3));
+    put(&f, "\x1b[4;1Hx");
+    CHECK(rt_term_row_is_dirty(f.t, 3));
+    CHECK(!rt_term_row_is_dirty(f.t, 2));
+    close_fixture(&f);
+}
+
+int main(int argc, char **argv)
+{
+    static const TestCase k_tests[] = {
+        {"size", test_size},
+        {"end_of_line_stop", test_end_of_line_stop},
+        {"end_of_line_wrap", test_end_of_line_wrap},
+        {"control_codes", test_control_codes},
+        {"roll_and_page", test_roll_and_page},
+        {"return_and_begin_wrap", test_return_and_begin_wrap},
+        {"cursor_load", test_cursor_load},
+        {"lamps", test_lamps},
+        {"sgr", test_sgr},
+        {"underline_mode", test_underline_mode},
+        {"attribute_mode", test_attribute_mode},
+        {"extended_control", test_extended_control},
+        {"editing", test_editing},
+        {"wide_line", test_wide_line},
+        {"tabs", test_tabs},
+        {"push_keys", test_push_keys},
+        {"character_sets", test_character_sets},
+        {"reports_and_limits", test_reports_and_limits},
+        {"rectangles", test_rectangles},
+        {"work_area", test_work_area},
+        {"ped", test_ped},
+        {"unhandled", test_unhandled},
+        {"dirty", test_dirty},
+    };
+
+    return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);
+}

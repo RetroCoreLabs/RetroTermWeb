@@ -1,0 +1,274 @@
+/*
+ * rt_term.h - TDV2200 and VT100 terminal emulation: screen grid, host bytes in, answers out.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ *
+ * No operating system and no drawing. One RtTerm is not safe for use from two threads at once:
+ * the caller serialises every call on it. Callbacks run inside rt_term_feed and must not call
+ * back into the same terminal. Memory is allocated in rt_term_create only.
+ *
+ * Sources named in the code:
+ *   2215      TDV 2215 Functional Specifications, Tandberg Data, publ. no. 5176 (February 1983)
+ *   2200/9    TDV 2200/9 S User's Guide (ND), Tandberg Data
+ *   ND-1200   ND Display Terminal 1200 Functional Specifications, ND-12054-1 EN
+ *   VT420     VT420 Programmer Reference, EK-VT420-RM-002
+ *   TS        the TypeScript emulators in src/ of this repository
+ * The 2200/9 guide, section 11.1, says the 2200/9 is programmed as the 2215 plus section 11.2.
+ */
+#ifndef RT_TERM_H
+#define RT_TERM_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#define RT_MAX_ROWS  25
+#define RT_MAX_COLS  132
+#define RT_LAMPS     4
+#define RT_PUSH_KEYS 16
+#define RT_PUSH_MAX  48
+
+/** Terminal models. The number in the comment is the SINTRAN terminal type. */
+typedef enum
+{
+    RT_MODEL_TDV2200, /**< type 93, 80 x 25 */
+    RT_MODEL_VT100    /**< type 6, 80 x 24 */
+} RtModel;
+
+/** Cell attribute bits; the values are those of CharacterAttributes in TS. */
+enum
+{
+    RT_ATTR_BOLD = 1 << 0,
+    RT_ATTR_DIM = 1 << 1,
+    RT_ATTR_ITALIC = 1 << 2,
+    RT_ATTR_UNDERLINE = 1 << 3,
+    RT_ATTR_BLINK = 1 << 4,
+    RT_ATTR_REVERSE = 1 << 6,
+    RT_ATTR_HIDDEN = 1 << 7,
+    RT_ATTR_STRIKE = 1 << 8,
+    RT_ATTR_PROTECTED = 1 << 12
+};
+
+/** Colour packed as in TS: 0 default; 1 | index << 8; 2 | r << 8 | g << 16 | b << 24. */
+typedef uint32_t RtColor;
+
+/** One character position. */
+typedef struct
+{
+    uint32_t codepoint; /**< character as received; DEC line drawing is already Unicode */
+    uint16_t attrs;     /**< RT_ATTR_ bits in effect */
+    uint8_t font;       /**< font bank as in TS: 0 main, 2, 3, 4, 5 Norw., 6 Swed., 7 German */
+    uint8_t alt_set;    /**< 0, or the NDSS alternate set 1-9 (ND-1200 5.54) */
+    uint8_t field;      /**< attribute character: 0, or 1 | attribute bits (2215 4.2.3) */
+    RtColor fg;
+    RtColor bg;
+} RtCell;
+
+/** Size of a whole line. */
+typedef enum
+{
+    RT_LINE_SINGLE,
+    RT_LINE_WIDE,
+    RT_LINE_TALL_TOP,
+    RT_LINE_TALL_BOTTOM
+} RtLineSize;
+
+/** State of one lamp. */
+typedef enum
+{
+    RT_LAMP_OFF,
+    RT_LAMP_ON,
+    RT_LAMP_BLINK
+} RtLampState;
+
+/** Cursor shapes; the values are those of CursorStyle in TS. */
+typedef enum
+{
+    RT_CURSOR_BLOCK,
+    RT_CURSOR_UNDERLINE,
+    RT_CURSOR_BAR,
+    RT_CURSOR_BLINK_BLOCK,
+    RT_CURSOR_BLINK_UNDERLINE,
+    RT_CURSOR_BLINK_BAR
+} RtCursorStyle;
+
+/** Graphic Rendition Mode switch, 2215 4.2.3. */
+typedef enum
+{
+    RT_GRM_ATTR,
+    RT_GRM_UNDERLINE,
+    RT_GRM_SGR
+} RtGrm;
+
+/** National character set of the display. The values are those of TDV2200ISO646Variant in TS. */
+typedef enum
+{
+    RT_NATIONAL_ASCII,
+    RT_NATIONAL_NORWEGIAN,
+    RT_NATIONAL_SWEDISH,
+    RT_NATIONAL_GERMAN
+} RtNational;
+
+/** Settings of the terminal that the host program gives; the TDV kept these in its memory. */
+typedef struct
+{
+    bool end_wrap;       /**< EOL, 2215 4.2.7: true WRAP, false STOP (TDV default) */
+    bool begin_wrap;     /**< BOL, 2215 4.2.6: true WRAP, false STOP (default) */
+    bool page_mode;      /**< RPM, 2215 4.2.8: true PAGE, false ROLL (default) */
+    bool cr_is_crlf;     /**< CR, 2215 4.2.5: true CRLF, false CR (default) */
+    bool extended;       /**< EC, 2215 3.1: false is TDV 2115 operation */
+    RtGrm grm;           /**< 2215 4.2.3 */
+    RtNational national; /**< display character set */
+} RtSwitches;
+
+/** Functions the terminal calls; any may be NULL. */
+typedef struct
+{
+    void *ctx;                                                   /**< passed to each */
+    void (*send)(void *ctx, const uint8_t *data, size_t length); /**< bytes to the host */
+    void (*bell)(void *ctx);
+    void (*lamps)(void *ctx);                   /**< a lamp or the video switch changed */
+    void (*title)(void *ctx, const char *text); /**< OSC 0 and 2 */
+    void (*line_off)(void *ctx, const RtCell *cells, int cols); /**< line rolled off the top */
+    void (*unhandled)(void *ctx, const char *name); /**< sequence that was not carried out */
+} RtCallbacks;
+
+typedef struct RtTerm RtTerm;
+
+/**
+ * @brief Give the settings a terminal of this model starts with.
+ * @param model Terminal model.
+ * @return TDV: STOP, STOP, ROLL, CR (2215 defaults), extended control on and SGR, the pair the
+ *         2200/9 guide 6.5 note 2 gives for its own features. VT100: wrap on.
+ */
+RtSwitches rt_term_default_switches(RtModel model);
+
+/**
+ * @brief Make a terminal.
+ * @param model     Terminal model.
+ * @param switches  Settings, or NULL for rt_term_default_switches.
+ * @param callbacks Functions to call, copied; or NULL.
+ * @return The terminal, or NULL without memory. Free it with rt_term_destroy.
+ */
+RtTerm *rt_term_create(RtModel model, const RtSwitches *switches, const RtCallbacks *callbacks);
+
+/**
+ * @brief Free a terminal.
+ * @param term Terminal or NULL.
+ */
+void rt_term_destroy(RtTerm *term);
+
+/**
+ * @brief Set the terminal to its power-on state, with the settings given at creation.
+ * @param term Terminal.
+ */
+void rt_term_reset(RtTerm *term);
+
+/**
+ * @brief Give the terminal bytes from the host. UTF-8 is decoded, as in TS.
+ * @param term   Terminal.
+ * @param data   Bytes; a sequence may be split over two calls.
+ * @param length Number of bytes.
+ */
+void rt_term_feed(RtTerm *term, const uint8_t *data, size_t length);
+
+/** @brief Number of rows: 25 or 24. @param term Terminal. @return Rows. */
+int rt_term_rows(const RtTerm *term);
+
+/** @brief Number of columns: 80, or 132 on a VT100 after DECCOLM. @param term Terminal.
+ *  @return Columns. */
+int rt_term_cols(const RtTerm *term);
+
+/**
+ * @brief Get the cells of a row, rt_term_cols of them, valid until the next feed or reset.
+ * @param term Terminal.
+ * @param row  Row from 0.
+ * @return The cells, or NULL for a row that does not exist.
+ */
+const RtCell *rt_term_row(const RtTerm *term, int row);
+
+/**
+ * @brief Get the size of a line.
+ * @param term Terminal.
+ * @param row  Row from 0.
+ * @return The size; RT_LINE_SINGLE for a row that does not exist.
+ */
+RtLineSize rt_term_line_size(const RtTerm *term, int row);
+
+/**
+ * @brief Tell if a row changed since rt_term_clear_dirty.
+ * @param term Terminal.
+ * @param row  Row from 0.
+ * @return true when it changed. The cursor alone does not change a row.
+ */
+bool rt_term_row_is_dirty(const RtTerm *term, int row);
+
+/** @brief Mark every row unchanged. @param term Terminal. */
+void rt_term_clear_dirty(RtTerm *term);
+
+/** What the cursor and the screen as a whole look like. */
+typedef struct
+{
+    int row;
+    int col;
+    bool cursor_visible;
+    RtCursorStyle cursor_style;
+    bool reverse_screen; /**< DECSCNM */
+    bool video_on;       /**< STX and ETX, 2215 8.4 */
+    bool app_cursor;     /**< DECCKM */
+    bool app_keypad;     /**< DECKPAM, or the TDV numeric pad in Function mode */
+    bool new_line;       /**< LNM: the Return key sends CR LF */
+    bool extended;       /**< EC, 2215 3.1 */
+    bool auto_repeat;    /**< DECARM, or AR of the 2215 */
+    bool smooth_scroll;  /**< DECSCLM, or RT of the 2215 */
+    RtGrm grm;
+    RtNational national;
+} RtState;
+
+/**
+ * @brief Get the cursor and the modes.
+ * @param term  Terminal.
+ * @param state Filled in.
+ */
+void rt_term_state(const RtTerm *term, RtState *state);
+
+/**
+ * @brief Get a lamp. TDV 2200/9 4.3: 0 EXP, 1 APP, 2 BUSY, 3 MSG. VT100: L1 to L4.
+ * @param term Terminal.
+ * @param lamp Lamp from 0 to RT_LAMPS - 1.
+ * @return The state; RT_LAMP_OFF for a lamp that does not exist.
+ */
+RtLampState rt_term_lamp(const RtTerm *term, int lamp);
+
+/**
+ * @brief The CLEAR key of the TDV was pressed: puts out lamps L1 to L3 (2215 4.2.10).
+ * @param term Terminal.
+ */
+void rt_term_clear_key(RtTerm *term);
+
+/**
+ * @brief Get what a PUSH key holds (2215 7.5).
+ * @param term   Terminal.
+ * @param key    Key from 1 to RT_PUSH_KEYS; 9 to 16 are keys 1 to 8 with SHIFT.
+ * @param length Set to the number of bytes, 0 for an empty or unknown key.
+ * @return The bytes, or NULL for an empty or unknown key.
+ */
+const uint8_t *rt_term_push_key(const RtTerm *term, int key, size_t *length);
+
+/**
+ * @brief Count the sequences that were not carried out since creation or reset.
+ * @param term Terminal.
+ * @return The number of calls of the unhandled callback.
+ */
+uint32_t rt_term_unhandled(const RtTerm *term);
+
+/**
+ * @brief Get the Unicode character of a cell.
+ * @param cell Cell.
+ * @return The character; national sets as in 2215 9.1; 0 when the cell is from a set for which
+ *         no table is held (font 2, 3, 4 and the NDSS sets): draw it from the font ROM.
+ */
+uint32_t rt_cell_unicode(const RtCell *cell);
+
+#endif
