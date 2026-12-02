@@ -73,14 +73,7 @@ export class TerminalBuffer {
     if (row < 0 || row >= this._height) {
       throw new RangeError(`Row ${row} out of range (0-${this._height - 1})`);
     }
-    const line = this._screen[row];
-    for (let col = 0; col < this._width; col++) {
-      line[col].codepoint = 0x20;
-      line[col].attributes = 0 as any;
-      line[col].characterSet = 0;
-      line[col].foreground = TerminalCell.space().foreground;
-      line[col].background = TerminalCell.space().background;
-    }
+    this.clearLineToSpaces(this._screen[row]);
   }
 
   /** Clear from startCol to end of line */
@@ -116,12 +109,12 @@ export class TerminalBuffer {
     this.scrollUpRegion(0, this._height - 1);
   }
 
-  /** Scroll a region up by 1 line. If topRow is 0, saves to scrollback. */
-  scrollUpRegion(topRow: number, bottomRow: number): void {
-    if (topRow < 0 || bottomRow >= this._height || topRow >= bottomRow) return;
+  /** Scroll a region up by 1 line. If topRow is 0, saves to scrollback unless told not to. */
+  scrollUpRegion(topRow: number, bottomRow: number, toScrollback: boolean = true): void {
+    if (topRow < 0 || bottomRow >= this._height || topRow > bottomRow) return;
 
     // Save top line to scrollback if scrolling from row 0
-    if (topRow === 0) {
+    if (topRow === 0 && toScrollback) {
       const savedLine = this.cloneLine(this._screen[0]);
       this._scrollback.push(savedLine);
       if (this._scrollback.length > this._maxScrollbackLines) {
@@ -140,7 +133,7 @@ export class TerminalBuffer {
 
   /** Scroll a region down by 1 line. Does NOT save to scrollback. */
   scrollDownRegion(topRow: number, bottomRow: number): void {
-    if (topRow < 0 || bottomRow >= this._height || topRow >= bottomRow) return;
+    if (topRow < 0 || bottomRow >= this._height || topRow > bottomRow) return;
 
     // Shift lines down
     for (let row = bottomRow; row > topRow; row--) {
@@ -151,17 +144,17 @@ export class TerminalBuffer {
     this.clearLineToSpaces(this._screen[topRow]);
   }
 
-  /** Insert count lines at the given row (shifts content down) */
-  insertLines(row: number, count: number): void {
+  /** Insert count lines at the given row (shifts the content down to bottomRow) */
+  insertLines(row: number, count: number, bottomRow: number = this._height - 1): void {
     for (let i = 0; i < count; i++) {
-      this.scrollDownRegion(row, this._height - 1);
+      this.scrollDownRegion(row, bottomRow);
     }
   }
 
-  /** Delete count lines at the given row (shifts content up) */
-  deleteLines(row: number, count: number): void {
+  /** Delete count lines at the given row (shifts the content up from bottomRow) */
+  deleteLines(row: number, count: number, bottomRow: number = this._height - 1): void {
     for (let i = 0; i < count; i++) {
-      this.scrollUpRegion(row, this._height - 1);
+      this.scrollUpRegion(row, bottomRow, false);
     }
   }
 

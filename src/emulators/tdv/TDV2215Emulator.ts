@@ -14,6 +14,7 @@ import { TDV2115CompatibilityHandler } from './components/TDV2115CompatibilityHa
 import { TDVInputProcessor } from './components/TDVInputProcessor';
 import { TDV2215Features } from './components/TDV2215Features';
 import { TDVCharacterSetType, CHARSET_TYPE_TO_FONTNUM } from './components/TDVCharacterSets';
+import { LINE_SIZE_ATTRIBUTES } from '../TerminalEmulatorBase';
 
 export class TDV2215Emulator extends TDVEmulatorBase {
   // Component handlers
@@ -248,16 +249,7 @@ export class TDV2215Emulator extends TDVEmulatorBase {
       }
     }
 
-    // Handle wrap pending
-    if (this.cursor.wrapPending && this.autoWrapMode) {
-      this.cursor.wrapPending = false;
-      this.cursor.carriageReturn();
-      if (this.cursor.row >= this.scrollBottom) {
-        this.scrollUp();
-      } else {
-        this.cursor.moveDown(1);
-      }
-    }
+    this.resolveWrap();
 
     // Insert mode: shift existing characters right
     if (this.insertMode && this.cursor.column < this.width - 1) {
@@ -267,7 +259,7 @@ export class TDV2215Emulator extends TDVEmulatorBase {
     // Write to buffer
     const cell = this.buffer.getCellRef(this.cursor.row, this.cursor.column);
     cell.codepoint = mappedCodepoint;
-    cell.attributes = this.currentAttributes;
+    cell.attributes = this.currentAttributes | (cell.attributes & LINE_SIZE_ATTRIBUTES);
     cell.foreground = this.currentForeground;
     cell.background = this.currentBackground;
     cell.fontNumber = fontNumber;

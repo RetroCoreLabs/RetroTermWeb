@@ -18,6 +18,10 @@
 - Virtual keyboard as the C# emulator: key places and sizes, key texts, the lamps L1 EXP to L4 MSG,
   CTRL codes, 7-bit codes of the national characters; the texts of a key stay in their places when
   the language changes
+- Screen as the C# emulator: scroll margins and origin mode for cursor moves, insert and delete line,
+  wrap and reports; new-line mode acts on LF; DECSC and DECRC keep the rendition, character sets,
+  origin mode and auto wrap; a VT100 answers CSI c, CSI > c and ESC Z and has double width and height
+  lines; CSI sequences with an unknown intermediate byte are ignored
 
 ## 0.1.0 (2026-02-27)
 

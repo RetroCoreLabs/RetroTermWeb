@@ -87,9 +87,9 @@ describe('Advanced Modes Rendering', () => {
       expect(emu().newLineMode).toBe(false);
     });
 
-    it('in new line mode, CR should also trigger LF', () => {
+    it('in new line mode, LF should also return to column 0', () => {
       term.write('\x1b[20h');
-      term.write('Line1\r');  // CR should also LF
+      term.write('Line1\n');
       term.write('Line2');
       expect(rowText(0)).toBe('Line1');
       expect(rowText(1)).toBe('Line2');

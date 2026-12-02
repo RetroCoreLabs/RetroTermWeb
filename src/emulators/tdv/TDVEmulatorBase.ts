@@ -7,7 +7,6 @@
 import { TerminalEmulatorBase } from '../TerminalEmulatorBase';
 import { EscapeSequenceParser } from '../../parser/EscapeSequenceParser';
 import { EventEmitter } from '../../terminal/Disposable';
-import { CharacterAttributes, setAttribute, clearAttribute } from '../../buffer/CharacterAttributes';
 import { TDVProtectedAreas } from './components/TDVProtectedAreas';
 import { TDVWorkAreas } from './components/TDVWorkAreas';
 import { TDVMessageLEDs, TDVMessageLEDType } from './components/TDVMessageLEDs';
@@ -365,63 +364,6 @@ export abstract class TDVEmulatorBase extends TerminalEmulatorBase implements IC
     }
 
     super.handleEscapeWithIntermediates(finalByte, intermediates);
-  }
-
-  /** Handle ESC # 3/4/5/6 for double-width/height lines */
-  protected handleDoubleWidthHeight(finalByte: number): void {
-    switch (finalByte) {
-      case 0x33: // ESC # 3 — Double-height top
-        this.setLineDoubleHeight(this.cursor.row, true);
-        break;
-      case 0x34: // ESC # 4 — Double-height bottom
-        this.setLineDoubleHeight(this.cursor.row, false);
-        break;
-      case 0x35: // ESC # 5 — Single-width single-height
-        this.setLineSingleSize(this.cursor.row);
-        break;
-      case 0x36: // ESC # 6 — Double-width
-        this.setLineDoubleWidth(this.cursor.row);
-        break;
-    }
-  }
-
-  // --- Double-width/height helpers ---
-
-  private setLineDoubleHeight(row: number, isTop: boolean): void {
-    for (let col = 0; col < this.width; col++) {
-      const cell = this.buffer.getCellRef(row, col);
-      cell.doubleWidth = true;
-      cell.doubleHeight = true;
-      if (isTop) {
-        cell.attributes = setAttribute(cell.attributes, CharacterAttributes.DoubleHeightTop);
-        cell.attributes = clearAttribute(cell.attributes, CharacterAttributes.DoubleHeightBottom);
-      } else {
-        cell.attributes = setAttribute(cell.attributes, CharacterAttributes.DoubleHeightBottom);
-        cell.attributes = clearAttribute(cell.attributes, CharacterAttributes.DoubleHeightTop);
-      }
-      cell.attributes = setAttribute(cell.attributes, CharacterAttributes.DoubleWidth);
-    }
-  }
-
-  private setLineDoubleWidth(row: number): void {
-    for (let col = 0; col < this.width; col++) {
-      const cell = this.buffer.getCellRef(row, col);
-      cell.doubleWidth = true;
-      cell.attributes = setAttribute(cell.attributes, CharacterAttributes.DoubleWidth);
-      cell.attributes = clearAttribute(cell.attributes, CharacterAttributes.DoubleHeightTop);
-      cell.attributes = clearAttribute(cell.attributes, CharacterAttributes.DoubleHeightBottom);
-    }
-  }
-
-  private setLineSingleSize(row: number): void {
-    for (let col = 0; col < this.width; col++) {
-      const cell = this.buffer.getCellRef(row, col);
-      cell.doubleWidth = false;
-      cell.doubleHeight = false;
-      cell.attributes = clearAttribute(cell.attributes, CharacterAttributes.DoubleWidth);
-      cell.attributes = clearAttribute(cell.attributes, CharacterAttributes.DoubleHeightTop);
-      cell.attributes = clearAttribute(cell.attributes, CharacterAttributes.DoubleHeightBottom);
-    }
   }
 
   // --- Character set mapping override ---

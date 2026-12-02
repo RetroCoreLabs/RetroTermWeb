@@ -160,8 +160,8 @@ describe('Terminal Modes Rendering', () => {
       term.write('\x1b[5;20r'); // Set scroll region
       term.write('\x1b[?6h');   // Enable origin mode
       expect(emu().originMode).toBe(true);
-      // Cursor is homed
-      expect(cursor().row).toBe(0);
+      // Cursor is homed to the top margin
+      expect(cursor().row).toBe(4);
       expect(cursor().column).toBe(0);
     });
 

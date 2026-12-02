@@ -187,18 +187,18 @@ describe('Cursor Save/Restore Rendering', () => {
     expect(buffer.getCell(0, 0).codepoint).toBe('Z'.charCodeAt(0));
   });
 
-  it('DECSC/DECRC preserves position while attributes are independent', () => {
+  it('DECSC/DECRC preserves position and character attributes', () => {
     // Move to a known position
     term.write('\x1b[3;5H');
     // Set bold (SGR 1)
     term.write('\x1b[1m');
-    // Save cursor (ESC 7) — saves position and style, not character attributes
+    // Save cursor (ESC 7) — saves position, style and character attributes
     term.write('\x1b7');
     // Reset attributes (SGR 0)
     term.write('\x1b[0m');
     // Move elsewhere and write 'A' (should be normal, not bold)
     term.write('\x1b[1;1HA');
-    // Restore cursor (ESC 8) — restores position only
+    // Restore cursor (ESC 8) — restores position and attributes
     term.write('\x1b8');
     // Write 'B' at restored position
     term.write('B');
@@ -213,9 +213,8 @@ describe('Cursor Save/Restore Rendering', () => {
     // B should be at restored position (2, 4) — row 3 col 5 (1-based) = (2, 4) (0-based)
     const cellB = buffer.getCell(2, 4);
     expect(cellB.codepoint).toBe('B'.charCodeAt(0));
-    // B is also not bold because SGR 0 reset was done before restore and restore does not
-    // affect the currentAttributes — they remain at whatever state they were in
-    expect(cellB.attributes & 0x0001).toBeFalsy();
+    // B is bold again: the rendition was saved
+    expect(cellB.attributes & 0x0001).toBeTruthy();
   });
 });
 

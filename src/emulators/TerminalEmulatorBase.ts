@@ -54,6 +54,22 @@ const DEC_SPECIAL_GRAPHICS: Map<number, number> = new Map([
   [0x73, 0x23BD], // s -> ⎽ (horizontal scanline 9)
 ]);
 
+/** The attributes that belong to the line and not to its characters */
+export const LINE_SIZE_ATTRIBUTES = CharacterAttributes.DoubleWidth
+  | CharacterAttributes.DoubleHeightTop | CharacterAttributes.DoubleHeightBottom;
+
+/** What DECSC keeps besides the cursor */
+interface SavedState {
+  attributes: CharacterAttributes;
+  foreground: TerminalColor;
+  background: TerminalColor;
+  characterSet: number;
+  characterSets: number[];
+  activeCharacterSet: number;
+  originMode: boolean;
+  autoWrapMode: boolean;
+}
+
 export class TerminalEmulatorBase {
   readonly buffer: TerminalBuffer;
   cursor: CursorState;
@@ -85,6 +101,8 @@ export class TerminalEmulatorBase {
   /** ISO 646 character set variant (0=International, overridden by TDV emulators) */
   get characterSetVariant(): number { return 0; }
   set characterSetVariant(_value: number) { /* override in derived */ }
+
+  private _savedState: SavedState | null = null;
 
   // Tab stops
   private _tabStops: boolean[];
@@ -161,6 +179,7 @@ export class TerminalEmulatorBase {
     this.originMode = false;
     this.characterSets = [0, 0, 0, 0];
     this.activeCharacterSet = 0;
+    this._savedState = null;
     this._initDefaultTabStops();
   }
 
@@ -196,12 +215,14 @@ export class TerminalEmulatorBase {
       case 0x0B: // VT (Vertical Tab)
       case 0x0C: // FF (Form Feed)
         this.handleLineFeed();
+        // LNM adds a carriage return to a received line feed, never a line feed to a carriage
+        // return (VT420 Programmer Reference, LNM)
+        if (this.newLineMode) {
+          this.cursor.carriageReturn();
+        }
         break;
       case 0x0D: // CR (Carriage Return)
         this.cursor.carriageReturn();
-        if (this.newLineMode) {
-          this.handleLineFeed();
-        }
         break;
       case 0x0E: // SO (Shift Out — invoke G1)
         this.activeCharacterSet = 1;
@@ -240,10 +261,13 @@ export class TerminalEmulatorBase {
         }
         break;
       case 0x37: // ESC 7 — DECSC (Save Cursor)
-        this.cursor.save();
+        this.saveState();
         break;
       case 0x38: // ESC 8 — DECRC (Restore Cursor)
-        this.cursor.restore();
+        this.restoreState();
+        break;
+      case 0x5A: // ESC Z — DECID, the old form of CSI c
+        this.handleDeviceAttributes(0, 0);
         break;
       case 0x63: // ESC c — RIS (Full Reset)
         this.reset();
@@ -263,6 +287,10 @@ export class TerminalEmulatorBase {
     if (intermediates.length === 0) return;
 
     const intermediate = intermediates[0];
+    if (intermediates.length === 1 && intermediate === 0x23) { // #
+      this.handleDoubleWidthHeight(finalByte);
+      return;
+    }
     let gxIndex = -1;
 
     // Map intermediate byte to G0-G3
@@ -301,12 +329,15 @@ export class TerminalEmulatorBase {
       return;
     }
 
+    // An intermediate byte is part of the name of a sequence; only SP q and " q are known here
+    if (parser.getIntermediates().length > 0 && finalByte !== 0x71) return;
+
     switch (finalByte) {
       case 0x41: // A — CUU (Cursor Up)
-        this.cursor.moveUp(parser.getParam(0, 1));
+        this.moveUpWithinMargins(parser.getParam(0, 1));
         break;
       case 0x42: // B — CUD (Cursor Down)
-        this.cursor.moveDown(parser.getParam(0, 1));
+        this.moveDownWithinMargins(parser.getParam(0, 1));
         break;
       case 0x43: // C — CUF (Cursor Forward)
         this.cursor.moveForward(parser.getParam(0, 1));
@@ -315,11 +346,11 @@ export class TerminalEmulatorBase {
         this.cursor.moveBackward(parser.getParam(0, 1));
         break;
       case 0x45: // E — CNL (Cursor Next Line)
-        this.cursor.moveDown(parser.getParam(0, 1));
+        this.moveDownWithinMargins(parser.getParam(0, 1));
         this.cursor.carriageReturn();
         break;
       case 0x46: // F — CPL (Cursor Previous Line)
-        this.cursor.moveUp(parser.getParam(0, 1));
+        this.moveUpWithinMargins(parser.getParam(0, 1));
         this.cursor.carriageReturn();
         break;
       case 0x47: // G — CHA (Cursor Horizontal Absolute)
@@ -327,14 +358,8 @@ export class TerminalEmulatorBase {
         break;
       case 0x48: // H — CUP (Cursor Position)
       case 0x66: // f — HVP (Horizontal Vertical Position)
-        {
-          let row = parser.getParam(0, 1) - 1;
-          const col = parser.getParam(1, 1) - 1;
-          if (this.originMode) {
-            row += this.scrollTop;
-          }
-          this.cursor.moveTo(row, col);
-        }
+        this.setRowFromHost(parser.getParam(0, 1));
+        this.cursor.column = parser.getParam(1, 1) - 1;
         break;
       case 0x4A: // J — ED (Erase in Display)
         this.handleEraseInDisplay(parser.getParam(0, 0));
@@ -343,10 +368,16 @@ export class TerminalEmulatorBase {
         this.handleEraseInLine(parser.getParam(0, 0));
         break;
       case 0x4C: // L — IL (Insert Lines)
-        this.buffer.insertLines(this.cursor.row, parser.getParam(0, 1));
+        if (this.cursor.row >= this.scrollTop && this.cursor.row <= this.scrollBottom) {
+          this.buffer.insertLines(this.cursor.row, parser.getParam(0, 1), this.scrollBottom);
+        }
+        this.cursor.carriageReturn();
         break;
       case 0x4D: // M — DL (Delete Lines)
-        this.buffer.deleteLines(this.cursor.row, parser.getParam(0, 1));
+        if (this.cursor.row >= this.scrollTop && this.cursor.row <= this.scrollBottom) {
+          this.buffer.deleteLines(this.cursor.row, parser.getParam(0, 1), this.scrollBottom);
+        }
+        this.cursor.carriageReturn();
         break;
       case 0x50: // P — DCH (Delete Characters)
         this.deleteCharacters(this.cursor.row, this.cursor.column, parser.getParam(0, 1));
@@ -354,8 +385,11 @@ export class TerminalEmulatorBase {
       case 0x58: // X — ECH (Erase Characters)
         this.eraseCharacters(this.cursor.row, this.cursor.column, parser.getParam(0, 1));
         break;
+      case 0x63: // c — DA (Device Attributes)
+        this.handleDeviceAttributes(privateMarker, parser.getParam(0, 0));
+        break;
       case 0x64: // d — VPA (Vertical Position Absolute)
-        this.cursor.row = parser.getParam(0, 1) - 1;
+        this.setRowFromHost(parser.getParam(0, 1));
         break;
       case 0x6D: // m — SGR (Select Graphic Rendition)
         this.handleSgr(parser);
@@ -375,10 +409,10 @@ export class TerminalEmulatorBase {
         }
         break;
       case 0x73: // s — SCOSC (Save Cursor)
-        this.cursor.save();
+        this.saveState();
         break;
       case 0x75: // u — SCORC (Restore Cursor)
-        this.cursor.restore();
+        this.restoreState();
         break;
       case 0x40: // @ — ICH (Insert Characters)
         this.insertCharacters(this.cursor.row, this.cursor.column, parser.getParam(0, 1));
@@ -448,7 +482,7 @@ export class TerminalEmulatorBase {
           break;
         case 6: // DECOM — Origin Mode
           this.originMode = enable;
-          this.cursor.home();
+          this.cursor.moveTo(enable ? this.scrollTop : 0, 0);
           break;
         case 7: // DECAWM — Auto Wrap Mode
           this.autoWrapMode = enable;
@@ -470,18 +504,18 @@ export class TerminalEmulatorBase {
           break;
         case 1048: // Save/Restore cursor
           if (enable) {
-            this.cursor.save();
+            this.saveState();
           } else {
-            this.cursor.restore();
+            this.restoreState();
           }
           break;
         case 1049: // Alternate screen buffer + save cursor
           if (enable) {
-            this.cursor.save();
+            this.saveState();
             this.buffer.switchToAlternateBuffer();
           } else {
             this.buffer.switchToPrimaryBuffer();
-            this.cursor.restore();
+            this.restoreState();
           }
           break;
       }
@@ -656,9 +690,80 @@ export class TerminalEmulatorBase {
         this.sendResponse(encodeResponse('\x1b[0n'));
         break;
       case 6: // Cursor position report
-        this.sendResponse(encodeResponse(`\x1b[${this.cursor.row + 1};${this.cursor.column + 1}R`));
+        { // the row as the host addresses it
+          const row = this.cursor.row - (this.originMode ? this.scrollTop : 0) + 1;
+          this.sendResponse(encodeResponse(`\x1b[${row};${this.cursor.column + 1}R`));
+        }
         break;
     }
+  }
+
+  /** DA — Device Attributes, as a VT100 with the advanced video option */
+  protected handleDeviceAttributes(privateMarker: number, parameter: number): void {
+    if (parameter !== 0) return; // not a request
+    if (privateMarker === 0x3E) { // >
+      this.sendResponse(encodeResponse('\x1b[>0;10;0c'));
+    } else if (privateMarker === 0) {
+      this.sendResponse(encodeResponse('\x1b[?1;2c'));
+    }
+  }
+
+  // --- Cursor: saving, margins and origin mode ---
+
+  /** DECSC — the cursor, the rendition, the character sets, origin mode and auto wrap */
+  protected saveState(): void {
+    this.cursor.save();
+    this._savedState = {
+      attributes: this.currentAttributes,
+      foreground: this.currentForeground,
+      background: this.currentBackground,
+      characterSet: this.currentCharacterSet,
+      characterSets: [...this.characterSets],
+      activeCharacterSet: this.activeCharacterSet,
+      originMode: this.originMode,
+      autoWrapMode: this.autoWrapMode,
+    };
+  }
+
+  /** DECRC — what DECSC saved; the home position and the normal rendition when nothing was */
+  protected restoreState(): void {
+    this.cursor.restore();
+    const saved = this._savedState;
+    if (!saved) {
+      this.cursor.home();
+      this.currentAttributes = CharacterAttributes.None;
+      this.currentForeground = TerminalColor.Default;
+      this.currentBackground = TerminalColor.Default;
+      return;
+    }
+    this.currentAttributes = saved.attributes;
+    this.currentForeground = saved.foreground;
+    this.currentBackground = saved.background;
+    this.currentCharacterSet = saved.characterSet;
+    this.characterSets = [...saved.characterSets];
+    this.activeCharacterSet = saved.activeCharacterSet;
+    this.originMode = saved.originMode;
+    this.autoWrapMode = saved.autoWrapMode;
+    this.cursor.autoWrap = saved.autoWrapMode;
+  }
+
+  /** Put the cursor on a row the host counts from 1, or from the top margin in origin mode */
+  protected setRowFromHost(row: number): void {
+    const lowest = this.originMode ? this.scrollTop : 0;
+    const highest = this.originMode ? this.scrollBottom : this.height - 1;
+    this.cursor.row = Math.max(lowest, Math.min(highest, lowest + row - 1));
+  }
+
+  /** Up, to the top margin when the cursor is at or below it */
+  protected moveUpWithinMargins(count: number): void {
+    const limit = this.cursor.row >= this.scrollTop ? this.scrollTop : 0;
+    this.cursor.row = Math.max(limit, this.cursor.row - Math.max(1, count));
+  }
+
+  /** Down, to the bottom margin when the cursor is at or above it */
+  protected moveDownWithinMargins(count: number): void {
+    const limit = this.cursor.row <= this.scrollBottom ? this.scrollBottom : this.height - 1;
+    this.cursor.row = Math.min(limit, this.cursor.row + Math.max(1, count));
   }
 
   // --- OSC Handling ---
@@ -780,15 +885,17 @@ export class TerminalEmulatorBase {
   // --- Line Feed / Scroll ---
 
   protected handleLineFeed(): void {
-    if (this.cursor.row < this.scrollBottom) {
-      this.cursor.moveDown(1);
-    } else if (this.cursor.row === this.scrollBottom) {
+    this.cursor.wrapPending = false;
+    if (this.cursor.row === this.scrollBottom) {
       this.scrollUp();
+    } else {
+      this.cursor.moveDown(1);
     }
   }
 
   protected handleReverseLineFeed(): void {
-    if (this.cursor.row <= this.scrollTop) {
+    this.cursor.wrapPending = false;
+    if (this.cursor.row === this.scrollTop) {
       this.scrollDown();
     } else {
       this.cursor.moveUp(1);
@@ -816,18 +923,14 @@ export class TerminalEmulatorBase {
   // --- Scroll Region ---
 
   protected setScrollRegion(top: number, bottom: number): void {
-    // Convert from 1-indexed to 0-indexed
-    const t = top - 1;
-    const b = bottom - 1;
-    if (t >= 0 && b < this.height && t < b) {
+    // 0 is the limit of the page at that end; convert from 1-indexed to 0-indexed
+    const t = Math.max(0, top - 1);
+    const b = Math.min(this.height - 1, (bottom <= 0 ? this.height : bottom) - 1);
+    if (t < b) {
       this.scrollTop = t;
       this.scrollBottom = b;
       // Move cursor home (adjusted for origin mode)
-      if (this.originMode) {
-        this.cursor.moveTo(this.scrollTop, 0);
-      } else {
-        this.cursor.home();
-      }
+      this.cursor.moveTo(this.originMode ? t : 0, 0);
     }
   }
 
@@ -837,19 +940,65 @@ export class TerminalEmulatorBase {
     this.cursor.home();
   }
 
+  /** Handle ESC # 3/4/5/6 for double-width/height lines */
+  protected handleDoubleWidthHeight(finalByte: number): void {
+    switch (finalByte) {
+      case 0x33: // ESC # 3 — Double-height top
+        this.setLineDoubleHeight(this.cursor.row, true);
+        break;
+      case 0x34: // ESC # 4 — Double-height bottom
+        this.setLineDoubleHeight(this.cursor.row, false);
+        break;
+      case 0x35: // ESC # 5 — Single-width single-height
+        this.setLineSingleSize(this.cursor.row);
+        break;
+      case 0x36: // ESC # 6 — Double-width
+        this.setLineDoubleWidth(this.cursor.row);
+        break;
+    }
+  }
+
+  // --- Double-width/height helpers ---
+
+  private setLineDoubleHeight(row: number, isTop: boolean): void {
+    for (let col = 0; col < this.width; col++) {
+      const cell = this.buffer.getCellRef(row, col);
+      cell.doubleWidth = true;
+      cell.doubleHeight = true;
+      if (isTop) {
+        cell.attributes = setAttribute(cell.attributes, CharacterAttributes.DoubleHeightTop);
+        cell.attributes = clearAttribute(cell.attributes, CharacterAttributes.DoubleHeightBottom);
+      } else {
+        cell.attributes = setAttribute(cell.attributes, CharacterAttributes.DoubleHeightBottom);
+        cell.attributes = clearAttribute(cell.attributes, CharacterAttributes.DoubleHeightTop);
+      }
+      cell.attributes = setAttribute(cell.attributes, CharacterAttributes.DoubleWidth);
+    }
+  }
+
+  private setLineDoubleWidth(row: number): void {
+    for (let col = 0; col < this.width; col++) {
+      const cell = this.buffer.getCellRef(row, col);
+      cell.doubleWidth = true;
+      cell.attributes = setAttribute(cell.attributes, CharacterAttributes.DoubleWidth);
+    }
+  }
+
+  private setLineSingleSize(row: number): void {
+    for (let col = 0; col < this.width; col++) {
+      const cell = this.buffer.getCellRef(row, col);
+      cell.doubleWidth = false;
+      cell.doubleHeight = false;
+      cell.attributes = clearAttribute(cell.attributes, CharacterAttributes.DoubleWidth);
+      cell.attributes = clearAttribute(cell.attributes, CharacterAttributes.DoubleHeightTop);
+      cell.attributes = clearAttribute(cell.attributes, CharacterAttributes.DoubleHeightBottom);
+    }
+  }
+
   // --- Character Handling ---
 
   protected handleCharacter(codepoint: number): void {
-    // Handle wrap pending
-    if (this.cursor.wrapPending && this.autoWrapMode) {
-      this.cursor.wrapPending = false;
-      this.cursor.carriageReturn();
-      if (this.cursor.row >= this.scrollBottom) {
-        this.scrollUp();
-      } else {
-        this.cursor.moveDown(1);
-      }
-    }
+    this.resolveWrap();
 
     // Insert mode: shift existing characters right
     if (this.insertMode && this.cursor.column < this.width - 1) {
@@ -866,7 +1015,7 @@ export class TerminalEmulatorBase {
     // Write to buffer
     const cell = this.buffer.getCellRef(this.cursor.row, this.cursor.column);
     cell.codepoint = mapped;
-    cell.attributes = this.currentAttributes;
+    cell.attributes = this.currentAttributes | (cell.attributes & LINE_SIZE_ATTRIBUTES);
     cell.foreground = this.currentForeground;
     cell.background = this.currentBackground;
     cell.characterSet = activeCharSetDesignation;
@@ -877,6 +1026,13 @@ export class TerminalEmulatorBase {
     } else if (this.autoWrapMode) {
       this.cursor.wrapPending = true;
     }
+  }
+
+  /** Do the wrap the last character of a line left pending; only the bottom margin scrolls */
+  protected resolveWrap(): void {
+    if (!this.cursor.wrapPending || !this.autoWrapMode) return;
+    this.cursor.carriageReturn();
+    this.handleLineFeed();
   }
 
   /** Apply character set mapping to a codepoint */
