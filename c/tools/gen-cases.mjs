@@ -44,7 +44,8 @@ function hex(bytes) {
 }
 
 function makeEmulator(model) {
-  return model === 'tdv2200' ? new ts.TDV2200Emulator(80, 25) : new ts.TerminalEmulatorBase(80, 24);
+  return model === 'tdv2200' ? new ts.TDV2200Emulator(80, 25)
+    : new ts.TerminalEmulatorBase(80, 24);
 }
 
 // The same text as tests/test_parity.c writes; change both together.
@@ -63,12 +64,21 @@ function dump(model, bytes) {
   const lines = [`cursor ${cursor.row} ${cursor.column} ${cursor.visible ? 1 : 0}`,
     `sent ${hex(sent)}`, `bell ${bells}`, `title ${title}`];
   for (let row = 0; row < buffer.height; row++) {
-    const text = dumpRow(buffer, row);
+    const text = dumpRow(buffer, row) + dumpSize(buffer, row);
     if (text !== '') {
       lines.push(`row ${row}${text}`);
     }
   }
   return lines;
+}
+
+// The line size, read in the last column, where the cases do not write.
+function dumpSize(buffer, row) {
+  const bits = buffer.getCell(row, buffer.width - 1).attributes & 0xE00;
+  if (bits === 0) {
+    return '';
+  }
+  return ` size ${(bits & 0x400) !== 0 ? 2 : (bits & 0x800) !== 0 ? 3 : 1}`;
 }
 
 function dumpRow(buffer, row) {
@@ -132,6 +142,10 @@ function addSpec() {
   for (const letter of 'INSG') {
     addCase(`spec.iso646-${letter}`, 'tdv2200', `\x1b%${letter}#@[\\]^\`{|}~`);
   }
+  for (const size of '3456') {
+    addCase(`line.vt100-${size}`, 'vt100', `[5;5Hab#${size}cd`);
+    addCase(`line.tdv2200-${size}`, 'tdv2200', `[5;5Hab#${size}cd`);
+  }
   for (const mode of ts.spec.TDV_PRIVATE_MODES) {
     const number = mode.id;
     addCase(`spec.mode-${number}-set`, 'tdv2200', `${prologue}\x1b[?${number}h${epilogue}`);
@@ -186,7 +200,8 @@ addSpec();
 addRandom('vt100', 100);
 addRandom('tdv2200', 100);
 
-const output = `# Written by c/tools/gen-cases.mjs from test/fixtures and src; do not edit.\n${cases.join('\n')}\n`;
+const heading = '# Written by c/tools/gen-cases.mjs from test/fixtures and src; do not edit.';
+const output = `${heading}\n${cases.join('\n')}\n`;
 
 if (process.argv.includes('--check')) {
   if (readFileSync(outFile, 'utf8') !== output) {

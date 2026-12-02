@@ -108,6 +108,15 @@ static void dump_row(Text *out, const RtTerm *t, int row)
         }
         append(out, "%x", (unsigned)cell->codepoint);
     }
+    if (rt_term_line_size(t, row) != RT_LINE_SINGLE)
+    {
+        if (!any)
+        {
+            append(out, "row %d", row);
+        }
+        append(out, " size %d", (int)rt_term_line_size(t, row));
+        any = true;
+    }
     if (any)
     {
         append(out, "\n");

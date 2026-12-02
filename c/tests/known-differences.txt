@@ -54,3 +54,8 @@ spec.dsr  2215 8.7: DSR answers 6 only; TS answers 5
 random.vt100.3  IL and DL on the bottom line erase it; TS does nothing there (TerminalBuffer.ts 121 and 143)
 random.vt100.26  IL and DL on the bottom line erase it; TS does nothing there (TerminalBuffer.ts 121 and 143)
 random.vt100.68  IL and DL on the bottom line erase it; TS does nothing there (TerminalBuffer.ts 121 and 143)
+line.tdv2200-3  2215 8.6: ESC # takes 5 and 6 only
+line.tdv2200-4  2215 8.6: ESC # takes 5 and 6 only
+line.vt100-3  the VT100 has line sizes (VT420 p. 145); the TS base has none
+line.vt100-4  the VT100 has line sizes (VT420 p. 145); the TS base has none
+line.vt100-6  the VT100 has line sizes (VT420 p. 145); the TS base has none
