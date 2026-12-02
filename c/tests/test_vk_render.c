@@ -1,0 +1,215 @@
+/*
+ * test_vk_render.c - the picture of the keyboard against the rules of rt_vk_render.h.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ */
+#include "retroterm/rt_vk_render.h"
+
+#include <stdio.h>
+
+#include "test_support.h"
+
+#define MAX_W   1600
+#define MAX_H   500
+#define PADDING 0xDEADBEEFu
+#define PANEL   0xFF2D2D30u
+#define WHITE   0xFFF5F5F0u
+#define PRESSED 0xFFC8C8C3u
+#define GREEN   0xFF00DC00u
+#define GREY    0xFF505050u
+#define BLACK   0xFF000000u
+
+static uint32_t s_pixels[MAX_H][MAX_W];
+static uint32_t s_other[MAX_H][MAX_W];
+static const RtSurface k_surface = {s_pixels, MAX_W, MAX_H, sizeof s_pixels[0], RT_PIXEL_ARGB32};
+
+#define PIXEL(x, y, want) CHECK_INT(s_pixels[(y)][(x)], (want))
+
+static int draw(const RtVKeyboard *keyboard, const RtLampState *lamps, uint32_t now_ms)
+{
+    for (int y = 0; y < MAX_H; y++)
+    {
+        for (int x = 0; x < MAX_W; x++)
+        {
+            s_pixels[y][x] = PADDING;
+        }
+    }
+    return rt_vk_render(keyboard, lamps, 100, now_ms, &k_surface);
+}
+
+static RtVKey key_of(const char *grid, int *index)
+{
+    RtVKey vkey = {0};
+
+    for (int i = 0; rt_vkeyboard_key(i, &vkey) > 0; i++)
+    {
+        if (strcmp(rt_keys_info(vkey.key)->grid, grid) == 0)
+        {
+            *index = i;
+            return vkey;
+        }
+    }
+    *index = -1;
+    return vkey;
+}
+
+/* C1 is A: the key is 60 x 60, the label 8 x 14 in its middle. */
+static void test_key(void)
+{
+    static const char *const k_a[14] = {
+        "........", "..###...", ".#...#..", "#.....#.", "#.....#.", "#.....#.", "#######.",
+        "#.....#.", "#.....#.", "#.....#.", "........", "........", "........", "........"};
+    const RtVKeyboard keyboard = {.language = RT_LANG_NORWEGIAN};
+    int index = 0;
+    const RtVKey a = key_of("C1", &index);
+
+    CHECK_INT(draw(&keyboard, NULL, 0u), 0);
+    PIXEL(a.x, a.y, 0xFF808080u);
+    PIXEL(a.x + 1, a.y + 1, 0xFFEBEBE1u);
+    PIXEL(a.x + 6, a.y + 6, WHITE);
+    PIXEL(a.x + 59, a.y + 59, 0xFF808080u);
+    PIXEL(a.x + 60, a.y + 30, PANEL);
+    for (int y = 0; y < 14; y++)
+    {
+        for (int x = 0; x < 8; x++)
+        {
+            CHECK_INT(s_pixels[a.y + 23 + y][a.x + 26 + x], k_a[y][x] == '#' ? BLACK : WHITE);
+        }
+    }
+    PIXEL(1578, 459, PANEL);
+    PIXEL(1579, 0, PADDING);
+    PIXEL(0, 460, PADDING);
+}
+
+static void test_colors(void)
+{
+    const RtVKeyboard keyboard = {.language = RT_LANG_NORWEGIAN};
+    int index = 0;
+    RtVKey vkey = {0};
+
+    CHECK_INT(draw(&keyboard, NULL, 0u), 0);
+    for (int i = 0; rt_vkeyboard_key(i, &vkey) > 0; i++)
+    {
+        static const uint32_t k_tops[3] = {WHITE, 0xFFE6C378u, 0xFFAA8255u};
+
+        CHECK_INT(s_pixels[vkey.y + 7][vkey.x + 7], k_tops[rt_keys_info(vkey.key)->color]);
+        index++;
+    }
+    CHECK_INT(index, rt_vkeyboard_count());
+}
+
+/* SHIFT changes the two SHIFT keys and nothing else. */
+static void test_on(void)
+{
+    RtVKeyboard keyboard = {.language = RT_LANG_NORWEGIAN};
+    int left = 0;
+    int right = 0;
+    int other = 0;
+
+    (void)key_of("B99", &left);
+    (void)key_of("B11", &right);
+    CHECK_INT(draw(&keyboard, NULL, 0u), 0);
+    memcpy(s_other, s_pixels, sizeof s_pixels);
+    keyboard.shift = true;
+    CHECK_INT(draw(&keyboard, NULL, 0u), 0);
+    for (int y = 0; y < 460; y++)
+    {
+        for (int x = 0; x < 1579; x++)
+        {
+            const int at = rt_vkeyboard_at(x, y);
+
+            if (s_pixels[y][x] != s_other[y][x] && at != left && at != right)
+            {
+                other++;
+            }
+        }
+    }
+    CHECK_INT(other, 0);
+    const RtVKey shift = key_of("B99", &left);
+
+    PIXEL(shift.x, shift.y, 0xFF00008Bu);
+    PIXEL(shift.x + 7, shift.y + 7, PRESSED);
+}
+
+static void test_held(void)
+{
+    RtVKeyboard keyboard = {.language = RT_LANG_NORWEGIAN};
+    int index = 0;
+    const RtVKey a = key_of("C1", &index);
+
+    keyboard.held = index + 1;
+    CHECK_INT(draw(&keyboard, NULL, 0u), 0);
+    PIXEL(a.x + 7, a.y + 7, PRESSED);
+    PIXEL(a.x + 65 + 7, a.y + 7, WHITE);
+}
+
+static void test_lamps(void)
+{
+    const RtLampState lamps[RT_LAMPS] = {RT_LAMP_ON, RT_LAMP_OFF, RT_LAMP_BLINK, RT_LAMP_OFF};
+    RtVKeyboard keyboard = {.language = RT_LANG_NORWEGIAN, .caps = true};
+    int index = 0;
+    const RtVKey caps = key_of("E0", &index);
+    const RtVKey lock = key_of("C0", &index);
+
+    CHECK_INT(draw(&keyboard, lamps, 499u), 0);
+    PIXEL(85, 95, GREEN);
+    PIXEL(215, 95, GREY);
+    PIXEL(345, 95, GREEN);
+    PIXEL(475, 95, GREY);
+    PIXEL(85 + 9, 95, PANEL);
+    PIXEL(caps.x + 7 + 5, caps.y + 30, GREEN); /* 88 / 12 and the radius */
+    PIXEL(lock.x + 6 + 5, lock.y + 30, GREY);
+    CHECK_INT(draw(&keyboard, lamps, 500u), 0);
+    PIXEL(85, 95, GREEN);
+    PIXEL(345, 95, GREY);
+    CHECK_INT(draw(&keyboard, NULL, 0u), 0);
+    PIXEL(85, 95, GREY);
+}
+
+/* At one pixel a unit every label of every language is shown whole. */
+static void test_languages(void)
+{
+    for (int language = 0; language < RT_LANG_COUNT; language++)
+    {
+        const RtVKeyboard keyboard = {.language = (RtLanguage)language};
+
+        CHECK_INT(draw(&keyboard, NULL, 0u), 0);
+    }
+}
+
+static void test_sizes(void)
+{
+    const RtVKeyboard keyboard = {.language = RT_LANG_NORWEGIAN};
+    RtSurface small = k_surface;
+    int width = 0;
+    int height = 0;
+    int f54 = 0;
+    const RtVKey vkey = key_of("F54", &f54);
+
+    rt_vk_render_size(50, &width, &height);
+    CHECK_INT(width, 789);
+    CHECK_INT(height, 230);
+    CHECK(rt_vk_render(&keyboard, NULL, 50, 0u, &k_surface) > 0); /* long labels are cut */
+    CHECK_INT(rt_vk_render_at(50, (vkey.x + 30) / 2, (vkey.y + 30) / 2), f54);
+    CHECK_INT(rt_vk_render_at(100, vkey.x, vkey.y), f54);
+    CHECK_INT(rt_vk_render_at(200, 2 * vkey.x, 2 * vkey.y), f54);
+    CHECK_INT(rt_vk_render_at(100, 1065, 5), RT_KEYS_E_UNKNOWN);
+    CHECK_INT(rt_vk_render_at(100, -1, 5), RT_KEYS_E_UNKNOWN);
+    CHECK_INT(rt_vk_render(&keyboard, NULL, 24, 0u, &k_surface), RT_RENDER_E_ARGUMENT);
+    CHECK_INT(rt_vk_render(&keyboard, NULL, 401, 0u, &k_surface), RT_RENDER_E_ARGUMENT);
+    CHECK_INT(rt_vk_render(NULL, NULL, 100, 0u, &k_surface), RT_RENDER_E_ARGUMENT);
+    small.height = 459;
+    CHECK_INT(rt_vk_render(&keyboard, NULL, 100, 0u, &small), RT_RENDER_E_SURFACE);
+}
+
+int main(int argc, char **argv)
+{
+    static const TestCase k_tests[] = {
+        {"key", test_key},     {"colors", test_colors}, {"on", test_on},
+        {"held", test_held},   {"lamps", test_lamps},   {"languages", test_languages},
+        {"sizes", test_sizes},
+    };
+
+    return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], argc > 1 ? argv[1] : NULL);
+}

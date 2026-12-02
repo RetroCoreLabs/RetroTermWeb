@@ -53,6 +53,7 @@ target_sources(retroterm PRIVATE
     src/keys_table.c
     src/keys_tdv.c
     src/keys_vt.c
+    src/vk_render.c
     src/vkeyboard.c)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     add_executable(test_keys tests/test_keys.c)

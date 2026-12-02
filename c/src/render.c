@@ -138,8 +138,11 @@ static bool is_selected(const RtSelection *s, int row, int col)
     }
     const bool forward = !is_before(s->row1, s->col1, s->row0, s->col0);
 
-    return forward ? !is_before(row, col, s->row0, s->col0) && !is_before(s->row1, s->col1, row, col)
-                   : !is_before(row, col, s->row1, s->col1) && !is_before(s->row0, s->col0, row, col);
+    if (forward)
+    {
+        return !is_before(row, col, s->row0, s->col0) && !is_before(s->row1, s->col1, row, col);
+    }
+    return !is_before(row, col, s->row1, s->col1) && !is_before(s->row0, s->col0, row, col);
 }
 
 static RtRect row_rect(const Frame *f, int row)
