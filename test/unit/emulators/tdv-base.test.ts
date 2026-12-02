@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { CharacterAttributes } from '../../../src/buffer/CharacterAttributes';
 import { TDV2215Emulator } from '../../../src/emulators/tdv/TDV2215Emulator';
 import { TDV2200Emulator } from '../../../src/emulators/tdv/TDV2200Emulator';
 import { encode, getRowTextTrimmed, collectResponses, decodeResponse } from '../../helpers/test-emulator';
@@ -46,16 +47,16 @@ describe('TDVEmulatorBase (via TDV2215Emulator)', () => {
       const emu = create();
       // Write some text
       emu.processData(encode('ABCDEFGHIJ'));
-      // ESC[attr;x1;y1;x2;y2z — Set bold in cols 0-4, row 0
-      emu.processData(encode('\x1b[1;0;0;4;0z'));
+      // ESC[l1;c1;l2;c2;attr z, reverse in cols 0-4, row 0
+      emu.processData(encode('\x1b[1;1;1;5;7z'));
       for (let col = 0; col <= 4; col++) {
-        expect(emu.buffer.getCellRef(0, col).attributes & 1).toBe(1); // Bold
+        expect(emu.buffer.getCellRef(0, col).attributes).toBe(CharacterAttributes.Reverse);
       }
     });
 
     it('should handle NDDWA (define work area)', () => {
       const emu = create();
-      emu.processData(encode('\x1b[5;3;40;20~'));
+      emu.processData(encode('\x1b[4;6;21;41~'));
       const wa = emu.currentWorkArea;
       expect(wa.left).toBe(5);
       expect(wa.top).toBe(3);
@@ -65,7 +66,7 @@ describe('TDVEmulatorBase (via TDV2215Emulator)', () => {
 
     it('should clear work area with no params', () => {
       const emu = create();
-      emu.processData(encode('\x1b[5;3;40;20~'));
+      emu.processData(encode('\x1b[4;6;21;41~'));
       emu.processData(encode('\x1b[~')); // No params = clear
       const wa = emu.currentWorkArea;
       expect(wa.left).toBe(0);
@@ -75,12 +76,12 @@ describe('TDVEmulatorBase (via TDV2215Emulator)', () => {
     it('should handle NDSREC (save rectangle) and NDRREC (restore)', () => {
       const emu = create();
       emu.processData(encode('ABCDE'));
-      // Save cols 0-4, row 0: x1=0, y1=0, x2=4, y2=0
-      emu.processData(encode('\x1b[0;0;4;0u'));
+      // Save cols 0-4, row 0: l1;c1;l2;c2, counted from 1
+      emu.processData(encode('\x1b[1;1;1;5u'));
       // Overwrite
       emu.processData(encode('\x1b[HXXXXX'));
       // Restore at position (0, 0)
-      emu.processData(encode('\x1b[0;0v'));
+      emu.processData(encode('\x1b[1;1v'));
       expect(getRowTextTrimmed(emu.buffer, 0).substring(0, 5)).toBe('ABCDE');
     });
   });
@@ -185,11 +186,11 @@ describe('TDVEmulatorBase (via TDV2215Emulator)', () => {
 
     it('should respond to mode query (DECRQM)', () => {
       const emu = create();
-      emu.processData(encode('\x1b[?67h')); // Enable smooth scroll
+      emu.processData(encode('\x1b[?6h')); // Origin mode
       const responses = collectResponses(emu);
-      emu.processData(encode('\x1b[?67$p'));
+      emu.processData(encode('\x1b[?6$p'));
       expect(responses.length).toBe(1);
-      expect(decodeResponse(responses[0])).toBe('\x1b[?67;1$y');
+      expect(decodeResponse(responses[0])).toBe('\x1b[?6;1$y');
     });
   });
 

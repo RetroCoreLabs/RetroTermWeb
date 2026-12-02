@@ -301,14 +301,6 @@ export class TDV2215Emulator extends TDVEmulatorBase {
     return this._compatibilityHandler.is2115CompatibilityMode;
   }
 
-  protected override getModeState(mode: number): number {
-    switch (mode) {
-      case 1: return this._features.isExtendedMode ? 1 : 2;
-      case 2: return this._features.isTransparentMode ? 1 : 2;
-      default: return super.getModeState(mode);
-    }
-  }
-
   // --- DCS Handling ---
 
   protected override handleDCSSequence(parser: EscapeSequenceParser): void {

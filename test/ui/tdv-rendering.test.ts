@@ -141,12 +141,10 @@ describe('TDV-Specific Rendering', () => {
       term.open(container);
       // Fill some content
       term.write('\x1b[1;1HABCDEFGHIJ');
-      // NDSAR: ESC[attr;x1;y1;x2;y2 z — set bold in rectangle
-      // x1=2,y1=0,x2=6,y2=0 → cols 2-6, row 0 (0-based)
-      term.write('\x1b[1;2;0;6;0z');
-      // Cells in cols 2-6 (0-based) on row 0 should be bold
-      expect(hasAttribute(buf().getCell(0, 2).attributes, CharacterAttributes.Bold)).toBe(true);
-      expect(hasAttribute(buf().getCell(0, 6).attributes, CharacterAttributes.Bold)).toBe(true);
+      // NDSAR: ESC[l1;c1;l2;c2;attr z, set reverse in cols 2-6 (0-based), row 0
+      term.write('\x1b[1;3;1;7;7z');
+      expect(hasAttribute(buf().getCell(0, 2).attributes, CharacterAttributes.Reverse)).toBe(true);
+      expect(hasAttribute(buf().getCell(0, 6).attributes, CharacterAttributes.Reverse)).toBe(true);
     });
   });
 

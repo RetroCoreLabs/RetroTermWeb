@@ -22,6 +22,10 @@
   wrap and reports; new-line mode acts on LF; DECSC and DECRC keep the rendition, character sets,
   origin mode and auto wrap; a VT100 answers CSI c, CSI > c and ESC Z and has double width and height
   lines; CSI sequences with an unknown intermediate byte are ignored
+- CAN and SUB cancel the sequence that is being read
+- TDV as the C# emulator: rectangles and the work area are line and column from 1 with the attributes
+  last; NDRAR is CSI | and NDFC CSI }; NDLIWA and NDDLWA take no intermediate byte and only act
+  inside the work area; mode requests answer with DEC's mode numbers
 
 ## 0.1.0 (2026-02-27)
 

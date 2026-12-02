@@ -67,51 +67,20 @@ describe('TDV Query/Response', () => {
       expect(decodeResponse(responses[0])).toBe('\x1b[?1;0c');
     });
 
-    it('DECRQM for smooth scroll (67) when enabled', () => {
+    // TerminalEmulatorBase.cs GetPrivateModeState of the C# emulator: DEC's mode numbers
+    it.each([
+      ['\x1b[?6h', 6, 1], ['', 6, 2], ['', 7, 1], ['\x1b[?25l', 25, 2], ['\x1b[?47h', 47, 1],
+      ['\x1b[?5h', 5, 1], ['\x1b[5 q', 12, 1], ['\x1b[2 q', 12, 2], ['', 1, 2], ['', 1048, 2],
+      ['\x1b[?67h', 67, 0], ['\x1b[?68h', 68, 0],
+    ])('DECRQM after %j for mode %i answers %i', (text, mode, value) => {
       const emu = create();
-      emu.processData(encode('\x1b[?67h'));
+      emu.processData(encode(text as string));
       const responses = collectResponses(emu);
-      emu.processData(encode('\x1b[?67$p'));
-      expect(decodeResponse(responses[0])).toBe('\x1b[?67;1$y');
-    });
-
-    it('DECRQM for smooth scroll (67) when disabled', () => {
-      const emu = create();
-      const responses = collectResponses(emu);
-      emu.processData(encode('\x1b[?67$p'));
-      expect(decodeResponse(responses[0])).toBe('\x1b[?67;2$y');
-    });
-
-    it('DECRQM for blink mode (68)', () => {
-      const emu = create();
-      emu.processData(encode('\x1b[?68h'));
-      const responses = collectResponses(emu);
-      emu.processData(encode('\x1b[?68$p'));
-      expect(decodeResponse(responses[0])).toBe('\x1b[?68;1$y');
-    });
-
-    it('DECRQM for enhanced blink (69)', () => {
-      const emu = create();
-      emu.processData(encode('\x1b[?69h'));
-      const responses = collectResponses(emu);
-      emu.processData(encode('\x1b[?69$p'));
-      expect(decodeResponse(responses[0])).toBe('\x1b[?69;1$y');
-    });
-
-    it('DECRQM for extended mode (1)', () => {
-      const emu = create();
-      emu.processData(encode('\x1b[?1h'));
-      const responses = collectResponses(emu);
-      emu.processData(encode('\x1b[?1$p'));
-      expect(decodeResponse(responses[0])).toBe('\x1b[?1;1$y');
-    });
-
-    it('DECRQM for transparent mode (2)', () => {
-      const emu = create();
-      emu.processData(encode('\x1b[?2h'));
-      const responses = collectResponses(emu);
-      emu.processData(encode('\x1b[?2$p'));
-      expect(decodeResponse(responses[0])).toBe('\x1b[?2;1$y');
+      emu.processData(encode(`\x1b[?${mode}$p`));
+      expect(decodeResponse(responses[0])).toBe(`\x1b[?${mode};${value}$y`);
+      responses.length = 0;
+      emu.processData(encode(`\x1b[?${mode}$y`));
+      expect(responses.length).toBe(0);
     });
 
     it('DECRQM for unknown mode returns 0', () => {
@@ -177,19 +146,11 @@ describe('TDV Query/Response', () => {
       expect(decodeResponse(responses[0])).toBe('\x1b[?115;0c');
     });
 
-    it('DECRQM for 2115 compat mode (40) when enabled', () => {
-      const emu = create();
-      emu.processData(encode('\x1b[?40h'));
-      const responses = collectResponses(emu);
-      emu.processData(encode('\x1b[?40$p'));
-      expect(decodeResponse(responses[0])).toBe('\x1b[?40;1$y');
-    });
-
-    it('DECRQM for 2115 compat mode (40) when disabled', () => {
+    it('DECRQM for 2115 compat mode (40) is not recognised', () => {
       const emu = create();
       const responses = collectResponses(emu);
       emu.processData(encode('\x1b[?40$p'));
-      expect(decodeResponse(responses[0])).toBe('\x1b[?40;2$y');
+      expect(decodeResponse(responses[0])).toBe('\x1b[?40;0$y');
     });
   });
 

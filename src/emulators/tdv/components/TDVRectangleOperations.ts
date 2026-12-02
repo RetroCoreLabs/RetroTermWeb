@@ -6,19 +6,27 @@
 
 import { TerminalBuffer } from '../../../buffer/TerminalBuffer';
 import { TerminalCell } from '../../../buffer/TerminalCell';
-import { CharacterAttributes, setAttribute, clearAttribute } from '../../../buffer/CharacterAttributes';
+import { CharacterAttributes } from '../../../buffer/CharacterAttributes';
 
-/** Map SGR-style attribute value to CharacterAttributes flag */
-function attrValueToFlag(attr: number): CharacterAttributes {
-  switch (attr) {
-    case 1: return CharacterAttributes.Bold;
-    case 2: return CharacterAttributes.Dim;
-    case 4: return CharacterAttributes.Underline;
-    case 5: return CharacterAttributes.Blink;
-    case 7: return CharacterAttributes.Reverse;
-    case 8: return CharacterAttributes.Hidden;
-    default: return CharacterAttributes.None;
+/** The aspects NDSAR resets */
+const RENDITION_ASPECTS = CharacterAttributes.Bold | CharacterAttributes.Dim
+  | CharacterAttributes.Italic | CharacterAttributes.Underline | CharacterAttributes.Blink
+  | CharacterAttributes.RapidBlink | CharacterAttributes.Reverse | CharacterAttributes.Hidden
+  | CharacterAttributes.Strikethrough;
+
+/** Map the attribute numbers of the sequences to CharacterAttributes flags */
+function aspectsFor(attributes: number[]): CharacterAttributes {
+  let aspects: CharacterAttributes = CharacterAttributes.None;
+  for (let i = 0; i < attributes.length; i++) {
+    switch (attributes[i]) {
+      case 2: aspects |= CharacterAttributes.Dim; break;
+      case 4: aspects |= CharacterAttributes.Underline; break;
+      case 5: aspects |= CharacterAttributes.Blink; break;
+      case 7: aspects |= CharacterAttributes.Reverse; break;
+      case 8: aspects |= CharacterAttributes.Hidden; break;
+    }
   }
+  return aspects;
 }
 
 function normalizeRectangle(
@@ -36,33 +44,44 @@ function normalizeRectangle(
 export class TDVRectangleOperations {
   private _savedRectangles: Map<string, TerminalCell[][]> = new Map();
 
-  /** NDSAR — Set attribute in rectangle */
-  setAttributeInRectangle(buffer: TerminalBuffer, attr: number, x1: number, y1: number, x2: number, y2: number): void {
+  /** NDSAR — Set attributes in rectangle; the ones the cells had are reset */
+  setAttributeInRectangle(
+    buffer: TerminalBuffer, attributes: number[], x1: number, y1: number, x2: number, y2: number,
+  ): void {
     const { left, top, right, bottom } = normalizeRectangle(x1, y1, x2, y2, buffer.width, buffer.height);
-    const flag = attrValueToFlag(attr);
-    if (flag === CharacterAttributes.None) return;
+    const aspects = aspectsFor(attributes);
     for (let row = top; row <= bottom; row++) {
       for (let col = left; col <= right; col++) {
         const cell = buffer.getCellRef(row, col);
-        cell.attributes = setAttribute(cell.attributes, flag);
+        cell.attributes = (cell.attributes & ~RENDITION_ASPECTS) | aspects;
       }
     }
   }
 
-  /** NDAAR — Add attribute in rectangle (same as set) */
-  addAttributeInRectangle(buffer: TerminalBuffer, attr: number, x1: number, y1: number, x2: number, y2: number): void {
-    this.setAttributeInRectangle(buffer, attr, x1, y1, x2, y2);
-  }
-
-  /** NDRAR — Remove attribute in rectangle */
-  removeAttributeInRectangle(buffer: TerminalBuffer, attr: number, x1: number, y1: number, x2: number, y2: number): void {
+  /** NDAAR — Add attributes in rectangle */
+  addAttributeInRectangle(
+    buffer: TerminalBuffer, attributes: number[], x1: number, y1: number, x2: number, y2: number,
+  ): void {
     const { left, top, right, bottom } = normalizeRectangle(x1, y1, x2, y2, buffer.width, buffer.height);
-    const flag = attrValueToFlag(attr);
-    if (flag === CharacterAttributes.None) return;
+    const aspects = aspectsFor(attributes);
     for (let row = top; row <= bottom; row++) {
       for (let col = left; col <= right; col++) {
         const cell = buffer.getCellRef(row, col);
-        cell.attributes = clearAttribute(cell.attributes, flag);
+        cell.attributes = cell.attributes | aspects;
+      }
+    }
+  }
+
+  /** NDRAR — Remove attributes in rectangle */
+  removeAttributeInRectangle(
+    buffer: TerminalBuffer, attributes: number[], x1: number, y1: number, x2: number, y2: number,
+  ): void {
+    const { left, top, right, bottom } = normalizeRectangle(x1, y1, x2, y2, buffer.width, buffer.height);
+    const aspects = aspectsFor(attributes);
+    for (let row = top; row <= bottom; row++) {
+      for (let col = left; col <= right; col++) {
+        const cell = buffer.getCellRef(row, col);
+        cell.attributes = cell.attributes & ~aspects;
       }
     }
   }
@@ -118,7 +137,9 @@ export class TDVRectangleOperations {
     const { left, top, right, bottom } = normalizeRectangle(x1, y1, x2, y2, buffer.width, buffer.height);
     for (let row = top; row <= bottom; row++) {
       for (let col = left; col <= right; col++) {
-        buffer.getCellRef(row, col).codepoint = character;
+        const cell = buffer.getCellRef(row, col);
+        cell.codepoint = character;
+        cell.characterSet = 0;
       }
     }
   }

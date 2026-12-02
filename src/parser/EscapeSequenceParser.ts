@@ -130,6 +130,15 @@ export class EscapeSequenceParser {
       return;
     }
 
+    // CAN and SUB end the sequence that is being read; the control is executed, nothing is printed
+    if ((b === 0x18 || b === 0x1A) && this._state !== ParserState.Utf8Sequence) {
+      if (this.onExecute) this.onExecute(b);
+      this.clearParams();
+      this._stringLength = 0;
+      this._state = ParserState.Ground;
+      return;
+    }
+
     // Fast path for Ground state (most common)
     if (this._state === ParserState.Ground) {
       this.handleGround(b);

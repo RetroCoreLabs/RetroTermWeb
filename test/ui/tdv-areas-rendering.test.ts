@@ -83,8 +83,8 @@ describe('TDV Areas & Rectangle Operations Rendering', () => {
     it('NDDWA should define work area', () => {
       term = new Terminal({ rows: 24, cols: 80, emulatorType: 'tdv2200' });
       term.open(container);
-      // ESC [ x1;y1;x2;y2 ~ defines work area
-      term.write('\x1b[5;3;70;20~');
+      // ESC [ l1;c1;l2;c2 ~ defines work area, counted from 1
+      term.write('\x1b[4;6;21;71~');
       expect(emu().workAreas.hasWorkArea).toBe(true);
       const wa = emu().workAreas.getCurrentWorkArea();
       expect(wa.left).toBe(5);
@@ -96,7 +96,7 @@ describe('TDV Areas & Rectangle Operations Rendering', () => {
     it('NDDWA with no params should clear work area', () => {
       term = new Terminal({ rows: 24, cols: 80, emulatorType: 'tdv2200' });
       term.open(container);
-      term.write('\x1b[5;3;70;20~');
+      term.write('\x1b[4;6;21;71~');
       term.write('\x1b[~');
       expect(emu().workAreas.hasWorkArea).toBe(false);
     });
@@ -104,7 +104,7 @@ describe('TDV Areas & Rectangle Operations Rendering', () => {
     it('isInWorkArea should check coordinates', () => {
       term = new Terminal({ rows: 24, cols: 80, emulatorType: 'tdv2200' });
       term.open(container);
-      term.write('\x1b[5;3;70;20~');
+      term.write('\x1b[4;6;21;71~');
       // Interior point (work area uses exclusive boundaries)
       expect(emu().workAreas.isInWorkArea(10, 30)).toBe(true);
     });
@@ -122,12 +122,12 @@ describe('TDV Areas & Rectangle Operations Rendering', () => {
       term = new Terminal({ rows: 24, cols: 80, emulatorType: 'tdv2200' });
       term.open(container);
       term.write('\x1b[1;1HABCDEFGHIJ');
-      // Set bold on cols 2-6, row 0
-      term.write('\x1b[1;2;0;6;0z');
-      expect(hasAttribute(buf().getCell(0, 3).attributes, CharacterAttributes.Bold)).toBe(true);
-      // Remove bold from same rectangle: ESC [ attr;x1;y1;x2;y2 }
-      term.write('\x1b[1;2;0;6;0}');
-      expect(hasAttribute(buf().getCell(0, 3).attributes, CharacterAttributes.Bold)).toBe(false);
+      // Set reverse on cols 2-6, row 0
+      term.write('\x1b[1;3;1;7;7z');
+      expect(hasAttribute(buf().getCell(0, 3).attributes, CharacterAttributes.Reverse)).toBe(true);
+      // Remove reverse from same rectangle: ESC [ l1;c1;l2;c2;attr |
+      term.write('\x1b[1;3;1;7;7|');
+      expect(hasAttribute(buf().getCell(0, 3).attributes, CharacterAttributes.Reverse)).toBe(false);
     });
   });
 
@@ -136,8 +136,8 @@ describe('TDV Areas & Rectangle Operations Rendering', () => {
       term = new Terminal({ rows: 24, cols: 80, emulatorType: 'tdv2200' });
       term.open(container);
       // Fill rectangle (cols 0-4, rows 0-2) with 'X' (0x58)
-      // ESC [ char;x1;y1;x2;y2 |
-      term.write('\x1b[88;0;0;4;2|');
+      // ESC [ l1;c1;l2;c2;char }
+      term.write('\x1b[1;1;3;5;88}');
       expect(buf().getCell(0, 0).codepoint).toBe(0x58); // X
       expect(buf().getCell(0, 4).codepoint).toBe(0x58);
       expect(buf().getCell(2, 0).codepoint).toBe(0x58);
@@ -148,7 +148,7 @@ describe('TDV Areas & Rectangle Operations Rendering', () => {
       term = new Terminal({ rows: 24, cols: 80, emulatorType: 'tdv2200' });
       term.open(container);
       term.write('\x1b[1;1HABCDE');
-      term.write('\x1b[88;1;1;3;1|'); // Fill cols 1-3, row 1 with X
+      term.write('\x1b[2;2;2;4;88}'); // Fill cols 1-3, row 1 with X
       // Row 0 should be unaffected
       expect(buf().getCell(0, 0).codepoint).toBe(0x41); // A
     });
@@ -160,13 +160,13 @@ describe('TDV Areas & Rectangle Operations Rendering', () => {
       term.open(container);
       // Write text
       term.write('\x1b[1;1HABCDE');
-      // Save rectangle: cols 0-4, row 0: ESC [ x1;y1;x2;y2 u
-      term.write('\x1b[0;0;4;0u');
+      // Save rectangle: cols 0-4, row 0: ESC [ l1;c1;l2;c2 u
+      term.write('\x1b[1;1;1;5u');
       // Clear the area
       term.write('\x1b[1;1H\x1b[2K');
       expect(rowText(0)).toBe('');
-      // Restore at position (0,2): ESC [ x;y v
-      term.write('\x1b[0;2v');
+      // Restore at row 2, col 0: ESC [ l;c v
+      term.write('\x1b[3;1v');
       // Content should be restored at row 2
       expect(buf().getCell(2, 0).codepoint).toBe(0x41); // A
     });

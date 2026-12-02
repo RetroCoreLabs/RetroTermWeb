@@ -176,6 +176,9 @@ export class TDV2200Emulator extends TDVEmulatorBase {
 
   /** Handle TDV2200-specific CSI sequences */
   private handleTDV2200Sequence(finalByte: number, parser: EscapeSequenceParser): boolean {
+    // DECSCA (CSI Ps " q) and DECSCUSR (CSI Ps SP q) have these final bytes with an intermediate
+    if (parser.getIntermediates().length > 0) return false;
+
     switch (finalByte) {
       case 0x3C: // '<' — NDVIDEO (Alpha/Graphics toggle)
         this.handleVideoToggle(parser);
@@ -304,6 +307,7 @@ export class TDV2200Emulator extends TDVEmulatorBase {
   private handleInsertLinesInWorkArea(parser: EscapeSequenceParser): void {
     const count = parser.getParam(0, 1);
     const wa = this.workAreas.getCurrentWorkArea();
+    if (this.cursor.row < wa.top || this.cursor.row > wa.bottom) return;
     // Insert lines within the work area
     for (let i = 0; i < count; i++) {
       this.buffer.scrollDownRegion(this.cursor.row, wa.bottom);
@@ -313,6 +317,7 @@ export class TDV2200Emulator extends TDVEmulatorBase {
   private handleDeleteLinesInWorkArea(parser: EscapeSequenceParser): void {
     const count = parser.getParam(0, 1);
     const wa = this.workAreas.getCurrentWorkArea();
+    if (this.cursor.row < wa.top || this.cursor.row > wa.bottom) return;
     // Delete lines within the work area
     for (let i = 0; i < count; i++) {
       this.buffer.scrollUpRegion(this.cursor.row, wa.bottom);
@@ -355,14 +360,6 @@ export class TDV2200Emulator extends TDVEmulatorBase {
 
   protected override get2115CompatibilityMode(): boolean {
     return this._compatibilityHandler.is2115CompatibilityMode;
-  }
-
-  protected override getModeState(mode: number): number {
-    switch (mode) {
-      case 1: return this.applicationCursorKeys ? 1 : 2;
-      case 40: return this._compatibilityHandler.is2115CompatibilityMode ? 1 : 2;
-      default: return super.getModeState(mode);
-    }
   }
 
   // --- Double Width/Height ---

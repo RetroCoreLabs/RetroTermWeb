@@ -53,12 +53,12 @@ describe('TDV2215Emulator', () => {
       expect(emu.isExtendedMode).toBe(true);
     });
 
-    it('should report mode state in DECRQM', () => {
+    it('DECRQM 1 reports DECCKM, not extended mode', () => {
       const emu = create();
       emu.processData(encode('\x1b[?1h')); // Enable
       const responses = collectResponses(emu);
       emu.processData(encode('\x1b[?1$p'));
-      expect(decodeResponse(responses[0])).toBe('\x1b[?1;1$y');
+      expect(decodeResponse(responses[0])).toBe('\x1b[?1;2$y');
     });
   });
 

@@ -5,6 +5,7 @@
  */
 
 import { TerminalEmulatorBase } from '../TerminalEmulatorBase';
+import { CursorStyle } from '../CursorState';
 import { EscapeSequenceParser } from '../../parser/EscapeSequenceParser';
 import { EventEmitter } from '../../terminal/Disposable';
 import { TDVProtectedAreas } from './components/TDVProtectedAreas';
@@ -166,7 +167,7 @@ export abstract class TDVEmulatorBase extends TerminalEmulatorBase implements IC
     }
 
     // DECRQM — Mode query
-    if ((finalByte === 0x70 || finalByte === 0x79) && privateMarker === 0x3F && intermediates.length > 0 && intermediates[0] === 0x24) {
+    if (finalByte === 0x70 && privateMarker === 0x3F && intermediates.length === 1 && intermediates[0] === 0x24) {
       const mode = parser.getParam(0, 0);
       const response = this.handleModeQuery(mode);
       this.onResponseReady.fire(response);
@@ -203,6 +204,8 @@ export abstract class TDVEmulatorBase extends TerminalEmulatorBase implements IC
       return this.handleNDPrivateSequence(finalByte, parser, enable);
     }
 
+    if (intermediates.length > 0) return false;
+
     // ND rectangle/work area operations
     switch (finalByte) {
       case 0x7A: // 'z' — NDSAR (Set Attribute in Rectangle)
@@ -211,10 +214,10 @@ export abstract class TDVEmulatorBase extends TerminalEmulatorBase implements IC
       case 0x7B: // '{' — NDAAR (Add Attribute in Rectangle)
         this.handleAddAttributeInRectangle(parser);
         return true;
-      case 0x7D: // '}' — NDRAR (Remove Attribute in Rectangle)
+      case 0x7C: // '|' — NDRAR (Remove Attribute in Rectangle)
         this.handleRemoveAttributeInRectangle(parser);
         return true;
-      case 0x7C: // '|' — NDFC (Fill Character in Rectangle)
+      case 0x7D: // '}' — NDFC (Fill Character in Rectangle)
         this.handleFillCharacterInRectangle(parser);
         return true;
       case 0x7E: // '~' — NDDWA (Define Work Area)
@@ -252,67 +255,88 @@ export abstract class TDVEmulatorBase extends TerminalEmulatorBase implements IC
 
   // --- ND Rectangle/Work Area Operations ---
 
+  /**
+   * The rectangle of NDSAR, NDAAR, NDRAR and NDFC, CSI l1 ; c1 ; l2 ; c2 ; a1 ; ... an, counted from
+   * 1 in the sequence and from 0 here, with what follows the corners. No parameters at all is the
+   * work area; one to three, or a second corner above or left of the first, are ignored (null).
+   */
+  private readRectangle(parser: EscapeSequenceParser): {
+    left: number; top: number; right: number; bottom: number; rest: number[];
+  } | null {
+    const p = this.rawParams(parser);
+    if (p.length === 0) return { ...this.workAreas.getCurrentWorkArea(), rest: [] };
+    if (p.length < 4) return null;
+    const top = Math.max(0, p[0] - 1);
+    const left = Math.max(0, p[1] - 1);
+    const bottom = Math.max(0, p[2] - 1);
+    const right = Math.max(0, p[3] - 1);
+    if (bottom < top || right < left) return null;
+    return { left, top, right, bottom, rest: p.slice(4) };
+  }
+
+  private rawParams(parser: EscapeSequenceParser): number[] {
+    const params: number[] = [];
+    for (let i = 0; i < parser.paramCount; i++) params.push(parser.getRawParam(i));
+    return params;
+  }
+
   protected handleSetAttributeInRectangle(parser: EscapeSequenceParser): void {
-    if (parser.paramCount < 5) return;
-    const attr = parser.getRawParam(0);
-    const x1 = parser.getRawParam(1);
-    const y1 = parser.getRawParam(2);
-    const x2 = parser.getRawParam(3);
-    const y2 = parser.getRawParam(4);
-    this.rectangleOperations.setAttributeInRectangle(this.buffer, attr, x1, y1, x2, y2);
+    const r = this.readRectangle(parser);
+    if (!r) return;
+    this.rectangleOperations.setAttributeInRectangle(
+      this.buffer, r.rest, r.left, r.top, r.right, r.bottom);
   }
 
   protected handleAddAttributeInRectangle(parser: EscapeSequenceParser): void {
-    if (parser.paramCount < 5) return;
+    const r = this.readRectangle(parser);
+    if (!r) return;
     this.rectangleOperations.addAttributeInRectangle(
-      this.buffer, parser.getRawParam(0),
-      parser.getRawParam(1), parser.getRawParam(2),
-      parser.getRawParam(3), parser.getRawParam(4),
-    );
+      this.buffer, r.rest, r.left, r.top, r.right, r.bottom);
   }
 
   protected handleRemoveAttributeInRectangle(parser: EscapeSequenceParser): void {
-    if (parser.paramCount < 5) return;
+    const r = this.readRectangle(parser);
+    if (!r) return;
     this.rectangleOperations.removeAttributeInRectangle(
-      this.buffer, parser.getRawParam(0),
-      parser.getRawParam(1), parser.getRawParam(2),
-      parser.getRawParam(3), parser.getRawParam(4),
-    );
+      this.buffer, r.rest, r.left, r.top, r.right, r.bottom);
   }
 
   protected handleFillCharacterInRectangle(parser: EscapeSequenceParser): void {
-    if (parser.paramCount < 5) return;
+    const r = this.readRectangle(parser);
+    // ND-1200 5.43 does not say how a string of characters is laid out; a string draws nothing
+    if (!r || r.rest.length > 1) return;
+    const character = r.rest.length === 0 ? 0x20 : r.rest[0];
     this.rectangleOperations.fillCharacterInRectangle(
-      this.buffer, parser.getRawParam(0),
-      parser.getRawParam(1), parser.getRawParam(2),
-      parser.getRawParam(3), parser.getRawParam(4),
-    );
+      this.buffer, character, r.left, r.top, r.right, r.bottom);
   }
 
   protected handleDefineWorkArea(parser: EscapeSequenceParser): void {
-    if (parser.paramCount < 4) {
+    const p = this.rawParams(parser);
+    if (p.length === 0) {
       this.workAreas.clear();
       return;
     }
-    this.workAreas.defineWorkArea(
-      parser.getRawParam(0), parser.getRawParam(1),
-      parser.getRawParam(2), parser.getRawParam(3),
-    );
+    if (p.length < 4) return;
+    const row1 = Math.max(0, p[0] - 1);
+    const col1 = Math.max(0, p[1] - 1);
+    const row2 = Math.max(0, p[2] - 1);
+    const col2 = Math.max(0, p[3] - 1);
+    if (row2 < row1 || col2 < col1) return;
+    this.workAreas.defineWorkArea(col1, row1, col2, row2);
   }
 
   protected handleSaveRectangle(parser: EscapeSequenceParser): void {
-    if (parser.paramCount < 4) return;
-    this.rectangleOperations.saveRectangle(
-      this.buffer,
-      parser.getRawParam(0), parser.getRawParam(1),
-      parser.getRawParam(2), parser.getRawParam(3),
-    );
+    const p = this.rawParams(parser);
+    if (p.length < 4) return;
+    this.rectangleOperations.saveRectangle(this.buffer,
+      Math.max(0, p[1] - 1), Math.max(0, p[0] - 1), Math.max(0, p[3] - 1), Math.max(0, p[2] - 1));
   }
 
   protected handleRestoreRectangle(parser: EscapeSequenceParser): void {
-    const x = parser.getParam(0, 0);
-    const y = parser.getParam(1, 0);
-    this.rectangleOperations.restoreRectangle(this.buffer, x, y);
+    const p = this.rawParams(parser);
+    if (p.length < 2) return;
+    this.rectangleOperations.restoreRectangle(
+      this.buffer, Math.max(0, p[1] - 1), Math.max(0, p[0] - 1));
   }
 
   // --- ESC Sequence Handling ---
@@ -400,11 +424,25 @@ export abstract class TDVEmulatorBase extends TerminalEmulatorBase implements IC
     return `\x1b[?${mode};${state}$y`;
   }
 
+  /**
+   * The DECRPM value of a DEC private mode: 1 set, 2 reset, 0 not recognised. The numbers are DEC's;
+   * no TDV manual describes the request.
+   */
   protected getModeState(mode: number): number {
+    const style = this.cursor.style;
     switch (mode) {
-      case 67: return this.smoothScrollMode ? 1 : 2;
-      case 68: return this.blinkMode ? 1 : 2;
-      case 69: return this.enhancedBlinkMode ? 1 : 2;
+      case 1: return this.applicationCursorKeys ? 1 : 2;
+      case 5: return this.reverseVideoMode ? 1 : 2;
+      case 6: return this.originMode ? 1 : 2;
+      case 7: return this.autoWrapMode ? 1 : 2;
+      case 12:
+        return style === CursorStyle.BlinkingBlock || style === CursorStyle.BlinkingUnderline
+          || style === CursorStyle.BlinkingBar ? 1 : 2;
+      case 25: return this.cursor.visible ? 1 : 2;
+      case 47:
+      case 1047:
+      case 1049: return this.buffer.isUsingAlternateBuffer ? 1 : 2;
+      case 1048: return 2;
       default: return 0;
     }
   }

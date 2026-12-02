@@ -18,36 +18,36 @@ describe('TDVRectangleOperations', () => {
   it('should set attribute in rectangle', () => {
     const ops = new TDVRectangleOperations();
     const buf = createBufferWithText(80, 24);
-    // setAttributeInRectangle(buf, attr, x1, y1, x2, y2) where x=col, y=row
-    // Bold in cols 3-10, rows 2-5
-    ops.setAttributeInRectangle(buf, 1, 3, 2, 10, 5);
+    // setAttributeInRectangle(buf, attributes, x1, y1, x2, y2) where x=col, y=row
+    // Reverse in cols 3-10, rows 2-5
+    ops.setAttributeInRectangle(buf, [7], 3, 2, 10, 5);
     for (let row = 2; row <= 5; row++) {
       for (let col = 3; col <= 10; col++) {
-        expect(hasAttribute(buf.getCellRef(row, col).attributes, CharacterAttributes.Bold)).toBe(true);
+        expect(hasAttribute(buf.getCellRef(row, col).attributes, CharacterAttributes.Reverse)).toBe(true);
       }
     }
     // Outside rectangle
-    expect(hasAttribute(buf.getCellRef(1, 5).attributes, CharacterAttributes.Bold)).toBe(false);
-    expect(hasAttribute(buf.getCellRef(2, 2).attributes, CharacterAttributes.Bold)).toBe(false);
+    expect(hasAttribute(buf.getCellRef(1, 5).attributes, CharacterAttributes.Reverse)).toBe(false);
+    expect(hasAttribute(buf.getCellRef(2, 2).attributes, CharacterAttributes.Reverse)).toBe(false);
   });
 
   it('should add attribute in rectangle', () => {
     const ops = new TDVRectangleOperations();
     const buf = createBufferWithText(80, 24);
     // Set bold, then add underline
-    ops.setAttributeInRectangle(buf, 1, 0, 0, 5, 0); // Bold in cols 0-5, row 0
-    ops.addAttributeInRectangle(buf, 4, 0, 0, 5, 0);  // Underline in same area
+    ops.setAttributeInRectangle(buf, [7], 0, 0, 5, 0); // Reverse in cols 0-5, row 0
+    ops.addAttributeInRectangle(buf, [4], 0, 0, 5, 0);  // Underline in same area
     const cell = buf.getCellRef(0, 0);
-    expect(hasAttribute(cell.attributes, CharacterAttributes.Bold)).toBe(true);
+    expect(hasAttribute(cell.attributes, CharacterAttributes.Reverse)).toBe(true);
     expect(hasAttribute(cell.attributes, CharacterAttributes.Underline)).toBe(true);
   });
 
   it('should remove attribute in rectangle', () => {
     const ops = new TDVRectangleOperations();
     const buf = createBufferWithText(80, 24);
-    ops.setAttributeInRectangle(buf, 1, 0, 0, 5, 0); // Bold
-    ops.removeAttributeInRectangle(buf, 1, 0, 0, 5, 0); // Remove bold
-    expect(hasAttribute(buf.getCellRef(0, 0).attributes, CharacterAttributes.Bold)).toBe(false);
+    ops.setAttributeInRectangle(buf, [7], 0, 0, 5, 0); // Reverse
+    ops.removeAttributeInRectangle(buf, [7], 0, 0, 5, 0); // Remove reverse
+    expect(hasAttribute(buf.getCellRef(0, 0).attributes, CharacterAttributes.Reverse)).toBe(false);
   });
 
   it('should fill character in rectangle', () => {
