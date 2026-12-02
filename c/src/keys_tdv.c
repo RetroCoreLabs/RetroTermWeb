@@ -219,7 +219,7 @@ int rt_keys_tdv_press(int key, unsigned mods, const RtKeyModes *modes, uint8_t *
     /* CTRL makes a control code of A to Z and of the space bar only. */
     const bool control = is_letter(typed) || rt_key_defs[key].info.host == RT_HOST_SPACE;
 
-    return rt_keys_char(typed, control ? mods : 0u, modes->language, out, cap);
+    return rt_keys_char(typed, control ? mods : 0u, modes->language, RT_ENCODING_8BIT, out, cap);
 }
 
 /* ALT, or ALT and SHIFT, with a key of the host; the key is unknown when they select none. */

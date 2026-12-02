@@ -208,6 +208,7 @@ bool rt_tdv_edit(RtTerm *t, uint8_t final)
     case 'L':
     case 'M':
         edit_lines(t, final);
+        rt_move_to(t, t->row, 0); /* FinishLineEdit of the C# emulator; 2215 8.7 says nothing */
         return true;
     default:
         return false;

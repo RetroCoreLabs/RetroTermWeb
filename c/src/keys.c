@@ -255,25 +255,68 @@ static int control_code(int code)
     return (code >= 0x40 && code <= 0x7E) ? (code & 0x1F) : -1;
 }
 
-int rt_keys_char(uint32_t codepoint, unsigned mods, RtLanguage language, uint8_t *out, size_t cap)
+RtEncoding rt_keys_encoding(RtModel model)
 {
-    if (out == NULL || (unsigned)language >= RT_LANG_COUNT)
+    return model == RT_MODEL_VT100 ? RT_ENCODING_UTF8 : RT_ENCODING_8BIT;
+}
+
+/* The 7-bit code of a character, or -1. */
+static int national_code(uint32_t codepoint, RtLanguage language)
+{
+    if (codepoint < 0x80u)
     {
-        return RT_KEYS_E_ARGUMENT;
+        return (int)codepoint;
     }
-    int code = codepoint < 0x80u ? (int)codepoint : -1;
-    for (size_t i = 0; code < 0 && i < ROWS(s_national); i++)
+    for (size_t i = 0; i < ROWS(s_national); i++)
     {
         if (s_national[i].codepoint == codepoint &&
             (s_national[i].languages & (1u << language)) != 0u)
         {
-            code = s_national[i].code;
+            return s_national[i].code;
         }
     }
-    if (code < 0)
+    return -1;
+}
+
+/* EncodeForTransport in TerminalProfile.cs. Returns the length, 1 to 4. */
+static size_t encode(uint32_t c, RtEncoding encoding, uint8_t bytes[4])
+{
+    if (c < 0xA0u || (encoding == RT_ENCODING_8BIT && c <= 0xFFu))
     {
-        return RT_KEYS_E_NO_CODE;
+        bytes[0] = (uint8_t)c;
+        return 1u;
     }
+    if (encoding == RT_ENCODING_8BIT)
+    {
+        bytes[0] = (uint8_t)'?';
+        bytes[1] = (uint8_t)'?';
+        return c > 0xFFFFu ? 2u : 1u;
+    }
+    const size_t length = c < 0x800u ? 2u : (c < 0x10000u ? 3u : 4u);
+    static const uint8_t k_lead[5] = {0u, 0u, 0xC0u, 0xE0u, 0xF0u};
+
+    for (size_t i = length - 1u; i > 0u; i--)
+    {
+        bytes[i] = (uint8_t)(0x80u | (c & 0x3Fu));
+        c >>= 6u;
+    }
+    bytes[0] = (uint8_t)(k_lead[length] | c);
+    return length;
+}
+
+int rt_keys_char(uint32_t codepoint, unsigned mods, RtLanguage language, RtEncoding encoding,
+                 uint8_t *out, size_t cap)
+{
+    uint8_t bytes[4];
+    size_t length = 1u;
+
+    if (out == NULL || (unsigned)language >= RT_LANG_COUNT || codepoint > 0x10FFFFu ||
+        (codepoint >= 0xD800u && codepoint <= 0xDFFFu))
+    {
+        return RT_KEYS_E_ARGUMENT;
+    }
+    int code = national_code(codepoint, language);
+
     if ((mods & RT_MOD_CTRL) != 0u)
     {
         code = control_code(code);
@@ -282,12 +325,20 @@ int rt_keys_char(uint32_t codepoint, unsigned mods, RtLanguage language, uint8_t
             return RT_KEYS_E_NOTHING;
         }
     }
-    if (cap < 1u)
+    if (code >= 0)
+    {
+        bytes[0] = (uint8_t)code;
+    }
+    else
+    {
+        length = encode(codepoint, encoding, bytes);
+    }
+    if (cap < length)
     {
         return RT_KEYS_E_SPACE;
     }
-    out[0] = (uint8_t)code;
-    return 1;
+    memcpy(out, bytes, length);
+    return (int)length;
 }
 
 /* The control code of CTRL and a key of the host; -1 for none. */

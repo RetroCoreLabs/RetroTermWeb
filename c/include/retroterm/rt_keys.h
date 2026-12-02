@@ -40,7 +40,7 @@ enum
     RT_KEYS_E_LOCAL = -6,    /**< the terminal acts on the key itself: see rt_keys_local */
     RT_KEYS_E_PUSH = -7,     /**< PUSH key: send what rt_term_push_key gives for it */
     RT_KEYS_E_LOCKED = -8,   /**< the key is disabled while LOCK is on */
-    RT_KEYS_E_NO_CODE = -9   /**< the character has no known code in the 7-bit national set */
+    RT_KEYS_E_NO_CODE = -9   /**< the key has no known code: D54 */
 };
 
 /** Modifiers. The values of the first four are those of KeyModifiers in TS. */
@@ -107,6 +107,13 @@ typedef enum
     RT_LANG_ICELANDIC,
     RT_LANG_COUNT
 } RtLanguage;
+
+/** How a character without a 7-bit code goes out on the line: TransportEncoding of the C#. */
+typedef enum
+{
+    RT_ENCODING_8BIT, /**< ISO 8859-1; ? for a character above FF */
+    RT_ENCODING_UTF8  /**< UTF-8, but a C1 control is its single byte */
+} RtEncoding;
 
 /** Modes of the terminal that decide what a key transmits. */
 typedef struct
@@ -328,19 +335,28 @@ int rt_keys_vt100_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t
                        size_t cap);
 
 /**
- * @brief The 7-bit code of a typed character, for either terminal; the table of ConvertToWireBytes
- *        in TDVCharacterSets.cs of the C# emulator. Where that gives RT_KEYS_E_NO_CODE the C#
- *        emulator sends the character itself in the encoding of the line.
+ * @brief The encoding of the line of a model, as TerminalProfile.cs of the C# emulator.
+ * @param model Terminal model.
+ * @return RT_ENCODING_8BIT for a TDV, RT_ENCODING_UTF8 for a VT100.
+ */
+RtEncoding rt_keys_encoding(RtModel model);
+
+/**
+ * @brief Bytes of a typed character, for either terminal. The 7-bit code by the table of
+ *        ConvertToWireBytes in TDVCharacterSets.cs of the C# emulator; a character that has none
+ *        is sent itself, as EncodeForTransport in TerminalProfile.cs.
  * @param codepoint Unicode character.
  * @param mods      RT_MOD_CTRL makes a control code (2215 6.2.1); the others have no effect,
  *                  the character already has them.
  * @param language  National set; RT_LANG_USASCII for a VT100.
+ * @param encoding  Encoding of the line; rt_keys_encoding gives that of the model.
  * @param out       Buffer.
- * @param cap       Its size.
- * @return 1, or RT_KEYS_E_NO_CODE, RT_KEYS_E_NOTHING (CTRL with a character that has no control
- *         code), RT_KEYS_E_SPACE or RT_KEYS_E_ARGUMENT.
+ * @param cap       Its size; RT_KEYS_MAX is always enough.
+ * @return Number of bytes, or RT_KEYS_E_NOTHING (CTRL with a character that has no control code),
+ *         RT_KEYS_E_SPACE or RT_KEYS_E_ARGUMENT. Above FFFF the 8-bit line gets two ?, one for
+ *         each half of the character, as in the C# emulator.
  */
-int rt_keys_char(uint32_t codepoint, unsigned mods, RtLanguage language, uint8_t *out,
-                 size_t cap);
+int rt_keys_char(uint32_t codepoint, unsigned mods, RtLanguage language, RtEncoding encoding,
+                 uint8_t *out, size_t cap);
 
 #endif

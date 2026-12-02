@@ -11,6 +11,20 @@ drawing. The interfaces are in `include/retroterm/`; how hosts draw the screen i
 `-DRT_SANITIZE=ON` builds with the address and undefined behaviour sanitizers. `-DRT_MAX_COLS=80`
 gives a terminal without the 132 columns of the VT100, in 123928 bytes instead of 203024 (gcc, x86-64).
 
+## Insert and delete line
+
+IL and DL put the cursor in column 1, also outside the margins (`FinishLineEdit` of the C# emulator).
+ECMA-48 says the same; the 2215 manual (8.7) and the ND-1200 manual (5.31) say
+nothing about the cursor.
+
+## Characters typed on the keyboard
+
+`rt_keys_char` gives the 7-bit code of the national set, or, where the set has none, the character
+itself in the encoding of the line: one byte of ISO 8859-1 on a TDV (`?` above FF), UTF-8 on a VT100
+(`EncodeForTransport` of the C# emulator). The host supplies the character with SHIFT, CAPS and dead
+keys already applied, the keyboard layout (`RtLanguage`; `RT_LANG_USASCII` for a VT100) and the
+encoding (`rt_keys_encoding` of the model, or the one its line really uses).
+
 ## Lamps of the TDV 2200
 
 As the firmware of the TDV 2200/9 S: `CSI n S` on, `CSI n T` blinking, `CSI n R` off (`CSI R` all

@@ -481,6 +481,7 @@ static bool csi_edit(RtTerm *t, uint8_t final)
     case 'L':
     case 'M':
         shift_lines(t, final, count);
+        rt_move_to(t, t->row, 0); /* FinishLineEdit of the C# emulator; outside the margins too */
         return true;
     case '@':
         rt_insert_cells(t, t->row, t->col, count, last);
@@ -647,6 +648,15 @@ static void change_modes(RtTerm *t, uint8_t final)
     }
 }
 
+/* HandleDeviceAttributes of the C# emulator and TerminalProfile.VT100; only 0 is a question. */
+static void device_attributes(RtTerm *t)
+{
+    if (rt_param(t, 0, 0) == 0)
+    {
+        rt_send(t, (t->p.marker == '>') ? "\x1b[>0;10;0c" : "\x1b[?1;2c");
+    }
+}
+
 static void csi_other(RtTerm *t, uint8_t final)
 {
     switch (final)
@@ -670,7 +680,7 @@ static void csi_other(RtTerm *t, uint8_t final)
     case 'c':
         if (t->model == RT_MODEL_VT100)
         {
-            rt_send(t, "\x1b[?1;2c");
+            device_attributes(t);
             break;
         }
         rt_report_sequence(t, "CSI", final);
@@ -694,6 +704,11 @@ void rt_vt_csi(RtTerm *t, uint8_t final)
     if (t->p.marker == '?' && (final == 'h' || final == 'l') && t->p.inter_count == 0)
     {
         change_modes(t, final);
+    }
+    else if (t->p.marker == '>' && final == 'c' && t->p.inter_count == 0 &&
+             t->model == RT_MODEL_VT100)
+    {
+        device_attributes(t);
     }
     else if (t->p.marker != 0u)
     {

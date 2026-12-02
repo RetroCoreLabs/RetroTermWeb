@@ -66,7 +66,14 @@ static void test_region(void)
     put(&f, "\x1b[2;1HB\x1b[4;1HD\x1b[3;1H\x1b[M");
     CHECK_ROW(&f, 2, "D");
     CHECK_ROW(&f, 4, "E");
-    put(&f, "\x1b[9A");
+    /* FinishLineEdit of the C# emulator: column 1, outside the region too */
+    put(&f, "\x1b[3;7H\x1b[L");
+    CHECK_CURSOR(&f, 2, 0);
+    put(&f, "\x1b[3;7H\x1b[M");
+    CHECK_CURSOR(&f, 2, 0);
+    put(&f, "\x1b[7;7H\x1b[M");
+    CHECK_CURSOR(&f, 6, 0);
+    put(&f, "\x1b[3;1H\x1b[9A");
     CHECK_CURSOR(&f, 1, 0);
     put(&f, "\x1b[9B");
     CHECK_CURSOR(&f, 3, 0);
@@ -133,6 +140,8 @@ static void test_answers(void)
 
     put(&f, "\x1b[c\x1bZ\x1b[5n\x1b[6n");
     CHECK_STR(f.sent, "\x1b[?1;2c\x1b[?1;2c\x1b[0n\x1b[1;1R");
+    put(&f, "\x1b[>c\x1b[>0c\x1b[>1c"); /* TerminalProfile.VT100; only 0 is a question */
+    CHECK_STR(f.sent, "\x1b[?1;2c\x1b[?1;2c\x1b[0n\x1b[1;1R\x1b[>0;10;0c\x1b[>0;10;0c");
     close_fixture(&f);
 }
 

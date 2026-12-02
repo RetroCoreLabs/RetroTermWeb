@@ -1,5 +1,4 @@
-# Cases of cases.txt where the C library follows a manual and TypeScript does not, or where
-# TypeScript follows the C# emulator and the C library does not.
+# Cases of cases.txt where the C library follows a manual and TypeScript does not.
 tdv2200.vt.19-ED3  2215 7.9.3: ED takes 0, 1 and 2; TS erases for 3
 tdv2200.vt.26-SGR1  2215 8.7: no bold, italic, strike or colour; TS has them
 tdv2200.vt.28-SGR3  2215 8.7: no bold, italic, strike or colour; TS has them
@@ -41,41 +40,5 @@ tdv2200.tdv.27-DSR  2215 8.7: DSR answers 6 only; TS answers 5
 tdv2200.tdv.41-NDDWA  ND-1200 5.44: n;m s inserts up to column m, or is ignored; TS does not shift within the extent
 tdv2200.tdv.42-NDDWA  ND-1200 5.44: n;m s inserts up to column m, or is ignored; TS does not shift within the extent
 spec.dsr  2215 8.7: DSR answers 6 only; TS answers 5
-random.vt100.3  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
 line.tdv2200-3  2215 8.6: ESC # takes 5 and 6 only
 line.tdv2200-4  2215 8.6: ESC # takes 5 and 6 only
-vt100.vt.77-IL  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-tdv2200.vt.77-IL  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-vt100.vt.78-IL5  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-tdv2200.vt.78-IL5  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-vt100.vt.79-DL  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-tdv2200.vt.79-DL  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-vt100.vt.80-DL3  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-tdv2200.vt.80-DL3  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-vt100.vt.88-DA2  TS answers CSI > c as TerminalProfile.cs of the C#; the C library does not
-random.vt100.13  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.vt100.29  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.vt100.36  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.vt100.37  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.vt100.41  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.vt100.46  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.vt100.66  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.vt100.73  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.vt100.78  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.vt100.81  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.vt100.82  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.vt100.91  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.vt100.97  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.tdv2200.5  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.tdv2200.24  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.tdv2200.51  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.tdv2200.54  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.tdv2200.58  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.tdv2200.68  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.tdv2200.78  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.tdv2200.86  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.tdv2200.88  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.tdv2200.89  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.tdv2200.91  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.tdv2200.92  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays
-random.tdv2200.96  IL and DL go to column 1 (TerminalEmulatorBase.cs FinishLineEdit); the C library stays

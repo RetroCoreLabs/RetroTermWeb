@@ -300,6 +300,10 @@ static void test_editing(void)
     CHECK_ROW(&f, 0, "1");
     CHECK_ROW(&f, 1, "");
     CHECK_CURSOR(&f, 1, 0);
+    put(&f, "\x1b[2;7H\x1b[L"); /* FinishLineEdit of the C# emulator */
+    CHECK_CURSOR(&f, 1, 0);
+    put(&f, "\x1b[2;7H\x1b[M");
+    CHECK_CURSOR(&f, 1, 0);
     put(&f, "\x1b[3J\x1b[3K");
     CHECK_INT(f.unhandled, 4);
     close_fixture(&f);

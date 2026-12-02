@@ -20,7 +20,7 @@
 /* Answers that differ from TypeScript. */
 #define DIFFER_TDV   96 /* the pad in Function mode: KeyboardMapper.cs gives the PC pad its text */
 #define DIFFER_VT    0
-#define DIFFER_PRESS 136 /* D54, and characters the language has no 7-bit code for */
+#define DIFFER_PRESS 136 /* D54, and a character without a 7-bit code is one byte */
 
 static int g_checks;
 static int g_failures;
@@ -383,23 +383,88 @@ static int national_code(int language, uint32_t codepoint)
 
 static void test_chars(void)
 {
-    uint8_t out[1];
+    uint8_t out[RT_KEYS_MAX];
     for (int language = 0; language < RT_LANG_COUNT; language++)
     {
         for (uint32_t codepoint = 0u; codepoint < 0x180u; codepoint++)
         {
-            const int want =
+            const int code =
                 codepoint < 0x80u ? (int)codepoint : national_code(language, codepoint);
-            const int length =
-                rt_keys_char(codepoint, 0u, (RtLanguage)language, out, sizeof out);
-            check(want < 0 ? length == RT_KEYS_E_NO_CODE : length == 1 && out[0] == want, "char",
-                  "", language, (int)codepoint);
+            const int byte = codepoint < 0x100u ? (int)codepoint : '?';
+            const bool single = code >= 0 || codepoint < 0xA0u; /* C1 controls are one byte */
+
+            check(rt_keys_char(codepoint, 0u, (RtLanguage)language, RT_ENCODING_8BIT, out,
+                               sizeof out) == 1 &&
+                      out[0] == (code >= 0 ? code : byte),
+                  "char", "8 bit", language, (int)codepoint);
+            const int length = rt_keys_char(codepoint, 0u, (RtLanguage)language, RT_ENCODING_UTF8,
+                                            out, sizeof out);
+
+            check(single ? length == 1 && out[0] == (code >= 0 ? code : byte)
+                         : length == 2 && out[0] == (0xC0u | (codepoint >> 6u)) &&
+                               out[1] == (0x80u | (codepoint & 0x3Fu)),
+                  "char", "UTF-8", language, (int)codepoint);
         }
     }
 }
 
+static void check_char(uint32_t codepoint, RtEncoding encoding, const char *want)
+{
+    uint8_t out[RT_KEYS_MAX];
+    char text[(2 * RT_KEYS_MAX) + 1];
+    const int length =
+        rt_keys_char(codepoint, 0u, RT_LANG_NORWEGIAN, encoding, out, sizeof out);
+
+    to_hex(out, length > 0 ? length : 0, text);
+    check(strcmp(text, want) == 0, "char", want, (int)codepoint, length);
+}
+
+/* TerminalProfile.EncodeForTransport: a C# character is 16 bits, so a surrogate pair is two. */
+static void test_encodings(void)
+{
+    uint8_t out[RT_KEYS_MAX];
+
+    check_char(0xF8u, RT_ENCODING_8BIT, "7c");
+    check_char(0xF8u, RT_ENCODING_UTF8, "7c");
+    check_char(0xA7u, RT_ENCODING_8BIT, "a7");
+    check_char(0xA7u, RT_ENCODING_UTF8, "c2a7");
+    check_char(0x20ACu, RT_ENCODING_8BIT, "3f");
+    check_char(0x20ACu, RT_ENCODING_UTF8, "e282ac");
+    check_char(0x1F600u, RT_ENCODING_8BIT, "3f3f");
+    check_char(0x1F600u, RT_ENCODING_UTF8, "f09f9880");
+    check_char(0x9Bu, RT_ENCODING_UTF8, "9b");
+    check(rt_keys_char(0x20ACu, 0u, RT_LANG_USASCII, RT_ENCODING_UTF8, out, 2u) ==
+              RT_KEYS_E_SPACE,
+          "error", "space", 0, 0);
+    check(rt_keys_char(0xD800u, 0u, RT_LANG_USASCII, RT_ENCODING_UTF8, out, 8u) ==
+              RT_KEYS_E_ARGUMENT,
+          "error", "surrogate", 0, 0);
+    check(rt_keys_char(0x110000u, 0u, RT_LANG_USASCII, RT_ENCODING_UTF8, out, 8u) ==
+              RT_KEYS_E_ARGUMENT,
+          "error", "too large", 0, 0);
+    check(rt_keys_char(0x20ACu, RT_MOD_CTRL, RT_LANG_USASCII, RT_ENCODING_UTF8, out, 8u) ==
+              RT_KEYS_E_NOTHING,
+          "error", "CTRL", 0, 0);
+    check(rt_keys_encoding(RT_MODEL_TDV2200) == RT_ENCODING_8BIT, "encoding", "TDV", 0, 0);
+    check(rt_keys_encoding(RT_MODEL_VT100) == RT_ENCODING_UTF8, "encoding", "VT100", 0, 0);
+}
+
+/* TypeScript has the character in UTF-8, "c2a7"; the byte of an 8-bit line, "a7". */
+static const char *eight_bit(const char *code, char byte[3])
+{
+    unsigned lead = 0u;
+    unsigned trail = 0u;
+
+    if (sscanf(code, "%2x%2x", &lead, &trail) != 2)
+    {
+        return code;
+    }
+    (void)snprintf(byte, 3u, "%02x", ((lead & 0x03u) << 6u) | (trail & 0x3Fu)); /* it fits */
+    return byte;
+}
+
 /* VirtualKeyboardPanel.OnKeyPressed. */
-static Want want_press(const PressCase *row, int bits)
+static Want want_press(const PressCase *row, int bits, char byte[3])
 {
     const GridCase *grid = grid_case(row->grid);
     const bool text_key = grid->color == 0 && (grid->flags & ~16) == 0;
@@ -418,8 +483,7 @@ static Want want_press(const PressCase *row, int bits)
     {
         return want_error(RT_KEYS_E_NOTHING); /* a letter outside A to Z */
     }
-    /* four digits: a character the language has no 7-bit code for */
-    return code == NULL || strlen(code) == 4u ? want_error(RT_KEYS_E_NO_CODE) : want_code(code);
+    return code == NULL ? want_error(RT_KEYS_E_NO_CODE) : want_code(eight_bit(code, byte));
 }
 
 static int vkey_index(const char *grid)
@@ -448,7 +512,8 @@ static void press_row(const PressCase *row, int language, int *differ)
         const unsigned mods = rt_vkeyboard_mods(&keyboard);
         const RtKeyPress press =
             rt_vkeyboard_press(&keyboard, vkey_index(row->grid), 0u, out, sizeof out);
-        const Want want = want_press(row, bits);
+        char byte[3];
+        const Want want = want_press(row, bits, byte);
         *differ += check_answer(press.bytes, out, want, row->codes[bits], "press", row->grid,
                                 language, bits)
                        ? 0
@@ -708,12 +773,10 @@ static void test_errors(void)
           "error", "space", 0, 0);
     check(rt_keys_tdv_code(0, 0u, NULL, out, 4u) == RT_KEYS_E_ARGUMENT, "error", "NULL", 0, 0);
     check(rt_keys_tdv_code(-1, 0u, &modes, out, 4u) == RT_KEYS_E_UNKNOWN, "error", "key", 0, 0);
-    check(rt_keys_char(0x20ACu, 0u, RT_LANG_NORWEGIAN, out, 4u) == RT_KEYS_E_NO_CODE, "error",
-          "euro", 0, 0);
-    check(rt_keys_char('a', 0u, RT_LANG_COUNT, out, 4u) == RT_KEYS_E_ARGUMENT, "error",
-          "language", 0, 0);
-    check(rt_keys_char('a', 0u, RT_LANG_USASCII, out, 0u) == RT_KEYS_E_SPACE, "error", "space",
-          0, 0);
+    check(rt_keys_char('a', 0u, RT_LANG_COUNT, RT_ENCODING_8BIT, out, 4u) == RT_KEYS_E_ARGUMENT,
+          "error", "language", 0, 0);
+    check(rt_keys_char('a', 0u, RT_LANG_USASCII, RT_ENCODING_8BIT, out, 0u) == RT_KEYS_E_SPACE,
+          "error", "space", 0, 0);
     check(rt_keys_vt100_host(RT_HOST_PAD_0, 0u, &(RtKeyModes){.language = RT_LANG_USASCII}, out,
                              sizeof out) == RT_KEYS_E_TEXT,
           "error", "pad text", 0, 0);
@@ -787,6 +850,7 @@ int main(void)
     test_lookups();
     test_labels();
     test_chars();
+    test_encodings();
     test_presses();
     test_layout();
     test_lamps();
