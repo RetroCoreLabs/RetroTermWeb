@@ -1,0 +1,292 @@
+/*
+ * keys.c - looking up keys, labels and error names; 7-bit codes of typed characters.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ */
+#include "keys_internal.h"
+
+#include <string.h>
+
+/* ALT and a PC key; as in TS, AltKeyMapper.ts. */
+typedef struct
+{
+    uint8_t host;
+    const char *grid;
+} AltRow;
+
+/* A character and its place in the 7-bit set of the languages, bit n for RtLanguage n. */
+typedef struct
+{
+    uint16_t codepoint;
+    uint8_t code;
+    uint16_t languages;
+} NationalRow;
+
+#define ROWS(table) (sizeof(table) / sizeof((table)[0]))
+#define L(language) (1u << RT_LANG_##language)
+#define L_NO_DK (L(NORWEGIAN) | L(DANISH))
+#define L_SV_FI (L(SWEDISH) | L(FINNISH))
+#define L_DE_CH (L(GERMAN) | L(SWISS))
+
+// clang-format off
+static const AltRow s_alt[] =
+{
+    {'H', "G53"}, {'D', "F49"}, {'U', "G51"}, {'P', "G52"}, {'S', "G54"},
+    {'M', "C99"}, {'F', "F48"}, {'X', "E47"}, {'A', "G9"},  {'L', "G10"},
+    {'R', "G11"}, {'E', "G12"}, {'W', "G13"}, {'K', "G48"}, {'V', "G49"},
+    {'J', "E48"}, {'I', "E49"},
+    {RT_HOST_BACKSPACE, "D48"}, {RT_HOST_DELETE, "G47"},
+    {RT_HOST_PAGEUP, "D47"},    {RT_HOST_PAGEDOWN, "D49"},
+};
+
+/*
+ * Norwegian, Swedish and German: 2215 9.1.2 to 9.1.4. Danish, Finnish, Swiss, French: TS,
+ * TDVKeyboardMapper.ts. Pound sign and section sign: 2200/9 4.6, columns 43 and 44 (octal).
+ * Currency sign: 2200/9 4.2, Swedish E4, the key whose code is 24 (2200/9 4.6, column 44).
+ */
+static const NationalRow s_national[] =
+{
+    {0x00C6, 0x5B, L_NO_DK}, {0x00D8, 0x5C, L_NO_DK}, {0x00C5, 0x5D, L_NO_DK | L_SV_FI},
+    {0x00E6, 0x7B, L_NO_DK}, {0x00F8, 0x7C, L_NO_DK}, {0x00E5, 0x7D, L_NO_DK | L_SV_FI},
+    {0x00C4, 0x5B, L_SV_FI | L_DE_CH}, {0x00D6, 0x5C, L_SV_FI | L_DE_CH},
+    {0x00E4, 0x7B, L_SV_FI | L_DE_CH}, {0x00F6, 0x7C, L_SV_FI | L_DE_CH},
+    {0x00DC, 0x5D, L_DE_CH}, {0x00FC, 0x7D, L_DE_CH}, {0x00DF, 0x7E, L(GERMAN)},
+    {0x00E9, 0x7B, L(FRENCH)}, {0x00F9, 0x7C, L(FRENCH)}, {0x00E8, 0x7D, L(FRENCH)},
+    {0x00B0, 0x5B, L(FRENCH)}, {0x00E7, 0x5C, L(FRENCH)}, {0x00A7, 0x5D, L(FRENCH)},
+    {0x00A3, 0x23, L(FRENCH)}, {0x00A4, 0x24, L(SWEDISH)}, {0x00A7, 0x24, L(FAO)},
+};
+
+static const char *const s_codes[RT_LANG_COUNT] =
+{
+    "no", "dk", "sv", "de", "us", "fr", "sds", "fao", "en", "ch", "fi", "is"
+};
+// clang-format on
+
+int rt_keys_put(const char *text, uint8_t *out, size_t cap)
+{
+    if (text == NULL)
+    {
+        return RT_KEYS_E_NOTHING;
+    }
+    const size_t length = strlen(text);
+    if (length > cap)
+    {
+        return RT_KEYS_E_SPACE;
+    }
+    memcpy(out, text, length);
+    return (int)length;
+}
+
+RtKeyModes rt_keys_modes(const RtState *state, RtLanguage language)
+{
+    const RtKeyModes modes = {.extended = state->extended,
+                              .app_cursor = state->app_cursor,
+                              .app_keypad = state->app_keypad,
+                              .new_line = state->new_line,
+                              .language = language};
+    return modes;
+}
+
+const char *rt_keys_error_name(int error)
+{
+    switch (error)
+    {
+    case RT_KEYS_E_ARGUMENT:
+        return "bad argument";
+    case RT_KEYS_E_UNKNOWN:
+        return "no such key";
+    case RT_KEYS_E_SPACE:
+        return "buffer too small";
+    case RT_KEYS_E_NOTHING:
+        return "key transmits nothing";
+    case RT_KEYS_E_TEXT:
+        return "key is text";
+    case RT_KEYS_E_LOCAL:
+        return "key is local";
+    case RT_KEYS_E_PUSH:
+        return "key is a PUSH key";
+    case RT_KEYS_E_LOCKED:
+        return "key is disabled by LOCK";
+    case RT_KEYS_E_NO_CODE:
+        return "character has no 7-bit code";
+    default:
+        return error > 0 ? "no error" : "unknown error";
+    }
+}
+
+int rt_keys_count(void)
+{
+    return (int)rt_key_def_count;
+}
+
+const RtKeyInfo *rt_keys_info(int key)
+{
+    return (key >= 0 && key < rt_keys_count()) ? &rt_key_defs[key].info : NULL;
+}
+
+int rt_keys_find_grid(const char *grid)
+{
+    if (grid == NULL)
+    {
+        return RT_KEYS_E_ARGUMENT;
+    }
+    for (int i = 0; i < rt_keys_count(); i++)
+    {
+        if (strcmp(rt_key_defs[i].info.grid, grid) == 0)
+        {
+            return i;
+        }
+    }
+    return RT_KEYS_E_UNKNOWN;
+}
+
+static char lower(char c)
+{
+    return (c >= 'A' && c <= 'Z') ? (char)(c + ('a' - 'A')) : c;
+}
+
+static bool same_name(const char *a, const char *b)
+{
+    while (*a != '\0' && lower(*a) == lower(*b))
+    {
+        a++;
+        b++;
+    }
+    return lower(*a) == lower(*b);
+}
+
+int rt_keys_find_name(const char *name)
+{
+    if (name == NULL)
+    {
+        return RT_KEYS_E_ARGUMENT;
+    }
+    /* The other names come first: "tab" is A49 although the key top of F47 says TAB. */
+    for (size_t i = 0; i < rt_key_alias_count; i++)
+    {
+        if (same_name(rt_key_aliases[i].name, name))
+        {
+            return rt_keys_find_grid(rt_key_aliases[i].grid);
+        }
+    }
+    for (int i = 0; i < rt_keys_count(); i++)
+    {
+        if (same_name(rt_key_defs[i].info.name, name))
+        {
+            return i;
+        }
+    }
+    return RT_KEYS_E_UNKNOWN;
+}
+
+int rt_keys_find_host(int host)
+{
+    if (host == RT_HOST_PAD_ENTER)
+    {
+        return rt_keys_find_grid("B54");
+    }
+    for (int i = 0; host > 0 && i < rt_keys_count(); i++)
+    {
+        if (rt_key_defs[i].info.host == host)
+        {
+            return i;
+        }
+    }
+    return RT_KEYS_E_UNKNOWN;
+}
+
+int rt_keys_find_alt(int host, bool shift)
+{
+    int push = 0;
+    if (host >= RT_HOST_F1 && host < RT_HOST_F1 + 8)
+    {
+        push = host - RT_HOST_F1 + 1;
+    }
+    else if (!shift && host >= '1' && host <= '8')
+    {
+        push = host - '0';
+    }
+    if (push != 0)
+    {
+        const char grid[3] = {'G', (char)('0' + push), '\0'};
+        return rt_keys_find_grid(grid);
+    }
+    for (size_t i = 0; !shift && i < ROWS(s_alt); i++)
+    {
+        if (s_alt[i].host == host)
+        {
+            return rt_keys_find_grid(s_alt[i].grid);
+        }
+    }
+    return RT_KEYS_E_UNKNOWN;
+}
+
+const char *rt_keys_language_code(RtLanguage language)
+{
+    return (unsigned)language < RT_LANG_COUNT ? s_codes[language] : NULL;
+}
+
+int rt_keys_label(int key, RtLanguage language, RtKeyLabel *label)
+{
+    const RtKeyInfo *info = rt_keys_info(key);
+    if (info == NULL || label == NULL || (unsigned)language >= RT_LANG_COUNT)
+    {
+        return RT_KEYS_E_ARGUMENT;
+    }
+    for (size_t i = 0; i < rt_label_row_count; i++)
+    {
+        const RtLabelRow *row = &rt_label_rows[i];
+        if ((row->languages & (1u << language)) != 0u && strcmp(row->grid, info->grid) == 0)
+        {
+            *label = row->label;
+            return 1;
+        }
+    }
+    return RT_KEYS_E_ARGUMENT;
+}
+
+/* 2215 6.2.1: CTRL with space, 40 to 5F and 60 to 7E gives 00 to 1F. -1 for other codes. */
+static int control_code(int code)
+{
+    if (code == 0x20)
+    {
+        return 0;
+    }
+    return (code >= 0x40 && code <= 0x7E) ? (code & 0x1F) : -1;
+}
+
+int rt_keys_char(uint32_t codepoint, unsigned mods, RtLanguage language, uint8_t *out, size_t cap)
+{
+    if (out == NULL || (unsigned)language >= RT_LANG_COUNT)
+    {
+        return RT_KEYS_E_ARGUMENT;
+    }
+    int code = codepoint < 0x80u ? (int)codepoint : -1;
+    for (size_t i = 0; code < 0 && i < ROWS(s_national); i++)
+    {
+        if (s_national[i].codepoint == codepoint &&
+            (s_national[i].languages & (1u << language)) != 0u)
+        {
+            code = s_national[i].code;
+        }
+    }
+    if (code < 0)
+    {
+        return RT_KEYS_E_NO_CODE;
+    }
+    if ((mods & RT_MOD_CTRL) != 0u)
+    {
+        code = control_code(code);
+        if (code < 0)
+        {
+            return RT_KEYS_E_NOTHING;
+        }
+    }
+    if (cap < 1u)
+    {
+        return RT_KEYS_E_SPACE;
+    }
+    out[0] = (uint8_t)code;
+    return 1;
+}

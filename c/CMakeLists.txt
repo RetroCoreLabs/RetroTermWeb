@@ -36,3 +36,24 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     enable_testing()
     add_subdirectory(tests)
 endif()
+
+# The keyboards: rt_keys.h and rt_vkeyboard.h.
+target_sources(retroterm PRIVATE
+    src/keys.c
+    src/keys_labels.c
+    src/keys_table.c
+    src/keys_tdv.c
+    src/keys_vt.c
+    src/vkeyboard.c)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    add_executable(test_keys tests/test_keys.c)
+    target_compile_options(test_keys PRIVATE -Wall -Wextra -Wshadow -Wmissing-prototypes)
+    target_link_libraries(test_keys PRIVATE retroterm)
+    add_test(NAME keys COMMAND test_keys)
+    if(NODE_PROGRAM AND EXISTS ${CMAKE_SOURCE_DIR}/../node_modules/esbuild)
+        add_test(NAME keys_current
+            COMMAND ${NODE_PROGRAM} ${CMAKE_SOURCE_DIR}/tools/gen-keys.mjs --check)
+    else()
+        message(STATUS "keys_current NOT RUN: node or node_modules is missing")
+    endif()
+endif()

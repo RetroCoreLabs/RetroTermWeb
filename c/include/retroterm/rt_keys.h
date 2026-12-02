@@ -1,0 +1,320 @@
+/*
+ * rt_keys.h - TDV 2200 and VT100 keyboards: a key, the modifiers and the modes give bytes.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ *
+ * No operating system and no memory allocation; all tables are constant. The functions keep no
+ * state and may be called from any thread.
+ *
+ * Every function that gives bytes writes them into the caller's buffer and returns their number,
+ * 1 or more, or one of the negative RT_KEYS_E_ values. It never returns 0.
+ *
+ * Sources named in the code:
+ *   2200/9    TDV 2200/9 S User's Guide (ND), Tandberg Data
+ *   2215      TDV 2215 Functional Specifications, Tandberg Data, publ. no. 5176
+ *   VT420     VT420 Programmer Reference, EK-VT420-RM-002
+ *   KB        keyboard specification of the C# RetroTerm, docs/spec/Keyboards/keyboard-spec.md
+ *   TS        src/keyboard of this repository
+ */
+#ifndef RT_KEYS_H
+#define RT_KEYS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "retroterm/rt_term.h"
+
+/** Room for the longest answer of any function here. */
+#define RT_KEYS_MAX 8
+
+/** Why a key gives no bytes. */
+enum
+{
+    RT_KEYS_E_ARGUMENT = -1, /**< NULL pointer or a value outside its range */
+    RT_KEYS_E_UNKNOWN = -2,  /**< no such key on this keyboard */
+    RT_KEYS_E_SPACE = -3,    /**< the buffer is too small; nothing was written */
+    RT_KEYS_E_NOTHING = -4,  /**< the key transmits nothing with these modifiers and modes */
+    RT_KEYS_E_TEXT = -5,     /**< the key types a character: use rt_keys_char with the text */
+    RT_KEYS_E_LOCAL = -6,    /**< the terminal acts on the key itself: see rt_keys_local */
+    RT_KEYS_E_PUSH = -7,     /**< PUSH key: send what rt_term_push_key gives for it */
+    RT_KEYS_E_LOCKED = -8,   /**< the key is disabled while LOCK is on (2200/9 4.5) */
+    RT_KEYS_E_NO_CODE = -9   /**< the character has no known code in the 7-bit national set */
+};
+
+/** Modifiers. The values of the first four are those of KeyModifiers in TS. */
+enum
+{
+    RT_MOD_SHIFT = 1 << 0,
+    RT_MOD_CTRL = 1 << 1,
+    RT_MOD_ALT = 1 << 2,
+    RT_MOD_META = 1 << 3,
+    RT_MOD_CAPS = 1 << 4, /**< CAPS is on */
+    RT_MOD_LOCK = 1 << 5  /**< LOCK (shift lock) is on */
+};
+
+/** Keys of the host computer. The values are the virtual key codes of TS (VK_); letters and
+ *  digits are their upper case ASCII codes. */
+enum
+{
+    RT_HOST_BACKSPACE = 8,
+    RT_HOST_TAB = 9,
+    RT_HOST_LINEFEED = 10,
+    RT_HOST_RETURN = 13,
+    RT_HOST_CAPS = 20,
+    RT_HOST_ESCAPE = 27,
+    RT_HOST_SPACE = 32,
+    RT_HOST_PAGEUP = 33,
+    RT_HOST_PAGEDOWN = 34,
+    RT_HOST_END = 35,
+    RT_HOST_HOME = 36,
+    RT_HOST_LEFT = 37,
+    RT_HOST_UP = 38,
+    RT_HOST_RIGHT = 39,
+    RT_HOST_DOWN = 40,
+    RT_HOST_PRINT = 44,
+    RT_HOST_INSERT = 45,
+    RT_HOST_DELETE = 46,
+    RT_HOST_PAD_0 = 96, /**< the digits follow: RT_HOST_PAD_0 + 9 is 9 */
+    RT_HOST_PAD_PLUS = 107,
+    RT_HOST_PAD_COMMA = 108,
+    RT_HOST_PAD_MINUS = 109,
+    RT_HOST_PAD_PERIOD = 110,
+    RT_HOST_F1 = 112, /**< F2 to F12 follow. On a VT100 F1 to F4 are PF1 to PF4 */
+    RT_HOST_LSHIFT = 160,
+    RT_HOST_RSHIFT = 161,
+    RT_HOST_LCTRL = 162,
+    RT_HOST_PAD_ENTER = 269 /**< no VK code of its own: 256 + RT_HOST_RETURN */
+};
+
+/** National keyboard layouts (2200/9 4.2), in the order of LANGUAGE_CODES in TS. */
+typedef enum
+{
+    RT_LANG_NORWEGIAN,
+    RT_LANG_DANISH,
+    RT_LANG_SWEDISH,
+    RT_LANG_GERMAN,
+    RT_LANG_USASCII,
+    RT_LANG_FRENCH,
+    RT_LANG_SDS,
+    RT_LANG_FAO,
+    RT_LANG_ENGLISH,
+    RT_LANG_SWISS,
+    RT_LANG_FINNISH,
+    RT_LANG_ICELANDIC,
+    RT_LANG_COUNT
+} RtLanguage;
+
+/** Modes of the terminal that decide what a key transmits. */
+typedef struct
+{
+    bool extended;       /**< Extended Control Mode, TDV */
+    bool app_cursor;     /**< DECCKM, VT100 */
+    bool app_keypad;     /**< numeric pad in Function mode, TDV; DECKPAM, VT100 */
+    bool new_line;       /**< LNM, VT100: Return sends CR LF */
+    RtLanguage language; /**< keyboard layout and 7-bit national set */
+} RtKeyModes;
+
+/** Colours of the key tops. */
+typedef enum
+{
+    RT_KEY_WHITE,
+    RT_KEY_ORANGE,
+    RT_KEY_BROWN
+} RtKeyColor;
+
+/** What a key is; the first five values are those of TDVKeyFlags in TS. */
+enum
+{
+    RT_KEY_MODIFIER = 1 << 0,  /**< SHIFT, CTRL */
+    RT_KEY_LOCK = 1 << 1,      /**< CAPS, LOCK; has a lamp */
+    RT_KEY_PUSH = 1 << 2,      /**< P1 to P8 */
+    RT_KEY_FIXED = 1 << 3,     /**< same code in both states of Extended Control Mode */
+    RT_KEY_PAD = 1 << 4,       /**< numeric pad */
+    RT_KEY_TYPEWRITER = 1 << 5 /**< types a character */
+};
+
+/** One key of the TDV 2200, known by its number, for example G53 (2200/9 appendix A). */
+typedef struct
+{
+    const char *grid; /**< key number */
+    const char *name; /**< Norwegian key top, or a description */
+    char row;         /**< 'A' to 'G' */
+    uint8_t column;
+    RtKeyColor color;
+    uint8_t flags; /**< RT_KEY_ bits */
+    uint16_t host; /**< RT_HOST_ code of the PC key with the same label, or 0 */
+} RtKeyInfo;
+
+/** Labels of a key top, UTF-8. Any of them may be NULL. For a letter, primary is the capital. */
+typedef struct
+{
+    const char *primary;
+    const char *shifted;
+    const char *alternative; /**< text on the front or above the key */
+} RtKeyLabel;
+
+/** Things the terminal does itself when a key is pressed (2200/9 4.1 and 8). */
+typedef enum
+{
+    RT_LOCAL_NONE,
+    RT_LOCAL_SHIFT,
+    RT_LOCAL_CTRL,
+    RT_LOCAL_CAPS,
+    RT_LOCAL_LOCK,
+    RT_LOCAL_ONLINE,      /**< LOCAL: on line or off line */
+    RT_LOCAL_STOP_PRINT,  /**< CTRL and G51 */
+    RT_LOCAL_START_PRINT, /**< CTRL and G52 */
+    RT_LOCAL_MENU,        /**< CTRL and G53: configuration menu */
+    RT_LOCAL_BREAK,       /**< CTRL and G54: BREAK signal on the line */
+    RT_LOCAL_CLEAR        /**< CTRL and F54: lamps off, video on */
+} RtKeyLocal;
+
+/**
+ * @brief Take the modes out of a terminal's state.
+ * @param state    State from rt_term_state.
+ * @param language Keyboard layout.
+ * @return The modes.
+ */
+RtKeyModes rt_keys_modes(const RtState *state, RtLanguage language);
+
+/**
+ * @brief Give an RT_KEYS_E_ value as a word.
+ * @param error Return value of a function here.
+ * @return For example "key is text"; "no error" for 1 and up; "unknown error" otherwise.
+ */
+const char *rt_keys_error_name(int error);
+
+/** @brief Number of TDV 2200 keys. @return Keys; they are numbered from 0. */
+int rt_keys_count(void);
+
+/**
+ * @brief Describe a TDV 2200 key.
+ * @param key Key from 0.
+ * @return The description, or NULL for a key that does not exist.
+ */
+const RtKeyInfo *rt_keys_info(int key);
+
+/**
+ * @brief Find a key by its number.
+ * @param grid Key number, for example "D47".
+ * @return The key, or RT_KEYS_E_ARGUMENT or RT_KEYS_E_UNKNOWN.
+ */
+int rt_keys_find_grid(const char *grid);
+
+/**
+ * @brief Find a key by its name, in Norwegian or English; upper and lower case are the same.
+ * @param name For example "HJELP", "help", "push1", "rollup".
+ * @return The key, or RT_KEYS_E_ARGUMENT or RT_KEYS_E_UNKNOWN.
+ */
+int rt_keys_find_name(const char *name);
+
+/**
+ * @brief Find the TDV 2200 key that stands for a key of the host, for lighting it up.
+ * @param host RT_HOST_ code.
+ * @return The key, or RT_KEYS_E_UNKNOWN.
+ */
+int rt_keys_find_host(int host);
+
+/**
+ * @brief Find the key that ALT and a key of the host stand for, as in TS.
+ * @param host  RT_HOST_ code.
+ * @param shift SHIFT is held.
+ * @return The key, or RT_KEYS_E_UNKNOWN.
+ */
+int rt_keys_find_alt(int host, bool shift);
+
+/**
+ * @brief Get the short code of a layout: no dk sv de us fr sds fao en ch fi is.
+ * @param language Layout.
+ * @return The code, or NULL for a layout that does not exist.
+ */
+const char *rt_keys_language_code(RtLanguage language);
+
+/**
+ * @brief Get the labels of a key.
+ * @param key      Key from 0.
+ * @param language Layout.
+ * @param label    Filled in.
+ * @return 1, or RT_KEYS_E_ARGUMENT.
+ */
+int rt_keys_label(int key, RtLanguage language, RtKeyLabel *label);
+
+/**
+ * @brief Tell what the terminal itself does with a key.
+ * @param key  Key from 0.
+ * @param mods RT_MOD_ bits.
+ * @return RT_LOCAL_NONE when the key is for the host.
+ */
+RtKeyLocal rt_keys_local(int key, unsigned mods);
+
+/**
+ * @brief Number of the PUSH key, for rt_term_push_key.
+ * @param key  Key from 0.
+ * @param mods RT_MOD_ bits; SHIFT gives 9 to 16.
+ * @return 1 to 16, or RT_KEYS_E_UNKNOWN for a key that is not a PUSH key.
+ */
+int rt_keys_push_number(int key, unsigned mods);
+
+/**
+ * @brief Bytes of a TDV 2200 function key. Typewriter keys, and the numeric pad in Numeric mode,
+ *        give RT_KEYS_E_TEXT.
+ * @param key   Key from 0.
+ * @param mods  RT_MOD_ bits.
+ * @param modes Modes.
+ * @param out   Buffer.
+ * @param cap   Its size; RT_KEYS_MAX is always enough.
+ * @return Number of bytes, or an RT_KEYS_E_ value.
+ */
+int rt_keys_tdv_code(int key, unsigned mods, const RtKeyModes *modes, uint8_t *out, size_t cap);
+
+/**
+ * @brief Bytes of any TDV 2200 key as pressed on its own keyboard, typewriter keys included.
+ * @param key   Key from 0.
+ * @param mods  RT_MOD_ bits; ALT and META are not on this keyboard and have no effect.
+ * @param modes Modes.
+ * @param out   Buffer.
+ * @param cap   Its size; RT_KEYS_MAX is always enough.
+ * @return Number of bytes, or an RT_KEYS_E_ value.
+ */
+int rt_keys_tdv_press(int key, unsigned mods, const RtKeyModes *modes, uint8_t *out, size_t cap);
+
+/**
+ * @brief Bytes that a key of the host gives on a TDV 2200. ALT selects a TDV key as in TS.
+ * @param host  RT_HOST_ code.
+ * @param mods  RT_MOD_ bits.
+ * @param modes Modes.
+ * @param out   Buffer.
+ * @param cap   Its size; RT_KEYS_MAX is always enough.
+ * @return Number of bytes, or an RT_KEYS_E_ value. RT_KEYS_E_TEXT: wait for the text.
+ */
+int rt_keys_tdv_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t *out, size_t cap);
+
+/**
+ * @brief Bytes that a key of the host gives on a VT100.
+ * @param host  RT_HOST_ code.
+ * @param mods  RT_MOD_ bits.
+ * @param modes Modes.
+ * @param out   Buffer.
+ * @param cap   Its size; RT_KEYS_MAX is always enough.
+ * @return Number of bytes, or an RT_KEYS_E_ value. RT_KEYS_E_TEXT: wait for the text.
+ */
+int rt_keys_vt100_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t *out,
+                       size_t cap);
+
+/**
+ * @brief The 7-bit code of a typed character, for either terminal.
+ * @param codepoint Unicode character.
+ * @param mods      RT_MOD_CTRL makes a control code (2215 6.2.1); the others have no effect,
+ *                  the character already has them.
+ * @param language  National set; RT_LANG_USASCII for a VT100.
+ * @param out       Buffer.
+ * @param cap       Its size.
+ * @return 1, or RT_KEYS_E_NO_CODE, RT_KEYS_E_NOTHING (CTRL with a character that has no control
+ *         code), RT_KEYS_E_SPACE or RT_KEYS_E_ARGUMENT.
+ */
+int rt_keys_char(uint32_t codepoint, unsigned mods, RtLanguage language, uint8_t *out,
+                 size_t cap);
+
+#endif
