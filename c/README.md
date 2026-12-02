@@ -11,6 +11,14 @@ drawing. The interfaces are in `include/retroterm/`; how hosts draw the screen i
 `-DRT_SANITIZE=ON` builds with the address and undefined behaviour sanitizers. `-DRT_MAX_COLS=80`
 gives a terminal without the 132 columns of the VT100, in 123928 bytes instead of 203024 (gcc, x86-64).
 
+## Fonts
+
+ROM glyphs, as in `src/fonts` of this repository: `tools/gen-fonts.mjs` writes `src/font_tdv2200.c` and
+`src/font_vt100.c` from `FontTDV2200.ts` and `FontVT100.ts`. A TDV cell is 8 x 14 (the ROM holds 16 rows,
+the last two are empty), as the C# emulator draws it (`Width` 8, `HeightToUse` 14 of `FontTDV2200.cs`). The
+glyphs are those of the C# font, but for 512 and 513, which no set reaches. A VT100 cell is 8 x 10; the C#
+emulator draws a VT100 with a TrueType font and has no size to compare.
+
 ## Insert and delete line
 
 IL and DL put the cursor in column 1, also outside the margins (`FinishLineEdit` of the C# emulator).
