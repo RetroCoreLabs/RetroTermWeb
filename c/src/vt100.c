@@ -518,7 +518,8 @@ static void set_margins(RtTerm *t)
     int top = rt_param(t, 0, 1) - 1;
     int bottom = rt_param(t, 1, t->rows) - 1;
 
-    if (bottom >= t->rows || top >= bottom)
+    /* ND-1200 5.56 allows a region of one line; the VT100 needs two. */
+    if (bottom >= t->rows || top > bottom || (top == bottom && t->model == RT_MODEL_VT100))
     {
         rt_report_sequence(t, "CSI", 'r');
         return;

@@ -211,8 +211,9 @@ static void test_utf8(void)
     Fixture f = open_fixture(RT_MODEL_VT100, NULL);
 
     put_bytes(&f, "\xC3", 1);
-    put_bytes(&f, "\x86\xE2\x94\x80\xC3"
-                  "A\xFF",
+    put_bytes(&f,
+              "\x86\xE2\x94\x80\xC3"
+              "A\xFF",
               7);
     CHECK_CELL(&f, 0, 0, 0xC6, 0);
     CHECK_CELL(&f, 0, 1, 0x2500, 0);

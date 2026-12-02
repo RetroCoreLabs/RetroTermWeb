@@ -8,3 +8,21 @@ add_test(NAME tdv COMMAND test_tdv)
 add_executable(test_vt100 test_vt100.c)
 target_link_libraries(test_vt100 PRIVATE test_support)
 add_test(NAME vt100 COMMAND test_vt100)
+
+add_executable(test_fuzz test_fuzz.c)
+target_link_libraries(test_fuzz PRIVATE test_support)
+add_test(NAME fuzz COMMAND test_fuzz)
+
+add_executable(test_parity test_parity.c)
+target_link_libraries(test_parity PRIVATE retroterm)
+add_test(NAME parity COMMAND test_parity
+    ${CMAKE_CURRENT_SOURCE_DIR}/cases.txt ${CMAKE_CURRENT_SOURCE_DIR}/known-differences.txt)
+
+# Needs the node modules of the repository; left out, and said so, where they are missing.
+find_program(NODE_PROGRAM node)
+set(GEN_CASES ${CMAKE_SOURCE_DIR}/tools/gen-cases.mjs)
+if(NODE_PROGRAM AND EXISTS ${CMAKE_SOURCE_DIR}/../node_modules/esbuild)
+    add_test(NAME cases_current COMMAND ${NODE_PROGRAM} ${GEN_CASES} --check)
+else()
+    message(STATUS "cases_current NOT RUN: node or node_modules is missing")
+endif()

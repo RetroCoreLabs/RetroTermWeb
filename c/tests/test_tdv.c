@@ -441,6 +441,10 @@ static void test_work_area(void)
     CHECK_ROW(&f, 4, "A BCEF");
     put(&f, "\x1b[1;4t");
     CHECK_ROW(&f, 4, "ABC EF");
+    put(&f, "\x1b[5;5r\x1b[5;1H\x0a\x1b[r");
+    CHECK_ROW(&f, 4, "");
+    CHECK_ROW(&f, 1, "222");
+    put(&f, "\x1b[5;1HABC EF");
     put(&f, "\x1b[1\"q\x1b[2 q");
     CHECK_ROW(&f, 4, "ABC EF");
     close_fixture(&f);
