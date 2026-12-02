@@ -28,6 +28,7 @@
   inside the work area; mode requests answer with DEC's mode numbers
 - TDV2200 font as the C# emulator: the capital O with dots is a capital; Swedish ^ and ~ and German @
   are the ASCII characters
+- VT100 font: the scan line characters o p r s are drawn on scan lines 1, 3, 7 and 9
 
 ## 0.1.0 (2026-02-27)
 

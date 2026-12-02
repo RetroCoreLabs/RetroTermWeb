@@ -28,11 +28,11 @@ const ATTR_DOUBLE_HEIGHT_BOTTOM = CharacterAttributes.DoubleHeightBottom;
 const UNICODE_TO_VT100_ROM: Map<number, number> = new Map([
   [0x25C6, 0x01], // diamond
   [0x2592, 0x02], // checkerboard
-  [0x23BA, 0x0F], // scanline 1 (mapped to horizontal line variant)
-  [0x23BB, 0x10], // scanline 3
-  [0x23BC, 0x11], // scanline 7
-  [0x23BD, 0x12], // scanline 9
-  [0x2500, 0x12], // horizontal line -> HT glyph row (mapped to scanline in ROM)
+  [0x23BA, 0x10], // scanline 1
+  [0x23BB, 0x11], // scanline 3
+  [0x23BC, 0x13], // scanline 7
+  [0x23BD, 0x14], // scanline 9
+  [0x2500, 0x12], // horizontal line, scanline 5
   [0x2518, 0x0B], // bottom-right corner
   [0x2510, 0x0C], // top-right corner
   [0x250C, 0x0D], // top-left corner
