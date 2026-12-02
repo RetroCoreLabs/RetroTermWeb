@@ -20,18 +20,28 @@ const NORWEGIAN_REDIRECT: Record<number, number> = {
   0x5B: 5, 0x5C: 6, 0x5D: 2,    // [ \ ] -> AE OE AA
   0x7B: 16, 0x7C: 29, 0x7D: 22, // { | } -> ae oe aa
 };
-// Swedish/Finnish variant (fontNum 6): SEN 850200 Annex B (basic) - @ and `
-// stay ASCII (the Annex C "names" version would map @->E-acute, `->e-acute).
+// Swedish/Finnish variant (fontNum 6): O-dots is not in the ROM, see SWEDISH_GLYPHS
 const SWEDISH_REDIRECT: Record<number, number> = {
-  0x5B: 1, 0x5C: 8, 0x5D: 2, 0x5E: 4,   // [ \ ] ^ -> A-dots O-dots AA U-dots
-  0x7B: 17, 0x7C: 28, 0x7D: 22, 0x7E: 10, // { | } ~ -> a-dots o-dots aa u-dots
+  0x5B: 1, 0x5D: 2,               // [ ] -> A-dots AA
+  0x7B: 17, 0x7C: 28, 0x7D: 22,   // { | } -> a-dots o-dots aa
 };
-// German variant (fontNum 7): 8 found in ROM + 2 hand-designed (§=512, ß=513)
-// 0x5E (^) and 0x60 (`) are same as International — no redirect needed
+// German variant (fontNum 7): O-dots and sharp s are not in the ROM, see GERMAN_GLYPHS
 const GERMAN_REDIRECT: Record<number, number> = {
-  0x40: 512, 0x5B: 1, 0x5C: 8, 0x5D: 4,
-  0x7B: 17, 0x7C: 28, 0x7D: 10, 0x7E: 513,
+  0x5B: 1, 0x5D: 4,               // [ ] -> A-dots U-dots
+  0x7B: 17, 0x7C: 28, 0x7D: 10,   // { | } -> a-dots o-dots u-dots
 };
+
+// OUmlautUpperGlyph and SharpSGlyph of FontTDV2200.cs, drawn there in the style of the ROM
+const O_UMLAUT_UPPER = new Uint16Array([
+  0x0000, 0x0044, 0x0000, 0x007C, 0x0082, 0x0082, 0x0082, 0x0082, 0x0082, 0x007C,
+  0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+]);
+const SHARP_S = new Uint16Array([
+  0x0000, 0x0078, 0x0048, 0x0048, 0x0070, 0x0048, 0x0048, 0x0048, 0x0070, 0x0040,
+  0x0040, 0x0040, 0x0000, 0x0000, 0x0000, 0x0000,
+]);
+const SWEDISH_GLYPHS: Record<number, Uint16Array> = { 0x5C: O_UMLAUT_UPPER };
+const GERMAN_GLYPHS: Record<number, Uint16Array> = { 0x5C: O_UMLAUT_UPPER, 0x7E: SHARP_S };
 
 // prettier-ignore
 const GLYPHS = new Uint16Array([
@@ -1071,12 +1081,17 @@ export class FontTDV2200 extends FontBase {
   /**
    * Override getFontBits to handle ISO 646 national variant character sets.
    * fontNum 5 = Norwegian, 6 = Swedish, 7 = German.
-   * Variant positions redirect to accented glyphs at ROM positions 0-31
-   * (and positions 512-513 for German § and ß).
+   * Variant positions redirect to accented glyphs at ROM positions 0-31, or to a glyph that is
+   * not in the ROM. The positions are those of RemapNationalGlyph in FontTDV2200.cs.
    * Non-variant positions fall through to International (fontNum 0).
    */
   override getFontBits(fontValue: number, fontNum: number): Uint16Array | null {
     if (fontNum >= 5 && fontNum <= 7) {
+      const drawn =
+        fontNum === 6 ? SWEDISH_GLYPHS[fontValue] :
+        fontNum === 7 ? GERMAN_GLYPHS[fontValue] :
+        undefined;
+      if (drawn !== undefined) return drawn.slice();
       const redirectMap =
         fontNum === 5 ? NORWEGIAN_REDIRECT :
         fontNum === 6 ? SWEDISH_REDIRECT :

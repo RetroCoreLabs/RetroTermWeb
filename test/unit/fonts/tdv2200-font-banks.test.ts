@@ -106,7 +106,8 @@ describe('TDV2200 font banks', () => {
   });
 
   describe('National variant redirects work', () => {
-    const variantPositions = [0x40, 0x5B, 0x5C, 0x5D, 0x5E, 0x60, 0x7B, 0x7C, 0x7D, 0x7E];
+    // The positions of RemapNationalGlyph in FontTDV2200.cs; Norwegian and Swedish leave @ ^ ` ~
+    const variantPositions = [0x5B, 0x5C, 0x5D, 0x7B, 0x7C, 0x7D];
 
     it('fontNum 5 differs from fontNum 0 at Norwegian positions', () => {
       for (const ch of variantPositions) {
@@ -129,8 +130,8 @@ describe('TDV2200 font banks', () => {
     });
 
     it('fontNum 7 differs from fontNum 0 at German positions', () => {
-      // German has 8 redirects (0x5E and 0x60 are same as International)
-      const germanPositions = [0x40, 0x5B, 0x5C, 0x5D, 0x7B, 0x7C, 0x7D, 0x7E];
+      // German has ~ (sharp s) as well
+      const germanPositions = [0x5B, 0x5C, 0x5D, 0x7B, 0x7C, 0x7D, 0x7E];
       for (const ch of germanPositions) {
         const intl = renderer.getGlyphPixels(ch, 0);
         const germ = renderer.getGlyphPixels(ch, 7);

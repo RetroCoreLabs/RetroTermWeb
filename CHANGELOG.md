@@ -26,6 +26,8 @@
 - TDV as the C# emulator: rectangles and the work area are line and column from 1 with the attributes
   last; NDRAR is CSI | and NDFC CSI }; NDLIWA and NDDLWA take no intermediate byte and only act
   inside the work area; mode requests answer with DEC's mode numbers
+- TDV2200 font as the C# emulator: the capital O with dots is a capital; Swedish ^ and ~ and German @
+  are the ASCII characters
 
 ## 0.1.0 (2026-02-27)
 

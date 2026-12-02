@@ -192,21 +192,6 @@ describe('FontTDV2200', () => {
       }
     });
 
-    it('German section-sign (0x40) should have non-zero data and differ from International @', () => {
-      const intl = font.getFontBits(0x40, 0);
-      const germ = font.getFontBits(0x40, 7);
-      expect(intl).not.toBeNull();
-      expect(germ).not.toBeNull();
-      let hasNonZero = false;
-      let differs = false;
-      for (let i = 0; i < 16; i++) {
-        if (germ![i] !== 0) hasNonZero = true;
-        if (intl![i] !== germ![i]) differs = true;
-      }
-      expect(hasNonZero).toBe(true);
-      expect(differs).toBe(true);
-    });
-
     it('German eszett (0x7E) should have non-zero data and differ from International tilde', () => {
       const intl = font.getFontBits(0x7E, 0);
       const germ = font.getFontBits(0x7E, 7);
@@ -243,63 +228,19 @@ describe('FontTDV2200', () => {
       }
     });
 
-    it('all 10 Norwegian variant positions should produce distinct glyphs from International', () => {
-      const variantPositions = [0x40, 0x5B, 0x5C, 0x5D, 0x5E, 0x60, 0x7B, 0x7C, 0x7D, 0x7E];
-      for (const pos of variantPositions) {
-        const intl = font.getFontBits(pos, 0);
-        const norw = font.getFontBits(pos, 5);
-        expect(intl).not.toBeNull();
-        expect(norw).not.toBeNull();
-        let differs = false;
-        for (let i = 0; i < 16; i++) {
-          if (intl![i] !== norw![i]) { differs = true; break; }
-        }
-        expect(differs).toBe(true);
-      }
-    });
-
-    it('all 10 Swedish variant positions should produce distinct glyphs from International', () => {
-      const variantPositions = [0x40, 0x5B, 0x5C, 0x5D, 0x5E, 0x60, 0x7B, 0x7C, 0x7D, 0x7E];
-      for (const pos of variantPositions) {
-        const intl = font.getFontBits(pos, 0);
-        const swed = font.getFontBits(pos, 6);
-        expect(intl).not.toBeNull();
-        expect(swed).not.toBeNull();
-        let differs = false;
-        for (let i = 0; i < 16; i++) {
-          if (intl![i] !== swed![i]) { differs = true; break; }
-        }
-        expect(differs).toBe(true);
-      }
-    });
-
-    it('German variant: 8 redirected + 2 new all produce distinct glyphs from International', () => {
-      // German has redirects for: 0x40(§), 0x5B(Ä), 0x5C(Ö), 0x5D(Ü), 0x7B(ä), 0x7C(ö), 0x7D(ü), 0x7E(ß)
-      // 0x5E and 0x60 are same as International
-      const variantPositions = [0x40, 0x5B, 0x5C, 0x5D, 0x7B, 0x7C, 0x7D, 0x7E];
-      for (const pos of variantPositions) {
-        const intl = font.getFontBits(pos, 0);
-        const germ = font.getFontBits(pos, 7);
-        expect(intl).not.toBeNull();
-        expect(germ).not.toBeNull();
-        let differs = false;
-        for (let i = 0; i < 16; i++) {
-          if (intl![i] !== germ![i]) { differs = true; break; }
-        }
-        expect(differs).toBe(true);
-      }
-    });
-
-    it('German 0x5E and 0x60 should be same as International (no redirect)', () => {
-      // ^ and ` are unchanged in German variant
-      for (const pos of [0x5E, 0x60]) {
-        const intl = font.getFontBits(pos, 0);
-        const germ = font.getFontBits(pos, 7);
-        expect(intl).not.toBeNull();
-        expect(germ).not.toBeNull();
-        for (let i = 0; i < 16; i++) {
-          expect(germ![i]).toBe(intl![i]);
-        }
+    // RemapNationalGlyph and the two drawn glyphs of FontTDV2200.cs of the C# emulator
+    const O_DOTS = [0, 0x44, 0, 0x7C, 0x82, 0x82, 0x82, 0x82, 0x82, 0x7C, 0, 0, 0, 0, 0, 0];
+    const SHARP_S = [0, 0x78, 0x48, 0x48, 0x70, 0x48, 0x48, 0x48, 0x70, 0x40, 0x40, 0x40, 0, 0, 0, 0];
+    const variants: [string, number, Record<number, number | number[]>][] = [
+      ['Norwegian', 5, { 0x5B: 5, 0x5C: 6, 0x5D: 2, 0x7B: 16, 0x7C: 29, 0x7D: 22 }],
+      ['Swedish', 6, { 0x5B: 1, 0x5C: O_DOTS, 0x5D: 2, 0x7B: 17, 0x7C: 28, 0x7D: 22 }],
+      ['German', 7, { 0x5B: 1, 0x5C: O_DOTS, 0x5D: 4, 0x7B: 17, 0x7C: 28, 0x7D: 10, 0x7E: SHARP_S }],
+    ];
+    it.each(variants)('%s glyphs at every position as the C# emulator', (_name, fontNum, glyphs) => {
+      for (let pos = 0x21; pos <= 0x7E; pos++) {
+        const want = glyphs[pos] ?? pos;
+        expect(Array.from(font.getFontBits(pos, fontNum)!), pos.toString(16)).toEqual(
+          typeof want === 'number' ? Array.from(font.getFontBits(want, 0)!) : want);
       }
     });
 
