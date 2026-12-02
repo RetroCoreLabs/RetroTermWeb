@@ -5,6 +5,7 @@
  * Port of C# TDV2200Emulator.
  */
 
+import { TDVMessageLampState } from './components/TDVMessageLEDs';
 import { TDVEmulatorBase } from './TDVEmulatorBase';
 import { EscapeSequenceParser } from '../../parser/EscapeSequenceParser';
 import { TDV2200ISO646Variant } from './TDV2200ISO646Variant';
@@ -26,6 +27,8 @@ export class TDV2200Emulator extends TDVEmulatorBase {
 
   // Graphics and Tektronix extensions
   private _hasGraphicsExtension: boolean = false;
+  private _lampString: boolean = false;
+  private _lampBytes: number[] = [];
   private _isTektronixMode: boolean = false;
 
   constructor(width: number = 80, height: number = 24, maxScrollback: number = 1000) {
@@ -37,6 +40,10 @@ export class TDV2200Emulator extends TDVEmulatorBase {
       this, this._iso646Handler, this._characterSetManager, this._compatibilityHandler,
     );
     this._dcsHandler = new TDVDCSHandler();
+
+    this.parser.onDcsHook = (parser) => this.startLampString(parser);
+    this.parser.onDcsByte = (b) => this.addLampByte(b);
+    this.parser.onDcsUnhook = () => this.endLampString();
 
     // Set default character sets
     this._g0CharacterSet = TDVCharacterSetType.USASCII;
@@ -73,6 +80,7 @@ export class TDV2200Emulator extends TDVEmulatorBase {
     if (this._characterSetManager) this._characterSetManager.reset();
     if (this._compatibilityHandler) this._compatibilityHandler.reset();
     if (this._dcsHandler) this._dcsHandler.reset();
+    if (this.messageLEDs) this.messageLEDs.clear();
     this._hasGraphicsExtension = false;
     this._isTektronixMode = false;
   }
@@ -201,8 +209,54 @@ export class TDV2200Emulator extends TDVEmulatorBase {
       case 0x74: // 't' — NDDCHE (Delete Characters with Extent)
         this.handleDeleteCharactersWithExtent(parser);
         return true;
+      case 0x52: // 'R' — lamps off
+        return this.handleLamps(parser, TDVMessageLampState.Off);
+      case 0x53: // 'S' — lamps on
+        return this.handleLamps(parser, TDVMessageLampState.Lit);
+      case 0x54: // 'T' — lamps blinking
+        return this.handleLamps(parser, TDVMessageLampState.Blinking);
     }
     return false;
+  }
+
+  /**
+   * CSI n ; ... S, T and R: lamps on, blinking and off. TDV 2200/9 S firmware, Rev. Lev. 22, at 3527,
+   * 3595 and 355E: the numbers go last to first, 9 and higher end the sequence; R with no number or
+   * 0 is all lamps, S and T do nothing with it. Nothing scrolls. 5 to 8 have no lamp here.
+   */
+  private handleLamps(parser: EscapeSequenceParser, state: TDVMessageLampState): boolean {
+    if (parser.privateMarker !== 0) return false;
+    for (let i = Math.max(parser.paramCount, 1) - 1; i >= 0; i--) {
+      const lamp = parser.getParam(i, 0);
+      if (lamp > 8) break;
+      if (lamp !== 0 || state === TDVMessageLampState.Off) this.messageLEDs.setState(lamp, state);
+    }
+    return true;
+  }
+
+  // --- DCS L n s ST: lamp n, 1 to 4, off (0), on (1) or blinking (2); the firmware at 8B9E ---
+
+  private startLampString(parser: EscapeSequenceParser): void {
+    this._lampBytes = [];
+    this._lampString = parser.finalByte === 0x4C && parser.paramCount === 0
+      && parser.privateMarker === 0;
+  }
+
+  /** What follows a wrong n is ordinary input; a byte other than ESC after s is taken and ends it */
+  private addLampByte(b: number): boolean {
+    if (!this._lampString) return true;
+    const length = this._lampBytes.length;
+    if (length >= 2 || (length === 0 && (b < 0x31 || b > 0x34))) return false;
+    this._lampBytes.push(b);
+    return true;
+  }
+
+  private endLampString(): void {
+    if (this._lampString && this._lampBytes.length === 2) {
+      const state = this._lampBytes[1] - 0x30;
+      if (state >= 0 && state <= 2) this.messageLEDs.setState(this._lampBytes[0] - 0x30, state);
+    }
+    this._lampString = false;
   }
 
   // --- Character Handling ---

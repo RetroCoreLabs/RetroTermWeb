@@ -28,6 +28,8 @@
   inside the work area; mode requests answer with DEC's mode numbers
 - TDV2200 font as the C# emulator: the capital O with dots is a capital; Swedish ^ and ~ and German @
   are the ASCII characters
+- TDV2200 lamps as the firmware of the TDV 2200/9 S: CSI n S on, CSI n T blinking, CSI n R off,
+  DCS L n s; S and T do not scroll
 - VT100 font: the scan line characters o p r s are drawn on scan lines 1, 3, 7 and 9
 
 ## 0.1.0 (2026-02-27)

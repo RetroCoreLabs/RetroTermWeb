@@ -44,6 +44,8 @@ export class EscapeSequenceParser {
   onDcsHook: ((parser: EscapeSequenceParser) => void) | null = null;
   onDcsPut: ((data: Uint8Array) => void) | null = null;
   onDcsUnhook: (() => void) | null = null;
+  /** Each byte of a DCS string; false ends the string, what follows is ordinary input */
+  onDcsByte: ((b: number) => boolean) | null = null;
 
   get state(): ParserState {
     return this._state;
@@ -475,6 +477,11 @@ export class EscapeSequenceParser {
 
   /** Handle bytes in DcsPassthrough state */
   private handleDcsPassthrough(b: number): void {
+    if (this.onDcsByte && !this.onDcsByte(b)) {
+      this._stringLength = 0;
+      this._state = ParserState.Ground;
+      return;
+    }
     if (b === 0x9C) {
       // ST — end of DCS
       if (this.onDcsUnhook) this.onDcsUnhook();
