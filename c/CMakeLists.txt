@@ -67,3 +67,17 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
         message(STATUS "keys_current NOT RUN: node or node_modules is missing")
     endif()
 endif()
+
+# Writes pictures; check-picture.mjs compares them with the TypeScript renderer.
+option(RT_DUMP "Build rt_dump" ON)
+if(RT_DUMP AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    add_executable(rt_dump tools/rt_dump.c)
+    target_compile_options(rt_dump PRIVATE -Wall -Wextra -Wshadow -Wmissing-prototypes)
+    target_link_libraries(rt_dump PRIVATE retroterm)
+    if(NODE_PROGRAM AND EXISTS ${CMAKE_SOURCE_DIR}/../node_modules/esbuild)
+        add_test(NAME picture COMMAND ${NODE_PROGRAM} ${CMAKE_SOURCE_DIR}/tools/check-picture.mjs
+            $<TARGET_FILE:rt_dump> ${CMAKE_CURRENT_BINARY_DIR})
+    else()
+        message(STATUS "picture NOT RUN: node or node_modules is missing")
+    endif()
+endif()

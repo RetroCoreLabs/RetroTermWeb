@@ -269,6 +269,8 @@ static void draw_key(Panel *p, const RtVKeyboard *keyboard, int index, const RtV
     rt_draw_fill(p->surface, key_rect(p, vkey, INSET), p->clip, on ? colors->pressed : colors->top);
     area.x += 1;
     area.w -= 2;
+    area.y += to_pixels(p, INSET);
+    area.h -= 2 * to_pixels(p, INSET);
     if (rt_vkeyboard_has_lamp(index))
     {
         const int radius = to_pixels(p, 5);
