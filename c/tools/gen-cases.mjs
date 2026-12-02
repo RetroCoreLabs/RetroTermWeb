@@ -34,7 +34,8 @@ async function loadSources() {
 const ts = await loadSources();
 
 // Rows of text with a rendition, a wide gap and the cursor in the middle of the screen.
-const prologue = '\x1b[1;1HABCDEFGHIJKLMNOPQRSTUVWXYZ\x1b[2;1Hline two\x1b[5;3H\x1b[7mreverse\x1b[0m' +
+const prologue = '\x1b[1;1HABCDEFGHIJKLMNOPQRSTUVWXYZ\x1b[2;1Hline two' +
+  '\x1b[5;3H\x1b[7mreverse\x1b[0m' +
   '\x1b[10;1H0123456789012345678901234567890123456789\x1b[11;1Heleven\x1b[12;1Htwelve' +
   '\x1b[23;1Hrow23\x1b[24;1Hrow24\x1b[10;20H';
 const epilogue = 'Xy';
