@@ -91,7 +91,9 @@ struct RtTerm
     RtCell screens[2][RT_MAX_ROWS][RT_MAX_COLS];
     int screen; /* 1 while the alternate screen is shown */
     RtLineSize sizes[2][RT_MAX_ROWS];
-    bool dirty[RT_MAX_ROWS];
+    uint32_t version;
+    uint32_t row_version[RT_MAX_ROWS];
+    RtState noted; /* the state that version counts for */
 
     int row;
     int col;
@@ -148,6 +150,7 @@ struct RtTerm
 /* term.c */
 RtCell *rt_cell_at(RtTerm *t, int row, int col);
 void rt_touch(RtTerm *t, int row);
+void rt_count_change(RtTerm *t);
 void rt_touch_all(RtTerm *t);
 void rt_blank(RtTerm *t, int row, int from, int to);
 void rt_blank_rows(RtTerm *t, int from, int to);
@@ -161,6 +164,8 @@ void rt_tab_forward(RtTerm *t);
 void rt_default_tabs(RtTerm *t);
 void rt_set_lamp(RtTerm *t, int lamp, RtLampState state);
 void rt_send(RtTerm *t, const char *text);
+void rt_text_add(char *text, size_t size, const char *more);
+void rt_text_number(char *text, size_t size, int number);
 void rt_report(RtTerm *t, const char *name);
 void rt_report_sequence(RtTerm *t, const char *lead, uint8_t final);
 void rt_report_mode(RtTerm *t, int mode, bool set);

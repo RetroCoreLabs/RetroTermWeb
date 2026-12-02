@@ -13,7 +13,8 @@ static void test_size(void)
     CHECK_INT(rt_term_rows(f.t), 24);
     CHECK_INT(rt_term_cols(f.t), 80);
     put(&f, "\x1b[?3h");
-    CHECK_INT(rt_term_cols(f.t), 132);
+    CHECK_INT(rt_term_cols(f.t), (RT_MAX_COLS >= 132) ? 132 : 80);
+    CHECK_INT(f.unhandled, (RT_MAX_COLS >= 132) ? 0 : 1);
     put(&f, "\x1b[1;132HX\x1b[?3l");
     CHECK_INT(rt_term_cols(f.t), 80);
     CHECK_ROW(&f, 0, "");

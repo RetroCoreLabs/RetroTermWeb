@@ -7,6 +7,7 @@
  */
 #include <stdio.h>
 
+#include "retroterm/rt_screen.h"
 #include "test_support.h"
 
 #define ROUNDS 200
@@ -79,12 +80,46 @@ static void check_state(const RtTerm *t)
     CHECK(ok);
 }
 
+static bool is_same_cell(const RtCell *a, const RtCell *b)
+{
+    return a->codepoint == b->codepoint && a->attrs == b->attrs && a->font == b->font &&
+           a->alt_set == b->alt_set && a->field == b->field && a->fg == b->fg && a->bg == b->bg;
+}
+
+/* A copy kept up to date holds what the terminal holds. */
+static void check_copy(const RtTerm *t, RtScreen *screen)
+{
+    RtState state;
+    bool ok;
+
+    (void)rt_term_copy(t, screen); /* whether anything changed is not checked here */
+    rt_term_state(t, &state);
+    ok = screen->rows == rt_term_rows(t) && screen->cols == rt_term_cols(t) &&
+         screen->state.row == state.row && screen->state.col == state.col &&
+         screen->state.reverse_screen == state.reverse_screen;
+    for (int lamp = 0; lamp < RT_LAMPS; lamp++)
+    {
+        ok = ok && screen->lamps[lamp] == rt_term_lamp(t, lamp);
+    }
+    for (int row = 0; ok && row < rt_term_rows(t); row++)
+    {
+        ok = screen->sizes[row] == rt_term_line_size(t, row);
+        for (int col = 0; ok && col < rt_term_cols(t); col++)
+        {
+            ok = is_same_cell(&screen->cells[row][col], &rt_term_row(t, row)[col]);
+        }
+    }
+    CHECK(ok);
+}
+
 static void run_model(RtModel model)
 {
     for (int round = 0; round < ROUNDS; round++)
     {
+        static RtScreen screen;
         Fixture f = open_fixture(model, NULL);
 
+        memset(&screen, 0, sizeof screen);
         for (int i = 0; i < TOKENS; i++)
         {
             char token[64];
@@ -92,7 +127,12 @@ static void run_model(RtModel model)
 
             put_bytes(&f, token, length);
             rt_term_clear_key(f.t); /* a privacy message would keep the rest waiting */
+            if ((i % 8) == 0)
+            {
+                check_copy(f.t, &screen);
+            }
         }
+        check_copy(f.t, &screen);
         check_state(f.t);
         CHECK_INT(rt_term_unhandled(f.t) <= (uint32_t)f.unhandled, true);
         close_fixture(&f);

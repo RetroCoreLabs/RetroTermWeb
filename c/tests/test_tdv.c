@@ -4,6 +4,9 @@
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  */
+#include <stdlib.h>
+
+#include "retroterm/rt_screen.h"
 #include "test_support.h"
 
 static const RtSwitches k_wrap = {.end_wrap = true, .extended = true, .grm = RT_GRM_SGR};
@@ -532,17 +535,139 @@ static void test_unhandled(void)
     close_fixture(&f);
 }
 
-/* Changed rows. */
-static void test_dirty(void)
+/* Versions: of the rows, and of what is not in a row. Reset does not set them back. */
+static void test_versions(void)
 {
+    static const char *const k_changes[] = {
+        "\x1b[3;3H", "\x1b[?25l", "\x1b[?25h", "\x1b[4 q", "\x05", "\x16",
+        "\x02",      "\x03",      "\x1b[?1h",  "\x1b%N",
+    };
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+    uint32_t row_2 = rt_term_row_version(f.t, 2);
+    uint32_t row_3 = rt_term_row_version(f.t, 3);
+
+    CHECK(rt_term_version(f.t) != 0u);
+    CHECK_INT(rt_term_row_version(f.t, 25), 0);
+    CHECK_INT(rt_term_row_version(f.t, -1), 0);
+    put(&f, "\x1b[4;1Hx");
+    CHECK(rt_term_row_version(f.t, 3) != row_3);
+    CHECK(rt_term_row_version(f.t, 2) == row_2);
+    for (size_t i = 0; i < sizeof k_changes / sizeof k_changes[0]; i++)
+    {
+        uint32_t before = rt_term_version(f.t);
+
+        row_3 = rt_term_row_version(f.t, 3);
+        put(&f, k_changes[i]);
+        CHECK_STR((rt_term_version(f.t) != before) ? "" : k_changes[i] + 1, "");
+        CHECK(rt_term_row_version(f.t, 3) == row_3);
+        before = rt_term_version(f.t);
+        put(&f, "\x1b[0m");
+        CHECK_INT(rt_term_version(f.t), before);
+    }
+    uint32_t last = rt_term_version(f.t);
+
+    rt_term_reset(f.t);
+    CHECK(rt_term_version(f.t) > last);
+    CHECK(rt_term_row_version(f.t, 24) > last);
+    close_fixture(&f);
+}
+
+/* Two copies of one terminal; only changed rows are copied. */
+static void test_copy(void)
+{
+    static RtScreen a;
+    static RtScreen b;
     Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
 
-    rt_term_clear_dirty(f.t);
-    CHECK(!rt_term_row_is_dirty(f.t, 3));
-    put(&f, "\x1b[4;1Hx");
-    CHECK(rt_term_row_is_dirty(f.t, 3));
-    CHECK(!rt_term_row_is_dirty(f.t, 2));
+    memset(&a, 0, sizeof a);
+    memset(&b, 0, sizeof b);
+    put(&f, "first\r\nsecond");
+    CHECK(rt_term_copy(f.t, &a));
+    CHECK(!rt_term_copy(f.t, &a));
+    CHECK_INT(a.model, RT_MODEL_TDV2200);
+    CHECK_INT(a.rows, 25);
+    CHECK_INT(a.cols, 80);
+    CHECK_INT(a.state.col, 6);
+    CHECK_INT(a.cells[1][0].codepoint, 's');
+    a.cells[0][0].codepoint = '#';
+    put(&f, "\r\nthird\x1b#6\x05");
+    CHECK(rt_term_copy(f.t, &a));
+    CHECK_INT(a.cells[0][0].codepoint, '#'); /* row 0 did not change */
+    CHECK_INT(a.cells[2][4].codepoint, 'd');
+    CHECK_INT(a.sizes[2], RT_LINE_WIDE);
+    CHECK_INT(a.lamps[0], RT_LAMP_ON);
+    CHECK(rt_term_copy(f.t, &b)); /* what a copied is still new for b */
+    CHECK_INT(b.cells[0][0].codepoint, 'f');
+    CHECK_INT(b.sizes[2], RT_LINE_WIDE);
+    put(&f, "\x1b[1;1H");
+    CHECK(rt_term_copy(f.t, &b));
+    CHECK_INT(b.state.row, 0);
     close_fixture(&f);
+}
+
+/* A terminal in the caller's memory. */
+static void test_memory(void)
+{
+    uint8_t *memory = malloc(rt_term_size() + 1u);
+
+    CHECK(memory != NULL);
+    if (memory == NULL)
+    {
+        return;
+    }
+    CHECK(rt_term_init(NULL, rt_term_size(), RT_MODEL_VT100, NULL, NULL) == NULL);
+    CHECK(rt_term_init(memory, rt_term_size() - 1u, RT_MODEL_VT100, NULL, NULL) == NULL);
+    CHECK(rt_term_init(memory + 1, rt_term_size(), RT_MODEL_VT100, NULL, NULL) == NULL);
+    memset(memory, 0xA5, rt_term_size());
+    RtTerm *t = rt_term_init(memory, rt_term_size(), RT_MODEL_VT100, NULL, NULL);
+
+    CHECK((void *)t == (void *)memory);
+    CHECK_INT(rt_term_model(t), RT_MODEL_VT100);
+    rt_term_feed(t, (const uint8_t *)"A\x1b[6n", 5u); /* no callbacks: silent */
+    CHECK_INT(rt_term_row(t, 0)[0].codepoint, 'A');
+    CHECK_INT(rt_term_row(t, 23)[79].codepoint, ' ');
+    free(memory);
+}
+
+/* All of 20 to 7E in the three sets against the C# emulator's TdvCharacterGenerator.cs, TDV 2200. */
+static void test_national(void)
+{
+    static const struct
+    {
+        RtNational set;
+        uint32_t code;
+        uint32_t want;
+    } k_letters[] = {
+        {RT_NATIONAL_NORWEGIAN, 0x5B, 0xC6}, {RT_NATIONAL_NORWEGIAN, 0x5C, 0xD8},
+        {RT_NATIONAL_NORWEGIAN, 0x5D, 0xC5}, {RT_NATIONAL_NORWEGIAN, 0x7B, 0xE6},
+        {RT_NATIONAL_NORWEGIAN, 0x7C, 0xF8}, {RT_NATIONAL_NORWEGIAN, 0x7D, 0xE5},
+        {RT_NATIONAL_SWEDISH, 0x5B, 0xC4},   {RT_NATIONAL_SWEDISH, 0x5C, 0xD6},
+        {RT_NATIONAL_SWEDISH, 0x5D, 0xC5},   {RT_NATIONAL_SWEDISH, 0x7B, 0xE4},
+        {RT_NATIONAL_SWEDISH, 0x7C, 0xF6},   {RT_NATIONAL_SWEDISH, 0x7D, 0xE5},
+        {RT_NATIONAL_GERMAN, 0x5B, 0xC4},    {RT_NATIONAL_GERMAN, 0x5C, 0xD6},
+        {RT_NATIONAL_GERMAN, 0x5D, 0xDC},    {RT_NATIONAL_GERMAN, 0x7B, 0xE4},
+        {RT_NATIONAL_GERMAN, 0x7C, 0xF6},    {RT_NATIONAL_GERMAN, 0x7D, 0xFC},
+        {RT_NATIONAL_GERMAN, 0x7E, 0xDF},
+    };
+
+    for (int set = RT_NATIONAL_ASCII; set <= RT_NATIONAL_GERMAN; set++)
+    {
+        for (uint32_t code = 0x20u; code <= 0x7Eu; code++)
+        {
+            RtCell cell = {.codepoint = code, .font = (uint8_t)((set > 0) ? 4 + set : 0)};
+            uint32_t want = code;
+
+            for (size_t i = 0; i < sizeof k_letters / sizeof k_letters[0]; i++)
+            {
+                if ((int)k_letters[i].set == set && k_letters[i].code == code)
+                {
+                    want = k_letters[i].want;
+                }
+            }
+            CHECK_INT(rt_cell_unicode(&cell), want);
+            CHECK_INT(rt_national_unicode((RtNational)set, code), want);
+        }
+    }
 }
 
 int main(int argc, char **argv)
@@ -572,7 +697,10 @@ int main(int argc, char **argv)
         {"privacy_message", test_privacy_message},
         {"scroll_region", test_scroll_region},
         {"unhandled", test_unhandled},
-        {"dirty", test_dirty},
+        {"versions", test_versions},
+        {"copy", test_copy},
+        {"memory", test_memory},
+        {"national", test_national},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

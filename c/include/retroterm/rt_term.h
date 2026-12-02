@@ -6,7 +6,8 @@
  *
  * No operating system and no drawing. One RtTerm is not safe for use from two threads at once:
  * the caller serialises every call on it. Callbacks run inside rt_term_feed and must not call
- * back into the same terminal. Memory is allocated in rt_term_create only.
+ * back into the same terminal. Memory is allocated in rt_term_create only; rt_term_init takes the
+ * caller's memory.
  *
  * Sources named in the code:
  *   2215      TDV 2215 Functional Specifications, Tandberg Data, publ. no. 5176 (February 1983)
@@ -24,10 +25,16 @@
 #include <stdint.h>
 
 #define RT_MAX_ROWS  25
-#define RT_MAX_COLS  132
+#ifndef RT_MAX_COLS
+#define RT_MAX_COLS 132 /* a build setting, the same for the library and its users; 80 or more */
+#endif
 #define RT_LAMPS     4
 #define RT_PUSH_KEYS 16
 #define RT_PUSH_MAX  48
+
+#if RT_MAX_COLS < 80
+#error "RT_MAX_COLS is 80 or more"
+#endif
 
 /** Terminal models. The number in the comment is the SINTRAN terminal type. */
 typedef enum
@@ -122,7 +129,10 @@ typedef struct
     RtNational national; /**< display character set */
 } RtSwitches;
 
-/** Functions the terminal calls; any may be NULL. */
+/**
+ * Functions the terminal calls; any may be NULL. With send NULL the terminal is silent: no report
+ * and no answer leaves it, and nothing else about it changes.
+ */
 typedef struct
 {
     void *ctx;                                                   /**< passed to each */
@@ -153,8 +163,24 @@ RtSwitches rt_term_default_switches(RtModel model);
  */
 RtTerm *rt_term_create(RtModel model, const RtSwitches *switches, const RtCallbacks *callbacks);
 
+/** @brief Bytes of memory rt_term_init needs. @return The size of a terminal. */
+size_t rt_term_size(void);
+
 /**
- * @brief Free a terminal.
+ * @brief Make a terminal in the caller's memory. It holds nothing else; it is not given to
+ *        rt_term_destroy.
+ * @param memory    Memory, aligned as malloc gives it.
+ * @param size      Its size; rt_term_size or more.
+ * @param model     Terminal model.
+ * @param switches  Settings, or NULL for rt_term_default_switches.
+ * @param callbacks Functions to call, copied; or NULL.
+ * @return The terminal, at the start of memory; NULL when memory is NULL, too small or not aligned.
+ */
+RtTerm *rt_term_init(void *memory, size_t size, RtModel model, const RtSwitches *switches,
+                     const RtCallbacks *callbacks);
+
+/**
+ * @brief Free a terminal made by rt_term_create.
  * @param term Terminal or NULL.
  */
 void rt_term_destroy(RtTerm *term);
@@ -173,10 +199,14 @@ void rt_term_reset(RtTerm *term);
  */
 void rt_term_feed(RtTerm *term, const uint8_t *data, size_t length);
 
+/** @brief Model of a terminal. @param term Terminal. @return The model given at creation. */
+RtModel rt_term_model(const RtTerm *term);
+
 /** @brief Number of rows: 25 or 24. @param term Terminal. @return Rows. */
 int rt_term_rows(const RtTerm *term);
 
-/** @brief Number of columns: 80, or 132 on a VT100 after DECCOLM. @param term Terminal.
+/** @brief Number of columns: 80, or 132 on a VT100 after DECCOLM, which is not carried out
+ *  when RT_MAX_COLS is smaller. @param term Terminal.
  *  @return Columns. */
 int rt_term_cols(const RtTerm *term);
 
@@ -197,15 +227,21 @@ const RtCell *rt_term_row(const RtTerm *term, int row);
 RtLineSize rt_term_line_size(const RtTerm *term, int row);
 
 /**
- * @brief Tell if a row changed since rt_term_clear_dirty.
+ * @brief Version of the terminal: a number that is different after every change of a cell, the
+ *        size of a line, a lamp or anything in RtState. Reset does not set it back.
+ * @param term Terminal.
+ * @return The version, never 0.
+ */
+uint32_t rt_term_version(const RtTerm *term);
+
+/**
+ * @brief Version of a row: the version of the terminal when the row last changed. The cursor alone
+ *        does not change a row. Any number of readers can compare it with the one they kept.
  * @param term Terminal.
  * @param row  Row from 0.
- * @return true when it changed. The cursor alone does not change a row.
+ * @return The version, or 0 for a row that does not exist.
  */
-bool rt_term_row_is_dirty(const RtTerm *term, int row);
-
-/** @brief Mark every row unchanged. @param term Terminal. */
-void rt_term_clear_dirty(RtTerm *term);
+uint32_t rt_term_row_version(const RtTerm *term, int row);
 
 /** What the cursor and the screen as a whole look like. */
 typedef struct
@@ -267,9 +303,20 @@ uint32_t rt_term_unhandled(const RtTerm *term);
 /**
  * @brief Get the Unicode character of a cell.
  * @param cell Cell.
- * @return The character; national sets as in 2215 9.1; 0 when the cell is from a set for which
+ * @return The character; national sets as rt_national_unicode; 0 when the cell is from a set for which
  *         no table is held (font 2, 3, 4 and the NDSS sets): draw it from the font ROM.
  */
 uint32_t rt_cell_unicode(const RtCell *cell);
+
+/**
+ * @brief Get the character a national set has at a code, from the one table of the library. A
+ *        drawing takes its glyphs from it too. The table is the C# emulator's, of the character
+ *        ROM of the TDV 2200 (TdvCharacterGenerator.cs). 2215 9.1 differs: its ROM has a broken
+ *        bar at 7E of Norwegian and Swedish and at 5E of German.
+ * @param set  National set.
+ * @param code Code.
+ * @return The character; code itself where the set does not differ from ASCII.
+ */
+uint32_t rt_national_unicode(RtNational set, uint32_t code);
 
 #endif

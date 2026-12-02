@@ -7,8 +7,11 @@ set(CMAKE_C_EXTENSIONS ON)
 
 option(RT_SANITIZE "Build with the address and undefined behaviour sanitizers" OFF)
 
+set(RT_MAX_COLS 132 CACHE STRING "Columns a row has memory for; 80 saves a third")
+
 add_library(retroterm STATIC
     src/parser.c
+    src/screen.c
     src/tdv2200.c
     src/tdv_edit.c
     src/tdv_message.c
@@ -18,6 +21,7 @@ add_library(retroterm STATIC
     src/vt100.c
     src/vt_modes.c)
 target_include_directories(retroterm PUBLIC include)
+target_compile_definitions(retroterm PUBLIC RT_MAX_COLS=${RT_MAX_COLS})
 target_compile_options(retroterm PRIVATE
     -Wall -Wextra -Wformat=2 -Wimplicit-fallthrough
     -Wstrict-prototypes -Wmissing-prototypes -Wold-style-definition

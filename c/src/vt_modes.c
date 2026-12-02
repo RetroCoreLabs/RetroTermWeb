@@ -11,6 +11,11 @@
 /* A 132 column screen starts clear, VT420 DECCOLM. */
 static void set_columns(RtTerm *t, bool wide)
 {
+    if (wide && RT_MAX_COLS < 132)
+    {
+        rt_report_mode(t, 3, wide);
+        return;
+    }
     t->cols = wide ? 132 : 80;
     t->top = 0;
     t->bottom = t->rows - 1;

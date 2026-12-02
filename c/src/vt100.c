@@ -4,8 +4,6 @@
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  */
-#include <stdio.h>
-
 #include "term_internal.h"
 
 /* DEC Special Graphics, 0x5F to 0x7E. */
@@ -535,7 +533,7 @@ static void set_margins(RtTerm *t)
 
 static void report_status(RtTerm *t)
 {
-    char text[32];
+    char text[32] = "";
 
     if (rt_param(t, 0, 0) == 5)
     {
@@ -543,9 +541,11 @@ static void report_status(RtTerm *t)
     }
     else if (rt_param(t, 0, 0) == 6)
     {
-        /* The longest answer is shorter than the array. */
-        (void)snprintf(text, sizeof text, "\x1b[%d;%dR", t->row + 1 - (t->origin ? t->top : 0),
-                       t->col + 1);
+        rt_text_add(text, sizeof text, "\x1b[");
+        rt_text_number(text, sizeof text, t->row + 1 - (t->origin ? t->top : 0));
+        rt_text_add(text, sizeof text, ";");
+        rt_text_number(text, sizeof text, t->col + 1);
+        rt_text_add(text, sizeof text, "R");
         rt_send(t, text);
     }
     else

@@ -6,7 +6,7 @@
  */
 #include "retroterm/rt_term.h"
 
-#include <stdio.h>
+#include <stdalign.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -19,16 +19,51 @@ RtCell *rt_cell_at(RtTerm *t, int row, int col)
     return &t->screens[t->screen][row][col];
 }
 
+/* 0 is kept for "nothing copied yet". */
+void rt_count_change(RtTerm *t)
+{
+    t->version++;
+    if (t->version == 0u)
+    {
+        t->version = 1u;
+    }
+}
+
 void rt_touch(RtTerm *t, int row)
 {
-    t->dirty[row] = true;
+    rt_count_change(t);
+    t->row_version[row] = t->version;
 }
 
 void rt_touch_all(RtTerm *t)
 {
-    for (int row = 0; row < t->rows; row++)
+    rt_count_change(t);
+    for (int row = 0; row < RT_MAX_ROWS; row++)
     {
-        t->dirty[row] = true;
+        t->row_version[row] = t->version;
+    }
+}
+
+static bool is_same_state(const RtState *a, const RtState *b)
+{
+    return a->row == b->row && a->col == b->col && a->cursor_visible == b->cursor_visible &&
+           a->cursor_style == b->cursor_style && a->reverse_screen == b->reverse_screen &&
+           a->video_on == b->video_on && a->app_cursor == b->app_cursor &&
+           a->app_keypad == b->app_keypad && a->new_line == b->new_line &&
+           a->extended == b->extended && a->auto_repeat == b->auto_repeat &&
+           a->smooth_scroll == b->smooth_scroll && a->grm == b->grm && a->national == b->national;
+}
+
+/* Count a change of the cursor or of a mode since the last call. */
+static void note_state(RtTerm *t)
+{
+    RtState now;
+
+    rt_term_state(t, &now);
+    if (!is_same_state(&now, &t->noted))
+    {
+        t->noted = now;
+        rt_count_change(t);
     }
 }
 
@@ -171,6 +206,7 @@ void rt_set_lamp(RtTerm *t, int lamp, RtLampState state)
     if (t->lamps[lamp] != state)
     {
         t->lamps[lamp] = state;
+        rt_count_change(t);
         if (t->cb.lamps != NULL)
         {
             t->cb.lamps(t->cb.ctx);
@@ -195,37 +231,75 @@ void rt_report(RtTerm *t, const char *name)
     }
 }
 
-/* Report a sequence as lead, marker, parameters, intermediates and final byte. */
+/* Add to a text; what does not fit in size bytes is left out. */
+void rt_text_add(char *text, size_t size, const char *more)
+{
+    size_t used = strlen(text);
+
+    while (*more != '\0' && used + 1u < size)
+    {
+        text[used] = *more;
+        used++;
+        more++;
+    }
+    text[used] = '\0';
+}
+
+static void text_char(char *text, size_t size, uint8_t value)
+{
+    const char more[2] = {(char)value, '\0'};
+
+    rt_text_add(text, size, more);
+}
+
+/* Add a decimal number that is not negative. */
+void rt_text_number(char *text, size_t size, int number)
+{
+    char digits[12];
+    size_t at = sizeof digits - 1u;
+
+    digits[at] = '\0';
+    do
+    {
+        at--;
+        digits[at] = (char)('0' + (number % 10));
+        number /= 10;
+    } while (number > 0);
+    rt_text_add(text, size, &digits[at]);
+}
+
+/* Report a sequence as lead, marker, parameters, intermediates and final byte. A truncated name is
+ * still a name. */
 void rt_report_sequence(RtTerm *t, const char *lead, uint8_t final)
 {
-    char name[96];
-    int used = snprintf(name, sizeof name, "%s ", lead);
+    char name[96] = "";
 
+    rt_text_add(name, sizeof name, lead);
+    rt_text_add(name, sizeof name, " ");
     if (t->p.marker != 0u)
     {
-        used += snprintf(&name[used], sizeof name - (size_t)used, "%c", t->p.marker);
+        text_char(name, sizeof name, t->p.marker);
     }
-    for (int i = 0; i < t->p.count && used < 64; i++)
+    for (int i = 0; i < t->p.count && strlen(name) < 64u; i++)
     {
-        used += snprintf(&name[used], sizeof name - (size_t)used, "%s%d", (i > 0) ? ";" : "",
-                         t->p.params[i]);
+        rt_text_add(name, sizeof name, (i > 0) ? ";" : "");
+        rt_text_number(name, sizeof name, t->p.params[i]);
     }
     for (int i = 0; i < t->p.inter_count; i++)
     {
-        used += snprintf(&name[used], sizeof name - (size_t)used, "%c", t->p.inter[i]);
+        text_char(name, sizeof name, t->p.inter[i]);
     }
-    /* A truncated name is still a name, so the result is not needed. */
-    (void)snprintf(&name[used], sizeof name - (size_t)used, "%c", final);
+    text_char(name, sizeof name, final);
     rt_report(t, name);
 }
 
 void rt_report_mode(RtTerm *t, int mode, bool set)
 {
-    char name[32];
+    char name[32] = "mode ";
 
-    /* The longest text is shorter than the array. */
-    (void)snprintf(name, sizeof name, "mode %s%d %s", (t->p.marker == '?') ? "?" : "", mode,
-                   set ? "set" : "reset");
+    rt_text_add(name, sizeof name, (t->p.marker == '?') ? "?" : "");
+    rt_text_number(name, sizeof name, mode);
+    rt_text_add(name, sizeof name, set ? " set" : " reset");
     rt_report(t, name);
 }
 
@@ -237,14 +311,21 @@ RtSwitches rt_term_default_switches(RtModel model)
     return switches;
 }
 
-RtTerm *rt_term_create(RtModel model, const RtSwitches *switches, const RtCallbacks *callbacks)
+size_t rt_term_size(void)
 {
-    RtTerm *t = calloc(1, sizeof *t);
+    return sizeof(RtTerm);
+}
 
-    if (t == NULL)
+RtTerm *rt_term_init(void *memory, size_t size, RtModel model, const RtSwitches *switches,
+                     const RtCallbacks *callbacks)
+{
+    RtTerm *t = memory;
+
+    if (memory == NULL || size < sizeof *t || ((uintptr_t)memory % alignof(RtTerm)) != 0u)
     {
         return NULL;
     }
+    memset(t, 0, sizeof *t);
     t->model = model;
     t->initial = (switches != NULL) ? *switches : rt_term_default_switches(model);
     if (callbacks != NULL)
@@ -252,6 +333,18 @@ RtTerm *rt_term_create(RtModel model, const RtSwitches *switches, const RtCallba
         t->cb = *callbacks;
     }
     rt_term_reset(t);
+    return t;
+}
+
+RtTerm *rt_term_create(RtModel model, const RtSwitches *switches, const RtCallbacks *callbacks)
+{
+    void *memory = malloc(sizeof(RtTerm));
+    RtTerm *t = rt_term_init(memory, sizeof *t, model, switches, callbacks);
+
+    if (t == NULL)
+    {
+        free(memory);
+    }
     return t;
 }
 
@@ -313,6 +406,7 @@ void rt_term_reset(RtTerm *term)
     t->waiting_count = 0u;
     t->unhandled = 0u;
     rt_touch_all(t);
+    note_state(t);
 }
 
 void rt_term_feed(RtTerm *term, const uint8_t *data, size_t length)
@@ -326,6 +420,12 @@ void rt_term_feed(RtTerm *term, const uint8_t *data, size_t length)
         rt_tdv_refresh_fields(term);
     }
     term->fields_dirty = false;
+    note_state(term);
+}
+
+RtModel rt_term_model(const RtTerm *term)
+{
+    return term->model;
 }
 
 int rt_term_rows(const RtTerm *term)
@@ -356,14 +456,14 @@ RtLineSize rt_term_line_size(const RtTerm *term, int row)
     return term->sizes[term->screen][row];
 }
 
-bool rt_term_row_is_dirty(const RtTerm *term, int row)
+uint32_t rt_term_version(const RtTerm *term)
 {
-    return row >= 0 && row < term->rows && term->dirty[row];
+    return term->version;
 }
 
-void rt_term_clear_dirty(RtTerm *term)
+uint32_t rt_term_row_version(const RtTerm *term, int row)
 {
-    memset(term->dirty, 0, sizeof term->dirty);
+    return (row >= 0 && row < term->rows) ? term->row_version[row] : 0u;
 }
 
 void rt_term_state(const RtTerm *term, RtState *state)
@@ -404,6 +504,7 @@ void rt_term_clear_key(RtTerm *term)
         rt_set_lamp(term, lamp, RT_LAMP_OFF); /* with CLL on SYN only the SYN code does this */
     }
     rt_tdv_message_clear(term);
+    note_state(term);
 }
 
 const uint8_t *rt_term_push_key(const RtTerm *term, int key, size_t *length)
@@ -422,30 +523,39 @@ uint32_t rt_term_unhandled(const RtTerm *term)
     return term->unhandled;
 }
 
+uint32_t rt_national_unicode(RtNational set, uint32_t code)
+{
+    /* The positions [ \ ] and { | } ~ of each set, TdvCharacterGenerator.cs of the C# emulator. */
+    static const uint16_t k_national[3][7] = {
+        {0xC6u, 0xD8u, 0xC5u, 0xE6u, 0xF8u, 0xE5u, 0x7Eu}, /* Norwegian */
+        {0xC4u, 0xD6u, 0xC5u, 0xE4u, 0xF6u, 0xE5u, 0x7Eu}, /* Swedish */
+        {0xC4u, 0xD6u, 0xDCu, 0xE4u, 0xF6u, 0xFCu, 0xDFu}, /* German */
+    };
+
+    if (set < RT_NATIONAL_NORWEGIAN || set > RT_NATIONAL_GERMAN)
+    {
+        return code;
+    }
+    if (code >= 0x5Bu && code <= 0x5Du)
+    {
+        return k_national[set - RT_NATIONAL_NORWEGIAN][code - 0x5Bu];
+    }
+    if (code >= 0x7Bu && code <= 0x7Eu)
+    {
+        return k_national[set - RT_NATIONAL_NORWEGIAN][3u + (code - 0x7Bu)];
+    }
+    return code;
+}
+
 uint32_t rt_cell_unicode(const RtCell *cell)
 {
-    /* 2215 9.1.2 to 9.1.4: the positions [ \ ] ^ { | } ~ of each national set. */
-    static const uint16_t k_national[3][8] = {
-        {0xC6u, 0xD8u, 0xC5u, 0x5Eu, 0xE6u, 0xF8u, 0xE5u, 0xA6u}, /* Norwegian */
-        {0xC4u, 0xD6u, 0xC5u, 0x5Eu, 0xE4u, 0xF6u, 0xE5u, 0xA6u}, /* Swedish */
-        {0xC4u, 0xD6u, 0xDCu, 0xA6u, 0xE4u, 0xF6u, 0xFCu, 0xDFu}, /* German */
-    };
-    uint32_t cp = cell->codepoint;
-
     if (cell->alt_set != 0u || (cell->font >= 2u && cell->font <= 4u))
     {
         return 0u;
     }
     if (cell->font >= 5u && cell->font <= 7u)
     {
-        if (cp >= 0x5Bu && cp <= 0x5Eu)
-        {
-            return k_national[cell->font - 5u][cp - 0x5Bu];
-        }
-        if (cp >= 0x7Bu && cp <= 0x7Eu)
-        {
-            return k_national[cell->font - 5u][4u + (cp - 0x7Bu)];
-        }
+        return rt_national_unicode((RtNational)(cell->font - 4), cell->codepoint);
     }
-    return cp;
+    return cell->codepoint;
 }
