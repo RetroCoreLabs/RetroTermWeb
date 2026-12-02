@@ -165,9 +165,8 @@ describe('VirtualKeyboard — setLanguage label changes', () => {
     const labelsAfter: string[] = [];
     textsAfter.forEach(t => labelsAfter.push(t.textContent ?? ''));
 
-    // Some labels should change between Norwegian and US
-    // (at minimum the text content arrays should be updated)
-    expect(textsAfter.length).toBe(textsBefore.length);
+    // The number of texts can change: a Norwegian letter key has one, its US symbol key has two
+    expect(labelsAfter).not.toEqual(labelsBefore);
   });
 });
 

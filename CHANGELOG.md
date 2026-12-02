@@ -15,6 +15,9 @@
 - Keyboard mappers as the C# emulator: control codes, F13 to F20, application keypad, 7-bit codes
   of the national characters, simple codes in 2115 mode, ALT alone for the ALT keys, PUSH keys with
   ALT; Backspace on a VT100 sends BS
+- Virtual keyboard as the C# emulator: key places and sizes, key texts, the lamps L1 EXP to L4 MSG,
+  CTRL codes, 7-bit codes of the national characters; the texts of a key stay in their places when
+  the language changes
 
 ## 0.1.0 (2026-02-27)
 

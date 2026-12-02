@@ -20,7 +20,7 @@
 /* Answers that differ from TypeScript. */
 #define DIFFER_TDV   96 /* the pad in Function mode: KeyboardMapper.cs gives the PC pad its text */
 #define DIFFER_VT    0
-#define DIFFER_PRESS 1688
+#define DIFFER_PRESS 136 /* D54, and characters the language has no 7-bit code for */
 
 static int g_checks;
 static int g_failures;
@@ -398,68 +398,28 @@ static void test_chars(void)
     }
 }
 
-static int hex_value(const char *text)
-{
-    unsigned value = 0u;
-    return sscanf(text, "%x", &value) == 1 ? (int)value : -1;
-}
-
-/* The character the key types without CTRL; 0 for none. */
-static uint32_t typed_char(const PressCase *row, int bits)
-{
-    const char *text = row->codes[bits & ~2];
-
-    if (strcmp(row->grid, "D54") == 0 || text == NULL)
-    {
-        return 0u; /* D54: VirtualKeyboardPanel.axaml.cs; TS sends its label */
-    }
-    const int value = hex_value(text);
-
-    if (strlen(text) == 4u)
-    {
-        return (uint32_t)(((value >> 8) & 0x1F) << 6 | (value & 0x3F));
-    }
-    return strlen(text) == 2u ? (uint32_t)value : 0u;
-}
-
-static bool is_latin(uint32_t c)
-{
-    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
-}
-
 /* VirtualKeyboardPanel.OnKeyPressed. */
-static Want want_press(const PressCase *row, int language, int bits, char *text)
+static Want want_press(const PressCase *row, int bits)
 {
     const GridCase *grid = grid_case(row->grid);
     const bool text_key = grid->color == 0 && (grid->flags & ~16) == 0;
-    const bool pad = (grid->flags & 16) != 0;
 
     if (!text_key)
     {
         return want_grid(grid, 8 | (bits & 3));
     }
-    const uint32_t typed = typed_char(row, pad ? 0 : bits);
+    const char *code = row->codes[bits];
 
-    if (typed == 0u)
+    if (strcmp(row->grid, "D54") == 0)
     {
-        return want_error(RT_KEYS_E_NO_CODE);
+        return want_error(RT_KEYS_E_NO_CODE); /* VirtualKeyboardPanel.axaml.cs; TS sends its label */
     }
-    int code = typed < 0x80u ? (int)typed : national_code(language, typed);
-
-    if ((bits & 2) != 0 && (is_latin(typed) || strcmp(row->grid, "A5") == 0))
-    {
-        code &= 0x1F;
-    }
-    else if ((bits & 2) != 0 && typed >= 0xC0u)
+    if (code == NULL && (bits & 2) != 0 && row->codes[bits & ~2] != NULL)
     {
         return want_error(RT_KEYS_E_NOTHING); /* a letter outside A to Z */
     }
-    if (code < 0)
-    {
-        return want_error(RT_KEYS_E_NO_CODE);
-    }
-    (void)snprintf(text, 3u, "%02x", (unsigned)code); /* two digits */
-    return want_code(text);
+    /* four digits: a character the language has no 7-bit code for */
+    return code == NULL || strlen(code) == 4u ? want_error(RT_KEYS_E_NO_CODE) : want_code(code);
 }
 
 static int vkey_index(const char *grid)
@@ -478,7 +438,6 @@ static int vkey_index(const char *grid)
 static void press_row(const PressCase *row, int language, int *differ)
 {
     uint8_t out[RT_KEYS_MAX];
-    char text[8];
 
     for (int bits = 0; bits < 8; bits++)
     {
@@ -489,7 +448,7 @@ static void press_row(const PressCase *row, int language, int *differ)
         const unsigned mods = rt_vkeyboard_mods(&keyboard);
         const RtKeyPress press =
             rt_vkeyboard_press(&keyboard, vkey_index(row->grid), 0u, out, sizeof out);
-        const Want want = want_press(row, language, bits, text);
+        const Want want = want_press(row, bits);
         *differ += check_answer(press.bytes, out, want, row->codes[bits], "press", row->grid,
                                 language, bits)
                        ? 0

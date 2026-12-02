@@ -8,7 +8,8 @@
 
 import type { Terminal } from '../terminal/Terminal';
 import { TDV2200KeyRegistry, TDVKeyColor, TDVKeyFlags } from './TDV2200KeyRegistry';
-import type { TDVKeyDefinition, TDVKeyLabel, LanguageCode } from './TDV2200KeyRegistry';
+import type { TDVKeyDefinition, LanguageCode } from './TDV2200KeyRegistry';
+import { remapNationalCharacter } from './TDVKeyboardMapper';
 
 export type VirtualKeyboardLayout = 'full' | 'compact';
 
@@ -35,17 +36,18 @@ const FUNC_X = 1314;
 
 // Row Y positions (A=bottom to G=top)
 const ROW_Y: Record<string, number> = {
-  'A': 385, 'B': 320, 'C': 255, 'D': 190, 'E': 125, 'F': 60, 'G': 0,
+  'A': 390, 'B': 325, 'C': 260, 'D': 195, 'E': 130, 'F': 65, 'G': 0,
 };
 
-// Special key dimensions
-const CAPS_WIDTH = 105;
-const SHIFT_WIDTH = 128;
-const SPACE_WIDTH = 300;
-const RETURN_HEIGHT = 125;  // Double height
-const KP0_WIDTH = 125;     // Double width
-const RIGHT_COL_X = 975;   // Column for DEL, LF, RETURN (right of main area)
-const RSHIFT_WIDTH = 102;  // Narrower than LSHIFT to not overlap RETURN
+// Special key dimensions, TDV2200KeyVisualRegistry.cs of the C# emulator
+const MAIN_RIGHT = 1018;    // Right edge of the main area
+const CAPS_WIDTH = 88;
+const LOCK_WIDTH = 76;
+const SHIFT_WIDTH = 106;
+const SPACE_WIDTH = 515;
+const RETURN_HEIGHT = 123;  // Double height
+const KPENTER_HEIGHT = 125; // Double height
+const KP0_WIDTH = 125;      // Double width
 
 function navX(col: number): number { return NAV_X + col * (STD_SIZE + SPACING); }
 function funcX(col: number): number { return FUNC_X + col * (STD_SIZE + SPACING); }
@@ -60,13 +62,13 @@ function buildKeyLayouts(): KeyLayout[] {
 
   // G-row (top)
   add('G0', mainX(0), ROW_Y['G']);
-  for (let i = 1; i <= 8; i++) add(`G${i}`, mainX(i + 1), ROW_Y['G']); // Gap after ESC
-  add('G9', mainX(10), ROW_Y['G']);
-  add('G10', mainX(11), ROW_Y['G']);
-  add('G11', mainX(12), ROW_Y['G']);
-  add('G12', mainX(13), ROW_Y['G']);
-  add('G13', mainX(14), ROW_Y['G']);
-  add('G14', mainX(15), ROW_Y['G']);
+  for (let i = 1; i <= 8; i++) add(`G${i}`, mainX(i), ROW_Y['G']);
+  add('G9', mainX(9), ROW_Y['G']);
+  add('G10', mainX(10), ROW_Y['G']);
+  add('G11', mainX(11), ROW_Y['G']);
+  add('G12', mainX(12), ROW_Y['G']);
+  add('G13', mainX(13), ROW_Y['G']);
+  add('G14', mainX(14), ROW_Y['G'], MAIN_RIGHT - mainX(14));
   add('G47', navX(0), ROW_Y['G']);
   add('G48', navX(1), ROW_Y['G']);
   add('G49', navX(2), ROW_Y['G']);
@@ -88,7 +90,7 @@ function buildKeyLayouts(): KeyLayout[] {
   add('E0', mainX(0), ROW_Y['E'], CAPS_WIDTH);
   for (let i = 1; i <= 12; i++) add(`E${i}`, MAIN_X + CAPS_WIDTH + SPACING + (i - 1) * (STD_SIZE + SPACING), ROW_Y['E']);
   add('E13', MAIN_X + CAPS_WIDTH + SPACING + 12 * (STD_SIZE + SPACING), ROW_Y['E']);
-  add('E14', RIGHT_COL_X, ROW_Y['E']);
+  add('E14', MAIN_RIGHT - STD_SIZE, ROW_Y['E']);
   add('E47', navX(0), ROW_Y['E']);
   add('E48', navX(1), ROW_Y['E']);
   add('E49', navX(2), ROW_Y['E']);
@@ -101,7 +103,7 @@ function buildKeyLayouts(): KeyLayout[] {
   add('D99', mainX(0), ROW_Y['D']);
   add('D0', mainX(1), ROW_Y['D']);
   for (let i = 1; i <= 12; i++) add(`D${i}`, mainX(i + 1), ROW_Y['D']);
-  add('D13', RIGHT_COL_X, ROW_Y['D']);
+  add('D13', mainX(14), ROW_Y['D'], MAIN_RIGHT - mainX(14));
   add('D47', navX(0), ROW_Y['D']);
   add('D48', navX(1), ROW_Y['D']);
   add('D49', navX(2), ROW_Y['D']);
@@ -112,9 +114,11 @@ function buildKeyLayouts(): KeyLayout[] {
 
   // C-row (ASDF)
   add('C99', mainX(0), ROW_Y['C']);
-  add('C0', mainX(1), ROW_Y['C'], CAPS_WIDTH);
-  for (let i = 1; i <= 12; i++) add(`C${i}`, mainX(1) + CAPS_WIDTH + SPACING + (i - 1) * (STD_SIZE + SPACING), ROW_Y['C']);
-  add('C13', RIGHT_COL_X, ROW_Y['C'], STD_SIZE, RETURN_HEIGHT);
+  add('C0', mainX(1), ROW_Y['C'], LOCK_WIDTH);
+  const c1 = mainX(1) + LOCK_WIDTH + SPACING;
+  for (let i = 1; i <= 11; i++) add(`C${i}`, c1 + (i - 1) * (STD_SIZE + SPACING), ROW_Y['C']);
+  add('C12', c1 + 11 * (STD_SIZE + SPACING), ROW_Y['C'], 72);
+  add('C13', MAIN_RIGHT - STD_SIZE, ROW_Y['C'], STD_SIZE, RETURN_HEIGHT);
   add('C47', navX(0), ROW_Y['C']);
   add('C48', navX(1), ROW_Y['C']);
   add('C49', navX(2), ROW_Y['C']);
@@ -126,17 +130,17 @@ function buildKeyLayouts(): KeyLayout[] {
   // B-row (ZXCV)
   add('B99', mainX(0), ROW_Y['B'], SHIFT_WIDTH);
   for (let i = 0; i <= 10; i++) add(`B${i}`, MAIN_X + SHIFT_WIDTH + SPACING + i * (STD_SIZE + SPACING), ROW_Y['B']);
-  add('B11', MAIN_X + SHIFT_WIDTH + SPACING + 11 * (STD_SIZE + SPACING), ROW_Y['B'], RSHIFT_WIDTH);
+  add('B11', MAIN_X + SHIFT_WIDTH + SPACING + 11 * (STD_SIZE + SPACING), ROW_Y['B'], SHIFT_WIDTH);
   add('B47', navX(0), ROW_Y['B']);
   add('B48', navX(1), ROW_Y['B']);
   add('B49', navX(2), ROW_Y['B']);
   add('B51', funcX(0), ROW_Y['B']);
   add('B52', funcX(1), ROW_Y['B']);
   add('B53', funcX(2), ROW_Y['B']);
-  add('B54', funcX(3), ROW_Y['B'], STD_SIZE, RETURN_HEIGHT);
+  add('B54', funcX(3), ROW_Y['B'], STD_SIZE, KPENTER_HEIGHT);
 
   // A-row (bottom)
-  add('A5', mainX(3), ROW_Y['A'], SPACE_WIDTH);
+  add('A5', 261, ROW_Y['A'], SPACE_WIDTH);
   add('A47', navX(0), ROW_Y['A']);
   add('A48', navX(1), ROW_Y['A']);
   add('A49', navX(2), ROW_Y['A']);
@@ -165,6 +169,17 @@ const COMPACT_GRID_POSITIONS = new Set([
   // Important keys
   'E13', 'E14', 'D13', 'C13',
 ]);
+
+/** Keys with lines of text that are the same in all languages */
+const TEXT_LINES: Record<string, string[]> = {
+  'E47': ['>>', '<<'], 'E49': ['><', '<>'], 'F47': ['-', 'TAB', '+'],
+  'F48': ['...)', '(...'], 'F49': ['aaa', 'aaa'], 'E14': ['a'], 'B54': ['E', 'N', 'T', 'E', 'R'],
+};
+
+/** Small texts in the top left corner of keys */
+const CORNER_TEXTS: Record<string, string> = {
+  'F52': 'SI', 'F53': 'SO', 'F54': 'CLEAR', 'E51': '000', 'E52': '00', 'E53': '0', 'E54': '+',
+};
 
 /** Arrow glyph definition for navigation keys */
 interface NavArrowGlyph {
@@ -251,8 +266,9 @@ export class VirtualKeyboard {
 
   setLanguage(lang: LanguageCode): void {
     if (this._language === lang) return;
+    const previous = this._language;
     this._language = lang;
-    this.updateLabels();
+    this.updateLabels(previous);
   }
 
   show(): void { this._visible = true; this._container.style.display = 'block'; }
@@ -279,11 +295,12 @@ export class VirtualKeyboard {
     const existing = this._svgRoot.querySelectorAll('.retroterm-led');
     for (let i = 0; i < existing.length; i++) existing[i].remove();
 
-    const ledDefs = [
-      { label: 'CLR', on: this._ledClear, blink: false, x: 20, y: -15 },
-      { label: 'SET', on: this._ledSet, blink: false, x: 80, y: -15 },
-      { label: 'BLK', on: this._ledBlink, blink: true, x: 140, y: -15 },
-    ];
+    // The message lamp is the only one this class is told about
+    const message = !this._ledClear && (this._ledSet || this._ledBlink);
+    const labels = ['L1 EXP', 'L2 APP', 'L3 BSY', 'L4 MSG'];
+    const ledDefs = labels.map((label, i) => ({
+      label, on: i === 3 && message, blink: i === 3 && this._ledBlink, x: 85 + 130 * i, y: 95,
+    }));
 
     for (const led of ledDefs) {
       const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -399,6 +416,7 @@ export class VirtualKeyboard {
     }
 
     this._container.appendChild(svg);
+    this.renderLEDIndicators();
 
     // Terminal selector (if multiple terminals)
     this.updateSelector();
@@ -438,7 +456,6 @@ export class VirtualKeyboard {
     }
 
     // SVG glyph for special keys, or text labels
-    const label = TDV2200KeyRegistry.getLabel(layout.gridPos, this._language);
     const textColor = this.getTextColor(keyDef.color);
 
     // Check if this nav key needs an SVG arrow glyph
@@ -453,66 +470,21 @@ export class VirtualKeyboard {
     } else if (arrowGlyph) {
       // Navigation arrow SVG glyph
       this.addNavArrowGlyph(g, cx, cy, textColor, arrowGlyph);
-    } else if (label && label.primary) {
-      // Determine if this is a letter key (A/a, B/b etc.) — skip stacked display
-      const isLetterKey = label.shifted !== null
-        && label.primary.length === 1
-        && label.shifted.length === 1
-        && label.primary.toUpperCase() === label.primary
-        && label.shifted === label.primary.toLowerCase();
+    } else {
+      this.addTexts(g, layout, keyDef);
+    }
 
-      if (label.shifted && !isLetterKey) {
-        // Stacked labels: shifted above center, primary below center
-        const shiftText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        shiftText.setAttribute('x', String(cx));
-        shiftText.setAttribute('y', String(cy - 6));
-        shiftText.setAttribute('text-anchor', 'middle');
-        shiftText.setAttribute('fill', textColor);
-        shiftText.setAttribute('font-size', '11');
-        shiftText.setAttribute('font-family', 'sans-serif');
-        shiftText.setAttribute('font-weight', 'bold');
-        shiftText.textContent = label.shifted;
-        g.appendChild(shiftText);
-
-        const primText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        primText.setAttribute('x', String(cx));
-        primText.setAttribute('y', String(cy + 14));
-        primText.setAttribute('text-anchor', 'middle');
-        primText.setAttribute('fill', textColor);
-        primText.setAttribute('font-size', '11');
-        primText.setAttribute('font-family', 'sans-serif');
-        primText.setAttribute('font-weight', 'bold');
-        primText.textContent = label.primary;
-        g.appendChild(primText);
-      } else {
-        // Single centered label (includes letter keys showing just uppercase)
-        const isToggle = !!(keyDef.flags & TDVKeyFlags.IsToggle);
-        const labelX = isToggle ? cx + 8 : cx;
-
-        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        text.setAttribute('x', String(labelX));
-        text.setAttribute('y', String(cy + 4));
-        text.setAttribute('text-anchor', 'middle');
-        text.setAttribute('fill', textColor);
-        text.setAttribute('font-size', label.primary.length > 4 ? '9' : '11');
-        text.setAttribute('font-family', 'sans-serif');
-        text.setAttribute('font-weight', 'bold');
-        text.textContent = label.primary;
-        g.appendChild(text);
-
-        // LED indicator for toggle keys (CAPS, LOCK)
-        if (isToggle) {
-          const led = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-          led.setAttribute('cx', String(layout.x + 14));
-          led.setAttribute('cy', String(cy));
-          led.setAttribute('r', '4');
-          led.setAttribute('fill', '#333');
-          led.setAttribute('stroke', '#666');
-          led.setAttribute('stroke-width', '0.5');
-          g.appendChild(led);
-          this._toggleLeds.set(layout.gridPos, led);
-        }
-      }
+    // LED indicator for toggle keys (CAPS, LOCK)
+    if (keyDef.flags & TDVKeyFlags.IsToggle) {
+      const led = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      led.setAttribute('cx', String(layout.x + 14));
+      led.setAttribute('cy', String(cy));
+      led.setAttribute('r', '4');
+      led.setAttribute('fill', this._toggleStates.get(layout.gridPos) ? '#00ff00' : '#333');
+      led.setAttribute('stroke', '#666');
+      led.setAttribute('stroke-width', '0.5');
+      g.appendChild(led);
+      this._toggleLeds.set(layout.gridPos, led);
     }
 
     // Click handler
@@ -536,6 +508,66 @@ export class VirtualKeyboard {
     });
 
     return g;
+  }
+
+  /** Add the texts of a key in the current language */
+  private addTexts(g: SVGGElement, layout: KeyLayout, keyDef: TDVKeyDefinition): void {
+    const cx = layout.x + layout.width / 2;
+    const cy = layout.y + layout.height / 2;
+    const color = this.getTextColor(keyDef.color);
+    const add = (content: string, x: number, y: number, size: number): SVGTextElement => {
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      text.setAttribute('x', String(x));
+      text.setAttribute('y', String(y));
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('fill', color);
+      text.setAttribute('font-size', String(size));
+      text.setAttribute('font-family', 'sans-serif');
+      text.setAttribute('font-weight', 'bold');
+      text.setAttribute('pointer-events', 'none');
+      text.textContent = content;
+      g.appendChild(text);
+      return text;
+    };
+
+    const lines = TEXT_LINES[layout.gridPos];
+    if (lines) {
+      const size = layout.gridPos === 'E14' ? 20 : 12;
+      const step = size + 2;
+      for (let i = 0; i < lines.length; i++) {
+        const text = add(lines[i], cx, cy + size / 3 + (i - (lines.length - 1) / 2) * step, size);
+        if (layout.gridPos === 'F49' && i === 1) text.setAttribute('text-decoration', 'underline');
+      }
+      if (layout.gridPos === 'E14') { // the "a" is struck out
+        const slash = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        slash.setAttribute('x1', String(cx - 7));
+        slash.setAttribute('y1', String(cy + 9));
+        slash.setAttribute('x2', String(cx + 7));
+        slash.setAttribute('y2', String(cy - 7));
+        slash.setAttribute('stroke', color);
+        slash.setAttribute('stroke-width', '1.7');
+        slash.setAttribute('pointer-events', 'none');
+        g.appendChild(slash);
+      }
+      return;
+    }
+
+    const label = TDV2200KeyRegistry.getLabel(layout.gridPos, this._language);
+    if (!label || !label.primary) return;
+    if (label.shifted && label.shifted.toLowerCase() !== label.primary.toLowerCase()) {
+      // Stacked labels: shifted above center, primary below center
+      add(label.shifted, cx, cy - 6, 11);
+      add(label.primary, cx, cy + 14, 11);
+    } else {
+      // Single centered label (includes letter keys showing just uppercase)
+      const x = (keyDef.flags & TDVKeyFlags.IsToggle) ? cx + 8 : cx;
+      add(label.primary, x, cy + 4, label.primary.length > 4 ? 9 : 11);
+    }
+
+    const corner = CORNER_TEXTS[layout.gridPos];
+    if (corner) {
+      add(corner, layout.x + 2, layout.y + 9, 7).setAttribute('text-anchor', 'start');
+    }
   }
 
   /** Draw a curved return-arrow glyph (like a real keyboard) */
@@ -696,6 +728,8 @@ export class VirtualKeyboard {
       effectiveShift = this._shiftActive;
     }
 
+    const isPad = !!(keyDef.flags & TDVKeyFlags.IsNumericPad);
+
     // Get sequence from registry
     const seq = TDV2200KeyRegistry.getSequence(
       gridPos, true, false,
@@ -709,20 +743,22 @@ export class VirtualKeyboard {
       let ch: string | null = null;
       if (isLetterKey) {
         ch = effectiveShift ? label.primary : label.shifted;
-      } else if (effectiveShift && label.shifted) {
+      } else if (effectiveShift && label.shifted && !isPad) {
         ch = label.shifted;
       } else if (label.primary && label.primary.length === 1) {
         ch = label.primary;
       }
       if (ch !== null && ch.length === 1) {
-        if (this._ctrlActive) {
-          const code = ch.toUpperCase().charCodeAt(0);
-          if (code >= 0x40 && code <= 0x5F) {
-            this.sendSequence(String.fromCharCode(code - 0x40));
-          }
-        } else {
-          this.sendSequence(ch);
+        if (!this._ctrlActive || isPad) {
+          this.sendSequence(remapNationalCharacter(ch, this._language));
+        } else if (gridPos === 'A5') {
+          this.sendSequence('\x00');
+        } else if (/[A-Za-z]/.test(ch)) {
+          this.sendSequence(String.fromCharCode(ch.charCodeAt(0) & 0x1F));
+        } else if (ch.toLowerCase() === ch.toUpperCase()) {
+          this.sendSequence(remapNationalCharacter(ch, this._language));
         }
+        // CTRL with a national letter has no code
       }
     }
 
@@ -787,16 +823,19 @@ export class VirtualKeyboard {
     }
   }
 
-  private updateLabels(): void {
+  /** Write the texts of the keys whose labels differ from those of the previous language */
+  private updateLabels(previous: LanguageCode): void {
     for (const [gridPos, g] of this._keyElements) {
+      const before = TDV2200KeyRegistry.getLabel(gridPos, previous);
       const label = TDV2200KeyRegistry.getLabel(gridPos, this._language);
+      if (before?.primary === label?.primary && before?.shifted === label?.shifted) continue;
+
       const texts = g.querySelectorAll('text');
-      if (texts.length > 0 && label && label.primary) {
-        texts[0].textContent = label.primary;
-      }
-      if (texts.length > 1 && label && label.shifted) {
-        texts[1].textContent = label.shifted;
-      }
+      const layout = ALL_LAYOUTS.find((l) => l.gridPos === gridPos);
+      const keyDef = TDV2200KeyRegistry.getKey(gridPos);
+      if (texts.length === 0 || !layout || !keyDef || TEXT_LINES[gridPos]) continue;
+      for (let i = 0; i < texts.length; i++) texts[i].remove();
+      this.addTexts(g, layout, keyDef);
     }
   }
 
