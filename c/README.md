@@ -1,0 +1,49 @@
+# C terminal library
+
+TDV 2200 and VT100 terminals and their keyboards, in C11, without an operating system and without
+drawing. The interfaces are in `include/retroterm/`; how hosts draw the screen is in
+`docs/rendering.md`.
+
+    cmake -S . -B <build> -DCMAKE_BUILD_TYPE=Debug
+    cmake --build <build>
+    cd <build> && ctest </dev/null
+
+`-DRT_SANITIZE=ON` builds with the address and undefined behaviour sanitizers. `-DRT_MAX_COLS=80`
+gives a terminal without the 132 columns of the VT100, in 123928 bytes instead of 203024 (gcc, x86-64).
+
+## clang 14 and the address sanitizer on new kernels
+
+With clang 14 (Ubuntu 22.04) about a quarter of the runs of any sanitized program end in a
+segmentation fault before `main`. The cause is in clang 14's sanitizer, not in this library.
+
+- The sanitizer puts its heap at the fixed addresses 600000000000 to 640000002000 (hexadecimal) and
+  maps it over what is there.
+- The kernel chooses the address of a position independent program at random. Built with
+  `CONFIG_ARCH_MMAP_RND_BITS=32` it chooses from 16 TB starting at about 555555554000, so the program
+  can be inside those 4 TB, one run in four. With 28 bits it chooses from 1 TB and never is.
+- Then the sanitizer maps its heap over the program's own code and the next instruction, in
+  `__sanitizer::internal_mmap`, is gone.
+
+Measured on Linux 6.18.58 (WSL 2, `CONFIG_ARCH_MMAP_RND_BITS=32`), clang 14.0.0:
+
+| Program | Runs | Crashed |
+| --- | --- | --- |
+| `int main(void){return 0;}`, clang, sanitized | 100 | 29 |
+| the same with `setarch -R` (no random addresses) | 100 | 0 |
+| the same linked with `-no-pie` | 100 | 0 |
+| the same with gcc 11.4 | 100 | 0 |
+| `test_vt100`, clang, sanitized, `setarch -R` | 20 | 0 |
+| `test_vt100`, clang, sanitized, `-no-pie` | 100 | 0 |
+| address of `main` of a program without sanitizer | 1000 | 246 in 600000000000 to 63ffffffffff |
+
+Three crashes of `test_vt100` under gdb had the program at 618c8eba06ca, 6305a79ab6ca and
+61fda87ae6ca, in this stack, with the mapping 600000000000 to 640000002000 over it:
+
+    __sanitizer::internal_mmap
+    __sanitizer::MmapNamed
+    __sanitizer::ReservedAddressRange::Init
+    __sanitizer::SizeClassAllocator64<...>::Init
+    __asan::Allocator::InitLinkerInitialized
+    __asan::AsanInitInternal
+
+`setarch -R ctest` runs the tests without the fault.
