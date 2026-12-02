@@ -8,7 +8,7 @@
 
 #include <string.h>
 
-/* ALT and a PC key; as in TS, AltKeyMapper.ts. */
+/* ALT and a PC key; DefaultAltMappings of the C# emulator. */
 typedef struct
 {
     uint8_t host;
@@ -25,9 +25,9 @@ typedef struct
 
 #define ROWS(table) (sizeof(table) / sizeof((table)[0]))
 #define L(language) (1u << RT_LANG_##language)
-#define L_NO_DK (L(NORWEGIAN) | L(DANISH))
-#define L_SV_FI (L(SWEDISH) | L(FINNISH))
-#define L_DE_CH (L(GERMAN) | L(SWISS))
+#define L_NO (L(NORWEGIAN) | L(DANISH) | L(SDS))
+#define L_SV (L(SWEDISH) | L(FINNISH))
+#define L_DE (L(GERMAN) | L(SWISS))
 
 // clang-format off
 static const AltRow s_alt[] =
@@ -40,21 +40,20 @@ static const AltRow s_alt[] =
     {RT_HOST_PAGEUP, "D47"},    {RT_HOST_PAGEDOWN, "D49"},
 };
 
-/*
- * Norwegian, Swedish and German: 2215 9.1.2 to 9.1.4. Danish, Finnish, Swiss, French: TS,
- * TDVKeyboardMapper.ts. Pound sign and section sign: 2200/9 4.6, columns 43 and 44 (octal).
- * Currency sign: 2200/9 4.2, Swedish E4, the key whose code is 24 (2200/9 4.6, column 44).
- */
+/* GetISO646ForLanguage in TDVCharacterSets.cs of the C# emulator, from character to code. */
 static const NationalRow s_national[] =
 {
-    {0x00C6, 0x5B, L_NO_DK}, {0x00D8, 0x5C, L_NO_DK}, {0x00C5, 0x5D, L_NO_DK | L_SV_FI},
-    {0x00E6, 0x7B, L_NO_DK}, {0x00F8, 0x7C, L_NO_DK}, {0x00E5, 0x7D, L_NO_DK | L_SV_FI},
-    {0x00C4, 0x5B, L_SV_FI | L_DE_CH}, {0x00D6, 0x5C, L_SV_FI | L_DE_CH},
-    {0x00E4, 0x7B, L_SV_FI | L_DE_CH}, {0x00F6, 0x7C, L_SV_FI | L_DE_CH},
-    {0x00DC, 0x5D, L_DE_CH}, {0x00FC, 0x7D, L_DE_CH}, {0x00DF, 0x7E, L(GERMAN)},
-    {0x00E9, 0x7B, L(FRENCH)}, {0x00F9, 0x7C, L(FRENCH)}, {0x00E8, 0x7D, L(FRENCH)},
-    {0x00B0, 0x5B, L(FRENCH)}, {0x00E7, 0x5C, L(FRENCH)}, {0x00A7, 0x5D, L(FRENCH)},
-    {0x00A3, 0x23, L(FRENCH)}, {0x00A4, 0x24, L(SWEDISH)}, {0x00A7, 0x24, L(FAO)},
+    {0x00C4, 0x40, L_NO}, {0x00C6, 0x5B, L_NO}, {0x00D8, 0x5C, L_NO}, {0x00C5, 0x5D, L_NO | L_SV},
+    {0x00E4, 0x60, L_NO}, {0x00E6, 0x7B, L_NO}, {0x00F8, 0x7C, L_NO}, {0x00E5, 0x7D, L_NO | L_SV},
+    {0x00DC, 0x5E, L_NO | L_SV}, {0x00FC, 0x7E, L_NO | L_SV},
+    {0x00C9, 0x40, L(SWEDISH)},  {0x00E9, 0x60, L_SV},
+    {0x00C4, 0x5B, L_SV | L_DE}, {0x00D6, 0x5C, L_SV | L_DE},
+    {0x00E4, 0x7B, L_SV | L_DE}, {0x00F6, 0x7C, L_SV | L_DE},
+    {0x00A7, 0x40, L_DE}, {0x00DC, 0x5D, L_DE}, {0x00FC, 0x7D, L_DE}, {0x00DF, 0x7E, L_DE},
+    {0x00A3, 0x23, L(ENGLISH) | L(FRENCH)},
+    {0x00E0, 0x40, L(FRENCH)}, {0x00B0, 0x5B, L(FRENCH)}, {0x00E7, 0x5C, L(FRENCH)},
+    {0x00A7, 0x5D, L(FRENCH)}, {0x00E9, 0x7B, L(FRENCH)}, {0x00F9, 0x7C, L(FRENCH)},
+    {0x00E8, 0x7D, L(FRENCH)}, {0x00A8, 0x7E, L(FRENCH)},
 };
 
 static const char *const s_codes[RT_LANG_COUNT] =
@@ -282,6 +281,53 @@ int rt_keys_char(uint32_t codepoint, unsigned mods, RtLanguage language, uint8_t
         {
             return RT_KEYS_E_NOTHING;
         }
+    }
+    if (cap < 1u)
+    {
+        return RT_KEYS_E_SPACE;
+    }
+    out[0] = (uint8_t)code;
+    return 1;
+}
+
+/* The control code of CTRL and a key of the host; -1 for none. */
+static int host_control(int host, unsigned mods)
+{
+    mods &= RT_MOD_SHIFT | RT_MOD_CTRL | RT_MOD_ALT | RT_MOD_META;
+    if (host == '6' && (mods & RT_MOD_CTRL) != 0u)
+    {
+        return 0x1E; /* with other modifiers too */
+    }
+    if (mods != RT_MOD_CTRL)
+    {
+        return -1;
+    }
+    if (host >= 'A' && host <= 'Z')
+    {
+        return host - '@';
+    }
+    switch (host)
+    {
+    case RT_HOST_SPACE:
+        /* fall through */
+    case RT_HOST_BACKSPACE:
+        return 0x00;
+    case 226:
+        return 0x1C;
+    case 221:
+        return 0x1D;
+    default:
+        return -1;
+    }
+}
+
+int rt_keys_host_control(int host, unsigned mods, uint8_t *out, size_t cap)
+{
+    const int code = host_control(host, mods);
+
+    if (code < 0)
+    {
+        return RT_KEYS_E_NOTHING;
     }
     if (cap < 1u)
     {

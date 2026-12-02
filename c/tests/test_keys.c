@@ -1,19 +1,26 @@
 /*
- * test_keys.c - the keyboards against the answers of the TypeScript code and against the manuals.
+ * test_keys.c - the keyboards against the C# emulator, the TypeScript code and the manuals.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  *
- * Every answer of the TypeScript code is compared. Where the C code answers differently on
- * purpose, the exact C answer is written here with its source; nothing is skipped.
+ * The C# emulator decides: TDV2200KeyRegistry.cs, KeyboardMapper.cs, TDVCharacterSets.cs and
+ * VirtualKeyboardPanel.axaml.cs. Every answer of the TypeScript code is compared too. Where the C#
+ * emulator answers differently, its exact answer is written here; nothing is skipped.
  */
 #include "keys_expected.h"
+#include "keys_places.h"
 #include "retroterm/rt_vkeyboard.h"
 
 #include <stdio.h>
 #include <string.h>
 
 #define ROWS(table) ((int)(sizeof(table) / sizeof((table)[0])))
+
+/* Answers that differ from TypeScript. */
+#define DIFFER_TDV   753
+#define DIFFER_VT    332
+#define DIFFER_PRESS 1688
 
 static int g_checks;
 static int g_failures;
@@ -87,27 +94,8 @@ static const GridCase *grid_case(const char *grid)
     return NULL;
 }
 
-static bool is_one_of(const char *grid, const char *const *list, int count)
-{
-    for (int i = 0; i < count; i++)
-    {
-        if (strcmp(grid, list[i]) == 0)
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* 2200/9 8: these keys with CTRL act in the terminal. */
-static bool is_ctrl_local(const char *grid)
-{
-    static const char *const keys[] = {"G51", "G52", "G53", "G54", "F54"};
-    return is_one_of(grid, keys, ROWS(keys));
-}
-
 /* Codes that differ from the TypeScript registry, with Extended Control Mode off.
- * 2200/9 7.2; B48: 2215 6.3.1 and 2200/9 9.1. */
+ * TDV2200KeyRegistry.cs; the same as 2200/9 7.2, and for B48 2215 6.3.1. */
 static const char *simple_code(const char *grid)
 {
     static const NameCase codes[] = {{"G47", "04"}, {"G48", "10"}, {"G49", "19"}, {"G51", "16"},
@@ -128,8 +116,7 @@ static Want want_grid(const GridCase *row, int bits)
     const bool extended = (bits & 8) != 0;
     const bool white = row->color == 0;
 
-    if ((row->flags & 3) != 0 || strcmp(row->grid, "G14") == 0 ||
-        ((bits & 2) != 0 && is_ctrl_local(row->grid)))
+    if ((row->flags & 3) != 0 || strcmp(row->grid, "G14") == 0)
     {
         return want_error(RT_KEYS_E_LOCAL);
     }
@@ -191,10 +178,9 @@ static void test_grid(void)
             }
         }
     }
-    /* Mode off: 8 keys of simple_code x 8 = 64, less 4 of G51 with CTRL, which give no bytes in
-     * either. Mode on: 5 local keys with CTRL x 4 = 20. Pad in Function mode: B54 x 4. */
+    /* Mode off: 8 keys of simple_code x 8. Pad in Function mode: B54 x 4. */
     printf("grid: %d keys, %d answers differ from TypeScript\n", ROWS(s_grid_cases), differ);
-    check(differ == 84, "grid", "number of differences", differ, 84);
+    check(differ == 68, "grid", "number of differences", differ, 68);
 }
 
 static const char *alt_target(int vk, bool shift)
@@ -209,37 +195,59 @@ static const char *alt_target(int vk, bool shift)
     return NULL;
 }
 
+/* MapUniversalControl: the control code in hex, or NULL. mods: 1 shift, 2 ctrl, 4 alt, 8 meta. */
+static const char *universal_control(int vk, int mods)
+{
+    static char text[3];
+
+    if (vk == 54 && (mods & 2) != 0)
+    {
+        return "1e";
+    }
+    if (mods != 2)
+    {
+        return NULL;
+    }
+    if (vk >= 'A' && vk <= 'Z')
+    {
+        (void)snprintf(text, sizeof text, "%02x", vk - '@'); /* two digits */
+        return text;
+    }
+    return vk == 32 || vk == 8 ? "00" : vk == 226 ? "1c" : vk == 221 ? "1d" : NULL;
+}
+
+/* TDV2200KeyboardMapper.MapKey. */
 static Want want_tdv_host(int vk, int mods, int modes)
 {
     const bool alt = (mods & 4) != 0;
     const char *grid = alt ? alt_target(vk, (mods & 1) != 0) : s_vk_grid[vk];
 
-    if (vk == 32 && !alt)
+    if ((mods == 4 || mods == 5) && grid != NULL)
     {
-        return want_error(RT_KEYS_E_TEXT); /* the space bar; TS takes D54 */
+        return want_grid(grid_case(grid), (mods & 1) | 8);
     }
-    if (vk == 226 && !alt)
+    if (universal_control(vk, mods) != NULL)
     {
-        return want_error(RT_KEYS_E_TEXT); /* B0; TS has no key for it */
+        return want_code(universal_control(vk, mods));
     }
-    if (vk == 191 && !alt)
+    if (!alt && (vk == 32 || vk == 226))
     {
-        return want_error(RT_KEYS_E_UNKNOWN); /* TS takes B9 for the key with slash */
+        return want_error(RT_KEYS_E_TEXT); /* the space bar and B0 */
     }
-    if (grid == NULL)
+    if (alt || vk == 191 || grid == NULL)
     {
         return vk == 8 ? want_code("08") : want_error(RT_KEYS_E_UNKNOWN);
     }
-    return want_grid(grid_case(grid), (mods & 1) | (alt ? 0 : (mods & 2)) |
-                                          ((modes & 2) != 0 ? 4 : 0) |
-                                          ((modes & 1) != 0 ? 8 : 0));
+    const GridCase *row = grid_case(grid);
+    const bool has_simple = simple_code(grid) != NULL || row->codes[0] != NULL;
+
+    return want_grid(row, (mods & 3) | (((modes & 1) != 0 || mods != 0 || !has_simple) ? 8 : 0));
 }
 
 static void test_tdv_host(void)
 {
     int next = 0;
     int cases = 0;
-    int differ_alt = 0;
     int differ = 0;
     uint8_t out[RT_KEYS_MAX];
 
@@ -256,26 +264,25 @@ static void test_tdv_host(void)
             next++;
         }
         const RtKeyModes modes = modes_of((bits & 1) != 0, (bits & 2) != 0, 0);
-        const int length = rt_keys_tdv_host(vk, (unsigned)mods, &modes, out, sizeof out);
+        const int length =
+            rt_keys_tdv_host(vk, (unsigned)mods, &modes, out, sizeof out).bytes;
         const Want want = want_tdv_host(vk, mods, bits);
         if (!check_answer(length, out, want, ts, "tdv host", "", vk, (mods * 4) + bits))
         {
-            /* With ALT the TypeScript mapper sends the extended code in both modes. */
-            *(((mods & 4) != 0 && (bits & 1) == 0) ? &differ_alt : &differ) += 1;
+            differ++;
         }
         cases++;
     }
     check(next == ROWS(s_tdv_cases), "tdv host", "all TypeScript answers used", next, 0);
-    printf("tdv host: %d cases, %d TypeScript answers, differences %d + %d with ALT\n", cases,
-           next, differ, differ_alt);
-    /* VK 46 mode off 16; VK 44, 35 and 115 with CTRL, mode on, 8 each; VK 32 pad in Function mode
-     * 8; VK 36 mode off with a modifier 14. With ALT, mode off: 21 keys x 8. */
-    check(differ == 62, "tdv host", "number of differences", differ, 62);
-    check(differ_alt == 168, "tdv host", "number of differences with ALT", differ_alt, 168);
+    printf("tdv host: %d cases, %d TypeScript answers, %d differ\n", cases, next, differ);
+    check(differ == DIFFER_TDV, "tdv host", "number of differences", differ, DIFFER_TDV);
 }
 
 static void test_vt_host(void)
 {
+    /* F13 to F20, VT100KeyboardMapper. */
+    static const char *const codes_f13[] = {"1b5b32357e", "1b5b32367e", "1b5b32387e", "1b5b32397e",
+                                            "1b5b33317e", "1b5b33327e", "1b5b33337e", "1b5b33347e"};
     int next = 0;
     int differ = 0;
     uint8_t out[RT_KEYS_MAX];
@@ -294,23 +301,27 @@ static void test_vt_host(void)
         }
         const int length = rt_keys_vt100_host(vk, (unsigned)mods, &modes, out, sizeof out);
         Want want = ts != NULL ? want_code(ts) : want_error(length);
-        if (vk == RT_HOST_LINEFEED)
+        const char *const f13 = vk >= 124 && vk <= 131 ? codes_f13[vk - 124] : NULL;
+        if (f13 != NULL)
         {
-            want = want_code("0a"); /* LINE FEED is a key of the VT100; not in TS */
+            want = want_code(f13);
         }
-        check(ts != NULL || vk == RT_HOST_LINEFEED || length == RT_KEYS_E_UNKNOWN ||
-                  length == RT_KEYS_E_TEXT,
+        if (universal_control(vk, mods) != NULL)
+        {
+            want = want_code(universal_control(vk, mods));
+        }
+        check(want.code != NULL || length == RT_KEYS_E_UNKNOWN || length == RT_KEYS_E_TEXT,
               "vt host", "error", vk, length);
         differ += check_answer(length, out, want, ts, "vt host", "", vk, mods) ? 0 : 1;
     }
     check(next == ROWS(s_vt_cases), "vt host", "all TypeScript answers used", next, 0);
     printf("vt100 host: %d cases, %d TypeScript answers, %d differ\n", 256 * 32, next, differ);
-    check(differ == 32, "vt host", "number of differences", differ, 32);
+    check(differ == DIFFER_VT, "vt host", "number of differences", differ, DIFFER_VT);
 }
 
 static void test_lookups(void)
 {
-    /* Host codes of the B row and of D54: KB 2026-09-27, the PC key with the same label. */
+    /* Host codes of the B row and of D54, TDV2200KeyRegistry.cs. */
     static const struct
     {
         int vk;
@@ -368,15 +379,13 @@ static void test_labels(void)
         {
             RtKeyLabel want = row->label;
             RtKeyLabel label = {NULL, NULL, NULL};
-            if (strcmp(row->grid, "G11") == 0 && same_text(want.primary, "AVSH") &&
-                (language <= RT_LANG_SWEDISH || language == RT_LANG_SDS))
+            if (strcmp(row->grid, "G11") == 0 && same_text(want.primary, "AVSH"))
             {
-                want.primary = "AVSN"; /* 2200/9 4.2 */
+                want.primary = "AVSN"; /* TDV2200KeyRegistry.cs */
             }
-            if (strcmp(row->grid, "B0") == 0 && language == RT_LANG_NORWEGIAN)
+            if (strcmp(row->grid, "B11") == 0)
             {
-                want.primary = "<"; /* KB, row B */
-                want.shifted = ">";
+                want.primary = ""; /* TDV2200KeyRegistry.cs */
             }
             const int key = rt_keys_find_grid(row->grid);
             check(rt_keys_label(key, (RtLanguage)language, &label) == 1 &&
@@ -391,28 +400,32 @@ static void test_labels(void)
     check(cases == ROWS(s_grid_cases) * RT_LANG_COUNT, "label", "count", cases, 0);
 }
 
-/* Codes outside the TypeScript remapping. 2215 9.1.4 (German), 2200/9 4.6 (French, FAO) and
- * 4.2 (Swedish E4). */
-static int added_code(int language, uint32_t codepoint)
-{
-    return (language == RT_LANG_GERMAN && codepoint == 0xDFu)    ? 0x7E
-           : (language == RT_LANG_FRENCH && codepoint == 0xA3u)  ? 0x23
-           : (language == RT_LANG_SWEDISH && codepoint == 0xA4u) ? 0x24
-           : (language == RT_LANG_FAO && codepoint == 0xA7u)     ? 0x24
-                                                                  : -1;
-}
-
-/* Code of a character outside ASCII; -1 when the national set is not known to have it. */
+/* The code of a character outside ASCII: GetISO646ForLanguage in TDVCharacterSets.cs, the
+ * characters at 23 40 5B 5C 5D 5E 60 7B 7C 7D 7E; 0 where the set has the ASCII one. */
 static int national_code(int language, uint32_t codepoint)
 {
-    for (int i = 0; i < ROWS(s_char_cases); i++)
+    static const uint8_t codes[11] = {0x23, 0x40, 0x5B, 0x5C, 0x5D, 0x5E,
+                                      0x60, 0x7B, 0x7C, 0x7D, 0x7E};
+    static const uint8_t no[11] = {0,    0xC4, 0xC6, 0xD8, 0xC5, 0xDC,
+                                   0xE4, 0xE6, 0xF8, 0xE5, 0xFC};
+    static const uint8_t sv[11] = {0,    0xC9, 0xC4, 0xD6, 0xC5, 0xDC,
+                                   0xE9, 0xE4, 0xF6, 0xE5, 0xFC};
+    static const uint8_t fi[11] = {0, 0, 0xC4, 0xD6, 0xC5, 0xDC, 0xE9, 0xE4, 0xF6, 0xE5, 0xFC};
+    static const uint8_t de[11] = {0, 0xA7, 0xC4, 0xD6, 0xDC, 0, 0, 0xE4, 0xF6, 0xFC, 0xDF};
+    static const uint8_t fr[11] = {0xA3, 0xE0, 0xB0, 0xE7, 0xA7, 0, 0, 0xE9, 0xF9, 0xE8, 0xA8};
+    static const uint8_t en[11] = {0xA3};
+    /* no dk sv de us fr sds fao en ch fi is */
+    static const uint8_t *const sets[] = {no, no, sv, de, NULL, fr, no, NULL, en, de, fi, NULL};
+    const uint8_t *set = sets[language];
+
+    for (int i = 0; set != NULL && i < 11; i++)
     {
-        if (s_char_cases[i].language == language && s_char_cases[i].codepoint == codepoint)
+        if (set[i] != 0u && set[i] == codepoint)
         {
-            return s_char_cases[i].code;
+            return codes[i];
         }
     }
-    return added_code(language, codepoint);
+    return -1;
 }
 
 static void test_chars(void)
@@ -432,65 +445,67 @@ static void test_chars(void)
     }
 }
 
-/* 2215 6.2.1. */
-static int control_of(int code)
-{
-    return code == 0x20 ? 0 : (code >= 0x40 && code < 0x7F) ? code & 0x1F : -1;
-}
-
 static int hex_value(const char *text)
 {
     unsigned value = 0u;
     return sscanf(text, "%x", &value) == 1 ? (int)value : -1;
 }
 
-/* The 7-bit code of what the TypeScript keyboard types without CTRL; -1 for none. */
-static int typed_code(const PressCase *row, int language, int bits)
+/* The character the key types without CTRL; 0 for none. */
+static uint32_t typed_char(const PressCase *row, int bits)
 {
     const char *text = row->codes[bits & ~2];
-    if (strcmp(row->grid, "D54") == 0)
+
+    if (strcmp(row->grid, "D54") == 0 || text == NULL)
     {
-        return 0x20; /* KB, row D; TS sends its label */
-    }
-    if (strcmp(row->grid, "B0") == 0 && language == RT_LANG_NORWEGIAN)
-    {
-        return (bits & 1) != 0 ? '>' : '<'; /* KB, row B */
-    }
-    if (text == NULL)
-    {
-        return -1;
+        return 0u; /* D54: VirtualKeyboardPanel.axaml.cs; TS sends its label */
     }
     const int value = hex_value(text);
+
     if (strlen(text) == 4u)
     {
-        return national_code(language, (uint32_t)(((value >> 8) & 0x1F) << 6 | (value & 0x3F)));
+        return (uint32_t)(((value >> 8) & 0x1F) << 6 | (value & 0x3F));
     }
-    return strlen(text) == 2u ? value : -1;
+    return strlen(text) == 2u ? (uint32_t)value : 0u;
 }
 
+static bool is_latin(uint32_t c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+}
+
+/* VirtualKeyboardPanel.OnKeyPressed. */
 static Want want_press(const PressCase *row, int language, int bits, char *text)
 {
     const GridCase *grid = grid_case(row->grid);
     const bool text_key = grid->color == 0 && (grid->flags & ~16) == 0;
+    const bool pad = (grid->flags & 16) != 0;
 
     if (!text_key)
     {
         return want_grid(grid, 8 | (bits & 3));
     }
-    int code = typed_code(row, language, bits);
+    const uint32_t typed = typed_char(row, pad ? 0 : bits);
+
+    if (typed == 0u)
+    {
+        return want_error(RT_KEYS_E_NO_CODE);
+    }
+    int code = typed < 0x80u ? (int)typed : national_code(language, typed);
+
+    if ((bits & 2) != 0 && (is_latin(typed) || strcmp(row->grid, "A5") == 0))
+    {
+        code &= 0x1F;
+    }
+    else if ((bits & 2) != 0 && typed >= 0xC0u)
+    {
+        return want_error(RT_KEYS_E_NOTHING); /* a letter outside A to Z */
+    }
     if (code < 0)
     {
         return want_error(RT_KEYS_E_NO_CODE);
     }
-    if ((bits & 2) != 0)
-    {
-        code = control_of(code);
-        if (code < 0)
-        {
-            return want_error(RT_KEYS_E_NOTHING);
-        }
-    }
-    (void)snprintf(text, 3u, "%02x", (unsigned)code);
+    (void)snprintf(text, 3u, "%02x", (unsigned)code); /* two digits */
     return want_code(text);
 }
 
@@ -509,7 +524,6 @@ static int vkey_index(const char *grid)
 
 static void press_row(const PressCase *row, int language, int *differ)
 {
-    const RtKeyModes modes = modes_of(true, false, 0);
     uint8_t out[RT_KEYS_MAX];
     char text[8];
 
@@ -519,15 +533,18 @@ static void press_row(const PressCase *row, int language, int *differ)
                                 .shift = (bits & 1) != 0,
                                 .ctrl = (bits & 2) != 0,
                                 .caps = (bits & 4) != 0};
-        const int length = rt_vkeyboard_press(&keyboard, vkey_index(row->grid), 0u, &modes, out,
-                                              sizeof out);
+        const unsigned mods = rt_vkeyboard_mods(&keyboard);
+        const RtKeyPress press =
+            rt_vkeyboard_press(&keyboard, vkey_index(row->grid), 0u, out, sizeof out);
         const Want want = want_press(row, language, bits, text);
-        *differ += check_answer(length, out, want, row->codes[bits], "press", row->grid,
+        *differ += check_answer(press.bytes, out, want, row->codes[bits], "press", row->grid,
                                 language, bits)
                        ? 0
                        : 1;
         check(!keyboard.shift && !keyboard.ctrl && keyboard.caps == ((bits & 4) != 0), "press",
               "state after", language, bits);
+        check(press.mods == mods && strcmp(rt_keys_info(press.key)->grid, row->grid) == 0, "press",
+              "modifiers and key", language, bits);
     }
 }
 
@@ -547,10 +564,7 @@ static void test_presses(void)
         }
     }
     printf("virtual keyboard: %d presses, %d differ from TypeScript\n", cases, differ);
-    /* Local keys with CTRL 5 x 4 x 12 = 240; D54 8 x 12 = 96; CTRL and space 4 x 12 = 48; B0 no 4;
-     * CTRL and ` 22; CTRL and { | } ~ 20; CTRL and a national letter 72; national characters,
-     * which TypeScript sends as Unicode, 116. */
-    check(differ == 618, "press", "number of differences", differ, 618);
+    check(differ == DIFFER_PRESS, "press", "number of differences", differ, DIFFER_PRESS);
 }
 
 static void test_layout(void)
@@ -560,17 +574,16 @@ static void test_layout(void)
     int width;
     int height;
 
-    check(rt_vkeyboard_count() == ROWS(s_rect_cases), "layout", "count", 0, 0);
-    for (int i = 0; i < ROWS(s_rect_cases); i++)
+    check(rt_vkeyboard_count() == ROWS(s_places), "layout", "count", 0, 0);
+    for (int i = 0; i < ROWS(s_places); i++)
     {
-        const RectCase *row = &s_rect_cases[i];
+        const PlaceCase *row = &s_places[i];
         const int index = vkey_index(row->grid);
         check(rt_vkeyboard_key(index, &a) == 1 && a.x == row->x && a.y == row->y &&
-                  a.width == row->width && a.height == row->height && a.compact == row->compact,
+                  a.width == row->width && a.height == row->height,
               "layout", row->grid, a.x, a.y);
-        check(rt_vkeyboard_at(a.x, a.y, false) == index &&
-                  rt_vkeyboard_at(a.x + a.width - 1, a.y + a.height - 1, false) == index &&
-                  rt_vkeyboard_at(a.x, a.y, true) == (a.compact ? index : RT_KEYS_E_UNKNOWN),
+        check(rt_vkeyboard_at(a.x, a.y) == index &&
+                  rt_vkeyboard_at(a.x + a.width - 1, a.y + a.height - 1) == index,
               "at", row->grid, 0, 0);
         for (int j = 0; j < index; j++)
         {
@@ -580,12 +593,63 @@ static void test_layout(void)
                   "overlap", row->grid, index, j);
         }
     }
-    rt_vkeyboard_size(false, &width, &height);
-    check(width == s_full_size[0] && height == s_full_size[1], "size", "full", width, height);
-    rt_vkeyboard_size(true, &width, &height);
-    check(width == s_compact_size[0] && height == s_compact_size[1], "size", "compact", width,
-          height);
-    check(rt_vkeyboard_at(1065, 5, false) == RT_KEYS_E_UNKNOWN, "at", "gap", 0, 0);
+    rt_vkeyboard_size(&width, &height);
+    check(width == 1579 && height == 460, "size", "full", width, height);
+    check(rt_vkeyboard_at(1065, 5) == RT_KEYS_E_UNKNOWN, "at", "gap", 0, 0);
+}
+
+static void test_lamps(void)
+{
+    static const char *const names[RT_LAMPS] = {"EXP", "APP", "BUSY", "MSG"};
+    const char *label = NULL;
+    int before = -100;
+    int x = 0;
+    int y = 0;
+
+    for (int lamp = 0; lamp < RT_LAMPS; lamp++)
+    {
+        check(rt_vkeyboard_lamp(lamp, &x, &y, &label) == 1 && strcmp(label, names[lamp]) == 0,
+              "lamp", names[lamp], x, y);
+        /* No key within the lamp or its label, and the lamps are apart. */
+        check(rt_vkeyboard_at(x - 20, y) == RT_KEYS_E_UNKNOWN &&
+                  rt_vkeyboard_at(x + 80, y) == RT_KEYS_E_UNKNOWN && x >= before + 100,
+              "lamp place", names[lamp], x, y);
+        before = x;
+    }
+    check(rt_vkeyboard_lamp(RT_LAMPS, &x, &y, &label) == RT_KEYS_E_ARGUMENT &&
+              rt_vkeyboard_lamp(-1, &x, &y, &label) == RT_KEYS_E_ARGUMENT,
+          "lamp", "none", 0, 0);
+}
+
+/* The answer tells what was meant, on the screen keyboard and with ALT. */
+static void test_answers(void)
+{
+    RtVKeyboard keyboard = {.language = RT_LANG_NORWEGIAN, .shift = true};
+    const RtKeyModes off = modes_of(false, false, 0);
+    uint8_t out[RT_KEYS_MAX];
+    RtKeyPress press = rt_vkeyboard_press(&keyboard, vkey_index("G8"), 0u, out, sizeof out);
+
+    check(press.bytes == RT_KEYS_E_PUSH && press.push == 16 && press.mods == RT_MOD_SHIFT &&
+              press.local == RT_LOCAL_NONE,
+          "answer", "P16", press.push, 0);
+    press = rt_vkeyboard_press(&keyboard, vkey_index("G14"), RT_MOD_CTRL, out, sizeof out);
+    check(press.bytes == RT_KEYS_E_LOCAL && press.local == RT_LOCAL_ONLINE &&
+              press.mods == RT_MOD_CTRL && press.push == 0,
+          "answer", "LOCAL", press.bytes, 0);
+    press = rt_vkeyboard_press(&keyboard, vkey_index("B99"), 0u, out, sizeof out);
+    check(press.bytes == RT_KEYS_E_LOCAL && press.local == RT_LOCAL_SHIFT, "answer", "SHIFT",
+          press.bytes, 0);
+    press = rt_keys_tdv_host('2', RT_MOD_ALT, &off, out, sizeof out);
+    check(press.bytes == RT_KEYS_E_PUSH && press.push == 2, "answer", "ALT 2", press.push, 0);
+    press = rt_keys_tdv_host(RT_HOST_F1 + 1, RT_MOD_ALT | RT_MOD_SHIFT, &off, out, sizeof out);
+    check(press.bytes == RT_KEYS_E_PUSH && press.push == 10 &&
+              press.mods == (RT_MOD_ALT | RT_MOD_SHIFT),
+          "answer", "ALT SHIFT F2", press.push, 0);
+    press = rt_keys_tdv_host('H', RT_MOD_ALT, &off, out, sizeof out);
+    check(press.bytes == 5 && press.key == rt_keys_find_grid("G53"), "answer", "ALT H",
+          press.bytes, press.key);
+    press = rt_keys_tdv_host('H', RT_MOD_ALT, NULL, out, sizeof out);
+    check(press.bytes == RT_KEYS_E_ARGUMENT, "answer", "NULL", press.bytes, 0);
 }
 
 /* By hand: TDV 2200 keys. Mode: 'e' extended, 'o' off, 'p' extended with pad function. */
@@ -631,25 +695,29 @@ static const HandCase s_hand[] =
     {"A51", 0, 'p', "1b5b36385f"}, {"B51", 0, 'p', "1b5b36395f"}, {"C51", 0, 'p', "1b5b37325f"},
     {"D51", 0, 'p', "1b5b37355f"}, {"D53", 0, 'p', "1b5b37375f"}, {"A53", 0, 'p', "1b5b37385f"},
     {"C54", 0, 'p', "1b5b37395f"}, {"D54", 0, 'p', "1b5b38305f"}, {"B54", 0, 'p', "1b5b38315f"},
-    {"D51", 0, 'e', "37"},         {"D54", 0, 'e', "20"},         {"B54", 0, 'e', "0d"},
-    /* 2215 6.2.1 and table 6.1, Norwegian 9.1.2 */
+    {"D51", 0, 'e', "37"}, {"B54", 0, 'e', "0d"},
+    /* VirtualKeyboardPanel.axaml.cs, Norwegian; LOCK does not shift */
     {"C1", 0, 'e', "61"},            {"C1", RT_MOD_SHIFT, 'e', "41"},
     {"C1", RT_MOD_CTRL, 'e', "01"},  {"C1", RT_MOD_CAPS, 'e', "41"},
-    {"E1", RT_MOD_CAPS, 'e', "31"},  {"E1", RT_MOD_LOCK, 'e', "21"},
-    {"C1", RT_MOD_LOCK, 'e', "41"},  {"A5", RT_MOD_CTRL, 'e', "00"},
-    {"E12", RT_MOD_CTRL, 'e', "00"}, {"C11", 0, 'e', "7b"},
+    {"E1", RT_MOD_CAPS, 'e', "31"},  {"E1", RT_MOD_LOCK, 'e', "31"},
+    {"C1", RT_MOD_LOCK, 'e', "61"},  {"A5", RT_MOD_CTRL, 'e', "00"},
+    {"E1", RT_MOD_CTRL, 'e', "31"},  {"C11", 0, 'e', "7b"},
+    {"D51", RT_MOD_CTRL, 'e', "37"}, {"D51", RT_MOD_LOCK, 'p', "1b5b37355f"},
+    {"B54", RT_MOD_LOCK, 'p', "1b5b38315f"},
     {"C10", 0, 'e', "7c"},           {"D11", 0, 'e', "7d"},
-    {"C11", RT_MOD_SHIFT, 'e', "5b"}, {"C11", RT_MOD_CTRL, 'e', "1b"},
-    {"D11", RT_MOD_CTRL, 'e', "1d"}, {"D12", RT_MOD_CTRL, 'e', "1e"},
-    /* KB, row B */
-    {"B0", 0, 'e', "3c"},            {"B0", RT_MOD_SHIFT, 'e', "3e"},
-    /* 2200/9 4.5: LOCK is ignored for arrows, DEL, ESC, LF and CR */
+    {"C11", RT_MOD_SHIFT, 'e', "5b"}, {"D12", RT_MOD_CTRL, 'e', "5e"},
+    /* TDV2200KeyRegistry.cs, label of B0 */
+    {"B0", 0, 'e', "3e"},            {"B0", RT_MOD_SHIFT, 'e', "3c"},
+    /* With CTRL these send their codes; 2200/9 8 has them act in the terminal */
+    {"G51", RT_MOD_CTRL, 'e', "1b5b34325f"}, {"G54", RT_MOD_CTRL, 'e', "1b5b34385f"},
+    /* LOCK is ignored for arrows, DEL, ESC, LF and CR, and for E13 */
+    {"E13", RT_MOD_LOCK, 'e', "1b5b38365f"},
     {"C48", RT_MOD_LOCK, 'e', "1c"}, {"E14", RT_MOD_LOCK, 'e', "7f"},
     {"G0", RT_MOD_LOCK, 'e', "1b"},  {"D13", RT_MOD_LOCK, 'e', "0a"},
     {"C13", RT_MOD_LOCK, 'e', "0d"},
 };
 
-/* VT420 tables 3-3 and 3-4. Mode: 'n' normal, 'a' application keypad, 'c' application cursor,
+/* VT100KeyboardMapper; VT420 tables 3-3 and 3-4. Mode: 'n' normal, 'a' application keypad, 'c' application cursor,
  * 'l' new line. */
 typedef struct
 {
@@ -666,15 +734,16 @@ static const VtHand s_vt_hand[] =
     {RT_HOST_LEFT, 'n', "1b5b44"},  {RT_HOST_LEFT, 'c', "1b4f44"},
     {RT_HOST_F1, 'n', "1b4f50"},    {RT_HOST_F1 + 3, 'n', "1b4f53"},
     {RT_HOST_F1, 'a', "1b4f50"},    {RT_HOST_PAD_ENTER, 'a', "1b4f4d"},
-    {RT_HOST_PAD_ENTER, 'n', "0d"}, {RT_HOST_PAD_ENTER, 'l', "0d0a"},
-    {RT_HOST_RETURN, 'n', "0d"},    {RT_HOST_RETURN, 'l', "0d0a"},
+    {RT_HOST_PAD_ENTER, 'n', "0d"}, {RT_HOST_PAD_ENTER, 'l', "0d"},
+    {RT_HOST_RETURN, 'n', "0d"},    {RT_HOST_RETURN, 'l', "0d"},
     {RT_HOST_PAD_0, 'a', "1b4f70"}, {RT_HOST_PAD_0 + 1, 'a', "1b4f71"},
     {RT_HOST_PAD_0 + 2, 'a', "1b4f72"}, {RT_HOST_PAD_0 + 3, 'a', "1b4f73"},
     {RT_HOST_PAD_0 + 4, 'a', "1b4f74"}, {RT_HOST_PAD_0 + 5, 'a', "1b4f75"},
     {RT_HOST_PAD_0 + 6, 'a', "1b4f76"}, {RT_HOST_PAD_0 + 7, 'a', "1b4f77"},
     {RT_HOST_PAD_0 + 8, 'a', "1b4f78"}, {RT_HOST_PAD_0 + 9, 'a', "1b4f79"},
-    {RT_HOST_PAD_COMMA, 'a', "1b4f6c"}, {RT_HOST_PAD_PLUS, 'a', "1b4f6c"},
+    {RT_HOST_PAD_COMMA, 'a', "1b4f6c"}, {RT_HOST_PAD_PLUS, 'a', "1b4f6b"},
     {RT_HOST_PAD_MINUS, 'a', "1b4f6d"}, {RT_HOST_PAD_PERIOD, 'a', "1b4f6e"},
+    {RT_HOST_PAD_MULTIPLY, 'a', "1b4f6a"}, {RT_HOST_PAD_DIVIDE, 'a', "1b4f6f"},
 };
 // clang-format on
 
@@ -716,13 +785,11 @@ static void test_errors(void)
     uint8_t out[RT_KEYS_MAX] = {0xAAu};
 
     refuse("G14", 0u, false, RT_KEYS_E_LOCAL);
-    refuse("G51", RT_MOD_CTRL, false, RT_KEYS_E_LOCAL);
-    refuse("G54", RT_MOD_CTRL, false, RT_KEYS_E_LOCAL);
     refuse("G1", 0u, false, RT_KEYS_E_PUSH);
+    refuse("G1", RT_MOD_LOCK, false, RT_KEYS_E_PUSH);
     refuse("G53", RT_MOD_LOCK, false, RT_KEYS_E_LOCKED);
-    refuse("D51", RT_MOD_LOCK, true, RT_KEYS_E_LOCKED);
-    refuse("B54", RT_MOD_LOCK, true, RT_KEYS_E_LOCKED);
-    refuse("E1", RT_MOD_CTRL, false, RT_KEYS_E_NOTHING);
+    refuse("C11", RT_MOD_CTRL, false, RT_KEYS_E_NOTHING);
+    refuse("D54", 0u, false, RT_KEYS_E_NO_CODE);
     refuse("Z9", 0u, false, RT_KEYS_E_UNKNOWN);
     check(rt_keys_tdv_code(rt_keys_find_grid("G53"), 0u, &modes, out, 4u) == RT_KEYS_E_SPACE &&
               out[0] == 0xAAu,
@@ -749,8 +816,7 @@ static void test_errors(void)
 /* Press a key of the screen keyboard by its number; the answer or the error. */
 static int click(RtVKeyboard *keyboard, const char *grid, uint8_t *out)
 {
-    const RtKeyModes modes = modes_of(true, false, 0);
-    return rt_vkeyboard_press(keyboard, vkey_index(grid), 0u, &modes, out, RT_KEYS_MAX);
+    return rt_vkeyboard_press(keyboard, vkey_index(grid), 0u, out, RT_KEYS_MAX).bytes;
 }
 
 static void test_keyboard_state(void)
@@ -772,15 +838,20 @@ static void test_keyboard_state(void)
     check(rt_vkeyboard_is_on(&keyboard, vkey_index("C0")) &&
               !rt_vkeyboard_is_on(&keyboard, vkey_index("E0")),
           "state", "lit", 0, 0);
-    check(click(&keyboard, "E1", out) == 1 && out[0] == '!', "state", "locked 1", out[0], 0);
+    check(click(&keyboard, "E1", out) == 1 && out[0] == '1', "state", "locked 1", out[0], 0);
+    keyboard.held = vkey_index("C1") + 1;
+    check(rt_vkeyboard_is_on(&keyboard, vkey_index("C1")) &&
+              !rt_vkeyboard_is_on(&keyboard, vkey_index("C2")),
+          "state", "held", 0, 0);
+    keyboard.held = 0;
+    check(!rt_vkeyboard_is_on(&keyboard, vkey_index("C1")), "state", "not held", 0, 0);
     check(click(&keyboard, "G53", out) == RT_KEYS_E_LOCKED, "state", "locked G53", 0, 0);
     check(click(&keyboard, "C0", out) == RT_KEYS_E_LOCAL && !keyboard.lock, "state", "unlock", 0,
           0);
     check(click(&keyboard, "D0", out) == RT_KEYS_E_LOCAL, "state", "ctrl", 0, 0);
     check(click(&keyboard, "C1", out) == 1 && out[0] == 1u, "state", "ctrl A", out[0], 0);
     check(click(&keyboard, "G2", out) == RT_KEYS_E_PUSH, "state", "push", 0, 0);
-    check(rt_vkeyboard_press(&keyboard, 999, 0u, &(RtKeyModes){.extended = true}, out,
-                             sizeof out) == RT_KEYS_E_ARGUMENT,
+    check(rt_vkeyboard_press(&keyboard, 999, 0u, out, sizeof out).bytes == RT_KEYS_E_ARGUMENT,
           "state", "index", 0, 0);
 }
 
@@ -806,6 +877,8 @@ int main(void)
     test_chars();
     test_presses();
     test_layout();
+    test_lamps();
+    test_answers();
     test_hand();
     test_errors();
     test_keyboard_state();

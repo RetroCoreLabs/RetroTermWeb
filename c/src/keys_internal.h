@@ -50,6 +50,17 @@ extern const size_t rt_label_row_count;
  * @param cap  Its size.
  * @return Number of bytes, RT_KEYS_E_NOTHING for NULL, or RT_KEYS_E_SPACE.
  */
+/**
+ * @brief CTRL with a key of the host, the same on both terminals: MapUniversalControl in
+ *        KeyboardMapper.cs of the C# emulator.
+ * @param host RT_HOST_ code.
+ * @param mods RT_MOD_ bits.
+ * @param out  Buffer.
+ * @param cap  Its size.
+ * @return 1, RT_KEYS_E_SPACE, or RT_KEYS_E_NOTHING when the key has no control code.
+ */
+int rt_keys_host_control(int host, unsigned mods, uint8_t *out, size_t cap);
+
 int rt_keys_put(const char *text, uint8_t *out, size_t cap);
 
 #endif

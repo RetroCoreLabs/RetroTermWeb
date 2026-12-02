@@ -15,6 +15,7 @@
  *   ND-1200   ND Display Terminal 1200 Functional Specifications, ND-12054-1 EN
  *   VT420     VT420 Programmer Reference, EK-VT420-RM-002
  *   TS        the TypeScript emulators in src/ of this repository
+ *   C#        the C# emulator, RetroTerm.Core of the RetroTerm repository
  * The 2200/9 guide, section 11.1, says the 2200/9 is programmed as the 2215 plus section 11.2.
  */
 #ifndef RT_TERM_H

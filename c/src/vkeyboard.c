@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  *
- * Places: buildKeyLayouts in VirtualKeyboard.ts.
+ * Places: TDV2200KeyVisualRegistry.cs of the C# emulator, rounded to whole units.
  */
 #include "retroterm/rt_vkeyboard.h"
 
@@ -18,7 +18,6 @@ typedef struct
     int16_t y;
     int16_t width; /* of each key */
     int16_t height;
-    bool compact;
 } Run;
 
 typedef struct
@@ -31,46 +30,46 @@ typedef struct
 #define STEP 65 /* a key of 60 and the gap of 5 */
 #define NAV_X 1074
 #define FUNC_X 1314
-#define RIGHT_X 975
+#define LAMP_X 85   /* centre of the first lamp */
+#define LAMP_Y 95   /* in the part of row F that has no keys */
+#define LAMP_STEP 130
 #define ROWS(table) (sizeof(table) / sizeof((table)[0]))
 
 // clang-format off
 static const Run s_runs[] =
 {
-    {'G', 0,  1,  20,      0,   60,  60,  true},
-    {'G', 1,  8,  150,     0,   60,  60,  true},
-    {'G', 9,  6,  670,     0,   60,  60,  true},
-    {'G', 47, 3,  NAV_X,   0,   60,  60,  true},
-    {'G', 51, 4,  FUNC_X,  0,   60,  60,  true},
-    {'F', 47, 3,  NAV_X,   60,  60,  60,  true},
-    {'F', 51, 4,  FUNC_X,  60,  60,  60,  true},
-    {'E', 0,  1,  20,      125, 105, 60,  false},
-    {'E', 1,  12, 130,     125, 60,  60,  false},
-    {'E', 13, 1,  910,     125, 60,  60,  true},
-    {'E', 14, 1,  RIGHT_X, 125, 60,  60,  true},
-    {'E', 47, 3,  NAV_X,   125, 60,  60,  true},
-    {'E', 51, 4,  FUNC_X,  125, 60,  60,  true},
-    {'D', 99, 1,  20,      190, 60,  60,  true},
-    {'D', 0,  13, 85,      190, 60,  60,  false},
-    {'D', 13, 1,  RIGHT_X, 190, 60,  60,  true},
-    {'D', 47, 3,  NAV_X,   190, 60,  60,  true},
-    {'D', 51, 4,  FUNC_X,  190, 60,  60,  false},
-    {'C', 99, 1,  20,      255, 60,  60,  true},
-    {'C', 0,  1,  85,      255, 105, 60,  false},
-    {'C', 1,  12, 195,     255, 60,  60,  false},
-    {'C', 13, 1,  RIGHT_X, 255, 60,  125, true},
-    {'C', 47, 3,  NAV_X,   255, 60,  60,  true},
-    {'C', 51, 4,  FUNC_X,  255, 60,  60,  false},
-    {'B', 99, 1,  20,      320, 128, 60,  false},
-    {'B', 0,  11, 153,     320, 60,  60,  false},
-    {'B', 11, 1,  868,     320, 102, 60,  false},
-    {'B', 47, 3,  NAV_X,   320, 60,  60,  true},
-    {'B', 51, 3,  FUNC_X,  320, 60,  60,  false},
-    {'B', 54, 1,  1509,    320, 60,  125, false},
-    {'A', 5,  1,  215,     385, 300, 60,  false},
-    {'A', 47, 3,  NAV_X,   385, 60,  60,  true},
-    {'A', 51, 1,  FUNC_X,  385, 125, 60,  false},
-    {'A', 53, 1,  1444,    385, 60,  60,  false},
+    {'G', 0,  14, 20,     0,   60,  60},
+    {'G', 14, 1,  930,    0,   88,  60},
+    {'G', 47, 3,  NAV_X,  0,   60,  60},
+    {'G', 51, 4,  FUNC_X, 0,   60,  60},
+    {'F', 47, 3,  NAV_X,  65,  60,  60},
+    {'F', 51, 4,  FUNC_X, 65,  60,  60},
+    {'E', 0,  1,  20,     130, 88,  60},
+    {'E', 1,  14, 113,    130, 60,  60},
+    {'E', 47, 3,  NAV_X,  130, 60,  60},
+    {'E', 51, 4,  FUNC_X, 130, 60,  60},
+    {'D', 99, 1,  20,     195, 60,  60},
+    {'D', 0,  13, 85,     195, 60,  60},
+    {'D', 13, 1,  930,    195, 88,  60},
+    {'D', 47, 3,  NAV_X,  195, 60,  60},
+    {'D', 51, 4,  FUNC_X, 195, 60,  60},
+    {'C', 99, 1,  20,     260, 60,  60},
+    {'C', 0,  1,  85,     260, 76,  60},
+    {'C', 1,  11, 166,    260, 60,  60},
+    {'C', 12, 1,  881,    260, 72,  60},
+    {'C', 13, 1,  958,    260, 60,  123},
+    {'C', 47, 3,  NAV_X,  260, 60,  60},
+    {'C', 51, 4,  FUNC_X, 260, 60,  60},
+    {'B', 99, 1,  20,     325, 106, 60},
+    {'B', 0,  11, 131,    325, 60,  60},
+    {'B', 11, 1,  846,    325, 106, 60},
+    {'B', 47, 3,  NAV_X,  325, 60,  60},
+    {'B', 51, 3,  FUNC_X, 325, 60,  60},
+    {'B', 54, 1,  1509,   325, 60,  125},
+    {'A', 5,  1,  261,    390, 515, 60},
+    {'A', 47, 3,  NAV_X,  390, 60,  60},
+    {'A', 51, 1,  FUNC_X, 390, 125, 60},
+    {'A', 53, 1,  1444,   390, 60,  60},
 };
 
 static const GlyphRow s_glyphs[] =
@@ -136,7 +135,6 @@ int rt_vkeyboard_key(int index, RtVKey *vkey)
             vkey->width = run->width;
             vkey->height = run->height;
             vkey->glyph = find_glyph(run->row, column);
-            vkey->compact = run->compact;
             return 1;
         }
         index -= run->count;
@@ -144,17 +142,13 @@ int rt_vkeyboard_key(int index, RtVKey *vkey)
     return RT_KEYS_E_ARGUMENT;
 }
 
-void rt_vkeyboard_size(bool compact, int *width, int *height)
+void rt_vkeyboard_size(int *width, int *height)
 {
     RtVKey vkey;
     int right = 0;
     int bottom = 0;
     for (int i = 0; rt_vkeyboard_key(i, &vkey) > 0; i++)
     {
-        if (compact && !vkey.compact)
-        {
-            continue;
-        }
         right = vkey.x + vkey.width > right ? vkey.x + vkey.width : right;
         bottom = vkey.y + vkey.height > bottom ? vkey.y + vkey.height : bottom;
     }
@@ -162,18 +156,31 @@ void rt_vkeyboard_size(bool compact, int *width, int *height)
     *height = bottom + 10;
 }
 
-int rt_vkeyboard_at(int x, int y, bool compact)
+int rt_vkeyboard_at(int x, int y)
 {
     RtVKey vkey;
     for (int i = 0; rt_vkeyboard_key(i, &vkey) > 0; i++)
     {
-        if ((vkey.compact || !compact) && x >= vkey.x && x < vkey.x + vkey.width && y >= vkey.y &&
-            y < vkey.y + vkey.height)
+        if (x >= vkey.x && x < vkey.x + vkey.width && y >= vkey.y && y < vkey.y + vkey.height)
         {
             return i;
         }
     }
     return RT_KEYS_E_UNKNOWN;
+}
+
+int rt_vkeyboard_lamp(int lamp, int *x, int *y, const char **label)
+{
+    static const char *const k_labels[RT_LAMPS] = {"EXP", "APP", "BUSY", "MSG"};
+
+    if (lamp < 0 || lamp >= RT_LAMPS || x == NULL || y == NULL || label == NULL)
+    {
+        return RT_KEYS_E_ARGUMENT;
+    }
+    *x = LAMP_X + (lamp * LAMP_STEP);
+    *y = LAMP_Y;
+    *label = k_labels[lamp];
+    return 1;
 }
 
 unsigned rt_vkeyboard_mods(const RtVKeyboard *keyboard)
@@ -202,26 +209,41 @@ static bool *state_of(RtVKeyboard *keyboard, int key)
     }
 }
 
-int rt_vkeyboard_press(RtVKeyboard *keyboard, int index, unsigned mods, const RtKeyModes *modes,
-                       uint8_t *out, size_t cap)
+RtKeyPress rt_vkeyboard_press(RtVKeyboard *keyboard, int index, unsigned mods, uint8_t *out,
+                              size_t cap)
 {
+    RtKeyPress press = {.bytes = RT_KEYS_E_ARGUMENT, .key = RT_KEYS_E_UNKNOWN, .mods = mods};
     RtVKey vkey;
-    if (keyboard == NULL || modes == NULL || out == NULL || rt_vkeyboard_key(index, &vkey) < 0)
+
+    if (keyboard == NULL || out == NULL || rt_vkeyboard_key(index, &vkey) < 0)
     {
-        return RT_KEYS_E_ARGUMENT;
+        return press;
     }
+    press.key = vkey.key;
+    press.mods = mods | rt_vkeyboard_mods(keyboard);
     bool *state = state_of(keyboard, vkey.key);
     if (state != NULL)
     {
         *state = !*state;
-        return RT_KEYS_E_LOCAL;
+        press.bytes = RT_KEYS_E_LOCAL;
+        press.local = rt_keys_local(vkey.key, 0u);
+        return press;
     }
-    RtKeyModes own = *modes;
-    own.language = keyboard->language;
-    mods |= rt_vkeyboard_mods(keyboard);
+    /* Extended codes in both modes, VirtualKeyboardPanel.axaml.cs. */
+    const RtKeyModes modes = {.extended = true, .language = keyboard->language};
+
     keyboard->shift = false;
     keyboard->ctrl = false;
-    return rt_keys_tdv_press(vkey.key, mods, &own, out, cap);
+    press.bytes = rt_keys_tdv_press(vkey.key, press.mods, &modes, out, cap);
+    if (press.bytes == RT_KEYS_E_LOCAL)
+    {
+        press.local = rt_keys_local(vkey.key, 0u);
+    }
+    if (press.bytes == RT_KEYS_E_PUSH)
+    {
+        press.push = rt_keys_push_number(vkey.key, press.mods);
+    }
+    return press;
 }
 
 bool rt_vkeyboard_has_lamp(int index)
@@ -237,6 +259,10 @@ bool rt_vkeyboard_is_on(const RtVKeyboard *keyboard, int index)
     if (keyboard == NULL || rt_vkeyboard_key(index, &vkey) < 0)
     {
         return false;
+    }
+    if (keyboard->held == index + 1)
+    {
+        return true;
     }
     switch (rt_keys_local(vkey.key, 0u))
     {

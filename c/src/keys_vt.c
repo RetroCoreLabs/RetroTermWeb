@@ -7,7 +7,7 @@
  */
 #include "keys_internal.h"
 
-/* What a modifier does to a key's code (xterm, as in TS). */
+/* What a modifier does to a key's code (xterm, as the C# emulator). */
 typedef enum
 {
     MOD_IGNORED, /* same code */
@@ -29,7 +29,6 @@ static const VtRow s_vt[] =
     {RT_HOST_RETURN,    MOD_IGNORED, 0,   "\r"},
     {RT_HOST_BACKSPACE, MOD_IGNORED, 0,   "\b"},
     {RT_HOST_TAB,       MOD_IGNORED, 0,   "\t"},
-    {RT_HOST_LINEFEED,  MOD_IGNORED, 0,   "\n"}, /* the VT100 LINE FEED key; not in TS */
     {RT_HOST_ESCAPE,    MOD_IGNORED, 0,   "\033"},
     {RT_HOST_UP,        MOD_LETTER,  'A', "\033[A"},
     {RT_HOST_DOWN,      MOD_LETTER,  'B', "\033[B"},
@@ -53,6 +52,14 @@ static const VtRow s_vt[] =
     {RT_HOST_F1 + 9,    MOD_IGNORED, 0,   "\033[21~"},
     {RT_HOST_F1 + 10,   MOD_IGNORED, 0,   "\033[23~"},
     {RT_HOST_F1 + 11,   MOD_IGNORED, 0,   "\033[24~"},
+    {RT_HOST_F1 + 12,   MOD_IGNORED, 0,   "\033[25~"}, /* VT420 table 3-6 */
+    {RT_HOST_F1 + 13,   MOD_IGNORED, 0,   "\033[26~"},
+    {RT_HOST_F1 + 14,   MOD_IGNORED, 0,   "\033[28~"},
+    {RT_HOST_F1 + 15,   MOD_IGNORED, 0,   "\033[29~"},
+    {RT_HOST_F1 + 16,   MOD_IGNORED, 0,   "\033[31~"},
+    {RT_HOST_F1 + 17,   MOD_IGNORED, 0,   "\033[32~"},
+    {RT_HOST_F1 + 18,   MOD_IGNORED, 0,   "\033[33~"},
+    {RT_HOST_F1 + 19,   MOD_IGNORED, 0,   "\033[34~"},
 };
 // clang-format on
 
@@ -65,8 +72,12 @@ static char keypad_mark(int host)
     }
     switch (host)
     {
+    case RT_HOST_PAD_MULTIPLY:
+        return 'j';
     case RT_HOST_PAD_PLUS:
-        /* fall through */
+        return 'k';
+    case RT_HOST_PAD_DIVIDE:
+        return 'o';
     case RT_HOST_PAD_COMMA:
         return 'l';
     case RT_HOST_PAD_MINUS:
@@ -116,10 +127,6 @@ static int row_code(const VtRow *row, unsigned mods, const RtKeyModes *modes, ui
         const char text[] = {'\033', 'O', row->mark, '\0'};
         return rt_keys_put(text, out, cap);
     }
-    if (modes->new_line && row->host == RT_HOST_RETURN)
-    {
-        return rt_keys_put("\r\n", out, cap); /* LNM, VT420 table 3-4 note */
-    }
     return rt_keys_put(row->code, out, cap);
 }
 
@@ -135,9 +142,15 @@ int rt_keys_vt100_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t
         const char text[] = {'\033', 'O', mark, '\0'};
         return rt_keys_put(text, out, cap);
     }
-    if (host == RT_HOST_PAD_ENTER)
+    if (host == RT_HOST_PAD_ENTER && modifier_number(mods) == 0u)
     {
         host = RT_HOST_RETURN; /* VT420 table 3-4: as Return in Numeric mode */
+    }
+    const int control = rt_keys_host_control(host, mods, out, cap);
+
+    if (control != RT_KEYS_E_NOTHING)
+    {
+        return control;
     }
     for (size_t i = 0; i < sizeof s_vt / sizeof s_vt[0]; i++)
     {

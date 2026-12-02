@@ -4,15 +4,16 @@
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  *
- * Extended Control Mode on: 2200/9 9.1. Off: 2200/9 7.2. Numeric pad: 2200/9 9.2.
- * Differences from the registry of TS, with their source:
- *   G47 G48 G49 G51 E47 E48 E49, mode off   2200/9 7.2; TS has no code
- *   B48 HOME, mode off                      1D: 2215 6.3.1, and 2200/9 9.1 "always"; TS has 10
- *   B54 ENTER, pad in Function mode         CSI 81 _: 2200/9 9.2; TS has CR
- *   D54                                     types a space: KB, row D; TS types the label
+ * Extended Control Mode on: 2200/9 9.1. Off: 2200/9 7.2. Numeric pad: 2200/9 9.2. The codes, names,
+ * colours, flags and host codes are those of TDV2200KeyRegistry.cs of the C# emulator. Differences
+ * from the registry of TS:
+ *   G47 G48 G49 G51 E47 E48 E49, mode off   TS has no code
+ *   B48 HOME, mode off                      1D; TS has 10
+ *   B54 ENTER, pad in Function mode         CSI 81 _; TS has CR
+ *   D54                                     types nothing; TS types the label
  *   B0 to B9, host codes                    the PC key with the same label; TS is one key off
  *   D54, host code                          none; TS has the space bar's
- *   G11, name                               AVSN: 2200/9 4.2; TS has AVSH
+ *   G11, name                               AVSN; TS has AVSH
  */
 #include "keys_internal.h"
 
@@ -164,7 +165,7 @@ const RtKeyDef rt_key_defs[] =
     {{"D53", "KP9", 'D', 53, RT_KEY_WHITE, RT_KEY_PAD, 105},
      NULL, NULL, NULL, NULL, "\033[77_", NULL},
     {{"D54", "KPSPACE", 'D', 54, RT_KEY_WHITE, RT_KEY_PAD, 0},
-     NULL, NULL, NULL, NULL, "\033[80_", " "},
+     NULL, NULL, NULL, NULL, "\033[80_", ""},
     {{"C99", "MODE", 'C', 99, RT_KEY_ORANGE, 0, 0},
      "\033[84_", "\033[85_", NULL, "\005", NULL, NULL},
     {{"C0", "LOCK", 'C', 0, RT_KEY_WHITE, RT_KEY_LOCK, 20},
@@ -266,6 +267,12 @@ const RtKeyDef rt_key_defs[] =
 const RtKeyAlias rt_key_aliases[] =
 {
     {"avsh", "G11"},
+    {"f48_key", "F48"},
+    {"f49_key", "F49"},
+    {"e47_key", "E47"},
+    {"e49_key", "E49"},
+    {"just", "E48"},
+    {"justify", "E48"},
     {"escape", "G0"},
     {"mark", "G9"},
     {"field", "G10"},

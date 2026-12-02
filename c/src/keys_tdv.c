@@ -107,7 +107,7 @@ int rt_keys_tdv_code(int key, unsigned mods, const RtKeyModes *modes, uint8_t *o
     const unsigned flags = def->info.flags;
     const bool pad_function = modes->extended && modes->app_keypad && def->pad_function != NULL;
 
-    if (rt_keys_local(key, mods) != RT_LOCAL_NONE)
+    if (rt_keys_local(key, 0u) != RT_LOCAL_NONE)
     {
         return RT_KEYS_E_LOCAL;
     }
@@ -115,8 +115,9 @@ int rt_keys_tdv_code(int key, unsigned mods, const RtKeyModes *modes, uint8_t *o
     {
         return RT_KEYS_E_TEXT;
     }
-    /* 2200/9 4.5 and 9.3: LOCK disables the function keys, also those of the numeric pad. */
-    if ((mods & RT_MOD_LOCK) != 0u && ((flags & RT_KEY_FIXED) == 0u || pad_function))
+    /* E13 counts as a typewriter key here, TDV2200KeyVisualRegistry.cs. */
+    if ((mods & RT_MOD_LOCK) != 0u && def->info.color != RT_KEY_WHITE &&
+        (flags & (RT_KEY_FIXED | RT_KEY_PUSH)) == 0u && strcmp(def->info.grid, "E13") != 0)
     {
         return RT_KEYS_E_LOCKED;
     }
@@ -147,73 +148,147 @@ static uint32_t label_char(const char *text)
     return 0u;
 }
 
-/* A letter key has the capital as primary label and the small letter as shifted label. */
-static bool is_letter(uint32_t primary, uint32_t shifted)
+static bool is_capital(uint32_t c)
 {
-    return shifted == primary + 0x20u &&
-           ((primary >= 'A' && primary <= 'Z') || (primary >= 0xC0u && primary <= 0xDEu));
+    return (c >= 'A' && c <= 'Z') || (c >= 0xC0u && c <= 0xDEu && c != 0xD7u);
+}
+
+static bool is_small(uint32_t c)
+{
+    return (c >= 'a' && c <= 'z') || (c >= 0xE0u && c <= 0xFEu && c != 0xF7u);
+}
+
+static bool is_letter(uint32_t c)
+{
+    return is_capital(c) || is_small(c) || c == 0xDFu || c == 0xFFu;
+}
+
+/* The character a typewriter key or a key of the numeric pad gives; 0 for none. */
+static uint32_t typed_char(int key, unsigned mods, RtLanguage language)
+{
+    const bool is_pad = (rt_key_defs[key].info.flags & RT_KEY_PAD) != 0u;
+    const bool shift = (mods & RT_MOD_SHIFT) != 0u;
+    const bool capital = shift != ((mods & RT_MOD_CAPS) != 0u);
+    const char *text = rt_key_defs[key].text;
+    RtKeyLabel label;
+
+    if (rt_keys_label(key, language, &label) < 0)
+    {
+        return 0u;
+    }
+    if (text != NULL || is_pad)
+    {
+        return label_char(text != NULL ? text : label.primary);
+    }
+    const bool use_shifted = shift && label.shifted != NULL && label.shifted[0] != '\0';
+    uint32_t typed = label_char(use_shifted ? label.shifted : label.primary);
+
+    if (capital && is_small(typed))
+    {
+        typed -= 0x20u;
+    }
+    else if (!capital && is_capital(typed))
+    {
+        typed += 0x20u;
+    }
+    return typed;
 }
 
 int rt_keys_tdv_press(int key, unsigned mods, const RtKeyModes *modes, uint8_t *out, size_t cap)
 {
     const int length = rt_keys_tdv_code(key, mods, modes, out, cap);
-    RtKeyLabel label;
 
     if (length != RT_KEYS_E_TEXT)
     {
         return length;
     }
-    if (rt_keys_label(key, modes->language, &label) < 0)
+    if ((unsigned)modes->language >= RT_LANG_COUNT)
     {
         return RT_KEYS_E_ARGUMENT;
     }
-    const char *text = rt_key_defs[key].text;
-    const uint32_t primary = label_char(text != NULL ? text : label.primary);
-    const uint32_t shifted = label_char(label.shifted);
-    /* 2200/9 4.1: LOCK locks the keyboard in upper case, CAPS the alphabetic keys only. */
-    bool shift = (mods & (RT_MOD_SHIFT | RT_MOD_LOCK)) != 0u;
-    uint32_t typed;
+    const uint32_t typed = typed_char(key, mods, modes->language);
 
-    if (is_letter(primary, shifted))
-    {
-        /* CAPS and SHIFT together give the small letter, as in TS. */
-        if ((mods & RT_MOD_CAPS) != 0u && (mods & RT_MOD_LOCK) == 0u)
-        {
-            shift = !shift;
-        }
-        typed = shift ? primary : shifted;
-    }
-    else
-    {
-        typed = (shift && shifted != 0u) ? shifted : primary;
-    }
     if (typed == 0u)
     {
         return RT_KEYS_E_NO_CODE;
     }
-    return rt_keys_char(typed, mods, modes->language, out, cap);
+    if ((mods & RT_MOD_CTRL) != 0u && is_letter(typed) && typed >= 0x80u)
+    {
+        return RT_KEYS_E_NOTHING;
+    }
+    /* CTRL makes a control code of A to Z and of the space bar only. */
+    const bool control = is_letter(typed) || rt_key_defs[key].info.host == RT_HOST_SPACE;
+
+    return rt_keys_char(typed, control ? mods : 0u, modes->language, out, cap);
 }
 
-int rt_keys_tdv_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t *out, size_t cap)
+/* ALT, or ALT and SHIFT, with a key of the host; the key is unknown when they select none. */
+static RtKeyPress alt_press(int host, unsigned mods, const RtKeyModes *modes, uint8_t *out,
+                            size_t cap)
 {
+    const unsigned held = mods & (RT_MOD_SHIFT | RT_MOD_CTRL | RT_MOD_ALT | RT_MOD_META);
+    RtKeyPress press = {.bytes = RT_KEYS_E_UNKNOWN, .key = RT_KEYS_E_UNKNOWN, .mods = mods};
+    RtKeyModes extended = *modes;
+
+    if (held != RT_MOD_ALT && held != (RT_MOD_ALT | RT_MOD_SHIFT))
+    {
+        return press;
+    }
+    press.key = rt_keys_find_alt(host, (mods & RT_MOD_SHIFT) != 0u);
+    if (press.key < 0)
+    {
+        press.key = RT_KEYS_E_UNKNOWN;
+        return press;
+    }
+    extended.extended = true;
+    extended.app_keypad = false;
+    press.bytes = rt_keys_tdv_code(press.key, mods, &extended, out, cap);
+    if (press.bytes == RT_KEYS_E_PUSH)
+    {
+        press.push = rt_keys_push_number(press.key, mods);
+    }
+    return press;
+}
+
+RtKeyPress rt_keys_tdv_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t *out,
+                            size_t cap)
+{
+    const unsigned held = mods & (RT_MOD_SHIFT | RT_MOD_CTRL | RT_MOD_ALT | RT_MOD_META);
+    RtKeyPress press = {.bytes = RT_KEYS_E_ARGUMENT, .key = RT_KEYS_E_UNKNOWN, .mods = mods};
+
     if (modes == NULL || out == NULL)
     {
-        return RT_KEYS_E_ARGUMENT;
+        return press;
     }
-    int key;
-    if ((mods & RT_MOD_ALT) != 0u)
+    press = alt_press(host, mods, modes, out, cap);
+    if (press.key >= 0)
     {
-        key = rt_keys_find_alt(host, (mods & RT_MOD_SHIFT) != 0u);
-        mods &= ~(unsigned)RT_MOD_CTRL;
+        return press;
     }
-    else
+    press.bytes = rt_keys_host_control(host, mods, out, cap);
+    if (press.bytes != RT_KEYS_E_NOTHING)
     {
-        key = rt_keys_find_host(host);
+        return press;
     }
-    if (key < 0)
+    if ((held & RT_MOD_ALT) == 0u)
     {
-        /* A PC has a Backspace key, a TDV 2200 has not; it sends BS, as in TS. */
-        return host == RT_HOST_BACKSPACE ? rt_keys_put("\b", out, cap) : RT_KEYS_E_UNKNOWN;
+        press.key = rt_keys_find_host(host);
     }
-    return rt_keys_tdv_code(key, mods, modes, out, cap);
+    if (press.key < 0)
+    {
+        press.key = RT_KEYS_E_UNKNOWN;
+        /* A PC has a Backspace key, a TDV 2200 has not. */
+        press.bytes = host == RT_HOST_BACKSPACE ? rt_keys_put("\b", out, cap) : RT_KEYS_E_UNKNOWN;
+        return press;
+    }
+    RtKeyModes used = *modes;
+
+    used.app_keypad = false;
+    used.extended = modes->extended || held != 0u || rt_key_defs[press.key].simple == NULL;
+    press.bytes = rt_keys_tdv_code(press.key, mods, &used, out, cap);
+    if (press.bytes == RT_KEYS_E_LOCAL)
+    {
+        press.local = rt_keys_local(press.key, 0u);
+    }
+    return press;
 }

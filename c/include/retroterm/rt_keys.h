@@ -39,7 +39,7 @@ enum
     RT_KEYS_E_TEXT = -5,     /**< the key types a character: use rt_keys_char with the text */
     RT_KEYS_E_LOCAL = -6,    /**< the terminal acts on the key itself: see rt_keys_local */
     RT_KEYS_E_PUSH = -7,     /**< PUSH key: send what rt_term_push_key gives for it */
-    RT_KEYS_E_LOCKED = -8,   /**< the key is disabled while LOCK is on (2200/9 4.5) */
+    RT_KEYS_E_LOCKED = -8,   /**< the key is disabled while LOCK is on */
     RT_KEYS_E_NO_CODE = -9   /**< the character has no known code in the 7-bit national set */
 };
 
@@ -77,11 +77,13 @@ enum
     RT_HOST_INSERT = 45,
     RT_HOST_DELETE = 46,
     RT_HOST_PAD_0 = 96, /**< the digits follow: RT_HOST_PAD_0 + 9 is 9 */
+    RT_HOST_PAD_MULTIPLY = 106,
     RT_HOST_PAD_PLUS = 107,
     RT_HOST_PAD_COMMA = 108,
     RT_HOST_PAD_MINUS = 109,
     RT_HOST_PAD_PERIOD = 110,
-    RT_HOST_F1 = 112, /**< F2 to F12 follow. On a VT100 F1 to F4 are PF1 to PF4 */
+    RT_HOST_PAD_DIVIDE = 111,
+    RT_HOST_F1 = 112, /**< F2 to F20 follow. On a VT100 F1 to F4 are PF1 to PF4 */
     RT_HOST_LSHIFT = 160,
     RT_HOST_RSHIFT = 161,
     RT_HOST_LCTRL = 162,
@@ -112,7 +114,7 @@ typedef struct
     bool extended;       /**< Extended Control Mode, TDV */
     bool app_cursor;     /**< DECCKM, VT100 */
     bool app_keypad;     /**< numeric pad in Function mode, TDV; DECKPAM, VT100 */
-    bool new_line;       /**< LNM, VT100: Return sends CR LF */
+    bool new_line;       /**< LNM; no key looks at it, as in the C# emulator */
     RtLanguage language; /**< keyboard layout and 7-bit national set */
 } RtKeyModes;
 
@@ -171,6 +173,16 @@ typedef enum
     RT_LOCAL_CLEAR        /**< CTRL and F54: lamps off, video on */
 } RtKeyLocal;
 
+/** Answer to a key. */
+typedef struct
+{
+    int bytes;        /**< number of bytes written, or an RT_KEYS_E_ value */
+    int key;          /**< TDV 2200 key that was meant, or RT_KEYS_E_UNKNOWN */
+    RtKeyLocal local; /**< with RT_KEYS_E_LOCAL: what the terminal does */
+    int push;         /**< with RT_KEYS_E_PUSH: PUSH key 1 to 16; otherwise 0 */
+    unsigned mods;    /**< RT_MOD_ bits the key was pressed with */
+} RtKeyPress;
+
 /**
  * @brief Take the modes out of a terminal's state.
  * @param state    State from rt_term_state.
@@ -218,7 +230,7 @@ int rt_keys_find_name(const char *name);
 int rt_keys_find_host(int host);
 
 /**
- * @brief Find the key that ALT and a key of the host stand for, as in TS.
+ * @brief Find the key that ALT and a key of the host stand for, as in the C# emulator.
  * @param host  RT_HOST_ code.
  * @param shift SHIFT is held.
  * @return The key, or RT_KEYS_E_UNKNOWN.
@@ -242,7 +254,9 @@ const char *rt_keys_language_code(RtLanguage language);
 int rt_keys_label(int key, RtLanguage language, RtKeyLabel *label);
 
 /**
- * @brief Tell what the terminal itself does with a key.
+ * @brief Tell what the terminal itself does with a key, 2200/9 4.1 and 8. The keys with CTRL send
+ *        their code too, as the C# emulator has it: RT_KEYS_E_LOCAL is given only for SHIFT, CTRL,
+ *        CAPS, LOCK and LOCAL.
  * @param key  Key from 0.
  * @param mods RT_MOD_ bits.
  * @return RT_LOCAL_NONE when the key is for the host.
@@ -270,7 +284,11 @@ int rt_keys_push_number(int key, unsigned mods);
 int rt_keys_tdv_code(int key, unsigned mods, const RtKeyModes *modes, uint8_t *out, size_t cap);
 
 /**
- * @brief Bytes of any TDV 2200 key as pressed on its own keyboard, typewriter keys included.
+ * @brief Bytes of any TDV 2200 key as pressed on its own keyboard, typewriter keys included. As the
+ *        keyboard of the C# emulator: LOCK disables the orange and brown keys that have not the same
+ *        code in both modes, PUSH keys excepted, and does not shift; CTRL makes 01 to 1A of A to Z
+ *        and 00 of the space bar, gives nothing with other letters, and has no effect on the rest;
+ *        the numeric pad types digits, period and minus, and D54 nothing.
  * @param key   Key from 0.
  * @param mods  RT_MOD_ bits; ALT and META are not on this keyboard and have no effect.
  * @param modes Modes.
@@ -281,18 +299,24 @@ int rt_keys_tdv_code(int key, unsigned mods, const RtKeyModes *modes, uint8_t *o
 int rt_keys_tdv_press(int key, unsigned mods, const RtKeyModes *modes, uint8_t *out, size_t cap);
 
 /**
- * @brief Bytes that a key of the host gives on a TDV 2200. ALT selects a TDV key as in TS.
+ * @brief Bytes that a key of the host gives on a TDV 2200, as TDV2200KeyboardMapper of the C#
+ *        emulator. ALT, or ALT and SHIFT, select a TDV key, which sends its extended code in both
+ *        modes. CTRL with a letter, space, Backspace, 6, RT_HOST_ 221 and 226 give control codes.
+ *        With Extended Control Mode off a key without modifiers has its simple code, with them its
+ *        extended code. The numeric pad is text in both its modes.
  * @param host  RT_HOST_ code.
  * @param mods  RT_MOD_ bits.
  * @param modes Modes.
  * @param out   Buffer.
  * @param cap   Its size; RT_KEYS_MAX is always enough.
- * @return Number of bytes, or an RT_KEYS_E_ value. RT_KEYS_E_TEXT: wait for the text.
+ * @return The answer, with the TDV key and the PUSH key that ALT selected. RT_KEYS_E_TEXT: wait for
+ *         the text.
  */
-int rt_keys_tdv_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t *out, size_t cap);
+RtKeyPress rt_keys_tdv_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t *out,
+                            size_t cap);
 
 /**
- * @brief Bytes that a key of the host gives on a VT100.
+ * @brief Bytes that a key of the host gives on a VT100, as VT100KeyboardMapper of the C# emulator.
  * @param host  RT_HOST_ code.
  * @param mods  RT_MOD_ bits.
  * @param modes Modes.
@@ -304,7 +328,9 @@ int rt_keys_vt100_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t
                        size_t cap);
 
 /**
- * @brief The 7-bit code of a typed character, for either terminal.
+ * @brief The 7-bit code of a typed character, for either terminal; the table of ConvertToWireBytes
+ *        in TDVCharacterSets.cs of the C# emulator. Where that gives RT_KEYS_E_NO_CODE the C#
+ *        emulator sends the character itself in the encoding of the line.
  * @param codepoint Unicode character.
  * @param mods      RT_MOD_CTRL makes a control code (2215 6.2.1); the others have no effect,
  *                  the character already has them.

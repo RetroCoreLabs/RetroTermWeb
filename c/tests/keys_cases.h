@@ -54,8 +54,7 @@ typedef struct
     int y;
     int width;
     int height;
-    bool compact;
-} RectCase;
+} PlaceCase;
 
 typedef struct
 {

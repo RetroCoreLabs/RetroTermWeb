@@ -40,13 +40,13 @@ const registry = ts.TDV2200KeyRegistry;
 const languages = ts.LANGUAGE_CODES;
 
 /*
- * Labels where the C files differ from the TypeScript registry.
- * B0 no: the registry has the upper legend first; the key is < and, with SHIFT, >
- * (keyboard specification of the C# RetroTerm, row B, layout 965313).
- * G11: the 2200/9 guide 4.2 has AVSN in these four columns.
+ * Labels where the TypeScript registry differs from TDV2200KeyRegistry.cs of the C# emulator.
  */
-const corrections = { B0_no: { primary: '<', shifted: '>', alternative: null } };
-for (const language of ['no', 'dk', 'sv', 'sds']) {
+const corrections = {};
+for (const language of languages) {
+  corrections['B11_' + language] = { primary: '', shifted: null, alternative: null };
+}
+for (const language of ['no', 'dk', 'sv', 'de', 'sds', 'fao', 'is']) {
   corrections['G11_' + language] = { primary: 'AVSN', shifted: null, alternative: null };
 }
 
@@ -194,30 +194,13 @@ function pressTable() {
     container.querySelector(`[data-grid="${grid}"]`).dispatchEvent(
       new window.MouseEvent('mousedown', { bubbles: true, cancelable: true }));
   };
-  const rects = [...container.querySelectorAll('[data-grid]')].map((g) => {
-    const r = g.querySelector('rect');
-    return [g.getAttribute('data-grid'), ...['x', 'y', 'width', 'height']
-      .map((a) => r.getAttribute(a))];
-  });
-  const viewBox = () => container.querySelector('svg').getAttribute('viewBox');
-  const fullBox = viewBox();
-  keyboard.setLayout('compact');
-  const compact = new Set([...container.querySelectorAll('[data-grid]')]
-    .map((g) => g.getAttribute('data-grid')));
-  const compactBox = viewBox();
-  keyboard.setLayout('full');
-  let out = '/* The rectangles drawn by the TypeScript virtual keyboard. */\n' +
-    'static const RectCase s_rect_cases[] =\n{\n';
-  for (const [grid, x, y, w, h] of rects) {
-    out += `    {"${grid}", ${x}, ${y}, ${w}, ${h}, ${compact.has(grid)}},\n`;
-  }
-  const size = (box) => `{${box.split(' ').slice(2).join(', ')}}`;
-  out += `};\n\nstatic const int s_full_size[2] = ${size(fullBox)};\n` +
-    `static const int s_compact_size[2] = ${size(compactBox)};\n\n` +
+  const grids = [...container.querySelectorAll('[data-grid]')]
+    .map((g) => g.getAttribute('data-grid'));
+  let out =
     '/* Clicks: bit 0 SHIFT, bit 1 CTRL, bit 2 CAPS. A language that is not listed has the row\n' +
     ' * of the one before it. */\n' +
     'static const PressCase s_press_cases[] =\n{\n';
-  for (const [grid] of rects) {
+  for (const grid of grids) {
     if (registry.getKey(grid).flags & 3) continue; // modifiers and locks send nothing
     let last = null;
     languages.forEach((language, index) => {
