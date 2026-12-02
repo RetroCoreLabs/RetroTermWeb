@@ -13,6 +13,10 @@ add_executable(test_fonts test_fonts.c)
 target_link_libraries(test_fonts PRIVATE test_support)
 add_test(NAME fonts COMMAND test_fonts)
 
+add_executable(test_render test_render.c)
+target_link_libraries(test_render PRIVATE test_support)
+add_test(NAME render COMMAND test_render)
+
 add_executable(test_fuzz test_fuzz.c)
 target_link_libraries(test_fuzz PRIVATE test_support)
 add_test(NAME fuzz COMMAND test_fuzz)

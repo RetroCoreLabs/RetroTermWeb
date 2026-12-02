@@ -1,0 +1,162 @@
+/*
+ * rt_render.h - draw a copied screen into pixels in the caller's memory.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ *
+ * No operating system, no memory allocation, no clock and no state but the caller's. One RtPainter
+ * belongs to one surface and is used by one thread. What is drawn follows TerminalRenderer.cs and
+ * BitmapFontRenderer.cs of the C# emulator, with the fonts of this repository:
+ *
+ *   cell        8 x 14 on a TDV 2200, 8 x 10 on a VT100, times the scale; no gaps
+ *   bold        the glyph twice, one pixel apart, in a colour 40 percent brighter
+ *   low         half the colour
+ *   underline   one pixel high, in the last but one row of the cell; not under a space
+ *   blink       text one second on and one off, cursor half a second
+ *   inverse     of a cell and of the screen cancel each other
+ *   wide lines  the first half of the cells, twice as wide; tall: the upper or the lower half
+ *   cursor      block (covers the character), 2 pixels at the bottom, or 2 pixels astride the left
+ *               edge; in the cursor's colour
+ *   selection   takes the place of the background
+ * Italic, strikethrough and protection are not drawn, as with the C# bitmap fonts. A character that
+ * the font has not is drawn as a hollow box and counted.
+ */
+#ifndef RT_RENDER_H
+#define RT_RENDER_H
+
+#include "retroterm/rt_screen.h"
+
+#define RT_SCALE_MAX 8
+
+/** Error of the rt_render_ functions. */
+enum
+{
+    RT_RENDER_E_ARGUMENT = -1, /**< NULL pointer, or a scale outside 1 to RT_SCALE_MAX */
+    RT_RENDER_E_SURFACE = -2   /**< the surface is smaller than the picture */
+};
+
+/** What a pixel is in memory. */
+typedef enum
+{
+    RT_PIXEL_ARGB32,    /**< a native uint32_t 0xAARRGGBB, as SDL's ARGB8888 */
+    RT_PIXEL_RGBA_BYTES /**< the bytes R G B A, as a canvas and PNG have them */
+} RtPixelFormat;
+
+/** The caller's pixels. */
+typedef struct
+{
+    void *pixels; /**< four bytes each */
+    int width;
+    int height;
+    size_t stride; /**< bytes from a row to the next, 4 * width or more */
+    RtPixelFormat format;
+} RtSurface;
+
+/** Part of a surface, in pixels. */
+typedef struct
+{
+    int x;
+    int y;
+    int w;
+    int h;
+} RtRect;
+
+/** Colours, 0xAARRGGBB, and size. */
+typedef struct
+{
+    uint32_t foreground;
+    uint32_t background;
+    uint32_t cursor;
+    uint32_t selection;
+    uint32_t palette[16]; /**< colours 0 to 15; 16 to 255 are xterm's */
+    int scale_x;
+    int scale_y;
+} RtLook;
+
+/** Marked text, given by the host; both ends belong to it. */
+typedef struct
+{
+    bool on;
+    bool block; /**< a rectangle; false: from the start to the end through whole lines */
+    int row0;   /**< the start or the end, in any order */
+    int col0;
+    int row1;
+    int col1;
+} RtSelection;
+
+/** What a surface shows. Set it to zero for a full repaint, and whenever the pixels are lost. */
+typedef struct
+{
+    bool valid;
+    uint32_t row_version[RT_MAX_ROWS];
+    RtSurface surface;
+    RtLook look;
+    RtSelection selection;
+    RtModel model;
+    int rows;
+    int cols;
+    int cursor_row; /**< -1: not shown */
+    int cursor_col;
+    RtCursorStyle cursor_style;
+    bool blink_on;
+    bool reverse;
+    bool video;
+    uint32_t missing; /**< characters drawn as a hollow box since the painter was zeroed */
+} RtPainter;
+
+/**
+ * @brief The look of the C# emulator: green on dark green, scale 1. A VT100 has scale_y 2, which
+ *        makes 640 x 480 of 80 x 24.
+ * @param model Terminal model.
+ * @return Colours and scale.
+ */
+RtLook rt_render_look(RtModel model);
+
+/**
+ * @brief Pixels a screen needs.
+ * @param screen Copy of the screen.
+ * @param look   Look.
+ * @param width  Set.
+ * @param height Set.
+ */
+void rt_render_size(const RtScreen *screen, const RtLook *look, int *width, int *height);
+
+/**
+ * @brief Draw what changed since the last call.
+ * @param painter   What the surface shows; changed.
+ * @param screen    Copy of the screen.
+ * @param look      Look.
+ * @param selection Marked text, or NULL.
+ * @param now_ms    The host's time in milliseconds, for blinking; it may wrap.
+ * @param surface   Pixels; nothing outside rt_render_size is touched.
+ * @param rects     Filled with the parts drawn, or NULL.
+ * @param max_rects Room in rects. With too little room the last one covers the rest;
+ *                  RT_MAX_ROWS is always enough.
+ * @return Number of parts drawn, 0 for none, RT_RENDER_E_ARGUMENT or RT_RENDER_E_SURFACE.
+ */
+int rt_render_paint(RtPainter *painter, const RtScreen *screen, const RtLook *look,
+                    const RtSelection *selection, uint32_t now_ms, const RtSurface *surface,
+                    RtRect *rects, int max_rects);
+
+/**
+ * @brief Time until something blinks.
+ * @param screen Copy of the screen.
+ * @param now_ms The host's time.
+ * @return Milliseconds, 1 or more; UINT32_MAX when nothing blinks.
+ */
+uint32_t rt_render_next(const RtScreen *screen, uint32_t now_ms);
+
+/**
+ * @brief The character position at a pixel; wide lines are counted.
+ * @param screen Copy of the screen.
+ * @param look   Look.
+ * @param x      Pixels from the left.
+ * @param y      Pixels from the top.
+ * @param row    Set.
+ * @param col    Set.
+ * @return false outside the screen.
+ */
+bool rt_render_cell_at(const RtScreen *screen, const RtLook *look, int x, int y, int *row,
+                       int *col);
+
+#endif

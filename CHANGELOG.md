@@ -6,7 +6,8 @@
 
 - C terminal library in `c/`: TDV2200 and VT100 emulation as a C11 library with no drawing and no
   operating system, compared with the TypeScript emulators by `ctest`
-- C library: the TDV2200 and VT100 fonts as C tables
+- C library: the TDV2200 and VT100 fonts as C tables, and `rt_render.h`, which draws a screen into pixels in
+  memory the caller gives
 - C library: insert and delete line go to column 1, a VT100 answers `CSI > c`, and a typed character
   without a 7-bit code is sent in the encoding of the line, as the C# emulator
 

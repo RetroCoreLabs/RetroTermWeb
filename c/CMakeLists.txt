@@ -10,10 +10,12 @@ option(RT_SANITIZE "Build with the address and undefined behaviour sanitizers" O
 set(RT_MAX_COLS 132 CACHE STRING "Columns a row has memory for; 80 saves a third")
 
 add_library(retroterm STATIC
+    src/draw.c
     src/font.c
     src/font_tdv2200.c
     src/font_vt100.c
     src/parser.c
+    src/render.c
     src/screen.c
     src/tdv2200.c
     src/tdv_edit.c
