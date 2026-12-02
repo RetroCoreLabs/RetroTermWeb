@@ -120,18 +120,18 @@ function initializeKeys(): void {
 
   reg('G9', 'MERK', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[00_', '\x1B[01_', null, null, null);
   reg('G10', 'FELT', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[02_', '\x1B[03_', null, '\x02', null);
-  reg('G11', 'AVSH', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[04_', '\x1B[05_', null, '\x01', null);
+  reg('G11', 'AVSN', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[04_', '\x1B[05_', null, '\x01', null);
   reg('G12', 'SETN', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[06_', '\x1B[07_', null, '\x03', null);
   reg('G13', 'ORD', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[08_', '\x1B[09_', null, null, null);
   reg('G14', 'LOKAL', TDVKeyColor.Brown, TDVKeyFlags.None, 0, null, null, null, null, null);
 
   // Navigation area
-  reg('G47', 'STRYK', TDVKeyColor.Orange, TDVKeyFlags.None, 46, '\x1B[10_', '\x1B[11_', null, null, null);
-  reg('G48', 'KOPI', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[12_', '\x1B[13_', null, null, null);
-  reg('G49', 'FLYTT', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[14_', '\x1B[15_', null, null, null);
+  reg('G47', 'STRYK', TDVKeyColor.Orange, TDVKeyFlags.None, 46, '\x1B[10_', '\x1B[11_', null, '\x04', null);
+  reg('G48', 'KOPI', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[12_', '\x1B[13_', null, '\x10', null);
+  reg('G49', 'FLYTT', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[14_', '\x1B[15_', null, '\x19', null);
 
   // Function area
-  reg('G51', 'FUNK', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[42_', '\x1B[43_', null, null, null);
+  reg('G51', 'FUNK', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[42_', '\x1B[43_', null, '\x16', null);
   reg('G52', 'SKRIV', TDVKeyColor.Orange, TDVKeyFlags.None, 44, '\x1B[44_', '\x1B[45_', null, null, null);
   reg('G53', 'HJELP', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[46_', '\x1B[47_', null, null, null);
   reg('G54', 'SLUTT', TDVKeyColor.Orange, TDVKeyFlags.None, 35, '\x1B[48_', '\x1B[49_', null, null, null);
@@ -163,9 +163,9 @@ function initializeKeys(): void {
   reg('E14', 'DEL', TDVKeyColor.Orange, TDVKeyFlags.AlwaysSameCode, 0, '\x7F', null, null, '\x7F', null);
 
   // Navigation area
-  reg('E47', 'GUILLEMETS', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[22_', '\x1B[23_', null, null, null);
-  reg('E48', 'JUST', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[24_', '\x1B[25_', null, null, null);
-  reg('E49', 'SINGLEGUILLEMETS', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[26_', '\x1B[27_', null, null, null);
+  reg('E47', 'GUILLEMETS', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[22_', '\x1B[23_', null, '\x1A', null);
+  reg('E48', 'JUST', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[24_', '\x1B[25_', null, '\x12', null);
+  reg('E49', 'SINGLEGUILLEMETS', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[26_', '\x1B[27_', null, '\x13', null);
 
   // Function area
   reg('E51', 'F5', TDVKeyColor.Orange, TDVKeyFlags.None, 116, '\x1B[60_', '\x1B[61_', null, '000', null);
@@ -199,7 +199,7 @@ function initializeKeys(): void {
   reg('D51', 'KP7', TDVKeyColor.White, TDVKeyFlags.IsNumericPad, 103, null, null, null, null, '\x1B[75_');
   reg('D52', 'KP8', TDVKeyColor.White, TDVKeyFlags.IsNumericPad, 104, null, null, null, null, '\x1B[76_');
   reg('D53', 'KP9', TDVKeyColor.White, TDVKeyFlags.IsNumericPad, 105, null, null, null, null, '\x1B[77_');
-  reg('D54', 'KPSPACE', TDVKeyColor.White, TDVKeyFlags.IsNumericPad, 32, null, null, null, null, '\x1B[80_');
+  reg('D54', 'KPSPACE', TDVKeyColor.White, TDVKeyFlags.IsNumericPad, 0, null, null, null, null, '\x1B[80_');
 
   // C-row (ASDF)
   reg('C99', 'MODE', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[84_', '\x1B[85_', null, '\x05', null);
@@ -231,29 +231,29 @@ function initializeKeys(): void {
 
   // B-row (ZXCV)
   reg('B99', 'LSHIFT', TDVKeyColor.White, TDVKeyFlags.IsModifier, 160, null, null, null, null, null);
-  reg('B0', 'LTGT', TDVKeyColor.White, TDVKeyFlags.None, 90, null, null, null, null, null);
-  reg('B1', 'Z', TDVKeyColor.White, TDVKeyFlags.None, 88, null, null, null, null, null);
-  reg('B2', 'X', TDVKeyColor.White, TDVKeyFlags.None, 67, null, null, null, null, null);
-  reg('B3', 'C', TDVKeyColor.White, TDVKeyFlags.None, 86, null, null, null, null, null);
-  reg('B4', 'V', TDVKeyColor.White, TDVKeyFlags.None, 66, null, null, null, null, null);
-  reg('B5', 'B', TDVKeyColor.White, TDVKeyFlags.None, 78, null, null, null, null, null);
-  reg('B6', 'N', TDVKeyColor.White, TDVKeyFlags.None, 77, null, null, null, null, null);
-  reg('B7', 'M', TDVKeyColor.White, TDVKeyFlags.None, 188, null, null, null, null, null);
-  reg('B8', 'COMMA', TDVKeyColor.White, TDVKeyFlags.None, 190, null, null, null, null, null);
-  reg('B9', 'PERIOD', TDVKeyColor.White, TDVKeyFlags.None, 191, null, null, null, null, null);
+  reg('B0', 'LTGT', TDVKeyColor.White, TDVKeyFlags.None, 226, null, null, null, null, null);
+  reg('B1', 'Z', TDVKeyColor.White, TDVKeyFlags.None, 90, null, null, null, null, null);
+  reg('B2', 'X', TDVKeyColor.White, TDVKeyFlags.None, 88, null, null, null, null, null);
+  reg('B3', 'C', TDVKeyColor.White, TDVKeyFlags.None, 67, null, null, null, null, null);
+  reg('B4', 'V', TDVKeyColor.White, TDVKeyFlags.None, 86, null, null, null, null, null);
+  reg('B5', 'B', TDVKeyColor.White, TDVKeyFlags.None, 66, null, null, null, null, null);
+  reg('B6', 'N', TDVKeyColor.White, TDVKeyFlags.None, 78, null, null, null, null, null);
+  reg('B7', 'M', TDVKeyColor.White, TDVKeyFlags.None, 77, null, null, null, null, null);
+  reg('B8', 'COMMA', TDVKeyColor.White, TDVKeyFlags.None, 188, null, null, null, null, null);
+  reg('B9', 'PERIOD', TDVKeyColor.White, TDVKeyFlags.None, 190, null, null, null, null, null);
   reg('B10', 'MINUS', TDVKeyColor.White, TDVKeyFlags.None, 189, null, null, null, null, null);
   reg('B11', 'RSHIFT', TDVKeyColor.White, TDVKeyFlags.IsModifier, 161, null, null, null, null, null);
 
   // Navigation area
   reg('B47', 'LEFT', TDVKeyColor.Brown, TDVKeyFlags.AlwaysSameCode, 37, '\x08', '\x08', null, '\x08', null);
-  reg('B48', 'HOME', TDVKeyColor.Brown, TDVKeyFlags.AlwaysSameCode, 36, '\x1D', '\x1D', null, '\x10', null);
+  reg('B48', 'HOME', TDVKeyColor.Brown, TDVKeyFlags.AlwaysSameCode, 36, '\x1D', '\x1D', null, '\x1D', null);
   reg('B49', 'RIGHT', TDVKeyColor.Brown, TDVKeyFlags.AlwaysSameCode, 39, '\x18', '\x18', null, '\x18', null);
 
   // Numeric pad
   reg('B51', 'KP1', TDVKeyColor.White, TDVKeyFlags.IsNumericPad, 97, null, null, null, null, '\x1B[69_');
   reg('B52', 'KP2', TDVKeyColor.White, TDVKeyFlags.IsNumericPad, 98, null, null, null, null, '\x1B[70_');
   reg('B53', 'KP3', TDVKeyColor.White, TDVKeyFlags.IsNumericPad, 99, null, null, null, null, '\x1B[71_');
-  reg('B54', 'KPENTER', TDVKeyColor.White, TDVKeyFlags.AlwaysSameCode, 13, '\x0D', null, null, '\x0D', null);
+  reg('B54', 'KPENTER', TDVKeyColor.White, TDVKeyFlags.AlwaysSameCode, 13, '\x0D', null, null, '\x0D', '\x1B[81_');
 
   // A-row (bottom)
   reg('A5', 'SPACE', TDVKeyColor.White, TDVKeyFlags.None, 32, null, null, null, null, null);
@@ -283,9 +283,14 @@ function initializeKeys(): void {
   alias('help', 'G53');
   alias('exit', 'G54');
   alias('tab_func', 'F47');
+  alias('f48_key', 'F48');
+  alias('f49_key', 'F49');
   alias('backspace', 'E13');
   alias('delete', 'E14');
   alias('del', 'E14');
+  alias('e47_key', 'E47');
+  alias('justify', 'E48');
+  alias('e49_key', 'E49');
   alias('insert_mode', 'D99');
   alias('inns', 'D99');
   alias('linefeed', 'D13');
@@ -339,8 +344,8 @@ function initializeLabels(): void {
   const g10: [string, string][] = [['no','FELT'],['dk','FELT'],['sv','F\u00C4LT'],['de','FELT'],['us','FIELD'],['fr','CHAMP'],['sds','FELT'],['fao','FELT'],['en','FIELD'],['ch','FIELD'],['fi','KENTT\u00C4'],['is','FELT']];
   for (const [l,p] of g10) regLabel('G10', l, p, null, null);
 
-  // G11 - AVSH/PARA
-  const g11: [string, string][] = [['no','AVSH'],['dk','AVSH'],['sv','AVSH'],['de','AVSH'],['us','PARA'],['fr','PARA'],['sds','AVSH'],['fao','AVSH'],['en','PARA'],['ch','PARA'],['fi','KAPPALE'],['is','AVSH']];
+  // G11 - AVSN/PARA
+  const g11: [string, string][] = [['no','AVSN'],['dk','AVSN'],['sv','AVSN'],['de','AVSN'],['us','PARA'],['fr','PARA'],['sds','AVSN'],['fao','AVSN'],['en','PARA'],['ch','PARA'],['fi','KAPPALE'],['is','AVSN']];
   for (const [l,p] of g11) regLabel('G11', l, p, null, null);
 
   // G12 - SETN/SENT
@@ -551,7 +556,7 @@ function initializeLabels(): void {
   for (const [l,p,s] of b9) regLabel('B9', l, p, s, null);
 
   regLabelAll('B10', '-', '_', null);
-  regLabelAll('B11', 'SHIFT', null, null);
+  regLabelAll('B11', '', null, null);
   regLabelAll('B47', '\u2190', null, null);
   regLabelAll('B48', 'HOME', null, null);
   regLabelAll('B49', '\u2192', null, null);
@@ -585,7 +590,7 @@ function initializeAltMappings(): void {
   // Editing keys
   _defaultAltMap.set(65, 'G9');   // Alt+A → MERK
   _defaultAltMap.set(76, 'G10');  // Alt+L → FELT
-  _defaultAltMap.set(82, 'G11');  // Alt+R → AVSH
+  _defaultAltMap.set(82, 'G11');  // Alt+R → AVSN
   _defaultAltMap.set(69, 'G12');  // Alt+E → SETN
   _defaultAltMap.set(87, 'G13');  // Alt+W → ORD
   _defaultAltMap.set(75, 'G48');  // Alt+K → KOPI
@@ -675,11 +680,11 @@ export class TDV2200KeyRegistry {
     if (key.isProgrammable) return null;
 
     if (extendedMode) {
+      // Numeric pad function mode; before AlwaysSameCode, because pad ENTER has both
+      if (numPadFuncMode && key.numPadFunc !== null) return key.numPadFunc;
+
       // AlwaysSameCode keys: same in both modes, ignore shift
       if (key.alwaysSameCode) return key.extNormal;
-
-      // Numeric pad function mode
-      if (numPadFuncMode && key.numPadFunc !== null) return key.numPadFunc;
 
       // Ctrl variant
       if (ctrl && key.extCtrl !== null) return key.extCtrl;

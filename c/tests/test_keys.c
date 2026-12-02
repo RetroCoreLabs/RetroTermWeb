@@ -18,7 +18,7 @@
 #define ROWS(table) ((int)(sizeof(table) / sizeof((table)[0])))
 
 /* Answers that differ from TypeScript. */
-#define DIFFER_TDV   753
+#define DIFFER_TDV   730
 #define DIFFER_VT    332
 #define DIFFER_PRESS 1688
 
@@ -94,39 +94,14 @@ static const GridCase *grid_case(const char *grid)
     return NULL;
 }
 
-/* Codes that differ from the TypeScript registry, with Extended Control Mode off.
- * TDV2200KeyRegistry.cs; the same as 2200/9 7.2, and for B48 2215 6.3.1. */
-static const char *simple_code(const char *grid)
-{
-    static const NameCase codes[] = {{"G47", "04"}, {"G48", "10"}, {"G49", "19"}, {"G51", "16"},
-                                     {"E47", "1a"}, {"E48", "12"}, {"E49", "13"}, {"B48", "1d"}};
-    for (int i = 0; i < ROWS(codes); i++)
-    {
-        if (strcmp(codes[i].name, grid) == 0)
-        {
-            return codes[i].grid;
-        }
-    }
-    return NULL;
-}
-
 /* bits: 1 shift, 2 ctrl, 4 pad function, 8 extended. */
 static Want want_grid(const GridCase *row, int bits)
 {
-    const bool extended = (bits & 8) != 0;
     const bool white = row->color == 0;
 
     if ((row->flags & 3) != 0 || strcmp(row->grid, "G14") == 0)
     {
         return want_error(RT_KEYS_E_LOCAL);
-    }
-    if (!extended && simple_code(row->grid) != NULL)
-    {
-        return want_code(simple_code(row->grid));
-    }
-    if (strcmp(row->grid, "B54") == 0 && (bits & 12) == 12)
-    {
-        return want_code("1b5b38315f"); /* 2200/9 9.2 */
     }
     if (row->codes[bits] != NULL)
     {
@@ -162,8 +137,7 @@ static void test_grid(void)
         {
             continue;
         }
-        const bool g11 = strcmp(row->grid, "G11") == 0;
-        check(strcmp(info->name, g11 ? "AVSN" : row->name) == 0, "grid name", row->grid, 0, 0);
+        check(strcmp(info->name, row->name) == 0, "grid name", row->grid, 0, 0);
         check((int)info->color == row->color, "grid color", row->grid, 0, 0);
         check((info->flags & 31) == row->flags, "grid flags", row->grid, 0, 0);
         for (int bits = 0; bits < 16; bits++)
@@ -178,9 +152,8 @@ static void test_grid(void)
             }
         }
     }
-    /* Mode off: 8 keys of simple_code x 8. Pad in Function mode: B54 x 4. */
     printf("grid: %d keys, %d answers differ from TypeScript\n", ROWS(s_grid_cases), differ);
-    check(differ == 68, "grid", "number of differences", differ, 68);
+    check(differ == 0, "grid", "number of differences", differ, 0);
 }
 
 static const char *alt_target(int vk, bool shift)
@@ -234,12 +207,12 @@ static Want want_tdv_host(int vk, int mods, int modes)
     {
         return want_error(RT_KEYS_E_TEXT); /* the space bar and B0 */
     }
-    if (alt || vk == 191 || grid == NULL)
+    if (alt || grid == NULL)
     {
         return vk == 8 ? want_code("08") : want_error(RT_KEYS_E_UNKNOWN);
     }
     const GridCase *row = grid_case(grid);
-    const bool has_simple = simple_code(grid) != NULL || row->codes[0] != NULL;
+    const bool has_simple = row->codes[0] != NULL;
 
     return want_grid(row, (mods & 3) | (((modes & 1) != 0 || mods != 0 || !has_simple) ? 8 : 0));
 }
@@ -321,21 +294,9 @@ static void test_vt_host(void)
 
 static void test_lookups(void)
 {
-    /* Host codes of the B row and of D54, TDV2200KeyRegistry.cs. */
-    static const struct
-    {
-        int vk;
-        const char *grid;
-    } moved[] = {{32, "A5"},  {90, "B1"},  {88, "B2"},  {67, "B3"},   {86, "B4"},  {66, "B5"},
-                 {78, "B6"},  {77, "B7"},  {188, "B8"}, {190, "B9"},  {191, NULL}, {226, "B0"}};
-
     for (int vk = 0; vk < 256; vk++)
     {
         const char *grid = s_vk_grid[vk];
-        for (int i = 0; i < ROWS(moved); i++)
-        {
-            grid = moved[i].vk == vk ? moved[i].grid : grid;
-        }
         const RtKeyInfo *info = rt_keys_info(rt_keys_find_host(vk));
         check(grid == NULL ? info == NULL : info != NULL && strcmp(info->grid, grid) == 0,
               "find host", "", vk, 0);
@@ -377,16 +338,8 @@ static void test_labels(void)
         const int end = more ? s_label_cases[i + 1].language : RT_LANG_COUNT;
         for (int language = row->language; language < end; language++)
         {
-            RtKeyLabel want = row->label;
+            const RtKeyLabel want = row->label;
             RtKeyLabel label = {NULL, NULL, NULL};
-            if (strcmp(row->grid, "G11") == 0 && same_text(want.primary, "AVSH"))
-            {
-                want.primary = "AVSN"; /* TDV2200KeyRegistry.cs */
-            }
-            if (strcmp(row->grid, "B11") == 0)
-            {
-                want.primary = ""; /* TDV2200KeyRegistry.cs */
-            }
             const int key = rt_keys_find_grid(row->grid);
             check(rt_keys_label(key, (RtLanguage)language, &label) == 1 &&
                       same_text(label.primary, want.primary) &&

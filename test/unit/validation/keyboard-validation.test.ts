@@ -86,16 +86,16 @@ describe('TDV2200 Keyboard Validation', () => {
       expect(seq).toBe('\x1B[82_');
     });
 
-    it('PageDown (VK 34) should send CSI 28 _ (ROLLUP)', () => {
+    it('PageDown (VK 34) should send CSI 32 _ (ROLLDN)', () => {
       const mapper = createMapper();
       const seq = mapper.mapKey(34, KeyModifiers.None, TerminalModes.None);
-      expect(seq).toBe('\x1B[28_');
+      expect(seq).toBe('\x1B[32_');
     });
 
-    it('PageUp (VK 33) should send CSI 32 _ (ROLLDN)', () => {
+    it('PageUp (VK 33) should send CSI 28 _ (ROLLUP)', () => {
       const mapper = createMapper();
       const seq = mapper.mapKey(33, KeyModifiers.None, TerminalModes.None);
-      expect(seq).toBe('\x1B[32_');
+      expect(seq).toBe('\x1B[28_');
     });
   });
 

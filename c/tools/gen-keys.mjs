@@ -39,17 +39,6 @@ const ts = await import('data:text/javascript;base64,' +
 const registry = ts.TDV2200KeyRegistry;
 const languages = ts.LANGUAGE_CODES;
 
-/*
- * Labels where the TypeScript registry differs from TDV2200KeyRegistry.cs of the C# emulator.
- */
-const corrections = {};
-for (const language of languages) {
-  corrections['B11_' + language] = { primary: '', shifted: null, alternative: null };
-}
-for (const language of ['no', 'dk', 'sv', 'de', 'sds', 'fao', 'is']) {
-  corrections['G11_' + language] = { primary: 'AVSN', shifted: null, alternative: null };
-}
-
 const fileHead = (name, text) => `/*
  * ${name} - ${text}
  *
@@ -83,7 +72,7 @@ function labelSource() {
   for (const grid of registry.allKeys.keys()) {
     const groups = new Map();
     languages.forEach((language, bit) => {
-      const l = corrections[grid + '_' + language] ?? labelOf(grid, language);
+      const l = labelOf(grid, language);
       const id = [l.primary, l.shifted, l.alternative].map(cString).join(', ');
       groups.set(id, (groups.get(id) ?? 0) | (1 << bit));
     });

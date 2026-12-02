@@ -38,7 +38,7 @@ describe('ND246KeyboardMapper', () => {
       const mapper = createMapper();
       mapper.extendedControlMode = false;
       expect(mapper.mapGridKey('G10')).toBe('\x02'); // FELT → STX
-      expect(mapper.mapGridKey('G11')).toBe('\x01'); // AVSH → SOH
+      expect(mapper.mapGridKey('G11')).toBe('\x01'); // AVSN → SOH
     });
 
     it('should return numpad function mode sequences when active', () => {

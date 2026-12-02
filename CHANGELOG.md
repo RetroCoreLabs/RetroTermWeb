@@ -7,6 +7,12 @@
 - C terminal library in `c/`: TDV2200 and VT100 emulation as a C11 library with no drawing and no
   operating system, compared with the TypeScript emulators by `ctest`
 
+### Fixes
+
+- TDV2200 key registry as the C# emulator: codes with Extended Control Mode off for STRYK, KOPI,
+  FLYTT, FUNK, the three E-row keys and HOME; pad ENTER in Function mode; PC keys of the B row and
+  the space bar; AVSN; the missing key names
+
 ## 0.1.0 (2026-02-27)
 
 Initial release.
