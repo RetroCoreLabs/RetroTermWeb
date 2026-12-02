@@ -4,10 +4,11 @@
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  *
- *   rt_dump MODEL INPUT SCREEN.ppm [KEYBOARD.ppm]
+ *   rt_dump MODEL INPUT SCREEN.ppm [KEYBOARD.ppm [LANGUAGE]]
  *
- * MODEL is tdv2200 or vt100. The scale is 1 and the time 0, so that blinking things are shown. The
- * keyboard shows the lamps of the terminal and is in Norwegian.
+ * MODEL is tdv2200 or vt100. The scale is that of rt_render_look and the time 0, so that blinking
+ * things are shown. The keyboard shows the lamps of the terminal; LANGUAGE is a number of
+ * RtLanguage, 0 (Norwegian) when it is left out.
  * Ends with 0, 1 when a file cannot be read or written or there is no memory, 2 on wrong use.
  */
 #include <stdio.h>
@@ -69,11 +70,10 @@ static int feed_file(RtTerm *term, const char *path)
 static int dump_screen(const RtScreen *screen, const char *path)
 {
     static RtPainter painter;
-    RtLook look = rt_render_look(screen->model);
+    const RtLook look = rt_render_look(screen->model);
     int width = 0;
     int height = 0;
 
-    look.scale_y = 1;
     rt_render_size(screen, &look, &width, &height);
     RtSurface surface = make_surface(width, height);
     const int drawn = rt_render_paint(&painter, screen, &look, NULL, 0u, &surface, NULL, 0);
@@ -83,9 +83,9 @@ static int dump_screen(const RtScreen *screen, const char *path)
     return result;
 }
 
-static int dump_keyboard(const RtScreen *screen, const char *path)
+static int dump_keyboard(const RtScreen *screen, const char *path, long language)
 {
-    const RtVKeyboard keyboard = {.language = RT_LANG_NORWEGIAN};
+    const RtVKeyboard keyboard = {.language = (RtLanguage)language};
     int width = 0;
     int height = 0;
 
@@ -103,10 +103,11 @@ int main(int argc, char **argv)
     static RtScreen screen;
     RtModel model = RT_MODEL_TDV2200;
 
-    if ((argc != 4 && argc != 5) ||
+    if (argc < 4 || argc > 6 ||
         (strcmp(argv[1], "tdv2200") != 0 && strcmp(argv[1], "vt100") != 0))
     {
-        (void)fprintf(stderr, "usage: rt_dump tdv2200|vt100 INPUT SCREEN.ppm [KEYBOARD.ppm]\n");
+        (void)fprintf(stderr, "usage: rt_dump tdv2200|vt100 INPUT SCREEN.ppm "
+                              "[KEYBOARD.ppm [LANGUAGE]]\n");
         return 2;
     }
     if (strcmp(argv[1], "vt100") == 0)
@@ -124,9 +125,11 @@ int main(int argc, char **argv)
     (void)rt_term_copy(term, &screen); /* a terminal that did not change is drawn too */
     int result = dump_screen(&screen, argv[3]);
 
-    if (result == 0 && argc == 5)
+    if (result == 0 && argc >= 5)
     {
-        result = dump_keyboard(&screen, argv[4]);
+        const long language = (argc == 6) ? strtol(argv[5], NULL, 10) : 0L;
+
+        result = dump_keyboard(&screen, argv[4], language); /* refuses a wrong language */
     }
     if (result != 0)
     {

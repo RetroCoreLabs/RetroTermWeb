@@ -1,6 +1,8 @@
 # Drawing the C terminal and its keyboard for many clients
 
-Analysis; nothing here is built. Read on 2026-12-02: the terminal library at 0a6049a, the
+Built: sections 2.1 (`rt_term_copy`), 2.2, the fonts of 3, the drawing of 5 and the SDL programs of
+4.2. Where the analysis below and the headers differ, the headers are right. Not built: `rt_screen_text`,
+and the clients 4.1, 4.4 and 4.5. Read on 2026-12-02: the terminal library at 0a6049a, the
 keyboard files (`rt_keys.h`, `rt_vkeyboard.h`, `vkeyboard.c`) as they lay uncommitted beside it,
 sintranx at 592fd87, nd-lang's VS Code extension at 5fbace6f. Line numbers are of those states.
 "Inference" marks what was not measured. Paths without a repository name are in this one.
@@ -150,10 +152,10 @@ No allocation, no OS, no clock, no state but the caller's. One painter per surfa
 
 | Subject | Rule |
 |---|---|
-| Blink, cursor | phase = (now_ms / 500) & 1, the time TS (`CanvasRenderer.ts:92`) and sintranx (`app/main.c:2641`) use. Only rows with blinking cells and the cursor's row are repainted. TS and sintranx blink every cursor; the library's power-on style is the steady block (`term.c`), so this is an option |
-| Cursor shape | block: the cell's colours exchanged (TS lays half-transparent colour over it, `CanvasRenderer.ts:450`); underline and bar: scale pixels, at least 2 (TS `:456`) |
-| Attributes | bold: the glyph again one pixel to the right, inside its cell; dim: halfway to the background; underline in the last but one row; strike in the middle; hidden: no glyph; reverse, DECSCNM and the block cursor exchange colours; protected looks normal; italic: the fonts have none, drawn upright and counted in `missing` |
-| Video off | the whole surface is background (2215 8.4) |
+| Blink, cursor | as the C#: the cursor half a second on and half off, text one second on and one off. Only rows with blinking cells and the cursor's row are repainted. Only the blinking cursor styles blink; there is no option to blink every cursor, as TS and sintranx do |
+| Cursor shape | as the C#: filled with the cursor's colour over the character; underline 2 pixels at the bottom; bar 2 pixels astride the left edge of the cell. On a screen that is inverse as a whole the C# cursor has the colour of the ground and cannot be seen; so it is here, with the default look. TS lays half-transparent colour over the cell (`CanvasRenderer.ts:450`) |
+| Attributes | as the C#: bold: 40 percent brighter, and the glyph again one pixel to the right, which may reach into the next cell; dim: half the colour; underline in the last but one row, not under a space; hidden: no glyph; reverse and DECSCNM exchange colours and cancel each other; protected, italic and strike are not drawn |
+| Video off | the whole surface is background, without a cursor (2215 8.4). The C# drawing does not look at the switch |
 | Line sizes | by row (`RtLineSize`); wide: 2 x across, the first cols/2 cells (39 positions on a TDV, `rt_last_col`); tall: top or bottom half. TS holds these per cell; the C model is the one to keep |
 | 80 x 25, 80 x 24, 132 | cells: TDV 8 x 14 of 16 stored rows (`FontTDV2200.ts:1061`), VT100 8 x 10 (`FontVT100.ts:150`). 640 x 350; 640 x 240, or 640 x 480 with scale_y twice scale_x; 1056 wide at 132 columns. That a VT100 pixel is twice as tall is inference, from the 16 x 20 table the font was "undoubled" from (`FontVT100.ts:10`) |
 | Resize | the surface is the host's; a DECCOLM change alters `rt_render_size` and the host makes a new surface. A window never changes the terminal's own size |
@@ -186,7 +188,7 @@ No allocation, no OS, no clock, no state but the caller's. One painter per surfa
 - **Sets in the TDV2200 ROM:** 0-127 main with national letters at 0-31, from 128 Greek and mathematics,
   from 256 sub- and superscripts, from 384 control pictures (`FontTDV2200.ts`, file comment and `:1066`).
   Measured: 1018 glyphs, rows 15 and 16 never used, 270 glyphs are one filler pattern (51 of them in
-  384-511, 24 in 512-639, 190 above). A filler counts as missing. Which glyphs the NDSS sets 1-9 use
+  384-511, 24 in 512-639, 190 above). A filler is drawn as it is in the ROM. Which glyphs the NDSS sets 1-9 use
   is not known here: TS leads its set types to fonts 0, 2, 3 and 4 only (`tdv2200.c:12`).
 - **Two faults in the TypeScript, not to be copied.** (1) Glyphs 8 and 28 are the same bitmap, a small
   o-umlaut, so Swedish and German capital O-umlaut are drawn small. The C# RetroTerm says the ROM has
@@ -235,10 +237,12 @@ console wraps today (`console.c:134`) and `sx_console_column` reports 80 after a
 
 ### 4.2 Clean SDL3 and SDL2 programs
 
-Files: `c/examples/sdl3/main.c`, `c/examples/sdl2/main.c`, `c/examples/common/link.c` (a TCP connection or a
-child process; the library opens nothing). Loop: wait for events up to `rt_render_next`, feed, copy, paint,
-upload, show. One thread, no lock. SDL2 is on the machine twice (2.0.20 and 2.28.5 headers); SDL3 only as
-sintranx's submodule. What differs (headers of both, and SDL3's README-migration.md by line):
+Files: `c/examples/sdl3/main.c`, `c/examples/sdl2/main.c` and what they share, `c/examples/common`: a command on
+a pseudo terminal, keys, mouse, selection and the keyboard. One thread, no lock; they wait for events 10 ms at
+most. `examples/CMakeLists.txt` builds each where its SDL is found (`-DSDL3_DIR=...`); SDL2 2.0.20 is installed
+on the development machine and its CMake finds 2.28.5, SDL3 is there only as built for sintranx. `ctest` runs
+them with SDL's dummy driver, reads the window back and compares it with `rt_dump`. Keys and mouse have not been
+tried in a window. What differs (headers of both, and SDL3's README-migration.md by line):
 
 | | SDL2 | SDL3 |
 |---|---|---|
@@ -252,8 +256,8 @@ A key that gave bytes by KEY_DOWN must drop the text event that may follow (ALT 
 
 ### 4.3 Only a pixel buffer
 
-`c/tools/rt_shot.c`: bytes from standard input, one paint, a PPM to standard output. It makes and checks the
-golden pictures. A framebuffer program is the same with its own show. LOKI (the former NDModulE) showed no
+`c/tools/rt_dump.c`: a file of bytes, one paint, a PPM of the screen and one of the keyboard. `check-picture.mjs`
+compares it with the TypeScript renderer. A framebuffer program is the same with its own show. LOKI (the former NDModulE) showed no
 screen driver in a search of its C files (the hits were in FreeRTOS); if it gets a screen, item 3 of section 1
 decides: 203 KB a terminal as built now.
 
@@ -358,14 +362,17 @@ to keep.
 Places, hit test, press and sticky keys are in `rt_vkeyboard.h`. A drawing, in this library:
 
 ```c
-/* rt_vkdraw.h */
-typedef struct { RtRect area; } RtVkView;   /* pixels; the keyboard is fitted in, aspect kept */
-void rt_vkdraw(const RtVKeyboard *kb, const RtLampState lamps[RT_LAMPS], RtVkView view, RtSurface s);
-int  rt_vkdraw_key_at(RtVkView view, int x, int y); /* key index, or RT_KEYS_E_UNKNOWN */
+/* rt_vk_render.h, in short; built with a scale in percent instead of an area to fit in */
+int rt_vk_render(const RtVKeyboard *kb, const RtLampState *lamps, int percent, uint32_t now_ms,
+                 const RtSurface *s);              /* labels not shown whole, or an error */
+int rt_vk_render_at(int percent, int x, int y);    /* key index, or RT_KEYS_E_UNKNOWN */
 ```
 
-- Keys are flat rectangles in white, orange and brown (`RtKeyColor`), darker when on or held; lamps as discs;
-  labels from the ROM font; arrows as lines after `RtKeyGlyph`. TS's shading is left out.
+- Keys are rectangles in the white, orange and brown of the C# emulator, darker when on or held; lamps as discs;
+  labels in the ROM font at whole scales. The C# draws the key tops as circles and pills and its labels with the
+  system's font. The 14 label characters that the ROM has not (guillemets, Icelandic letters, double arrows and a
+  few more) and the drawing of key E13 are small glyphs in `vk_render.c`. At 100 percent every label of the 12
+  layouts is whole (tested); below it long ones are cut.
 - **Size:** 1579 x 455 units. In the width of a 1280 screen that is 0.81, 369 high, a key 49 pixels. Below
   about 0.5 (a key 30) labels do not fit (inference).
 - **Pressing:** down: hit test, `rt_vkeyboard_press`, held set; up: held cleared. A second finger is ignored until

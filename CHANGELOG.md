@@ -8,7 +8,7 @@
   operating system, compared with the TypeScript emulators by `ctest`
 - C library: the TDV2200 and VT100 fonts as C tables, and `rt_render.h`, which draws a screen into pixels in
   memory the caller gives; `rt_vk_render.h` draws the screen keyboard the same way; `rt_dump` writes both
-  as pictures, which `ctest` compares with the TypeScript renderer
+  as pictures, which `ctest` compares with the TypeScript renderer; example windows for SDL 2 and SDL 3
 - C library: insert and delete line go to column 1, a VT100 answers `CSI > c`, and a typed character
   without a 7-bit code is sent in the encoding of the line, as the C# emulator
 

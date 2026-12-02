@@ -81,3 +81,8 @@ if(RT_DUMP AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
         message(STATUS "picture NOT RUN: node or node_modules is missing")
     endif()
 endif()
+
+# Windows with a terminal, where SDL is installed. They need a pseudo terminal.
+if(UNIX AND RT_DUMP AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    add_subdirectory(examples)
+endif()

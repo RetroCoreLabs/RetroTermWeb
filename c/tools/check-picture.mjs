@@ -106,8 +106,17 @@ function cPicture(model, bytes) {
   if (run.status !== 0) throw new Error(`rt_dump: ${run.status} ${run.stderr}`);
   const file = readFileSync(output);
   const header = /^P6\n(\d+) (\d+)\n255\n/.exec(file.subarray(0, 40).toString('latin1'));
-  return { width: Number(header[1]), height: Number(header[2]),
-    pixels: file.subarray(header[0].length) };
+  const [width, full] = [Number(header[1]), Number(header[2])];
+  const all = file.subarray(header[0].length);
+  if (model === 'tdv2200') return { width, height: full, pixels: all };
+  // rt_dump draws each row of a VT100 twice; TypeScript once
+  const pixels = new Uint8Array(all.length / 2);
+  const rowOf = (y) => all.subarray(y * width * 3, (y + 1) * width * 3);
+  for (let y = 0; y < full; y += 2) {
+    if (Buffer.compare(rowOf(y), rowOf(y + 1)) !== 0) throw new Error(`rows ${y} and ${y + 1}`);
+    pixels.set(rowOf(y), (y / 2) * width * 3);
+  }
+  return { width, height: full / 2, pixels };
 }
 
 const off = '\x1b[?25l';

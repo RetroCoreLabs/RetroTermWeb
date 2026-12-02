@@ -1,8 +1,8 @@
 # C terminal library
 
-TDV 2200 and VT100 terminals and their keyboards, in C11, without an operating system and without
-drawing. The interfaces are in `include/retroterm/`; how hosts draw the screen is in
-`docs/rendering.md`.
+TDV 2200 and VT100 terminals and their keyboards, in C11, without an operating system. The
+interfaces are in `include/retroterm/`: `rt_render.h` draws a screen and `rt_vk_render.h` the
+keyboard into pixels that the caller gives; `docs/rendering.md` says by which rules.
 
     cmake -S . -B <build> -DCMAKE_BUILD_TYPE=Debug
     cmake --build <build>
@@ -10,6 +10,17 @@ drawing. The interfaces are in `include/retroterm/`; how hosts draw the screen i
 
 `-DRT_SANITIZE=ON` builds with the address and undefined behaviour sanitizers. `-DRT_MAX_COLS=80`
 gives a terminal without the 132 columns of the VT100, in 123928 bytes instead of 203024 (gcc, x86-64).
+
+## Pictures and windows
+
+`rt_dump MODEL INPUT SCREEN.ppm [KEYBOARD.ppm]` (`-DRT_DUMP=OFF` leaves it out) writes the picture of a
+terminal that was fed a file. `tools/check-picture.mjs` compares it with the TypeScript renderer; its
+file comment says what is not compared, and why. `examples/` has a window with a shell for SDL 2 and for
+SDL 3, built where `find_package` finds them (`-DSDL3_DIR=...` says where); nothing is downloaded.
+
+With `-DRT_SANITIZE=ON` the two tests of the SDL 2 example fail: 2693 bytes in 34 allocations are not freed.
+A program of `SDL_Init(SDL_INIT_VIDEO)` and `SDL_Quit` alone gives the same 2693 bytes (SDL 2.28.5, dummy
+driver), so they are lost in SDL or a library it loads. They are not hidden.
 
 ## Fonts
 
