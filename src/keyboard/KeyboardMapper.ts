@@ -42,6 +42,39 @@ export function getXtermModifierParameter(modifiers: KeyModifiers): number {
   return param > 1 ? param : 0;
 }
 
+/** The control code of CTRL with a key; null when the key has none. The same in every emulation. */
+export function mapUniversalControl(keyCode: number, modifiers: KeyModifiers): string | null {
+  // CTRL+6 with any other modifier too: the caret of a US layout is SHIFT+6
+  if (keyCode === 54 && (modifiers & KeyModifiers.Ctrl)) return '\x1e';
+  if (modifiers !== KeyModifiers.Ctrl) return null;
+  if (keyCode >= 65 && keyCode <= 90) return String.fromCharCode(keyCode - 64);
+  switch (keyCode) {
+    case 32: return '\x00';  // Space
+    case 8: return '\x00';   // Backspace
+    case 226: return '\x1c'; // VK_OEM_102, backslash
+    case 221: return '\x1d'; // VK_OEM_6, ]
+    default: return null;
+  }
+}
+
+/** The ENTER key of the numeric pad, which has no Windows key code of its own */
+export const VK_PAD_ENTER = 0x1003;
+
+/** What a numeric pad key sends with application keypad; null for other keys. */
+function mapApplicationKeypad(keyCode: number): string | null {
+  if (keyCode >= 96 && keyCode <= 105) return '\x1bO' + String.fromCharCode(0x70 + keyCode - 96);
+  switch (keyCode) {
+    case 106: return '\x1bOj'; // multiply
+    case 107: return '\x1bOk'; // add
+    case 108: return '\x1bOl'; // separator
+    case 109: return '\x1bOm'; // subtract
+    case 110: return '\x1bOn'; // decimal
+    case 111: return '\x1bOo'; // divide
+    case VK_PAD_ENTER: return '\x1bOM';
+    default: return null;
+  }
+}
+
 /**
  * Apply terminal mode modifications to a base escape sequence.
  * Converts cursor key sequences to application mode when DECCKM is set.
@@ -93,11 +126,29 @@ export class VT100KeyboardMapper implements IKeyboardMapper {
     m.set(121, '\x1b[21~'); // F10
     m.set(122, '\x1b[23~'); // F11
     m.set(123, '\x1b[24~'); // F12
+
+    // F13 to F20, VT420 Programmer Reference table 3-6; 27 and 30 are not used
+    m.set(124, '\x1b[25~'); // F13
+    m.set(125, '\x1b[26~'); // F14
+    m.set(126, '\x1b[28~'); // F15
+    m.set(127, '\x1b[29~'); // F16
+    m.set(128, '\x1b[31~'); // F17
+    m.set(129, '\x1b[32~'); // F18
+    m.set(130, '\x1b[33~'); // F19
+    m.set(131, '\x1b[34~'); // F20
   }
 
   mapKey(keyCode: number, modifiers: KeyModifiers, terminalModes: TerminalModes): string | null {
+    if (modifiers === KeyModifiers.None && (terminalModes & TerminalModes.ApplicationKeypad)) {
+      const keypad = mapApplicationKeypad(keyCode);
+      if (keypad !== null) return keypad;
+    }
+
     // Handle modifier combinations for navigation/edit keys
     if (modifiers !== KeyModifiers.None) {
+      const control = mapUniversalControl(keyCode, modifiers);
+      if (control !== null) return control;
+
       // Arrow keys and Home/End with modifiers: ESC[1;<mod><char>
       if (keyCode >= 35 && keyCode <= 40) {
         const modParam = getXtermModifierParameter(modifiers);
@@ -162,6 +213,14 @@ export function domKeyToVK(key: string): number {
     case 'F10': return 121;
     case 'F11': return 122;
     case 'F12': return 123;
+    case 'F13': return 124;
+    case 'F14': return 125;
+    case 'F15': return 126;
+    case 'F16': return 127;
+    case 'F17': return 128;
+    case 'F18': return 129;
+    case 'F19': return 130;
+    case 'F20': return 131;
     case 'CapsLock': return 20;
     case 'NumLock': return 144;
     default: return 0;

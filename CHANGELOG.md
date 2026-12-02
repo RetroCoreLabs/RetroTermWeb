@@ -12,6 +12,9 @@
 - TDV2200 key registry as the C# emulator: codes with Extended Control Mode off for STRYK, KOPI,
   FLYTT, FUNK, the three E-row keys and HOME; pad ENTER in Function mode; PC keys of the B row and
   the space bar; AVSN; the missing key names
+- Keyboard mappers as the C# emulator: control codes, F13 to F20, application keypad, 7-bit codes
+  of the national characters, simple codes in 2115 mode, ALT alone for the ALT keys, PUSH keys with
+  ALT; Backspace on a VT100 sends BS
 
 ## 0.1.0 (2026-02-27)
 

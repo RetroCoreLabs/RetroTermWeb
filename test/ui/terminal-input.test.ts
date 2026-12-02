@@ -90,7 +90,60 @@ describe('Terminal input', () => {
     term.onKey((ev) => { received = ev.key; });
 
     fireKeyDown('Backspace');
-    expect(received).toBe('\x7F');
+    expect(received).toBe('\x08');
+  });
+
+  // KeyboardMapper.cs of the C# emulator: MapUniversalControl and VT100KeyboardMapper
+  it.each([
+    [' ', { ctrlKey: true }, '\x00'], ['Backspace', { ctrlKey: true }, '\x00'],
+    ['6', { ctrlKey: true }, '\x1e'], ['^', { ctrlKey: true, shiftKey: true, code: 'Digit6' }, '\x1e'],
+    ['F13', {}, '\x1b[25~'], ['ArrowUp', { ctrlKey: true }, '\x1b[1;5A'],
+  ])('should send the C# code of %s with %o', (key, opts, code) => {
+    let received: string | null = null;
+    term.onKey((ev) => { received = ev.key; });
+    fireKeyDown(key as string, opts as KeyboardEventInit);
+    expect(received).toBe(code);
+  });
+
+  it('should send SS3 codes for the pad with application keypad', () => {
+    const keys: string[] = [];
+    term.onKey((ev) => { keys.push(ev.key); });
+    fireKeyDown('7', { code: 'Numpad7' });
+    term.write('\x1b=');
+    fireKeyDown('7', { code: 'Numpad7' });
+    fireKeyDown('Enter', { code: 'NumpadEnter' });
+    fireKeyDown('7', { code: 'Digit7' });
+    expect(keys).toEqual(['7', '\x1bOw', '\x1bOM', '7']);
+  });
+
+  it('should send national characters as 7-bit codes on a TDV2200', () => {
+    const keys: string[] = [];
+    term.setEmulatorType('tdv2200');
+    term.setKeyboardLanguage('no');
+    term.onKey((ev) => { keys.push(ev.key); });
+    fireKeyDown('\u00f8');
+    fireKeyDown('\u00c5');
+    fireKeyDown('a');
+    expect(keys).toEqual(['|', ']', 'a']);
+  });
+
+  it('should send the string of a PUSH key with ALT on a TDV2200', () => {
+    const keys: string[] = [];
+    term.setEmulatorType('tdv2200');
+    (term.getEmulator() as any).programPushKey(2, 'two');
+    term.onKey((ev) => { keys.push(ev.key); });
+    fireKeyDown('F2', { altKey: true });
+    fireKeyDown('F3', { altKey: true });
+    expect(keys).toEqual(['two']);
+  });
+
+  it('should send simple codes on a TDV2200 in 2115 mode', () => {
+    const keys: string[] = [];
+    term.setEmulatorType('tdv2200');
+    term.write('\x1b[?40h');
+    term.onKey((ev) => { keys.push(ev.key); });
+    fireKeyDown('F1');
+    expect(keys).toEqual(['\x1e']);
   });
 
   it('should fire onKey for Tab', () => {

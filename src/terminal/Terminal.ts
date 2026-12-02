@@ -12,6 +12,7 @@
  */
 
 import { TerminalEmulatorBase } from '../emulators/TerminalEmulatorBase';
+import { TDVEmulatorBase } from '../emulators/tdv/TDVEmulatorBase';
 import { TDV2215Emulator } from '../emulators/tdv/TDV2215Emulator';
 import { TDV2200Emulator } from '../emulators/tdv/TDV2200Emulator';
 import { CanvasRenderer } from '../renderer/CanvasRenderer';
@@ -24,7 +25,10 @@ import { SelectionManager } from '../features/SelectionManager';
 import { ClipboardManager } from '../features/ClipboardManager';
 import { ScrollbackSearch } from '../features/ScrollbackSearch';
 import { TDVKeyboardMapper } from '../keyboard/TDVKeyboardMapper';
-import { domKeyToVK, domModifiersToFlags, TerminalModes } from '../keyboard/KeyboardMapper';
+import {
+  VT100KeyboardMapper, KeyModifiers, TerminalModes, VK_PAD_ENTER, domKeyToVK, domModifiersToFlags,
+  mapUniversalControl,
+} from '../keyboard/KeyboardMapper';
 
 export type EmulatorType = 'vt100' | 'tdv2215' | 'tdv2200';
 
@@ -48,6 +52,7 @@ export class Terminal {
   private _clipboardManager: ClipboardManager;
   private _scrollbackSearch: ScrollbackSearch;
   private _tdvKeyboardMapper: TDVKeyboardMapper;
+  private readonly _vt100KeyboardMapper = new VT100KeyboardMapper();
 
   // Events
   private readonly _onKey = new EventEmitter<{ key: string; domEvent: KeyboardEvent }>();
@@ -431,6 +436,10 @@ export class Terminal {
   }
 
   private wireEmulatorEvents(): void {
+    const emulator = this._emulator;
+    this._tdvKeyboardMapper.pushKeyString = emulator instanceof TDVEmulatorBase
+      ? (keyNumber) => emulator.pushKeys.getKeySequence(keyNumber) || null
+      : null;
     this._emulator.onDataToSend.on((data) => {
       this._onData.fire(data);
     });
@@ -603,23 +612,27 @@ export class Terminal {
 
   /** Map a keyboard event to an escape sequence string */
   private mapKeyToSequence(ev: KeyboardEvent): string | null {
+    const modifiers = domModifiersToFlags(ev);
+    const vk = domKeyToVK(ev.key);
+    const isTDV = this._emulatorType === 'tdv2200' || this._emulatorType === 'tdv2215';
+
     // TDV mode: delegate to TDV keyboard mapper
-    if (this._emulatorType === 'tdv2200' || this._emulatorType === 'tdv2215') {
-      const vk = domKeyToVK(ev.key);
-      if (vk !== 0) {
-        const modifiers = domModifiersToFlags(ev);
-        const modes = this._emulatorType === 'tdv2200'
-          ? TerminalModes.TDV2200Mode
-          : TerminalModes.TDV2215Mode;
-        const seq = this._tdvKeyboardMapper.mapKey(vk, modifiers, modes);
-        if (seq !== null) return seq;
+    if (isTDV && vk !== 0) {
+      let modes = this._emulatorType === 'tdv2200'
+        ? TerminalModes.TDV2200Mode
+        : TerminalModes.TDV2215Mode;
+      if (this._emulator instanceof TDV2200Emulator && this._emulator.is2115CompatibilityMode) {
+        modes = TerminalModes.TDV2115Mode;
       }
+      const seq = this._tdvKeyboardMapper.mapKey(vk, modifiers, modes);
+      if (seq !== null) return seq;
+      if (modifiers & KeyModifiers.Alt) return null; // a PUSH key without a string
       // Fall through to VT100 mapping for unmapped keys
     }
 
-    const appCursor = this._emulator.applicationCursorKeys;
-
     // Ctrl+key combinations
+    const control = mapUniversalControl(domControlVK(ev), modifiers);
+    if (control !== null) return control;
     if (ev.ctrlKey && !ev.altKey && !ev.metaKey) {
       if (ev.key.length === 1) {
         const code = ev.key.toUpperCase().charCodeAt(0);
@@ -630,41 +643,42 @@ export class Terminal {
     }
 
     // Special keys
-    switch (ev.key) {
-      case 'Enter': return '\r';
-      case 'Backspace': return '\x7F';
-      case 'Tab': return '\t';
-      case 'Escape': return '\x1b';
-      case 'ArrowUp': return appCursor ? '\x1bOA' : '\x1b[A';
-      case 'ArrowDown': return appCursor ? '\x1bOB' : '\x1b[B';
-      case 'ArrowRight': return appCursor ? '\x1bOC' : '\x1b[C';
-      case 'ArrowLeft': return appCursor ? '\x1bOD' : '\x1b[D';
-      case 'Home': return '\x1b[H';
-      case 'End': return '\x1b[F';
-      case 'PageUp': return '\x1b[5~';
-      case 'PageDown': return '\x1b[6~';
-      case 'Insert': return '\x1b[2~';
-      case 'Delete': return '\x1b[3~';
-      case 'F1': return '\x1bOP';
-      case 'F2': return '\x1bOQ';
-      case 'F3': return '\x1bOR';
-      case 'F4': return '\x1bOS';
-      case 'F5': return '\x1b[15~';
-      case 'F6': return '\x1b[17~';
-      case 'F7': return '\x1b[18~';
-      case 'F8': return '\x1b[19~';
-      case 'F9': return '\x1b[20~';
-      case 'F10': return '\x1b[21~';
-      case 'F11': return '\x1b[23~';
-      case 'F12': return '\x1b[24~';
-    }
+    let modes: number = TerminalModes.None;
+    if (this._emulator.applicationCursorKeys) modes |= TerminalModes.ApplicationCursorKeys;
+    if (this._emulator.applicationKeypad && !isTDV) modes |= TerminalModes.ApplicationKeypad;
+    const padVK = (modes & TerminalModes.ApplicationKeypad) ? domKeypadToVK(ev.code) : 0;
+    const special = this._vt100KeyboardMapper.mapKey(padVK || vk, modifiers, modes as TerminalModes);
+    if (special !== null) return special;
 
     // Regular character
     if (ev.key.length === 1 && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
-      return ev.key;
+      return isTDV ? this._tdvKeyboardMapper.remapCharacter(ev.key) : ev.key;
     }
 
     return null;
+  }
+}
+
+/** The key code of a key that gives a control code with CTRL; 0 for other keys */
+function domControlVK(ev: KeyboardEvent): number {
+  if (ev.key === ' ') return 32;
+  if (ev.key === 'Backspace') return 8;
+  if (ev.key === '6' || ev.code === 'Digit6') return 54;
+  return /^[a-z]$/i.test(ev.key) ? ev.key.toUpperCase().charCodeAt(0) : 0;
+}
+
+/** The key code of a numeric pad key, from KeyboardEvent.code; 0 for other keys */
+function domKeypadToVK(code: string): number {
+  if (/^Numpad[0-9]$/.test(code)) return 96 + (code.charCodeAt(6) - 0x30);
+  switch (code) {
+    case 'NumpadMultiply': return 106;
+    case 'NumpadAdd': return 107;
+    case 'NumpadComma': return 108;
+    case 'NumpadSubtract': return 109;
+    case 'NumpadDecimal': return 110;
+    case 'NumpadDivide': return 111;
+    case 'NumpadEnter': return VK_PAD_ENTER;
+    default: return 0;
   }
 }
 

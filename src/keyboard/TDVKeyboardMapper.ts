@@ -5,64 +5,45 @@
  *
  * Resolution order:
  * 1. Alt key bindings (Alt+H → HELP, etc.)
- * 2. TDV2115 mode C0 codes for fixed keys
- * 3. Registry lookup (fixed keys=C0, function/editing=CSI nn _)
- * 4. Backspace (PC-only key, sends BS=0x08)
- * 5. No fallback — keys without TDV equivalents return null
+ * 2. Control codes of CTRL with a key
+ * 3. 2115 mode, or Extended Control Mode off: the simple code of the key, when it has one
+ * 4. Registry lookup (fixed keys=C0, function/editing=CSI nn _)
+ * 5. Backspace (PC-only key, sends BS=0x08)
+ * 6. No fallback — keys without TDV equivalents return null
  */
 
 import type { IKeyboardMapper } from './KeyboardMapper';
-import { KeyModifiers, TerminalModes } from './KeyboardMapper';
+import { KeyModifiers, TerminalModes, mapUniversalControl } from './KeyboardMapper';
 import { TDV2200KeyRegistry } from './TDV2200KeyRegistry';
 import type { LanguageCode } from './TDV2200KeyRegistry';
 
+/** The ASCII characters whose places the national sets use for letters. */
+const NATIONAL_PLACES = '#@[\\]^`{|}~';
+
 /**
- * ISO 8859-1 (8-bit) to ISO 646 (7-bit) character remapping tables.
- * Browsers send 8-bit codepoints for national characters, but TDV terminals
- * use 7-bit ISO 646 national variants where these characters replace
- * ASCII punctuation at specific positions.
+ * The characters of each national set at NATIONAL_PLACES, a space where the set has the ASCII one.
+ * GetISO646ForLanguage in TDVCharacterSets.cs of the C# emulator.
  */
-const ISO646_REMAPPING: Record<string, Map<number, number>> = {
-  // Norwegian/Danish: ae=0x7B, oe=0x7C, aa=0x7D, AE=0x5B, OE=0x5C, AA=0x5D
-  no: new Map<number, number>([
-    [0xE6, 0x7B], // ae -> {
-    [0xF8, 0x7C], // oe -> |
-    [0xE5, 0x7D], // aa -> }
-    [0xC6, 0x5B], // AE -> [
-    [0xD8, 0x5C], // OE -> backslash
-    [0xC5, 0x5D], // AA -> ]
-  ]),
-  dk: new Map<number, number>([
-    [0xE6, 0x7B], [0xF8, 0x7C], [0xE5, 0x7D],
-    [0xC6, 0x5B], [0xD8, 0x5C], [0xC5, 0x5D],
-  ]),
-  sv: new Map<number, number>([
-    [0xE4, 0x7B], // a-umlaut -> {
-    [0xF6, 0x7C], // o-umlaut -> |
-    [0xE5, 0x7D], // a-ring -> }
-    [0xC4, 0x5B], [0xD6, 0x5C], [0xC5, 0x5D],
-  ]),
-  fi: new Map<number, number>([
-    [0xE4, 0x7B], [0xF6, 0x7C], [0xE5, 0x7D],
-    [0xC4, 0x5B], [0xD6, 0x5C], [0xC5, 0x5D],
-  ]),
-  de: new Map<number, number>([
-    [0xE4, 0x7B], [0xF6, 0x7C], [0xFC, 0x7D], // u-umlaut -> }
-    [0xC4, 0x5B], [0xD6, 0x5C], [0xDC, 0x5D],
-  ]),
-  ch: new Map<number, number>([
-    [0xE4, 0x7B], [0xF6, 0x7C], [0xFC, 0x7D],
-    [0xC4, 0x5B], [0xD6, 0x5C], [0xDC, 0x5D],
-  ]),
-  fr: new Map<number, number>([
-    [0xE9, 0x7B], // e-acute -> {
-    [0xF9, 0x7C], // u-grave -> |
-    [0xE8, 0x7D], // e-grave -> }
-    [0xB0, 0x5B], // degree -> [
-    [0xE7, 0x5C], // c-cedilla -> backslash
-    [0xA7, 0x5D], // section -> ]
-  ]),
+const NORWEGIAN = ' \u00C4\u00C6\u00D8\u00C5\u00DC\u00E4\u00E6\u00F8\u00E5\u00FC';
+const SWEDISH = ' \u00C9\u00C4\u00D6\u00C5\u00DC\u00E9\u00E4\u00F6\u00E5\u00FC';
+const FINNISH = '  \u00C4\u00D6\u00C5\u00DC\u00E9\u00E4\u00F6\u00E5\u00FC';
+const GERMAN = ' \u00A7\u00C4\u00D6\u00DC  \u00E4\u00F6\u00FC\u00DF';
+const FRENCH = '\u00A3\u00E0\u00B0\u00E7\u00A7  \u00E9\u00F9\u00E8\u00A8';
+const UK = '\u00A3          ';
+const NATIONAL_SETS: Readonly<Partial<Record<LanguageCode, string>>> = {
+  no: NORWEGIAN, dk: NORWEGIAN, sds: NORWEGIAN, sv: SWEDISH, fi: FINNISH,
+  de: GERMAN, ch: GERMAN, fr: FRENCH, en: UK,
 };
+
+/**
+ * The 7-bit code a national character has in the set of a language, as a character.
+ * Other characters are returned as they are.
+ */
+export function remapNationalCharacter(char: string, language: LanguageCode): string {
+  if (char.length !== 1 || char.charCodeAt(0) < 0x80) return char;
+  const at = (NATIONAL_SETS[language] ?? '').indexOf(char);
+  return at < 0 ? char : NATIONAL_PLACES[at];
+}
 
 export class TDVKeyboardMapper implements IKeyboardMapper {
   /** Whether Extended Control Mode is active (CSI sequences vs C0 codes) */
@@ -74,52 +55,51 @@ export class TDVKeyboardMapper implements IKeyboardMapper {
   /** Current keyboard language for ISO 646 remapping */
   language: LanguageCode = 'no';
 
+  /** The programmed string of PUSH key 1 to 16 (9 to 16 are shifted); null when there is none */
+  pushKeyString: ((keyNumber: number) => string | null) | null = null;
+
   mapKey(keyCode: number, modifiers: KeyModifiers, terminalModes: TerminalModes): string | null {
-    // 1. Alt key bindings (Alt+H → HELP, etc.)
-    if (modifiers & KeyModifiers.Alt) {
-      const shifted = !!(modifiers & KeyModifiers.Shift);
-      const target = shifted
+    // 1. Alt key bindings (Alt+H → HELP, etc.): ALT alone, or ALT and SHIFT
+    const shift = !!(modifiers & KeyModifiers.Shift);
+    if ((modifiers & ~KeyModifiers.Shift) === KeyModifiers.Alt) {
+      const target = shift
         ? TDV2200KeyRegistry.getDefaultAltShiftTarget(keyCode)
         : TDV2200KeyRegistry.getDefaultAltTarget(keyCode);
       if (target) {
         const key = TDV2200KeyRegistry.getKey(target);
         if (key && key.isProgrammable) {
-          // PUSH key — caller should handle programmed string lookup
-          return null;
+          const keyNumber = parseInt(target.substring(1), 10) + (shift ? 8 : 0);
+          return this.pushKeyString ? this.pushKeyString(keyNumber) : null;
         }
-        const seq = TDV2200KeyRegistry.getSequence(target, true, false, shifted, false);
+        const seq = TDV2200KeyRegistry.getSequence(target, true, false, shift, false);
         if (seq !== null) return seq;
       }
     }
 
-    // 2. TDV2115 mode: C0 codes for fixed keys
-    if (terminalModes & TerminalModes.TDV2115Mode) {
-      if (modifiers === KeyModifiers.None) {
-        switch (keyCode) {
-          case 38: return '\x1c'; // Up
-          case 40: return '\x0b'; // Down
-          case 39: return '\x18'; // Right
-          case 37: return '\x08'; // Left
-          case 36: return '\x1d'; // Home
-        }
+    // 2. Control codes
+    const control = mapUniversalControl(keyCode, modifiers);
+    if (control !== null) return control;
+
+    const grid = (modifiers & KeyModifiers.Alt) ? null : TDV2200KeyRegistry.getGridForVK(keyCode);
+    if (grid !== null) {
+      // 3. Simple codes
+      const isSimple = !this.extendedControlMode || !!(terminalModes & TerminalModes.TDV2115Mode);
+      if (isSimple && modifiers === KeyModifiers.None) {
+        const simple = TDV2200KeyRegistry.getSequence(grid, false, false);
+        if (simple !== null) return simple;
       }
+
+      // 4. Registry lookup
+      const ctrl = !!(modifiers & KeyModifiers.Ctrl);
+      const seq = TDV2200KeyRegistry.getSequence(
+        grid, true, this.numericPadFuncMode && !isSimple, shift, ctrl);
+      if (seq !== null) return seq;
     }
 
-    // 3. Registry lookup (Extended Control Mode)
-    if (!(modifiers & KeyModifiers.Alt)) {
-      const grid = TDV2200KeyRegistry.getGridForVK(keyCode);
-      if (grid !== null) {
-        const shift = !!(modifiers & KeyModifiers.Shift);
-        const ctrl = !!(modifiers & KeyModifiers.Ctrl);
-        const seq = TDV2200KeyRegistry.getSequence(grid, this.extendedControlMode, this.numericPadFuncMode, shift, ctrl);
-        if (seq !== null) return seq;
-      }
-    }
-
-    // 4. Backspace fallback (PC-only key)
+    // 5. Backspace fallback (PC-only key)
     if (keyCode === 8) return '\x08';
 
-    // 5. No fallback
+    // 6. No fallback
     return null;
   }
 
@@ -128,15 +108,6 @@ export class TDVKeyboardMapper implements IKeyboardMapper {
    * Returns the remapped character, or the original if no mapping exists.
    */
   remapCharacter(char: string): string {
-    if (char.length !== 1) return char;
-    const code = char.charCodeAt(0);
-    if (code < 0x80) return char; // Already 7-bit ASCII
-    const langMap = ISO646_REMAPPING[this.language];
-    if (!langMap) return char;
-    const mapped = langMap.get(code);
-    if (mapped !== undefined) {
-      return String.fromCharCode(mapped);
-    }
-    return char;
+    return remapNationalCharacter(char, this.language);
   }
 }

@@ -18,8 +18,8 @@
 #define ROWS(table) ((int)(sizeof(table) / sizeof((table)[0])))
 
 /* Answers that differ from TypeScript. */
-#define DIFFER_TDV   730
-#define DIFFER_VT    332
+#define DIFFER_TDV   96 /* the pad in Function mode: KeyboardMapper.cs gives the PC pad its text */
+#define DIFFER_VT    0
 #define DIFFER_PRESS 1688
 
 static int g_checks;
