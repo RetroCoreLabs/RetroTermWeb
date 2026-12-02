@@ -476,7 +476,7 @@ static void test_ped(void)
     CHECK(state.extended);
     CHECK_INT(state.grm, RT_GRM_SGR);
     CHECK_ROW(&f, 24, "menu");
-    CHECK_INT(f.unhandled, 5); /* mode 30 and the four DCS L */
+    CHECK_INT(f.unhandled, 1); /* mode 30 */
     put(&f, "\x1b[1;2;3;4R\x1b[66;62;80l");
     rt_term_state(f.t, &state);
     CHECK(!state.extended);
@@ -501,25 +501,65 @@ static void test_privacy_message(void)
     close_fixture(&f);
 }
 
-/* CSI S and T scroll the region, T only without a second parameter; CSI R is nothing. The C#
- * emulator. The firmware of the 2200/9 S uses the three for the lamps. */
-static void test_scroll_region(void)
+static void check_lamps(Fixture *f, int l1, int l2, int l3, int l4)
+{
+    CHECK_INT(rt_term_lamp(f->t, 0), l1);
+    CHECK_INT(rt_term_lamp(f->t, 1), l2);
+    CHECK_INT(rt_term_lamp(f->t, 2), l3);
+    CHECK_INT(rt_term_lamp(f->t, 3), l4);
+}
+
+/* CSI S at 3527, R at 355E and T at 3595 of the TDV 2200/9 S firmware, Rev. Lev. 22: lamps on, off
+ * and blinking. No scrolling. The numbers go last to first, 9 and higher end the sequence. */
+static void test_csi_lamps(void)
 {
     Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
 
-    put(&f, "one\r\ntwo\r\nthree\x1b[S");
-    CHECK_ROW(&f, 0, "two");
-    CHECK_ROW(&f, 1, "three");
+    put(&f, "one\r\ntwo\r\nthree\x1b[S\x1b[T\x1b[0S\x1b[0T");
+    check_lamps(&f, RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_OFF);
+    put(&f, "\x1b[2S\x1b[1;3T");
+    check_lamps(&f, RT_LAMP_BLINK, RT_LAMP_ON, RT_LAMP_BLINK, RT_LAMP_OFF);
+    put(&f, "\x1b[2R");
+    check_lamps(&f, RT_LAMP_BLINK, RT_LAMP_OFF, RT_LAMP_BLINK, RT_LAMP_OFF);
+    put(&f, "\x1b[R");
+    check_lamps(&f, RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_OFF);
+    put(&f, "\x1b[1;2;3;4S\x1b[1;2;3;4R");
+    check_lamps(&f, RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_OFF);
+    put(&f, "\x1b[1;2;3;4S\x1b[0R");
+    check_lamps(&f, RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_OFF);
+    put(&f, "\x1b[4;9;2S");
+    check_lamps(&f, RT_LAMP_OFF, RT_LAMP_ON, RT_LAMP_OFF, RT_LAMP_OFF);
+    put(&f, "\x1b[5;6;7;8;1S\x1b[5T\x1b[8R");
+    check_lamps(&f, RT_LAMP_ON, RT_LAMP_ON, RT_LAMP_OFF, RT_LAMP_OFF);
+    CHECK_ROW(&f, 0, "one");
+    CHECK_ROW(&f, 1, "two");
+    CHECK_ROW(&f, 2, "three");
     CHECK_CURSOR(&f, 2, 5);
-    put(&f, "\x1b[2T");
-    CHECK_ROW(&f, 0, "");
-    CHECK_ROW(&f, 2, "two");
-    put(&f, "\x1b[1;2T");
-    CHECK_ROW(&f, 2, "two");
-    CHECK_INT(rt_term_lamp(f.t, 0), RT_LAMP_OFF);
     CHECK_INT(f.unhandled, 0);
-    put(&f, "\x1b[1R");
+    close_fixture(&f);
+}
+
+/* DCS L n s ST at 8B9E of the same firmware: lamp n, 1 to 4, off, on or blinking. */
+static void test_dcs_lamps(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1bPL11\x1b\\\x1bPL42\x1b\\\x1bPL31\x1b\\");
+    check_lamps(&f, RT_LAMP_ON, RT_LAMP_OFF, RT_LAMP_ON, RT_LAMP_BLINK);
+    put(&f, "\x1bPL10\x1b\\\x1bPL40\x1b\\\x1bPL33\x1b\\");
+    check_lamps(&f, RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_ON, RT_LAMP_OFF);
+    CHECK_INT(f.unhandled, 0);
+    CHECK_ROW(&f, 0, "");
+    put(&f, "\x1bPL2\x1b\\");
     CHECK_INT(f.unhandled, 1);
+    put(&f, "\x1bPL1x1ab");
+    CHECK_ROW(&f, 0, "ab"); /* the byte after s is not ESC: taken, the string ends (8BB1) */
+    put(&f, "\r\x1bPL5yz");
+    CHECK_ROW(&f, 0, "yz"); /* no lamp 5: what follows is ordinary input (8BA4) */
+    put(&f, "\r\x1bPL0vw");
+    CHECK_ROW(&f, 0, "vw"); /* 8BA3 */
+    CHECK_INT(f.unhandled, 4);
+    check_lamps(&f, RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_ON, RT_LAMP_OFF);
     close_fixture(&f);
 }
 
@@ -695,7 +735,8 @@ int main(int argc, char **argv)
         {"work_area", test_work_area},
         {"ped", test_ped},
         {"privacy_message", test_privacy_message},
-        {"scroll_region", test_scroll_region},
+        {"csi_lamps", test_csi_lamps},
+        {"dcs_lamps", test_dcs_lamps},
         {"unhandled", test_unhandled},
         {"versions", test_versions},
         {"copy", test_copy},

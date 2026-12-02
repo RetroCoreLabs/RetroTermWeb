@@ -271,7 +271,8 @@ typedef struct
 void rt_term_state(const RtTerm *term, RtState *state);
 
 /**
- * @brief Get a lamp. TDV 2200/9 4.3: 0 EXP, 1 APP, 2 BUSY, 3 MSG. VT100: L1 to L4.
+ * @brief Get a lamp. TDV 2200/9 4.3: 0 EXP, 1 APP, 2 BUSY, 3 MSG. VT100: L1 to L4. The lamp
+ *        numbers 5 to 8 of CSI S, T and R are accepted and change nothing the host sees.
  * @param term Terminal.
  * @param lamp Lamp from 0 to RT_LAMPS - 1.
  * @return The state; RT_LAMP_OFF for a lamp that does not exist.

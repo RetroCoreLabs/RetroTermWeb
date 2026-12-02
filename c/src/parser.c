@@ -210,6 +210,41 @@ static void load_push_key(RtTerm *t)
     t->push_length[p->push_key - 1] = length;
 }
 
+/*
+ * One byte of DCS L n s ST, the firmware of the TDV 2200/9 S at 8B9E. n is 1 to 4. What follows a
+ * wrong n is ordinary input; a byte other than ESC after s is taken and ends the string.
+ */
+static void lamp_byte(RtTerm *t, uint8_t byte)
+{
+    Parser *p = &t->p;
+
+    if (p->text_length >= 3u || (p->text_length == 1u && (byte < '1' || byte > '4')))
+    {
+        p->state = PS_GROUND;
+        rt_report(t, "DCS L error");
+        return;
+    }
+    p->text[p->text_length] = byte;
+    p->text_length++;
+}
+
+/* The end of DCS L n s: s 0 off, 1 on, 2 blinking, any other nothing (8BBD to 8BDC). */
+static void load_lamp(RtTerm *t)
+{
+    static const RtLampState k_states[3] = {RT_LAMP_OFF, RT_LAMP_ON, RT_LAMP_BLINK};
+    const Parser *p = &t->p;
+
+    if (p->text_length < 3u)
+    {
+        rt_report(t, "DCS L incomplete");
+        return;
+    }
+    if (p->text[2] >= '0' && p->text[2] <= '2')
+    {
+        rt_set_lamp(t, p->text[1] - '1', k_states[p->text[2] - '0']);
+    }
+}
+
 static void dispatch_string(RtTerm *t, ParseState state)
 {
     Parser *p = &t->p;
@@ -230,6 +265,10 @@ static void dispatch_string(RtTerm *t, ParseState state)
     else if (is_tdv(t) && p->text_length > 0u && p->text[0] == 'P')
     {
         load_push_key(t);
+    }
+    else if (is_tdv(t) && p->text_length > 0u && p->text[0] == 'L')
+    {
+        load_lamp(t);
     }
     else if (p->text_length == 0u)
     {
@@ -307,6 +346,11 @@ static void string_byte(RtTerm *t, uint8_t byte)
 {
     Parser *p = &t->p;
 
+    if (p->state == PS_DCS && is_tdv(t) && p->text_length > 0u && p->text[0] == 'L')
+    {
+        lamp_byte(t, byte);
+        return;
+    }
     if (byte == 0x9Cu || (byte == 0x07u && p->state == PS_OSC))
     {
         ParseState state = p->state;

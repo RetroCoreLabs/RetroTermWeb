@@ -11,6 +11,14 @@ drawing. The interfaces are in `include/retroterm/`; how hosts draw the screen i
 `-DRT_SANITIZE=ON` builds with the address and undefined behaviour sanitizers. `-DRT_MAX_COLS=80`
 gives a terminal without the 132 columns of the VT100, in 123928 bytes instead of 203024 (gcc, x86-64).
 
+## Lamps of the TDV 2200
+
+As the firmware of the TDV 2200/9 S: `CSI n S` on, `CSI n T` blinking, `CSI n R` off (`CSI R` all
+off), several numbers allowed, and `DCS L n s ST` with n 1 to 4 and s 0 off, 1 on, 2 blinking. None
+of them scrolls. `CSI` takes 1 to 8; the keyboard has four lamps, so 5 to 8 change nothing a host
+sees. A number of 9 or more ends the sequence; the numbers are taken last to first. `CSI ? n A`, `B`
+and `C` are off, on and blinking as in the C# emulator; the firmware ignores them.
+
 ## clang 14 and the address sanitizer on new kernels
 
 With clang 14 (Ubuntu 22.04) about a quarter of the runs of any sanitized program end in a

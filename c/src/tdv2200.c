@@ -444,7 +444,8 @@ void rt_tdv_escape(RtTerm *t, uint8_t final)
 }
 
 /* CSI ? n ... A, B and C: the message lamps off, on and blinking, as the C# emulator. No number
- * and 0 are all lamps; other numbers than 1 to 4 are ignored. */
+ * and 0 are all lamps; other numbers than 1 to 4 are ignored. The firmware of the TDV 2200/9 S
+ * ignores every sequence with a ? (289F, 28A7). */
 static bool lamp_sequence(RtTerm *t, uint8_t final)
 {
     static const RtLampState k_states[3] = {RT_LAMP_OFF, RT_LAMP_ON, RT_LAMP_BLINK};
@@ -466,6 +467,36 @@ static bool lamp_sequence(RtTerm *t, uint8_t final)
         }
     }
     return true;
+}
+
+/*
+ * CSI n ... S, T and R: lamps on, blinking and off, the firmware of the TDV 2200/9 S, Rev. Lev. 22,
+ * at 3527, 3595 and 355E. The numbers go last to first. R with no number or 0 is all lamps, S and
+ * T do nothing with it. 1 to 8 go to the keyboard, which has the lamps 1 to RT_LAMPS: 5 to 8 change
+ * nothing here. 9 and higher end the sequence.
+ */
+static void firmware_lamps(RtTerm *t, uint8_t final)
+{
+    RtLampState state = (final == 'S')   ? RT_LAMP_ON
+                        : (final == 'T') ? RT_LAMP_BLINK
+                                         : RT_LAMP_OFF;
+
+    for (int i = (t->p.count > 0) ? t->p.count - 1 : 0; i >= 0; i--)
+    {
+        int lamp = rt_param(t, i, 0);
+
+        if (lamp > 8)
+        {
+            return;
+        }
+        for (int n = 0; n < RT_LAMPS; n++)
+        {
+            if (lamp == n + 1 || (lamp == 0 && final == 'R'))
+            {
+                rt_set_lamp(t, n, state);
+            }
+        }
+    }
 }
 
 static void back_tab(RtTerm *t)
@@ -521,6 +552,11 @@ static void plain_sequence(RtTerm *t, uint8_t final)
         break;
     case 'm':
         rt_tdv_sgr(t);
+        break;
+    case 'R':
+    case 'S':
+    case 'T':
+        firmware_lamps(t, final);
         break;
     case 'h':
     case 'l':
