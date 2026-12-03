@@ -1,0 +1,3 @@
+# Lines of keys-csharp.txt where the C library and the C# emulator differ, each with the
+# reason. A line is named by its kind and what it asks: seq:G53, label:E12:de, vt:112:1:0.
+# None today (4 December 2026).

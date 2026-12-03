@@ -11,6 +11,29 @@ keyboard into pixels that the caller gives; `docs/rendering.md` says by which ru
 `-DRT_SANITIZE=ON` builds with the address and undefined behaviour sanitizers. `-DRT_MAX_COLS=80`
 gives a terminal without the 132 columns of the VT100, in 123928 bytes instead of 203024 (gcc, x86-64).
 
+## Compared with TypeScript and with C#
+
+`ctest` runs the 472 byte streams of `tests/cases.txt` twice. `parity` compares the screen, the cursor
+and the answers with what the TypeScript emulators did (`tools/gen-cases.mjs` writes the file);
+`tests/known-differences.txt` names the cases that differ, each with the manual that decides it.
+`parity_csharp` compares with what the C# emulators of the RetroTerm repository did
+(`tests/cases-csharp.txt`); `tests/known-differences-csharp.txt` names the cases that differ, each
+with the manual section that decides it and what the C# emulator does.
+
+`tests/cases-csharp.txt` is written in the RetroTerm repository, with `RETROTERMWEB` set to the folder
+of this repository:
+
+    dotnet run --project src/tools/CParityCases -- $RETROTERMWEB/c/tests/cases.txt $RETROTERMWEB/c/tests/cases-csharp.txt
+    dotnet run --project src/tools/CParityCases -- --keys $RETROTERMWEB/c/tests/keys-csharp.txt
+
+The second line writes what the C# keyboard tables answer (the TDV 2200 keys, their codes in all
+16 combinations, names, ALT keys, labels in 12 languages, and the VT100 keys).
+`tests/test_keys_csharp.c` asks the C library the same and compares;
+`tests/known-differences-keys-csharp.txt` names the lines that differ, none today.
+
+There a cell holds the Unicode character (the code for sets 2 to 4) and a national letter is in set 0,
+because the C# emulator keeps a cell that way; `test_parity` writes its own cells the same way for that file.
+
 ## Pictures and windows
 
 `rt_dump MODEL INPUT SCREEN.ppm [KEYBOARD.ppm]` (`-DRT_DUMP=OFF` leaves it out) writes the picture of a
@@ -29,6 +52,14 @@ ROM glyphs, as in `src/fonts` of this repository: `tools/gen-fonts.mjs` writes `
 the last two are empty), as the C# emulator draws it (`Width` 8, `HeightToUse` 14 of `FontTDV2200.cs`). The
 glyphs are those of the C# font, but for 512 and 513, which no set reaches. A VT100 cell is 8 x 10; the C#
 emulator draws a VT100 with a TrueType font and has no size to compare.
+
+## Sets 2 and 3 as text
+
+`rt_cell_unicode` gives the Unicode character of a cell of set 2 (Greek, mathematics, line drawing) and
+set 3 (accented letters), by the tables of the C# emulator (`ToUnicode` of `TdvCharacterGenerator.cs`),
+held once in `src/tdv_sets.c` for the text and for the glyphs. It gives 0, and `rt_screen_text` U+FFFD,
+where that table has no character: set 2 codes 38 and 45 to 4C (a low dot, rising bars, stacked lines),
+set 3 codes 2B, 2C, 3C to 3F and 7C, all of set 4 and the NDSS sets.
 
 ## Insert and delete line
 

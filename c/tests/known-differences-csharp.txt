@@ -1,0 +1,44 @@
+# Cases of cases-csharp.txt where the C library and the C# emulator differ.
+# Every case was read against the manual named in its line (4 December 2026). In all of
+# them the C library does what the manual says; the line ends with what the C# emulator does.
+tdv2200.vt.26-SGR1  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.28-SGR3  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.33-SGR9  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.41-FG0  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.42-FG1  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.43-FG2  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.44-FG3  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.45-FG4  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.46-FG5  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.47-FG6  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.48-FG7  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.49-BG0  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.50-BG1  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.51-BG2  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.52-BG3  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.53-BG4  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.54-BG5  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.55-BG6  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.56-BG7  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.57-FG8  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.58-FG9  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.59-FG15  2215 8.7 and 7.9.3: SGR takes 0, 2, 4, 5, 7, 8 and 50, every other value is ignored; C# has bold, italic, strike and colour
+tdv2200.vt.60-FG256  2215 8.7 and 7.9.3: SGR has no colour and each value counts alone, so the 5 or 2 inside is blink or low intensity; C# sets a colour
+tdv2200.vt.61-BG256  2215 8.7 and 7.9.3: SGR has no colour and each value counts alone, so the 5 or 2 inside is blink or low intensity; C# sets a colour
+tdv2200.vt.62-FGRGB  2215 8.7 and 7.9.3: SGR has no colour and each value counts alone, so the 5 or 2 inside is blink or low intensity; C# sets a colour
+tdv2200.vt.63-BGRGB  2215 8.7 and 7.9.3: SGR has no colour and each value counts alone, so the 5 or 2 inside is blink or low intensity; C# sets a colour
+tdv2200.vt.89-DSR  2215 8.7 and 7.9.3: DSR takes 6 only, every other value is ignored; C# answers 5 with CSI 0 n
+tdv2200.vt.97-FF  2215 8.4: FF moves the page up one line and leaves the cursor; C# does a line feed
+tdv2200.tdv.12-NDRREC  ND-1200 5.49: CSI n v takes one value and 1 asks for an answer, 9 when nothing was saved; C# is silent. Four values are not in the manual; C reads the first
+tdv2200.tdv.14-SS3  2215 8.5: after SS3 only 30 to 4F give a character, 50 to FF give no action; C# shows 58 from set 3
+tdv2200.tdv.20-DECLL0  ND-1200 5.40: CSI n;m q deletes n lines from line m of the work area, by default the first; C# deletes at the cursor line
+tdv2200.tdv.21-DECLL1  ND-1200 5.40: CSI n;m q deletes n lines from line m of the work area, by default the first; C# deletes at the cursor line
+tdv2200.tdv.22-DECLL2  ND-1200 5.40: CSI n;m q deletes n lines from line m of the work area, by default the first; C# deletes at the cursor line
+tdv2200.tdv.23-DECLL3  ND-1200 5.40: CSI n;m q deletes n lines from line m of the work area, by default the first; C# deletes at the cursor line
+tdv2200.tdv.24-DECLL4  ND-1200 5.40: CSI n;m q deletes n lines from line m of the work area, by default the first; C# deletes at the cursor line
+tdv2200.tdv.27-DSR  2215 8.7 and 7.9.3: DSR takes 6 only, every other value is ignored; C# answers 5 with CSI 0 n
+tdv2200.tdv.41-NDDWA  ND-1200 5.44: CSI n;m s moves the characters up to column m only; C# moves the whole line
+tdv2200.tdv.42-NDDWA  ND-1200 5.44: n or m without meaning is ignored; C takes 5 characters into 1 column as that, which is a reading and not the words of the manual; C# inserts 5
+spec.dsr  2215 8.7 and 7.9.3: DSR takes 6 only, every other value is ignored; C# answers 5 with CSI 0 n
+line.tdv2200-3  2215 8.6: ESC # takes 5 and 6, all other are ignored; C# makes a line of double height
+line.tdv2200-4  2215 8.6: ESC # takes 5 and 6, all other are ignored; C# makes a line of double height

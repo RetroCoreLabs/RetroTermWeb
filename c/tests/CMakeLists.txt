@@ -29,6 +29,18 @@ add_executable(test_parity test_parity.c)
 target_link_libraries(test_parity PRIVATE retroterm)
 add_test(NAME parity COMMAND test_parity
     ${CMAKE_CURRENT_SOURCE_DIR}/cases.txt ${CMAKE_CURRENT_SOURCE_DIR}/known-differences.txt)
+# The same streams through the C# emulators; the file is written by the tool CParityCases of the
+# RetroTerm repository (see README.md).
+add_test(NAME parity_csharp COMMAND test_parity
+    ${CMAKE_CURRENT_SOURCE_DIR}/cases-csharp.txt
+    ${CMAKE_CURRENT_SOURCE_DIR}/known-differences-csharp.txt)
+
+# The keyboard tables against the C# emulator; the file is written by the same tool with --keys.
+add_executable(test_keys_csharp test_keys_csharp.c)
+target_link_libraries(test_keys_csharp PRIVATE retroterm)
+add_test(NAME keys_csharp COMMAND test_keys_csharp
+    ${CMAKE_CURRENT_SOURCE_DIR}/keys-csharp.txt
+    ${CMAKE_CURRENT_SOURCE_DIR}/known-differences-keys-csharp.txt)
 
 # Needs the node modules of the repository; left out, and said so, where they are missing.
 find_program(NODE_PROGRAM node)

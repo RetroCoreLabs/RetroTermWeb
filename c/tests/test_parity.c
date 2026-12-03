@@ -3,6 +3,11 @@
  * did. known-differences.txt names the cases where a manual says something else than TS; such a
  * case must differ, and the manual's value is checked in test_tdv.c and test_vt100.c.
  *
+ * cases-csharp.txt holds the same streams and what the C# emulators did, written by the tool
+ * CParityCases of the RetroTerm repository. Its line "format unicode" makes this program write a
+ * cell as that tool does: the Unicode character, but for sets 2 to 4 the code, and a national
+ * letter in set 0.
+ *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  */
@@ -31,6 +36,7 @@ typedef struct
 
 static char s_known[KNOWN_MAX][64];
 static int s_known_count;
+static bool s_unicode; /* the case file has "format unicode" */
 
 static void append(Text *out, const char *format, ...) __attribute__((format(printf, 2, 3)));
 
@@ -85,9 +91,14 @@ static void dump_row(Text *out, const RtTerm *t, int row)
         char pen[64];
 
         /* Three numbers and commas fit. */
+        const bool rom_set = (cell->font >= 2u) && (cell->font <= 4u);
+        const bool raw = !s_unicode || (cell->alt_set != 0u) || rom_set;
+        const uint32_t code = raw ? cell->codepoint : rt_cell_unicode(cell);
+        const unsigned font = (s_unicode && (cell->font >= 5u)) ? 0u : cell->font;
+
         (void)snprintf(pen, sizeof pen, "%x,%u,%u,%u", cell->attrs, (unsigned)cell->fg,
-                       (unsigned)cell->bg, cell->font);
-        if (cell->codepoint == 0x20u && strcmp(pen, "0,0,0,0") == 0)
+                       (unsigned)cell->bg, font);
+        if (code == 0x20u && strcmp(pen, "0,0,0,0") == 0)
         {
             previous[0] = '\0';
             continue;
@@ -106,7 +117,7 @@ static void dump_row(Text *out, const RtTerm *t, int row)
         {
             append(out, ",");
         }
-        append(out, "%x", (unsigned)cell->codepoint);
+        append(out, "%x", (unsigned)code);
     }
     if (rt_term_line_size(t, row) != RT_LINE_SINGLE)
     {
@@ -220,6 +231,10 @@ int main(int argc, char **argv)
     }
     while (fgets(line, sizeof line, file) != NULL)
     {
+        if (strcmp(line, "format unicode\n") == 0)
+        {
+            s_unicode = true;
+        }
         if (sscanf(line, "case %63s %15s %65535s", id, model, hex) != 3)
         {
             continue;
@@ -239,10 +254,10 @@ int main(int argc, char **argv)
         printf("FAILED %s: %s\n", id, same ? "listed as a difference, but equal" : "differs");
         if (!same && argc > 3)
         {
-            printf("--- TypeScript\n%s--- C\n%s", want.text, got.text);
+            printf("--- %s\n%s--- C\n%s", s_unicode ? "C#" : "TypeScript", want.text, got.text);
         }
     }
-    printf("%d cases run, %d equal to TypeScript, %d differ by a manual, %d failed\n", cases,
-           cases - differ, s_known_count, failed);
+    printf("%d cases run, %d equal to %s, %d listed as different, %d failed\n", cases,
+           cases - differ, s_unicode ? "C#" : "TypeScript", s_known_count, failed);
     return (fclose(file) == 0 && failed == 0 && cases > 0) ? 0 : 1;
 }

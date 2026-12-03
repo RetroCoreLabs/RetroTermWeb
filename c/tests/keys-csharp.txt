@@ -1,0 +1,10206 @@
+# Written by CParityCases --keys of the RetroTerm repository; do not edit.
+key G0 27 1 8 455343
+seq G0 1b 1b 1b 1b 1b 1b 1b 1b 1b 1b 1b 1b 1b 1b 1b 1b
+key G1 0 2 4 5031
+seq G1 - - - - - - - - - - - - - - - -
+key G2 0 2 4 5032
+seq G2 - - - - - - - - - - - - - - - -
+key G3 0 2 4 5033
+seq G3 - - - - - - - - - - - - - - - -
+key G4 0 2 4 5034
+seq G4 - - - - - - - - - - - - - - - -
+key G5 0 2 4 5035
+seq G5 - - - - - - - - - - - - - - - -
+key G6 0 2 4 5036
+seq G6 - - - - - - - - - - - - - - - -
+key G7 0 2 4 5037
+seq G7 - - - - - - - - - - - - - - - -
+key G8 0 2 4 5038
+seq G8 - - - - - - - - - - - - - - - -
+key G9 0 1 0 4d45524b
+seq G9 - - - - - - - - 1b5b30305f 1b5b30315f 1b5b30305f 1b5b30315f 1b5b30305f 1b5b30315f 1b5b30305f 1b5b30315f
+key G10 0 1 0 46454c54
+seq G10 02 02 02 02 02 02 02 02 1b5b30325f 1b5b30335f 1b5b30325f 1b5b30335f 1b5b30325f 1b5b30335f 1b5b30325f 1b5b30335f
+key G11 0 1 0 4156534e
+seq G11 01 01 01 01 01 01 01 01 1b5b30345f 1b5b30355f 1b5b30345f 1b5b30355f 1b5b30345f 1b5b30355f 1b5b30345f 1b5b30355f
+key G12 0 1 0 5345544e
+seq G12 03 03 03 03 03 03 03 03 1b5b30365f 1b5b30375f 1b5b30365f 1b5b30375f 1b5b30365f 1b5b30375f 1b5b30365f 1b5b30375f
+key G13 0 1 0 4f5244
+seq G13 - - - - - - - - 1b5b30385f 1b5b30395f 1b5b30385f 1b5b30395f 1b5b30385f 1b5b30395f 1b5b30385f 1b5b30395f
+key G14 0 2 0 4c4f4b414c
+seq G14 - - - - - - - - - - - - - - - -
+key G47 46 1 0 535452594b
+seq G47 04 04 04 04 04 04 04 04 1b5b31305f 1b5b31315f 1b5b31305f 1b5b31315f 1b5b31305f 1b5b31315f 1b5b31305f 1b5b31315f
+key G48 0 1 0 4b4f5049
+seq G48 10 10 10 10 10 10 10 10 1b5b31325f 1b5b31335f 1b5b31325f 1b5b31335f 1b5b31325f 1b5b31335f 1b5b31325f 1b5b31335f
+key G49 0 1 0 464c595454
+seq G49 19 19 19 19 19 19 19 19 1b5b31345f 1b5b31355f 1b5b31345f 1b5b31355f 1b5b31345f 1b5b31355f 1b5b31345f 1b5b31355f
+key G51 0 1 0 46554e4b
+seq G51 16 16 16 16 16 16 16 16 1b5b34325f 1b5b34335f 1b5b34325f 1b5b34335f 1b5b34325f 1b5b34335f 1b5b34325f 1b5b34335f
+key G52 44 1 0 534b524956
+seq G52 - - - - - - - - 1b5b34345f 1b5b34355f 1b5b34345f 1b5b34355f 1b5b34345f 1b5b34355f 1b5b34345f 1b5b34355f
+key G53 0 1 0 484a454c50
+seq G53 - - - - - - - - 1b5b34365f 1b5b34375f 1b5b34365f 1b5b34375f 1b5b34365f 1b5b34375f 1b5b34365f 1b5b34375f
+key G54 35 1 0 534c555454
+seq G54 - - - - - - - - 1b5b34385f 1b5b34395f 1b5b34385f 1b5b34395f 1b5b34385f 1b5b34395f 1b5b34385f 1b5b34395f
+key F47 9 1 0 544142
+seq F47 09 09 09 09 09 09 09 09 1b5b31365f 1b5b31375f 1b5b31365f 1b5b31375f 1b5b31365f 1b5b31375f 1b5b31365f 1b5b31375f
+key F48 0 1 0 534541524348
+seq F48 11 11 11 11 11 11 11 11 1b5b31385f 1b5b31395f 1b5b31385f 1b5b31395f 1b5b31385f 1b5b31395f 1b5b31385f 1b5b31395f
+key F49 0 1 0 5245504c414345
+seq F49 14 14 14 14 14 14 14 14 1b5b32305f 1b5b32315f 1b5b32305f 1b5b32315f 1b5b32305f 1b5b32315f 1b5b32305f 1b5b32315f
+key F51 112 1 0 4631
+seq F51 1e 1e 1e 1e 1e 1e 1e 1e 1b5b35305f 1b5b35315f 1b5b35305f 1b5b35315f 1b5b35305f 1b5b35315f 1b5b35305f 1b5b35315f
+key F52 113 1 0 4632
+seq F52 1f 1f 1f 1f 1f 1f 1f 1f 1b5b35325f 1b5b35335f 1b5b35345f 1b5b35345f 1b5b35325f 1b5b35335f 1b5b35345f 1b5b35345f
+key F53 114 1 0 4633
+seq F53 18 18 18 18 18 18 18 18 1b5b35355f 1b5b35365f 1b5b35375f 1b5b35375f 1b5b35355f 1b5b35365f 1b5b35375f 1b5b35375f
+key F54 115 1 0 4634
+seq F54 - - - - - - - - 1b5b35385f 1b5b35395f 1b5b35385f 1b5b35395f 1b5b35385f 1b5b35395f 1b5b35385f 1b5b35395f
+key E0 20 0 2 43415053
+seq E0 - - - - - - - - - - - - - - - -
+key E1 49 0 0 31
+seq E1 - - - - - - - - - - - - - - - -
+key E2 50 0 0 32
+seq E2 - - - - - - - - - - - - - - - -
+key E3 51 0 0 33
+seq E3 - - - - - - - - - - - - - - - -
+key E4 52 0 0 34
+seq E4 - - - - - - - - - - - - - - - -
+key E5 53 0 0 35
+seq E5 - - - - - - - - - - - - - - - -
+key E6 54 0 0 36
+seq E6 - - - - - - - - - - - - - - - -
+key E7 55 0 0 37
+seq E7 - - - - - - - - - - - - - - - -
+key E8 56 0 0 38
+seq E8 - - - - - - - - - - - - - - - -
+key E9 57 0 0 39
+seq E9 - - - - - - - - - - - - - - - -
+key E10 48 0 0 30
+seq E10 - - - - - - - - - - - - - - - -
+key E11 189 0 0 504c5553
+seq E11 - - - - - - - - - - - - - - - -
+key E12 187 0 0 50495045
+seq E12 - - - - - - - - - - - - - - - -
+key E13 192 1 0 4e455750415241
+seq E13 08 08 08 08 08 08 08 08 1b5b38365f 1b5b38375f 1b5b38365f 1b5b38375f 1b5b38365f 1b5b38375f 1b5b38365f 1b5b38375f
+key E14 0 1 8 44454c
+seq E14 7f 7f 7f 7f 7f 7f 7f 7f 7f 7f 7f 7f 7f 7f 7f 7f
+key E47 0 1 0 4755494c4c454d455453
+seq E47 1a 1a 1a 1a 1a 1a 1a 1a 1b5b32325f 1b5b32335f 1b5b32325f 1b5b32335f 1b5b32325f 1b5b32335f 1b5b32325f 1b5b32335f
+key E48 0 1 0 4a555354
+seq E48 12 12 12 12 12 12 12 12 1b5b32345f 1b5b32355f 1b5b32345f 1b5b32355f 1b5b32345f 1b5b32355f 1b5b32345f 1b5b32355f
+key E49 0 1 0 53494e474c454755494c4c454d455453
+seq E49 13 13 13 13 13 13 13 13 1b5b32365f 1b5b32375f 1b5b32365f 1b5b32375f 1b5b32365f 1b5b32375f 1b5b32365f 1b5b32375f
+key E51 116 1 0 4635
+seq E51 303030 303030 303030 303030 303030 303030 303030 303030 1b5b36305f 1b5b36315f 1b5b36305f 1b5b36315f 1b5b36305f 1b5b36315f 1b5b36305f 1b5b36315f
+key E52 117 1 0 4636
+seq E52 3030 3030 3030 3030 3030 3030 3030 3030 1b5b36325f 1b5b36335f 1b5b36325f 1b5b36335f 1b5b36325f 1b5b36335f 1b5b36325f 1b5b36335f
+key E53 118 1 0 4637
+seq E53 30 30 30 30 30 30 30 30 1b5b36345f 1b5b36355f 1b5b36345f 1b5b36355f 1b5b36345f 1b5b36355f 1b5b36345f 1b5b36355f
+key E54 119 1 0 4638
+seq E54 2b 2b 2b 2b 2b 2b 2b 2b 1b5b36365f 1b5b36375f 1b5b36365f 1b5b36375f 1b5b36365f 1b5b36375f 1b5b36365f 1b5b36375f
+key D99 45 1 0 494e4e53
+seq D99 07 07 07 07 07 07 07 07 1b5b38325f 1b5b38335f 1b5b38325f 1b5b38335f 1b5b38325f 1b5b38335f 1b5b38325f 1b5b38335f
+key D0 162 0 1 4354524c
+seq D0 - - - - - - - - - - - - - - - -
+key D1 81 0 0 51
+seq D1 - - - - - - - - - - - - - - - -
+key D2 87 0 0 57
+seq D2 - - - - - - - - - - - - - - - -
+key D3 69 0 0 45
+seq D3 - - - - - - - - - - - - - - - -
+key D4 82 0 0 52
+seq D4 - - - - - - - - - - - - - - - -
+key D5 84 0 0 54
+seq D5 - - - - - - - - - - - - - - - -
+key D6 89 0 0 59
+seq D6 - - - - - - - - - - - - - - - -
+key D7 85 0 0 55
+seq D7 - - - - - - - - - - - - - - - -
+key D8 73 0 0 49
+seq D8 - - - - - - - - - - - - - - - -
+key D9 79 0 0 4f
+seq D9 - - - - - - - - - - - - - - - -
+key D10 80 0 0 50
+seq D10 - - - - - - - - - - - - - - - -
+key D11 219 0 0 4c425241434b4554
+seq D11 - - - - - - - - - - - - - - - -
+key D12 221 0 0 52425241434b4554
+seq D12 - - - - - - - - - - - - - - - -
+key D13 10 1 8 4c46
+seq D13 0a 0a 0a 0a 0a 0a 0a 0a 0a 0a 0a 0a 0a 0a 0a 0a
+key D47 33 2 0 524f4c4c5550
+seq D47 06 06 06 06 06 06 06 06 1b5b32385f 1b5b32395f 1b5b32385f 1b5b32395f 1b5b32385f 1b5b32395f 1b5b32385f 1b5b32395f
+key D48 0 1 0 414e475245
+seq D48 15 15 15 15 15 15 15 15 1b5b33305f 1b5b33315f 1b5b33305f 1b5b33315f 1b5b33305f 1b5b33315f 1b5b33305f 1b5b33315f
+key D49 34 2 0 524f4c4c444e
+seq D49 05 05 05 05 05 05 05 05 1b5b33325f 1b5b33335f 1b5b33325f 1b5b33335f 1b5b33325f 1b5b33335f 1b5b33325f 1b5b33335f
+key D51 103 0 16 4b5037
+seq D51 - - - - - - - - - - - - 1b5b37355f 1b5b37355f 1b5b37355f 1b5b37355f
+key D52 104 0 16 4b5038
+seq D52 - - - - - - - - - - - - 1b5b37365f 1b5b37365f 1b5b37365f 1b5b37365f
+key D53 105 0 16 4b5039
+seq D53 - - - - - - - - - - - - 1b5b37375f 1b5b37375f 1b5b37375f 1b5b37375f
+key D54 0 0 16 4b505350414345
+seq D54 - - - - - - - - - - - - 1b5b38305f 1b5b38305f 1b5b38305f 1b5b38305f
+key C99 0 1 0 4d4f4445
+seq C99 05 05 05 05 05 05 05 05 1b5b38345f 1b5b38355f 1b5b38345f 1b5b38355f 1b5b38345f 1b5b38355f 1b5b38345f 1b5b38355f
+key C0 20 0 2 4c4f434b
+seq C0 - - - - - - - - - - - - - - - -
+key C1 65 0 0 41
+seq C1 - - - - - - - - - - - - - - - -
+key C2 83 0 0 53
+seq C2 - - - - - - - - - - - - - - - -
+key C3 68 0 0 44
+seq C3 - - - - - - - - - - - - - - - -
+key C4 70 0 0 46
+seq C4 - - - - - - - - - - - - - - - -
+key C5 71 0 0 47
+seq C5 - - - - - - - - - - - - - - - -
+key C6 72 0 0 48
+seq C6 - - - - - - - - - - - - - - - -
+key C7 74 0 0 4a
+seq C7 - - - - - - - - - - - - - - - -
+key C8 75 0 0 4b
+seq C8 - - - - - - - - - - - - - - - -
+key C9 76 0 0 4c
+seq C9 - - - - - - - - - - - - - - - -
+key C10 186 0 0 53454d49434f4c4f4e
+seq C10 - - - - - - - - - - - - - - - -
+key C11 222 0 0 51554f5445
+seq C11 - - - - - - - - - - - - - - - -
+key C12 220 0 0 4241434b534c415348
+seq C12 - - - - - - - - - - - - - - - -
+key C13 13 1 8 52455455524e
+seq C13 0d 0d 0d 0d 0d 0d 0d 0d 0d 0d 0d 0d 0d 0d 0d 0d
+key C47 0 2 0 4649454c444c454654
+seq C47 0c 0c 0c 0c 0c 0c 0c 0c 1b5b33345f 1b5b33355f 1b5b33345f 1b5b33355f 1b5b33345f 1b5b33355f 1b5b33345f 1b5b33355f
+key C48 38 2 8 5550
+seq C48 1c 1c 1c 1c 1c 1c 1c 1c 1c 1c 1c 1c 1c 1c 1c 1c
+key C49 0 2 0 4649454c445249474854
+seq C49 17 17 17 17 17 17 17 17 1b5b33365f 1b5b33375f 1b5b33365f 1b5b33375f 1b5b33365f 1b5b33375f 1b5b33365f 1b5b33375f
+key C51 100 0 16 4b5034
+seq C51 - - - - - - - - - - - - 1b5b37325f 1b5b37325f 1b5b37325f 1b5b37325f
+key C52 101 0 16 4b5035
+seq C52 - - - - - - - - - - - - 1b5b37335f 1b5b37335f 1b5b37335f 1b5b37335f
+key C53 102 0 16 4b5036
+seq C53 - - - - - - - - - - - - 1b5b37345f 1b5b37345f 1b5b37345f 1b5b37345f
+key C54 109 0 16 4b504d494e5553
+seq C54 - - - - - - - - - - - - 1b5b37395f 1b5b37395f 1b5b37395f 1b5b37395f
+key B99 160 0 1 4c5348494654
+seq B99 - - - - - - - - - - - - - - - -
+key B0 226 0 0 4c544754
+seq B0 - - - - - - - - - - - - - - - -
+key B1 90 0 0 5a
+seq B1 - - - - - - - - - - - - - - - -
+key B2 88 0 0 58
+seq B2 - - - - - - - - - - - - - - - -
+key B3 67 0 0 43
+seq B3 - - - - - - - - - - - - - - - -
+key B4 86 0 0 56
+seq B4 - - - - - - - - - - - - - - - -
+key B5 66 0 0 42
+seq B5 - - - - - - - - - - - - - - - -
+key B6 78 0 0 4e
+seq B6 - - - - - - - - - - - - - - - -
+key B7 77 0 0 4d
+seq B7 - - - - - - - - - - - - - - - -
+key B8 188 0 0 434f4d4d41
+seq B8 - - - - - - - - - - - - - - - -
+key B9 190 0 0 504552494f44
+seq B9 - - - - - - - - - - - - - - - -
+key B10 189 0 0 4d494e5553
+seq B10 - - - - - - - - - - - - - - - -
+key B11 161 0 1 525348494654
+seq B11 - - - - - - - - - - - - - - - -
+key B47 37 2 8 4c454654
+seq B47 08 08 08 08 08 08 08 08 08 08 08 08 08 08 08 08
+key B48 36 2 8 484f4d45
+seq B48 1d 1d 1d 1d 1d 1d 1d 1d 1d 1d 1d 1d 1d 1d 1d 1d
+key B49 39 2 8 5249474854
+seq B49 18 18 18 18 18 18 18 18 18 18 18 18 18 18 18 18
+key B51 97 0 16 4b5031
+seq B51 - - - - - - - - - - - - 1b5b36395f 1b5b36395f 1b5b36395f 1b5b36395f
+key B52 98 0 16 4b5032
+seq B52 - - - - - - - - - - - - 1b5b37305f 1b5b37305f 1b5b37305f 1b5b37305f
+key B53 99 0 16 4b5033
+seq B53 - - - - - - - - - - - - 1b5b37315f 1b5b37315f 1b5b37315f 1b5b37315f
+key B54 13 0 8 4b50454e544552
+seq B54 0d 0d 0d 0d 0d 0d 0d 0d 0d 0d 0d 0d 1b5b38315f 1b5b38315f 1b5b38315f 1b5b38315f
+key A5 32 0 0 5350414345
+seq A5 - - - - - - - - - - - - - - - -
+key A47 0 2 0 5441424c454654
+seq A47 15 15 15 15 15 15 15 15 1b5b33385f 1b5b33395f 1b5b33385f 1b5b33395f 1b5b33385f 1b5b33395f 1b5b33385f 1b5b33395f
+key A48 40 2 8 444f574e
+seq A48 0b 0b 0b 0b 0b 0b 0b 0b 0b 0b 0b 0b 0b 0b 0b 0b
+key A49 0 2 0 5441425249474854
+seq A49 09 09 09 09 09 09 09 09 1b5b34305f 1b5b34315f 1b5b34305f 1b5b34315f 1b5b34305f 1b5b34315f 1b5b34305f 1b5b34315f
+key A51 96 0 16 4b5030
+seq A51 - - - - - - - - - - - - 1b5b36385f 1b5b36385f 1b5b36385f 1b5b36385f
+key A53 110 0 16 4b50444f54
+seq A53 - - - - - - - - - - - - 1b5b37385f 1b5b37385f 1b5b37385f 1b5b37385f
+vk 9 F47
+vk 10 D13
+vk 13 C13
+vk 20 E0
+vk 27 G0
+vk 32 A5
+vk 33 D47
+vk 34 D49
+vk 35 G54
+vk 36 B48
+vk 37 B47
+vk 38 C48
+vk 39 B49
+vk 40 A48
+vk 44 G52
+vk 45 D99
+vk 46 G47
+vk 48 E10
+vk 49 E1
+vk 50 E2
+vk 51 E3
+vk 52 E4
+vk 53 E5
+vk 54 E6
+vk 55 E7
+vk 56 E8
+vk 57 E9
+vk 65 C1
+vk 66 B5
+vk 67 B3
+vk 68 C3
+vk 69 D3
+vk 70 C4
+vk 71 C5
+vk 72 C6
+vk 73 D8
+vk 74 C7
+vk 75 C8
+vk 76 C9
+vk 77 B7
+vk 78 B6
+vk 79 D9
+vk 80 D10
+vk 81 D1
+vk 82 D4
+vk 83 C2
+vk 84 D5
+vk 85 D7
+vk 86 B4
+vk 87 D2
+vk 88 B2
+vk 89 D6
+vk 90 B1
+vk 96 A51
+vk 97 B51
+vk 98 B52
+vk 99 B53
+vk 100 C51
+vk 101 C52
+vk 102 C53
+vk 103 D51
+vk 104 D52
+vk 105 D53
+vk 109 C54
+vk 110 A53
+vk 112 F51
+vk 113 F52
+vk 114 F53
+vk 115 F54
+vk 116 E51
+vk 117 E52
+vk 118 E53
+vk 119 E54
+vk 160 B99
+vk 161 B11
+vk 162 D0
+vk 186 C10
+vk 187 E12
+vk 188 B8
+vk 189 E11
+vk 190 B9
+vk 192 E13
+vk 219 D11
+vk 220 C12
+vk 221 D12
+vk 222 C11
+vk 226 B0
+alt 8 D48 -
+alt 33 D47 -
+alt 34 D49 -
+alt 46 G47 -
+alt 49 G1 -
+alt 50 G2 -
+alt 51 G3 -
+alt 52 G4 -
+alt 53 G5 -
+alt 54 G6 -
+alt 55 G7 -
+alt 56 G8 -
+alt 65 G9 -
+alt 68 F49 -
+alt 69 G12 -
+alt 70 F48 -
+alt 72 G53 -
+alt 73 E49 -
+alt 74 E48 -
+alt 75 G48 -
+alt 76 G10 -
+alt 77 C99 -
+alt 80 G52 -
+alt 82 G11 -
+alt 83 G54 -
+alt 85 G51 -
+alt 86 G49 -
+alt 87 G13 -
+alt 88 E47 -
+alt 112 G1 G1
+alt 113 G2 G2
+alt 114 G3 G3
+alt 115 G4 G4
+alt 116 G5 G5
+alt 117 G6 G6
+alt 118 G7 G7
+alt 119 G8 G8
+name 30 E10
+name 31 E1
+name 32 E2
+name 33 E3
+name 34 E4
+name 35 E5
+name 36 E6
+name 37 E7
+name 38 E8
+name 39 E9
+name 41 C1
+name 414e475245 D48
+name 4152524f57444f574e A48
+name 4152524f574c454654 B47
+name 4152524f575249474854 B49
+name 4152524f575550 C48
+name 4156534e G11
+name 42 B5
+name 4241434b534c415348 C12
+name 4241434b5350414345 E13
+name 43 B3
+name 43414e43454c D48
+name 43415053 E0
+name 434f4d4d41 B8
+name 434f5059 G48
+name 4354524c D0
+name 44 C3
+name 44454c E14
+name 44454c455445 E14
+name 44454c4554455f4b4559 G47
+name 444f574e A48
+name 45 D3
+name 4534375f4b4559 E47
+name 4534395f4b4559 E49
+name 454e544552 C13
+name 45524153455f50414745 C47
+name 455343 G0
+name 455343415045 G0
+name 45584954 G54
+name 46 C4
+name 4631 F51
+name 4632 F52
+name 4633 F53
+name 4634 F54
+name 4634385f4b4559 F48
+name 4634395f4b4559 F49
+name 4635 E51
+name 4636 E52
+name 4637 E53
+name 4638 E54
+name 46454c54 G10
+name 4649454c44 G10
+name 4649454c444c454654 C47
+name 4649454c445249474854 C49
+name 464c595454 G49
+name 46554e43 G51
+name 46554e4b G51
+name 47 C5
+name 4755494c4c454d455453 E47
+name 48 C6
+name 48454c50 G53
+name 484a454c50 G53
+name 484f4d45 B48
+name 49 D8
+name 494e4e53 D99
+name 494e53 C49
+name 494e53455254 C49
+name 494e534552545f4d4f4445 D99
+name 4a C7
+name 4a555354 E48
+name 4a555354494659 E48
+name 4b C8
+name 4b4f5049 G48
+name 4b5030 A51
+name 4b5031 B51
+name 4b5032 B52
+name 4b5033 B53
+name 4b5034 C51
+name 4b5035 C52
+name 4b5036 C53
+name 4b5037 D51
+name 4b5038 D52
+name 4b5039 D53
+name 4b50444f54 A53
+name 4b50454e544552 B54
+name 4b504d494e5553 C54
+name 4b505350414345 D54
+name 4b505f30 A51
+name 4b505f31 B51
+name 4b505f32 B52
+name 4b505f33 B53
+name 4b505f34 C51
+name 4b505f35 C52
+name 4b505f36 C53
+name 4b505f37 D51
+name 4b505f38 D52
+name 4b505f39 D53
+name 4b505f454e544552 B54
+name 4b505f4d494e5553 D54
+name 4b505f504552494f44 A53
+name 4b505f504c5553 C54
+name 4c C9
+name 4c425241434b4554 D11
+name 4c454654 B47
+name 4c46 D13
+name 4c494e4546454544 D13
+name 4c4f43414c G14
+name 4c4f434b C0
+name 4c4f4b414c G14
+name 4c5348494654 B99
+name 4c544754 B0
+name 4d B7
+name 4d41524b G9
+name 4d45524b G9
+name 4d494e5553 B10
+name 4d4f4445 C99
+name 4d4f5645 G49
+name 4e B6
+name 4e455750415241 E13
+name 4e554d50414430 A51
+name 4e554d50414431 B51
+name 4e554d50414432 B52
+name 4e554d50414433 B53
+name 4e554d50414434 C51
+name 4e554d50414435 C52
+name 4e554d50414436 C53
+name 4e554d50414437 D51
+name 4e554d50414438 D52
+name 4e554d50414439 D53
+name 4e554d504144444543494d414c A53
+name 4e554d504144454e544552 B54
+name 4e554d5041444d494e5553 D54
+name 4e554d504144504c5553 C54
+name 4f D9
+name 4f5244 G13
+name 50 D10
+name 5031 G1
+name 5032 G2
+name 5033 G3
+name 5034 G4
+name 5035 G5
+name 5036 G6
+name 5037 G7
+name 5038 G8
+name 50414745444f574e D49
+name 504147455550 D47
+name 50415241 G11
+name 504552494f44 B9
+name 5047444e D49
+name 50475550 D47
+name 50495045 E12
+name 504c5553 E11
+name 5052494e54 G52
+name 5055534831 G1
+name 5055534832 G2
+name 5055534833 G3
+name 5055534834 G4
+name 5055534835 G5
+name 5055534836 G6
+name 5055534837 G7
+name 5055534838 G8
+name 51 D1
+name 51554f5445 C11
+name 52 D4
+name 52425241434b4554 D12
+name 5245504c414345 F49
+name 52455455524e C13
+name 5249474854 B49
+name 524f4c4c444e D49
+name 524f4c4c5550 D47
+name 525348494654 B11
+name 53 C2
+name 534541524348 F48
+name 53454d49434f4c4f4e C10
+name 53454e54 G12
+name 5345544e G12
+name 53494e474c454755494c4c454d455453 E49
+name 534b524956 G52
+name 534c555454 G54
+name 5350414345 A5
+name 535452594b G47
+name 54 D5
+name 544142 A49
+name 5441424c454654 A47
+name 5441425249474854 A49
+name 5441425f46554e43 F47
+name 5441425f5249474854 A49
+name 55 D7
+name 5550 C48
+name 56 B4
+name 57 D2
+name 574f5244 G13
+name 58 B2
+name 59 D6
+name 5a B1
+label G0 no 455343 - -
+label G0 dk 455343 - -
+label G0 sv 455343 - -
+label G0 de 455343 - -
+label G0 us 455343 - -
+label G0 fr 455343 - -
+label G0 sds 455343 - -
+label G0 fao 455343 - -
+label G0 en 455343 - -
+label G0 ch 455343 - -
+label G0 fi 455343 - -
+label G0 is 455343 - -
+label G1 no 5031 - -
+label G1 dk 5031 - -
+label G1 sv 5031 - -
+label G1 de 5031 - -
+label G1 us 5031 - -
+label G1 fr 5031 - -
+label G1 sds 5031 - -
+label G1 fao 5031 - -
+label G1 en 5031 - -
+label G1 ch 5031 - -
+label G1 fi 5031 - -
+label G1 is 5031 - -
+label G2 no 5032 - -
+label G2 dk 5032 - -
+label G2 sv 5032 - -
+label G2 de 5032 - -
+label G2 us 5032 - -
+label G2 fr 5032 - -
+label G2 sds 5032 - -
+label G2 fao 5032 - -
+label G2 en 5032 - -
+label G2 ch 5032 - -
+label G2 fi 5032 - -
+label G2 is 5032 - -
+label G3 no 5033 - -
+label G3 dk 5033 - -
+label G3 sv 5033 - -
+label G3 de 5033 - -
+label G3 us 5033 - -
+label G3 fr 5033 - -
+label G3 sds 5033 - -
+label G3 fao 5033 - -
+label G3 en 5033 - -
+label G3 ch 5033 - -
+label G3 fi 5033 - -
+label G3 is 5033 - -
+label G4 no 5034 - -
+label G4 dk 5034 - -
+label G4 sv 5034 - -
+label G4 de 5034 - -
+label G4 us 5034 - -
+label G4 fr 5034 - -
+label G4 sds 5034 - -
+label G4 fao 5034 - -
+label G4 en 5034 - -
+label G4 ch 5034 - -
+label G4 fi 5034 - -
+label G4 is 5034 - -
+label G5 no 5035 - -
+label G5 dk 5035 - -
+label G5 sv 5035 - -
+label G5 de 5035 - -
+label G5 us 5035 - -
+label G5 fr 5035 - -
+label G5 sds 5035 - -
+label G5 fao 5035 - -
+label G5 en 5035 - -
+label G5 ch 5035 - -
+label G5 fi 5035 - -
+label G5 is 5035 - -
+label G6 no 5036 - -
+label G6 dk 5036 - -
+label G6 sv 5036 - -
+label G6 de 5036 - -
+label G6 us 5036 - -
+label G6 fr 5036 - -
+label G6 sds 5036 - -
+label G6 fao 5036 - -
+label G6 en 5036 - -
+label G6 ch 5036 - -
+label G6 fi 5036 - -
+label G6 is 5036 - -
+label G7 no 5037 - -
+label G7 dk 5037 - -
+label G7 sv 5037 - -
+label G7 de 5037 - -
+label G7 us 5037 - -
+label G7 fr 5037 - -
+label G7 sds 5037 - -
+label G7 fao 5037 - -
+label G7 en 5037 - -
+label G7 ch 5037 - -
+label G7 fi 5037 - -
+label G7 is 5037 - -
+label G8 no 5038 - -
+label G8 dk 5038 - -
+label G8 sv 5038 - -
+label G8 de 5038 - -
+label G8 us 5038 - -
+label G8 fr 5038 - -
+label G8 sds 5038 - -
+label G8 fao 5038 - -
+label G8 en 5038 - -
+label G8 ch 5038 - -
+label G8 fi 5038 - -
+label G8 is 5038 - -
+label G9 no 4d45524b - -
+label G9 dk 4d524b - -
+label G9 sv 4d45524b - -
+label G9 de 4d45524b - -
+label G9 us 4d41524b - -
+label G9 fr 4d415251 - -
+label G9 sds 4d45524b - -
+label G9 fao 4d45524b - -
+label G9 en 4d41524b - -
+label G9 ch 4d41524b - -
+label G9 fi 4d45524b - -
+label G9 is 4d45524b - -
+label G10 no 46454c54 - -
+label G10 dk 46454c54 - -
+label G10 sv 46c3844c54 - -
+label G10 de 46454c54 - -
+label G10 us 4649454c44 - -
+label G10 fr 4348414d50 - -
+label G10 sds 46454c54 - -
+label G10 fao 46454c54 - -
+label G10 en 4649454c44 - -
+label G10 ch 4649454c44 - -
+label G10 fi 4b454e5454c384 - -
+label G10 is 46454c54 - -
+label G11 no 4156534e - -
+label G11 dk 4156534e - -
+label G11 sv 4156534e - -
+label G11 de 4156534e - -
+label G11 us 50415241 - -
+label G11 fr 50415241 - -
+label G11 sds 4156534e - -
+label G11 fao 4156534e - -
+label G11 en 50415241 - -
+label G11 ch 50415241 - -
+label G11 fi 4b415050414c45 - -
+label G11 is 4156534e - -
+label G12 no 5345544e - -
+label G12 dk 5345544e - -
+label G12 sv 5345544e - -
+label G12 de 5345544e - -
+label G12 us 53454e54 - -
+label G12 fr 53454e54 - -
+label G12 sds 5345544e - -
+label G12 fao 5345544e - -
+label G12 en 53454e54 - -
+label G12 ch 53454e54 - -
+label G12 fi 4c41555345 - -
+label G12 is 5345544e - -
+label G13 no 4f5244 - -
+label G13 dk 4f5244 - -
+label G13 sv 4f5244 - -
+label G13 de 4f5244 - -
+label G13 us 574f5244 - -
+label G13 fr 4d4f54 - -
+label G13 sds 4f5244 - -
+label G13 fao 4f5244 - -
+label G13 en 574f5244 - -
+label G13 ch 574f5244 - -
+label G13 fi 53414e41 - -
+label G13 is 4f5244 - -
+label G14 no 4c4f4b414c - -
+label G14 dk 4c4f4b414c - -
+label G14 sv 4c4f4b414c - -
+label G14 de 4c4f4b414c - -
+label G14 us 4c4f43414c - -
+label G14 fr 4c4f43414c - -
+label G14 sds 4c4f4b414c - -
+label G14 fao 4c4f4b414c - -
+label G14 en 4c4f43414c - -
+label G14 ch 4c4f43414c - -
+label G14 fi 4c4f4b414c - -
+label G14 is 4c4f4b414c - -
+label G47 no 535452594b - -
+label G47 dk 535452594b - -
+label G47 sv 535452594b - -
+label G47 de 535452594b - -
+label G47 us 44454c455445 - -
+label G47 fr 5355505052 - -
+label G47 sds 535452594b - -
+label G47 fao 535452594b - -
+label G47 en 44454c455445 - -
+label G47 ch 44454c455445 - -
+label G47 fi 504f49535441 - -
+label G47 is 535452594b - -
+label G48 no 4b4f5049 - -
+label G48 dk 4b4f5049 - -
+label G48 sv 4b4f5049 - -
+label G48 de 4b4f5049 - -
+label G48 us 434f5059 - -
+label G48 fr 434f504945 - -
+label G48 sds 4b4f5049 - -
+label G48 fao 4b4f5049 - -
+label G48 en 434f5059 - -
+label G48 ch 434f5059 - -
+label G48 fi 4b4f50494f49 - -
+label G48 is 4b4f5049 - -
+label G49 no 464c595454 - -
+label G49 dk 464c595454 - -
+label G49 sv 464c595454 - -
+label G49 de 464c595454 - -
+label G49 us 4d4f5645 - -
+label G49 fr 4445504c - -
+label G49 sds 464c595454 - -
+label G49 fao 464c595454 - -
+label G49 en 4d4f5645 - -
+label G49 ch 4d4f5645 - -
+label G49 fi 5349495252c384 - -
+label G49 is 464c595454 - -
+label G51 no 46554e4b - -
+label G51 dk 46554e4b - -
+label G51 sv 46554e4b - -
+label G51 de 46554e4b - -
+label G51 us 46554e43 - -
+label G51 fr 464f4e43 - -
+label G51 sds 46554e4b - -
+label G51 fao 46554e4b - -
+label G51 en 46554e43 - -
+label G51 ch 46554e43 - -
+label G51 fi 46554e4b - -
+label G51 is 46554e4b - -
+label G52 no 534b524956 - -
+label G52 dk 534b524956 - -
+label G52 sv 534b524956 - -
+label G52 de 534b524956 - -
+label G52 us 5052494e54 - -
+label G52 fr 494d505249 - -
+label G52 sds 534b524956 - -
+label G52 fao 534b524956 - -
+label G52 en 5052494e54 - -
+label G52 ch 5052494e54 - -
+label G52 fi 4b49524a - -
+label G52 is 534b524956 - -
+label G53 no 484a454c50 - -
+label G53 dk 484a4c50 - -
+label G53 sv 484ac3844c50 - -
+label G53 de 484a454c50 - -
+label G53 us 48454c50 - -
+label G53 fr 41494445 - -
+label G53 sds 484a454c50 - -
+label G53 fao 484a454c50 - -
+label G53 en 48454c50 - -
+label G53 ch 48454c50 - -
+label G53 fi 41555441 - -
+label G53 is 484ac3814c50 - -
+label G54 no 534c555454 - -
+label G54 dk 534c5554 - -
+label G54 sv 534c555454 - -
+label G54 de 534c555454 - -
+label G54 us 45584954 - -
+label G54 fr 46494e - -
+label G54 sds 534c555454 - -
+label G54 fao 534c555454 - -
+label G54 en 45584954 - -
+label G54 ch 45584954 - -
+label G54 fi 4c4f505055 - -
+label G54 is 48c386545441 - -
+label F47 no 544142 2d 2b
+label F47 dk 544142 2d 2b
+label F47 sv 544142 2d 2b
+label F47 de 544142 2d 2b
+label F47 us 544142 2d 2b
+label F47 fr 544142 2d 2b
+label F47 sds 544142 2d 2b
+label F47 fao 544142 2d 2b
+label F47 en 544142 2d 2b
+label F47 ch 544142 2d 2b
+label F47 fi 544142 2d 2b
+label F47 is 544142 2d 2b
+label F48 no c2b7c2b7c2b7 - -
+label F48 dk c2b7c2b7c2b7 - -
+label F48 sv c2b7c2b7c2b7 - -
+label F48 de c2b7c2b7c2b7 - -
+label F48 us c2b7c2b7c2b7 - -
+label F48 fr c2b7c2b7c2b7 - -
+label F48 sds c2b7c2b7c2b7 - -
+label F48 fao c2b7c2b7c2b7 - -
+label F48 en c2b7c2b7c2b7 - -
+label F48 ch c2b7c2b7c2b7 - -
+label F48 fi c2b7c2b7c2b7 - -
+label F48 is c2b7c2b7c2b7 - -
+label F49 no 2f616161 - 616161
+label F49 dk 2f616161 - 616161
+label F49 sv 2f616161 - 616161
+label F49 de 2f616161 - 616161
+label F49 us 2f616161 - 616161
+label F49 fr 2f616161 - 616161
+label F49 sds 2f616161 - 616161
+label F49 fao 2f616161 - 616161
+label F49 en 2f616161 - 616161
+label F49 ch 2f616161 - 616161
+label F49 fi 2f616161 - 616161
+label F49 is 2f616161 - 616161
+label F51 no 4631 - -
+label F51 dk 4631 - -
+label F51 sv 4631 - -
+label F51 de 4631 - -
+label F51 us 4631 - -
+label F51 fr 4631 - -
+label F51 sds 4631 - -
+label F51 fao 4631 - -
+label F51 en 4631 - -
+label F51 ch 4631 - -
+label F51 fi 4631 - -
+label F51 is 4631 - -
+label F52 no 4632 - 5349
+label F52 dk 4632 - 5349
+label F52 sv 4632 - 5349
+label F52 de 4632 - 5349
+label F52 us 4632 - 5349
+label F52 fr 4632 - 5349
+label F52 sds 4632 - 5349
+label F52 fao 4632 - 5349
+label F52 en 4632 - 5349
+label F52 ch 4632 - 5349
+label F52 fi 4632 - 5349
+label F52 is 4632 - 5349
+label F53 no 4633 - 534f
+label F53 dk 4633 - 534f
+label F53 sv 4633 - 534f
+label F53 de 4633 - 534f
+label F53 us 4633 - 534f
+label F53 fr 4633 - 534f
+label F53 sds 4633 - 534f
+label F53 fao 4633 - 534f
+label F53 en 4633 - 534f
+label F53 ch 4633 - 534f
+label F53 fi 4633 - 534f
+label F53 is 4633 - 534f
+label F54 no 4634 - 434c454152
+label F54 dk 4634 - 434c454152
+label F54 sv 4634 - 434c454152
+label F54 de 4634 - 434c454152
+label F54 us 4634 - 434c454152
+label F54 fr 4634 - 434c454152
+label F54 sds 4634 - 434c454152
+label F54 fao 4634 - 434c454152
+label F54 en 4634 - 434c454152
+label F54 ch 4634 - 434c454152
+label F54 fi 4634 - 434c454152
+label F54 is 4634 - 434c454152
+label E0 no 43415053 - -
+label E0 dk 43415053 - -
+label E0 sv 43415053 - -
+label E0 de 43415053 - -
+label E0 us 43415053 - -
+label E0 fr 43415053 - -
+label E0 sds 43415053 - -
+label E0 fao 43415053 - -
+label E0 en 43415053 - -
+label E0 ch 43415053 - -
+label E0 fi 43415053 - -
+label E0 is 43415053 - -
+label E1 no 31 21 -
+label E1 dk 31 21 -
+label E1 sv 31 21 -
+label E1 de 31 21 -
+label E1 us 31 21 -
+label E1 fr 31 21 -
+label E1 sds 31 21 -
+label E1 fao 31 21 -
+label E1 en 31 21 -
+label E1 ch 31 21 -
+label E1 fi 31 21 -
+label E1 is 31 21 -
+label E2 no 32 22 -
+label E2 dk 32 22 -
+label E2 sv 32 22 -
+label E2 de 32 22 -
+label E2 us 32 40 -
+label E2 fr 32 22 -
+label E2 sds 32 22 -
+label E2 fao 32 22 -
+label E2 en 32 22 -
+label E2 ch 32 22 -
+label E2 fi 32 22 -
+label E2 is 32 22 -
+label E3 no 33 23 -
+label E3 dk 33 23 -
+label E3 sv 33 23 -
+label E3 de 33 23 -
+label E3 us 33 23 -
+label E3 fr 33 23 -
+label E3 sds 33 23 -
+label E3 fao 33 23 -
+label E3 en 33 23 -
+label E3 ch 33 23 -
+label E3 fi 33 23 -
+label E3 is 33 23 -
+label E4 no 34 24 -
+label E4 dk 34 24 -
+label E4 sv 34 c2a4 -
+label E4 de 34 24 -
+label E4 us 34 24 -
+label E4 fr 34 24 -
+label E4 sds 34 24 -
+label E4 fao 34 c2a7 -
+label E4 en 34 24 -
+label E4 ch 34 24 -
+label E4 fi 34 24 -
+label E4 is 34 24 -
+label E5 no 35 25 -
+label E5 dk 35 25 -
+label E5 sv 35 25 -
+label E5 de 35 25 -
+label E5 us 35 25 -
+label E5 fr 35 25 -
+label E5 sds 35 25 -
+label E5 fao 35 25 -
+label E5 en 35 25 -
+label E5 ch 35 25 -
+label E5 fi 35 25 -
+label E5 is 35 25 -
+label E6 no 36 26 -
+label E6 dk 36 26 -
+label E6 sv 36 26 -
+label E6 de 36 26 -
+label E6 us 36 5e -
+label E6 fr 36 26 -
+label E6 sds 36 26 -
+label E6 fao 36 26 -
+label E6 en 36 26 -
+label E6 ch 36 26 -
+label E6 fi 36 26 -
+label E6 is 36 26 -
+label E7 no 37 2f -
+label E7 dk 37 2f -
+label E7 sv 37 2f -
+label E7 de 37 2f -
+label E7 us 37 26 -
+label E7 fr 37 2f -
+label E7 sds 37 2f -
+label E7 fao 37 2f -
+label E7 en 37 2f -
+label E7 ch 37 2f -
+label E7 fi 37 2f -
+label E7 is 37 2f -
+label E8 no 38 28 -
+label E8 dk 38 28 -
+label E8 sv 38 28 -
+label E8 de 38 28 -
+label E8 us 38 2a -
+label E8 fr 38 28 -
+label E8 sds 38 28 -
+label E8 fao 38 28 -
+label E8 en 38 28 -
+label E8 ch 38 28 -
+label E8 fi 38 28 -
+label E8 is 38 28 -
+label E9 no 39 29 -
+label E9 dk 39 29 -
+label E9 sv 39 29 -
+label E9 de 39 29 -
+label E9 us 39 28 -
+label E9 fr 39 29 -
+label E9 sds 39 29 -
+label E9 fao 39 29 -
+label E9 en 39 29 -
+label E9 ch 39 29 -
+label E9 fi 39 29 -
+label E9 is 39 29 -
+label E10 no 30 3d -
+label E10 dk 30 3d -
+label E10 sv 30 3d -
+label E10 de 30 3d -
+label E10 us 30 29 -
+label E10 fr 30 3d -
+label E10 sds 30 3d -
+label E10 fao 30 3d -
+label E10 en 30 3d -
+label E10 ch 30 3d -
+label E10 fi 30 3d -
+label E10 is 30 3d -
+label E11 no 2b 3f -
+label E11 dk 2b 3f -
+label E11 sv 2b 3f -
+label E11 de 2b 3f -
+label E11 us 2d 5f -
+label E11 fr 2b 3f -
+label E11 sds 2b 3f -
+label E11 fao 2b 3f -
+label E11 en 2b 3f -
+label E11 ch 2b 3f -
+label E11 fi 2b 3f -
+label E11 is 2b 3f -
+label E12 no 40 60 -
+label E12 dk 40 60 -
+label E12 sv 40 60 -
+label E12 de 40 60 -
+label E12 us 3d 2b -
+label E12 fr 40 60 -
+label E12 sds 40 60 -
+label E12 fao 40 60 -
+label E12 en 40 60 -
+label E12 ch 40 60 -
+label E12 fi 40 60 -
+label E12 is 40 60 -
+label E13 no c2b4 5c -
+label E13 dk c2b4 5c -
+label E13 sv c2b4 5c -
+label E13 de c2b4 5c -
+label E13 us 60 7e -
+label E13 fr c2b4 5c -
+label E13 sds c2b4 5c -
+label E13 fao c2b4 5c -
+label E13 en c2b4 5c -
+label E13 ch c2b4 5c -
+label E13 fi c2b4 5c -
+label E13 is c2b4 5c -
+label E14 no 44454c - -
+label E14 dk 44454c - -
+label E14 sv 44454c - -
+label E14 de 44454c - -
+label E14 us 44454c - -
+label E14 fr 44454c - -
+label E14 sds 44454c - -
+label E14 fao 44454c - -
+label E14 en 44454c - -
+label E14 ch 44454c - -
+label E14 fi 44454c - -
+label E14 is 44454c - -
+label E47 no c2ab c2bb -
+label E47 dk c2ab c2bb -
+label E47 sv c2ab c2bb -
+label E47 de c2ab c2bb -
+label E47 us c2ab c2bb -
+label E47 fr c2ab c2bb -
+label E47 sds c2ab c2bb -
+label E47 fao c2ab c2bb -
+label E47 en c2ab c2bb -
+label E47 ch c2ab c2bb -
+label E47 fi c2ab c2bb -
+label E47 is c2ab c2bb -
+label E48 no 4a555354 - -
+label E48 dk 4a555354 - -
+label E48 sv 4a555354 - -
+label E48 de 4a555354 - -
+label E48 us 4a555354 - -
+label E48 fr 4a555354 - -
+label E48 sds 4a555354 - -
+label E48 fao 4a555354 - -
+label E48 en 4a555354 - -
+label E48 ch 4a555354 - -
+label E48 fi 4a555354 - -
+label E48 is 4a555354 - -
+label E49 no e280b9e280ba e280bae280b9 -
+label E49 dk e280b9e280ba e280bae280b9 -
+label E49 sv e280b9e280ba e280bae280b9 -
+label E49 de e280b9e280ba e280bae280b9 -
+label E49 us e280b9e280ba e280bae280b9 -
+label E49 fr e280b9e280ba e280bae280b9 -
+label E49 sds e280b9e280ba e280bae280b9 -
+label E49 fao e280b9e280ba e280bae280b9 -
+label E49 en e280b9e280ba e280bae280b9 -
+label E49 ch e280b9e280ba e280bae280b9 -
+label E49 fi e280b9e280ba e280bae280b9 -
+label E49 is e280b9e280ba e280bae280b9 -
+label E51 no 4635 - 303030
+label E51 dk 4635 - 303030
+label E51 sv 4635 - 303030
+label E51 de 4635 - 303030
+label E51 us 4635 - 303030
+label E51 fr 4635 - 303030
+label E51 sds 4635 - 303030
+label E51 fao 4635 - 303030
+label E51 en 4635 - 303030
+label E51 ch 4635 - 303030
+label E51 fi 4635 - 303030
+label E51 is 4635 - 303030
+label E52 no 4636 - 3030
+label E52 dk 4636 - 3030
+label E52 sv 4636 - 3030
+label E52 de 4636 - 3030
+label E52 us 4636 - 3030
+label E52 fr 4636 - 3030
+label E52 sds 4636 - 3030
+label E52 fao 4636 - 3030
+label E52 en 4636 - 3030
+label E52 ch 4636 - 3030
+label E52 fi 4636 - 3030
+label E52 is 4636 - 3030
+label E53 no 4637 - 30
+label E53 dk 4637 - 30
+label E53 sv 4637 - 30
+label E53 de 4637 - 30
+label E53 us 4637 - 30
+label E53 fr 4637 - 30
+label E53 sds 4637 - 30
+label E53 fao 4637 - 30
+label E53 en 4637 - 30
+label E53 ch 4637 - 30
+label E53 fi 4637 - 30
+label E53 is 4637 - 30
+label E54 no 4638 - 2b
+label E54 dk 4638 - 2b
+label E54 sv 4638 - 2b
+label E54 de 4638 - 2b
+label E54 us 4638 - 2b
+label E54 fr 4638 - 2b
+label E54 sds 4638 - 2b
+label E54 fao 4638 - 2b
+label E54 en 4638 - 2b
+label E54 ch 4638 - 2b
+label E54 fi 4638 - 2b
+label E54 is 4638 - 2b
+label D99 no 494e4e53 45585053 -
+label D99 dk 494e4e53 45585053 -
+label D99 sv 494e4e53 45585053 -
+label D99 de 494e4e53 45585053 -
+label D99 us 494e4e53 45585053 -
+label D99 fr 494e4e53 45585053 -
+label D99 sds 494e4e53 45585053 -
+label D99 fao 494e4e53 45585053 -
+label D99 en 494e4e53 45585053 -
+label D99 ch 494e4e53 45585053 -
+label D99 fi 494e4e53 45585053 -
+label D99 is 494e4e53 45585053 -
+label D0 no 4354524c - -
+label D0 dk 4354524c - -
+label D0 sv 4354524c - -
+label D0 de 4354524c - -
+label D0 us 4354524c - -
+label D0 fr 4354524c - -
+label D0 sds 4354524c - -
+label D0 fao 4354524c - -
+label D0 en 4354524c - -
+label D0 ch 4354524c - -
+label D0 fi 4354524c - -
+label D0 is 4354524c - -
+label D1 no 51 71 -
+label D1 dk 51 71 -
+label D1 sv 51 71 -
+label D1 de 51 71 -
+label D1 us 51 71 -
+label D1 fr 51 71 -
+label D1 sds 51 71 -
+label D1 fao 51 71 -
+label D1 en 51 71 -
+label D1 ch 51 71 -
+label D1 fi 51 71 -
+label D1 is 51 71 -
+label D2 no 57 77 -
+label D2 dk 57 77 -
+label D2 sv 57 77 -
+label D2 de 57 77 -
+label D2 us 57 77 -
+label D2 fr 57 77 -
+label D2 sds 57 77 -
+label D2 fao 57 77 -
+label D2 en 57 77 -
+label D2 ch 57 77 -
+label D2 fi 57 77 -
+label D2 is 57 77 -
+label D3 no 45 65 -
+label D3 dk 45 65 -
+label D3 sv 45 65 -
+label D3 de 45 65 -
+label D3 us 45 65 -
+label D3 fr 45 65 -
+label D3 sds 45 65 -
+label D3 fao 45 65 -
+label D3 en 45 65 -
+label D3 ch 45 65 -
+label D3 fi 45 65 -
+label D3 is 45 65 -
+label D4 no 52 72 -
+label D4 dk 52 72 -
+label D4 sv 52 72 -
+label D4 de 52 72 -
+label D4 us 52 72 -
+label D4 fr 52 72 -
+label D4 sds 52 72 -
+label D4 fao 52 72 -
+label D4 en 52 72 -
+label D4 ch 52 72 -
+label D4 fi 52 72 -
+label D4 is 52 72 -
+label D5 no 54 74 -
+label D5 dk 54 74 -
+label D5 sv 54 74 -
+label D5 de 54 74 -
+label D5 us 54 74 -
+label D5 fr 54 74 -
+label D5 sds 54 74 -
+label D5 fao 54 74 -
+label D5 en 54 74 -
+label D5 ch 54 74 -
+label D5 fi 54 74 -
+label D5 is 54 74 -
+label D6 no 59 79 -
+label D6 dk 59 79 -
+label D6 sv 59 79 -
+label D6 de 59 79 -
+label D6 us 59 79 -
+label D6 fr 59 79 -
+label D6 sds 59 79 -
+label D6 fao 59 79 -
+label D6 en 59 79 -
+label D6 ch 59 79 -
+label D6 fi 59 79 -
+label D6 is 59 79 -
+label D7 no 55 75 -
+label D7 dk 55 75 -
+label D7 sv 55 75 -
+label D7 de 55 75 -
+label D7 us 55 75 -
+label D7 fr 55 75 -
+label D7 sds 55 75 -
+label D7 fao 55 75 -
+label D7 en 55 75 -
+label D7 ch 55 75 -
+label D7 fi 55 75 -
+label D7 is 55 75 -
+label D8 no 49 69 -
+label D8 dk 49 69 -
+label D8 sv 49 69 -
+label D8 de 49 69 -
+label D8 us 49 69 -
+label D8 fr 49 69 -
+label D8 sds 49 69 -
+label D8 fao 49 69 -
+label D8 en 49 69 -
+label D8 ch 49 69 -
+label D8 fi 49 69 -
+label D8 is 49 69 -
+label D9 no 4f 6f -
+label D9 dk 4f 6f -
+label D9 sv 4f 6f -
+label D9 de 4f 6f -
+label D9 us 4f 6f -
+label D9 fr 4f 6f -
+label D9 sds 4f 6f -
+label D9 fao 4f 6f -
+label D9 en 4f 6f -
+label D9 ch 4f 6f -
+label D9 fi 4f 6f -
+label D9 is 4f 6f -
+label D10 no 50 70 -
+label D10 dk 50 70 -
+label D10 sv 50 70 -
+label D10 de 50 70 -
+label D10 us 50 70 -
+label D10 fr 50 70 -
+label D10 sds 50 70 -
+label D10 fao 50 70 -
+label D10 en 50 70 -
+label D10 ch 50 70 -
+label D10 fi 50 70 -
+label D10 is 50 70 -
+label D11 no c385 c3a5 -
+label D11 dk c385 c3a5 -
+label D11 sv c385 c3a5 -
+label D11 de c39c c3bc -
+label D11 us 5b 7b -
+label D11 fr 5e c2a8 -
+label D11 sds c385 c3a5 -
+label D11 fao 5b 7b -
+label D11 en 5b 7b -
+label D11 ch c39c c3bc -
+label D11 fi c385 c3a5 -
+label D11 is c390 c3b0 -
+label D12 no 5e 7e -
+label D12 dk c2a8 5e -
+label D12 sv c2a8 5e -
+label D12 de 2b 2a -
+label D12 us 5d 7d -
+label D12 fr 24 c2a3 -
+label D12 sds c2a8 5e -
+label D12 fao 5d 7d -
+label D12 en 5d 7d -
+label D12 ch 2b 2a -
+label D12 fi c2a8 5e -
+label D12 is c39e c3be -
+label D13 no 4c46 - -
+label D13 dk 4c46 - -
+label D13 sv 4c46 - -
+label D13 de 4c46 - -
+label D13 us 4c46 - -
+label D13 fr 4c46 - -
+label D13 sds 4c46 - -
+label D13 fao 4c46 - -
+label D13 en 4c46 - -
+label D13 ch 4c46 - -
+label D13 fi 4c46 - -
+label D13 is 4c46 - -
+label D47 no e28791 e28790 -
+label D47 dk e28791 e28790 -
+label D47 sv e28791 e28790 -
+label D47 de e28791 e28790 -
+label D47 us e28791 e28790 -
+label D47 fr e28791 e28790 -
+label D47 sds e28791 e28790 -
+label D47 fao e28791 e28790 -
+label D47 en e28791 e28790 -
+label D47 ch e28791 e28790 -
+label D47 fi e28791 e28790 -
+label D47 is e28791 e28790 -
+label D48 no 414e475245 - -
+label D48 dk 414e475245 - -
+label D48 sv 414e475245 - -
+label D48 de 414e475245 - -
+label D48 us 414e475245 - -
+label D48 fr 414e475245 - -
+label D48 sds 414e475245 - -
+label D48 fao 414e475245 - -
+label D48 en 414e475245 - -
+label D48 ch 414e475245 - -
+label D48 fi 414e475245 - -
+label D48 is 414e475245 - -
+label D49 no e28793 e28792 -
+label D49 dk e28793 e28792 -
+label D49 sv e28793 e28792 -
+label D49 de e28793 e28792 -
+label D49 us e28793 e28792 -
+label D49 fr e28793 e28792 -
+label D49 sds e28793 e28792 -
+label D49 fao e28793 e28792 -
+label D49 en e28793 e28792 -
+label D49 ch e28793 e28792 -
+label D49 fi e28793 e28792 -
+label D49 is e28793 e28792 -
+label D51 no 37 - -
+label D51 dk 37 - -
+label D51 sv 37 - -
+label D51 de 37 - -
+label D51 us 37 - -
+label D51 fr 37 - -
+label D51 sds 37 - -
+label D51 fao 37 - -
+label D51 en 37 - -
+label D51 ch 37 - -
+label D51 fi 37 - -
+label D51 is 37 - -
+label D52 no 38 - -
+label D52 dk 38 - -
+label D52 sv 38 - -
+label D52 de 38 - -
+label D52 us 38 - -
+label D52 fr 38 - -
+label D52 sds 38 - -
+label D52 fao 38 - -
+label D52 en 38 - -
+label D52 ch 38 - -
+label D52 fi 38 - -
+label D52 is 38 - -
+label D53 no 39 - -
+label D53 dk 39 - -
+label D53 sv 39 - -
+label D53 de 39 - -
+label D53 us 39 - -
+label D53 fr 39 - -
+label D53 sds 39 - -
+label D53 fao 39 - -
+label D53 en 39 - -
+label D53 ch 39 - -
+label D53 fi 39 - -
+label D53 is 39 - -
+label D54 no e28cb4 - -
+label D54 dk e28cb4 - -
+label D54 sv e28cb4 - -
+label D54 de e28cb4 - -
+label D54 us e28cb4 - -
+label D54 fr e28cb4 - -
+label D54 sds e28cb4 - -
+label D54 fao e28cb4 - -
+label D54 en e28cb4 - -
+label D54 ch e28cb4 - -
+label D54 fi e28cb4 - -
+label D54 is e28cb4 - -
+label C99 no 4d4f4445 - -
+label C99 dk 4d4f4445 - -
+label C99 sv 4d4f4445 - -
+label C99 de 4d4f4445 - -
+label C99 us 4d4f4445 - -
+label C99 fr 4d4f4445 - -
+label C99 sds 4d4f4445 - -
+label C99 fao 4d4f4445 - -
+label C99 en 4d4f4445 - -
+label C99 ch 4d4f4445 - -
+label C99 fi 4d4f4445 - -
+label C99 is 4d4f4445 - -
+label C0 no 4c4f434b - -
+label C0 dk 4c4f434b - -
+label C0 sv 4c4f434b - -
+label C0 de 4c4f434b - -
+label C0 us 4c4f434b - -
+label C0 fr 4c4f434b - -
+label C0 sds 4c4f434b - -
+label C0 fao 4c4f434b - -
+label C0 en 4c4f434b - -
+label C0 ch 4c4f434b - -
+label C0 fi 4c4f434b - -
+label C0 is 4c4f434b - -
+label C1 no 41 61 -
+label C1 dk 41 61 -
+label C1 sv 41 61 -
+label C1 de 41 61 -
+label C1 us 41 61 -
+label C1 fr 41 61 -
+label C1 sds 41 61 -
+label C1 fao 41 61 -
+label C1 en 41 61 -
+label C1 ch 41 61 -
+label C1 fi 41 61 -
+label C1 is 41 61 -
+label C2 no 53 73 -
+label C2 dk 53 73 -
+label C2 sv 53 73 -
+label C2 de 53 73 -
+label C2 us 53 73 -
+label C2 fr 53 73 -
+label C2 sds 53 73 -
+label C2 fao 53 73 -
+label C2 en 53 73 -
+label C2 ch 53 73 -
+label C2 fi 53 73 -
+label C2 is 53 73 -
+label C3 no 44 64 -
+label C3 dk 44 64 -
+label C3 sv 44 64 -
+label C3 de 44 64 -
+label C3 us 44 64 -
+label C3 fr 44 64 -
+label C3 sds 44 64 -
+label C3 fao 44 64 -
+label C3 en 44 64 -
+label C3 ch 44 64 -
+label C3 fi 44 64 -
+label C3 is 44 64 -
+label C4 no 46 66 -
+label C4 dk 46 66 -
+label C4 sv 46 66 -
+label C4 de 46 66 -
+label C4 us 46 66 -
+label C4 fr 46 66 -
+label C4 sds 46 66 -
+label C4 fao 46 66 -
+label C4 en 46 66 -
+label C4 ch 46 66 -
+label C4 fi 46 66 -
+label C4 is 46 66 -
+label C5 no 47 67 -
+label C5 dk 47 67 -
+label C5 sv 47 67 -
+label C5 de 47 67 -
+label C5 us 47 67 -
+label C5 fr 47 67 -
+label C5 sds 47 67 -
+label C5 fao 47 67 -
+label C5 en 47 67 -
+label C5 ch 47 67 -
+label C5 fi 47 67 -
+label C5 is 47 67 -
+label C6 no 48 68 -
+label C6 dk 48 68 -
+label C6 sv 48 68 -
+label C6 de 48 68 -
+label C6 us 48 68 -
+label C6 fr 48 68 -
+label C6 sds 48 68 -
+label C6 fao 48 68 -
+label C6 en 48 68 -
+label C6 ch 48 68 -
+label C6 fi 48 68 -
+label C6 is 48 68 -
+label C7 no 4a 6a -
+label C7 dk 4a 6a -
+label C7 sv 4a 6a -
+label C7 de 4a 6a -
+label C7 us 4a 6a -
+label C7 fr 4a 6a -
+label C7 sds 4a 6a -
+label C7 fao 4a 6a -
+label C7 en 4a 6a -
+label C7 ch 4a 6a -
+label C7 fi 4a 6a -
+label C7 is 4a 6a -
+label C8 no 4b 6b -
+label C8 dk 4b 6b -
+label C8 sv 4b 6b -
+label C8 de 4b 6b -
+label C8 us 4b 6b -
+label C8 fr 4b 6b -
+label C8 sds 4b 6b -
+label C8 fao 4b 6b -
+label C8 en 4b 6b -
+label C8 ch 4b 6b -
+label C8 fi 4b 6b -
+label C8 is 4b 6b -
+label C9 no 4c 6c -
+label C9 dk 4c 6c -
+label C9 sv 4c 6c -
+label C9 de 4c 6c -
+label C9 us 4c 6c -
+label C9 fr 4c 6c -
+label C9 sds 4c 6c -
+label C9 fao 4c 6c -
+label C9 en 4c 6c -
+label C9 ch 4c 6c -
+label C9 fi 4c 6c -
+label C9 is 4c 6c -
+label C10 no c398 c3b8 -
+label C10 dk c398 c3b8 -
+label C10 sv c396 c3b6 -
+label C10 de c396 c3b6 -
+label C10 us 3b 3a -
+label C10 fr c396 c3b6 -
+label C10 sds c398 c3b8 -
+label C10 fao 3b 3a -
+label C10 en 3b 3a -
+label C10 ch c396 c3b6 -
+label C10 fi c396 c3b6 -
+label C10 is 3b 3a -
+label C11 no c386 c3a6 -
+label C11 dk c386 c3a6 -
+label C11 sv c384 c3a4 -
+label C11 de c384 c3a4 -
+label C11 us 27 22 -
+label C11 fr c384 c3a4 -
+label C11 sds c386 c3a6 -
+label C11 fao 27 22 -
+label C11 en 27 22 -
+label C11 ch c384 c3a4 -
+label C11 fi c384 c3a4 -
+label C11 is 27 22 -
+label C12 no 27 2a -
+label C12 dk 27 2a -
+label C12 sv 27 2a -
+label C12 de 23 27 -
+label C12 us 5c 7c -
+label C12 fr 27 2a -
+label C12 sds 27 2a -
+label C12 fao 23 7e -
+label C12 en 23 7e -
+label C12 ch 23 27 -
+label C12 fi 27 2a -
+label C12 is 27 2a -
+label C13 no 52455455524e - -
+label C13 dk 52455455524e - -
+label C13 sv 52455455524e - -
+label C13 de 52455455524e - -
+label C13 us 52455455524e - -
+label C13 fr 52455455524e - -
+label C13 sds 52455455524e - -
+label C13 fao 52455455524e - -
+label C13 en 52455455524e - -
+label C13 ch 52455455524e - -
+label C13 fi 52455455524e - -
+label C13 is 52455455524e - -
+label C47 no e28790 - -
+label C47 dk e28790 - -
+label C47 sv e28790 - -
+label C47 de e28790 - -
+label C47 us e28790 - -
+label C47 fr e28790 - -
+label C47 sds e28790 - -
+label C47 fao e28790 - -
+label C47 en e28790 - -
+label C47 ch e28790 - -
+label C47 fi e28790 - -
+label C47 is e28790 - -
+label C48 no e28691 - -
+label C48 dk e28691 - -
+label C48 sv e28691 - -
+label C48 de e28691 - -
+label C48 us e28691 - -
+label C48 fr e28691 - -
+label C48 sds e28691 - -
+label C48 fao e28691 - -
+label C48 en e28691 - -
+label C48 ch e28691 - -
+label C48 fi e28691 - -
+label C48 is e28691 - -
+label C49 no e28792 - -
+label C49 dk e28792 - -
+label C49 sv e28792 - -
+label C49 de e28792 - -
+label C49 us e28792 - -
+label C49 fr e28792 - -
+label C49 sds e28792 - -
+label C49 fao e28792 - -
+label C49 en e28792 - -
+label C49 ch e28792 - -
+label C49 fi e28792 - -
+label C49 is e28792 - -
+label C51 no 34 - -
+label C51 dk 34 - -
+label C51 sv 34 - -
+label C51 de 34 - -
+label C51 us 34 - -
+label C51 fr 34 - -
+label C51 sds 34 - -
+label C51 fao 34 - -
+label C51 en 34 - -
+label C51 ch 34 - -
+label C51 fi 34 - -
+label C51 is 34 - -
+label C52 no 35 - -
+label C52 dk 35 - -
+label C52 sv 35 - -
+label C52 de 35 - -
+label C52 us 35 - -
+label C52 fr 35 - -
+label C52 sds 35 - -
+label C52 fao 35 - -
+label C52 en 35 - -
+label C52 ch 35 - -
+label C52 fi 35 - -
+label C52 is 35 - -
+label C53 no 36 - -
+label C53 dk 36 - -
+label C53 sv 36 - -
+label C53 de 36 - -
+label C53 us 36 - -
+label C53 fr 36 - -
+label C53 sds 36 - -
+label C53 fao 36 - -
+label C53 en 36 - -
+label C53 ch 36 - -
+label C53 fi 36 - -
+label C53 is 36 - -
+label C54 no 2d - -
+label C54 dk 2d - -
+label C54 sv 2d - -
+label C54 de 2d - -
+label C54 us 2d - -
+label C54 fr 2d - -
+label C54 sds 2d - -
+label C54 fao 2d - -
+label C54 en 2d - -
+label C54 ch 2d - -
+label C54 fi 2d - -
+label C54 is 2d - -
+label B99 no 5348494654 - -
+label B99 dk 5348494654 - -
+label B99 sv 5348494654 - -
+label B99 de 5348494654 - -
+label B99 us 5348494654 - -
+label B99 fr 5348494654 - -
+label B99 sds 5348494654 - -
+label B99 fao 5348494654 - -
+label B99 en 5348494654 - -
+label B99 ch 5348494654 - -
+label B99 fi 5348494654 - -
+label B99 is 5348494654 - -
+label B0 no 3e 3c -
+label B0 dk 3e 3c -
+label B0 sv 3e 3c -
+label B0 de 3c 3e -
+label B0 us 5a 7a -
+label B0 fr 3c 3e -
+label B0 sds 3e 3c -
+label B0 fao 5a 7a -
+label B0 en 5a 7a -
+label B0 ch 3c 3e -
+label B0 fi 3e 3c -
+label B0 is 3e 3c -
+label B1 no 5a 7a -
+label B1 dk 5a 7a -
+label B1 sv 5a 7a -
+label B1 de 59 79 -
+label B1 us 58 78 -
+label B1 fr 57 77 -
+label B1 sds 5a 7a -
+label B1 fao 58 78 -
+label B1 en 58 78 -
+label B1 ch 59 79 -
+label B1 fi 5a 7a -
+label B1 is 5a 7a -
+label B2 no 58 78 -
+label B2 dk 58 78 -
+label B2 sv 58 78 -
+label B2 de 58 78 -
+label B2 us 43 63 -
+label B2 fr 58 78 -
+label B2 sds 58 78 -
+label B2 fao 43 63 -
+label B2 en 43 63 -
+label B2 ch 58 78 -
+label B2 fi 58 78 -
+label B2 is 58 78 -
+label B3 no 43 63 -
+label B3 dk 43 63 -
+label B3 sv 43 63 -
+label B3 de 43 63 -
+label B3 us 56 76 -
+label B3 fr 43 63 -
+label B3 sds 43 63 -
+label B3 fao 56 76 -
+label B3 en 56 76 -
+label B3 ch 43 63 -
+label B3 fi 43 63 -
+label B3 is 43 63 -
+label B4 no 56 76 -
+label B4 dk 56 76 -
+label B4 sv 56 76 -
+label B4 de 56 76 -
+label B4 us 42 62 -
+label B4 fr 56 76 -
+label B4 sds 56 76 -
+label B4 fao 42 62 -
+label B4 en 42 62 -
+label B4 ch 56 76 -
+label B4 fi 56 76 -
+label B4 is 56 76 -
+label B5 no 42 62 -
+label B5 dk 42 62 -
+label B5 sv 42 62 -
+label B5 de 42 62 -
+label B5 us 4e 6e -
+label B5 fr 42 62 -
+label B5 sds 42 62 -
+label B5 fao 4e 6e -
+label B5 en 4e 6e -
+label B5 ch 42 62 -
+label B5 fi 42 62 -
+label B5 is 42 62 -
+label B6 no 4e 6e -
+label B6 dk 4e 6e -
+label B6 sv 4e 6e -
+label B6 de 4e 6e -
+label B6 us 4d 6d -
+label B6 fr 4e 6e -
+label B6 sds 4e 6e -
+label B6 fao 4d 6d -
+label B6 en 4d 6d -
+label B6 ch 4e 6e -
+label B6 fi 4e 6e -
+label B6 is 4e 6e -
+label B7 no 4d 6d -
+label B7 dk 4d 6d -
+label B7 sv 4d 6d -
+label B7 de 4d 6d -
+label B7 us 2c 3c -
+label B7 fr 2c 3b -
+label B7 sds 4d 6d -
+label B7 fao 2c 3c -
+label B7 en 2c 3c -
+label B7 ch 4d 6d -
+label B7 fi 4d 6d -
+label B7 is 4d 6d -
+label B8 no 2c 3b -
+label B8 dk 2c 3b -
+label B8 sv 2c 3b -
+label B8 de 2c 3b -
+label B8 us 2e 3e -
+label B8 fr 2e 3a -
+label B8 sds 2c 3b -
+label B8 fao 2e 3e -
+label B8 en 2e 3e -
+label B8 ch 2c 3b -
+label B8 fi 2c 3b -
+label B8 is 2c 3b -
+label B9 no 2e 3a -
+label B9 dk 2e 3a -
+label B9 sv 2e 3a -
+label B9 de 2e 3a -
+label B9 us 2f 3f -
+label B9 fr 2f 21 -
+label B9 sds 2e 3a -
+label B9 fao 2f 3f -
+label B9 en 2f 3f -
+label B9 ch 2e 3a -
+label B9 fi 2e 3a -
+label B9 is 2e 3a -
+label B10 no 2d 5f -
+label B10 dk 2d 5f -
+label B10 sv 2d 5f -
+label B10 de 2d 5f -
+label B10 us 2d 5f -
+label B10 fr 2d 5f -
+label B10 sds 2d 5f -
+label B10 fao 2d 5f -
+label B10 en 2d 5f -
+label B10 ch 2d 5f -
+label B10 fi 2d 5f -
+label B10 is 2d 5f -
+label B11 no - - -
+label B11 dk - - -
+label B11 sv - - -
+label B11 de - - -
+label B11 us - - -
+label B11 fr - - -
+label B11 sds - - -
+label B11 fao - - -
+label B11 en - - -
+label B11 ch - - -
+label B11 fi - - -
+label B11 is - - -
+label B47 no e28690 - -
+label B47 dk e28690 - -
+label B47 sv e28690 - -
+label B47 de e28690 - -
+label B47 us e28690 - -
+label B47 fr e28690 - -
+label B47 sds e28690 - -
+label B47 fao e28690 - -
+label B47 en e28690 - -
+label B47 ch e28690 - -
+label B47 fi e28690 - -
+label B47 is e28690 - -
+label B48 no 484f4d45 - -
+label B48 dk 484f4d45 - -
+label B48 sv 484f4d45 - -
+label B48 de 484f4d45 - -
+label B48 us 484f4d45 - -
+label B48 fr 484f4d45 - -
+label B48 sds 484f4d45 - -
+label B48 fao 484f4d45 - -
+label B48 en 484f4d45 - -
+label B48 ch 484f4d45 - -
+label B48 fi 484f4d45 - -
+label B48 is 484f4d45 - -
+label B49 no e28692 - -
+label B49 dk e28692 - -
+label B49 sv e28692 - -
+label B49 de e28692 - -
+label B49 us e28692 - -
+label B49 fr e28692 - -
+label B49 sds e28692 - -
+label B49 fao e28692 - -
+label B49 en e28692 - -
+label B49 ch e28692 - -
+label B49 fi e28692 - -
+label B49 is e28692 - -
+label B51 no 31 - -
+label B51 dk 31 - -
+label B51 sv 31 - -
+label B51 de 31 - -
+label B51 us 31 - -
+label B51 fr 31 - -
+label B51 sds 31 - -
+label B51 fao 31 - -
+label B51 en 31 - -
+label B51 ch 31 - -
+label B51 fi 31 - -
+label B51 is 31 - -
+label B52 no 32 - -
+label B52 dk 32 - -
+label B52 sv 32 - -
+label B52 de 32 - -
+label B52 us 32 - -
+label B52 fr 32 - -
+label B52 sds 32 - -
+label B52 fao 32 - -
+label B52 en 32 - -
+label B52 ch 32 - -
+label B52 fi 32 - -
+label B52 is 32 - -
+label B53 no 33 - -
+label B53 dk 33 - -
+label B53 sv 33 - -
+label B53 de 33 - -
+label B53 us 33 - -
+label B53 fr 33 - -
+label B53 sds 33 - -
+label B53 fao 33 - -
+label B53 en 33 - -
+label B53 ch 33 - -
+label B53 fi 33 - -
+label B53 is 33 - -
+label B54 no 454e544552 - -
+label B54 dk 454e544552 - -
+label B54 sv 454e544552 - -
+label B54 de 454e544552 - -
+label B54 us 454e544552 - -
+label B54 fr 454e544552 - -
+label B54 sds 454e544552 - -
+label B54 fao 454e544552 - -
+label B54 en 454e544552 - -
+label B54 ch 454e544552 - -
+label B54 fi 454e544552 - -
+label B54 is 454e544552 - -
+label A5 no 20 - -
+label A5 dk 20 - -
+label A5 sv 20 - -
+label A5 de 20 - -
+label A5 us 20 - -
+label A5 fr 20 - -
+label A5 sds 20 - -
+label A5 fao 20 - -
+label A5 en 20 - -
+label A5 ch 20 - -
+label A5 fi 20 - -
+label A5 is 20 - -
+label A47 no e286907c - -
+label A47 dk e286907c - -
+label A47 sv e286907c - -
+label A47 de e286907c - -
+label A47 us e286907c - -
+label A47 fr e286907c - -
+label A47 sds e286907c - -
+label A47 fao e286907c - -
+label A47 en e286907c - -
+label A47 ch e286907c - -
+label A47 fi e286907c - -
+label A47 is e286907c - -
+label A48 no e28693 - -
+label A48 dk e28693 - -
+label A48 sv e28693 - -
+label A48 de e28693 - -
+label A48 us e28693 - -
+label A48 fr e28693 - -
+label A48 sds e28693 - -
+label A48 fao e28693 - -
+label A48 en e28693 - -
+label A48 ch e28693 - -
+label A48 fi e28693 - -
+label A48 is e28693 - -
+label A49 no e286927c - -
+label A49 dk e286927c - -
+label A49 sv e286927c - -
+label A49 de e286927c - -
+label A49 us e286927c - -
+label A49 fr e286927c - -
+label A49 sds e286927c - -
+label A49 fao e286927c - -
+label A49 en e286927c - -
+label A49 ch e286927c - -
+label A49 fi e286927c - -
+label A49 is e286927c - -
+label A51 no 30 - -
+label A51 dk 30 - -
+label A51 sv 30 - -
+label A51 de 30 - -
+label A51 us 30 - -
+label A51 fr 30 - -
+label A51 sds 30 - -
+label A51 fao 30 - -
+label A51 en 30 - -
+label A51 ch 30 - -
+label A51 fi 30 - -
+label A51 is 30 - -
+label A53 no 2e - -
+label A53 dk 2e - -
+label A53 sv 2e - -
+label A53 de 2e - -
+label A53 us 2e - -
+label A53 fr 2e - -
+label A53 sds 2e - -
+label A53 fao 2e - -
+label A53 en 2e - -
+label A53 ch 2e - -
+label A53 fi 2e - -
+label A53 is 2e - -
+vt 0 0 0 -
+vt 0 0 1 -
+vt 0 1 0 -
+vt 0 1 1 -
+vt 0 2 0 -
+vt 0 2 1 -
+vt 0 3 0 -
+vt 0 3 1 -
+vt 0 4 0 -
+vt 0 4 1 -
+vt 0 5 0 -
+vt 0 5 1 -
+vt 0 6 0 -
+vt 0 6 1 -
+vt 0 7 0 -
+vt 0 7 1 -
+vt 0 8 0 -
+vt 0 8 1 -
+vt 0 9 0 -
+vt 0 9 1 -
+vt 0 10 0 -
+vt 0 10 1 -
+vt 0 11 0 -
+vt 0 11 1 -
+vt 0 12 0 -
+vt 0 12 1 -
+vt 0 13 0 -
+vt 0 13 1 -
+vt 0 14 0 -
+vt 0 14 1 -
+vt 0 15 0 -
+vt 0 15 1 -
+vt 1 0 0 -
+vt 1 0 1 -
+vt 1 1 0 -
+vt 1 1 1 -
+vt 1 2 0 -
+vt 1 2 1 -
+vt 1 3 0 -
+vt 1 3 1 -
+vt 1 4 0 -
+vt 1 4 1 -
+vt 1 5 0 -
+vt 1 5 1 -
+vt 1 6 0 -
+vt 1 6 1 -
+vt 1 7 0 -
+vt 1 7 1 -
+vt 1 8 0 -
+vt 1 8 1 -
+vt 1 9 0 -
+vt 1 9 1 -
+vt 1 10 0 -
+vt 1 10 1 -
+vt 1 11 0 -
+vt 1 11 1 -
+vt 1 12 0 -
+vt 1 12 1 -
+vt 1 13 0 -
+vt 1 13 1 -
+vt 1 14 0 -
+vt 1 14 1 -
+vt 1 15 0 -
+vt 1 15 1 -
+vt 2 0 0 -
+vt 2 0 1 -
+vt 2 1 0 -
+vt 2 1 1 -
+vt 2 2 0 -
+vt 2 2 1 -
+vt 2 3 0 -
+vt 2 3 1 -
+vt 2 4 0 -
+vt 2 4 1 -
+vt 2 5 0 -
+vt 2 5 1 -
+vt 2 6 0 -
+vt 2 6 1 -
+vt 2 7 0 -
+vt 2 7 1 -
+vt 2 8 0 -
+vt 2 8 1 -
+vt 2 9 0 -
+vt 2 9 1 -
+vt 2 10 0 -
+vt 2 10 1 -
+vt 2 11 0 -
+vt 2 11 1 -
+vt 2 12 0 -
+vt 2 12 1 -
+vt 2 13 0 -
+vt 2 13 1 -
+vt 2 14 0 -
+vt 2 14 1 -
+vt 2 15 0 -
+vt 2 15 1 -
+vt 3 0 0 -
+vt 3 0 1 -
+vt 3 1 0 -
+vt 3 1 1 -
+vt 3 2 0 -
+vt 3 2 1 -
+vt 3 3 0 -
+vt 3 3 1 -
+vt 3 4 0 -
+vt 3 4 1 -
+vt 3 5 0 -
+vt 3 5 1 -
+vt 3 6 0 -
+vt 3 6 1 -
+vt 3 7 0 -
+vt 3 7 1 -
+vt 3 8 0 -
+vt 3 8 1 -
+vt 3 9 0 -
+vt 3 9 1 -
+vt 3 10 0 -
+vt 3 10 1 -
+vt 3 11 0 -
+vt 3 11 1 -
+vt 3 12 0 -
+vt 3 12 1 -
+vt 3 13 0 -
+vt 3 13 1 -
+vt 3 14 0 -
+vt 3 14 1 -
+vt 3 15 0 -
+vt 3 15 1 -
+vt 4 0 0 -
+vt 4 0 1 -
+vt 4 1 0 -
+vt 4 1 1 -
+vt 4 2 0 -
+vt 4 2 1 -
+vt 4 3 0 -
+vt 4 3 1 -
+vt 4 4 0 -
+vt 4 4 1 -
+vt 4 5 0 -
+vt 4 5 1 -
+vt 4 6 0 -
+vt 4 6 1 -
+vt 4 7 0 -
+vt 4 7 1 -
+vt 4 8 0 -
+vt 4 8 1 -
+vt 4 9 0 -
+vt 4 9 1 -
+vt 4 10 0 -
+vt 4 10 1 -
+vt 4 11 0 -
+vt 4 11 1 -
+vt 4 12 0 -
+vt 4 12 1 -
+vt 4 13 0 -
+vt 4 13 1 -
+vt 4 14 0 -
+vt 4 14 1 -
+vt 4 15 0 -
+vt 4 15 1 -
+vt 5 0 0 -
+vt 5 0 1 -
+vt 5 1 0 -
+vt 5 1 1 -
+vt 5 2 0 -
+vt 5 2 1 -
+vt 5 3 0 -
+vt 5 3 1 -
+vt 5 4 0 -
+vt 5 4 1 -
+vt 5 5 0 -
+vt 5 5 1 -
+vt 5 6 0 -
+vt 5 6 1 -
+vt 5 7 0 -
+vt 5 7 1 -
+vt 5 8 0 -
+vt 5 8 1 -
+vt 5 9 0 -
+vt 5 9 1 -
+vt 5 10 0 -
+vt 5 10 1 -
+vt 5 11 0 -
+vt 5 11 1 -
+vt 5 12 0 -
+vt 5 12 1 -
+vt 5 13 0 -
+vt 5 13 1 -
+vt 5 14 0 -
+vt 5 14 1 -
+vt 5 15 0 -
+vt 5 15 1 -
+vt 6 0 0 -
+vt 6 0 1 -
+vt 6 1 0 -
+vt 6 1 1 -
+vt 6 2 0 -
+vt 6 2 1 -
+vt 6 3 0 -
+vt 6 3 1 -
+vt 6 4 0 -
+vt 6 4 1 -
+vt 6 5 0 -
+vt 6 5 1 -
+vt 6 6 0 -
+vt 6 6 1 -
+vt 6 7 0 -
+vt 6 7 1 -
+vt 6 8 0 -
+vt 6 8 1 -
+vt 6 9 0 -
+vt 6 9 1 -
+vt 6 10 0 -
+vt 6 10 1 -
+vt 6 11 0 -
+vt 6 11 1 -
+vt 6 12 0 -
+vt 6 12 1 -
+vt 6 13 0 -
+vt 6 13 1 -
+vt 6 14 0 -
+vt 6 14 1 -
+vt 6 15 0 -
+vt 6 15 1 -
+vt 7 0 0 -
+vt 7 0 1 -
+vt 7 1 0 -
+vt 7 1 1 -
+vt 7 2 0 -
+vt 7 2 1 -
+vt 7 3 0 -
+vt 7 3 1 -
+vt 7 4 0 -
+vt 7 4 1 -
+vt 7 5 0 -
+vt 7 5 1 -
+vt 7 6 0 -
+vt 7 6 1 -
+vt 7 7 0 -
+vt 7 7 1 -
+vt 7 8 0 -
+vt 7 8 1 -
+vt 7 9 0 -
+vt 7 9 1 -
+vt 7 10 0 -
+vt 7 10 1 -
+vt 7 11 0 -
+vt 7 11 1 -
+vt 7 12 0 -
+vt 7 12 1 -
+vt 7 13 0 -
+vt 7 13 1 -
+vt 7 14 0 -
+vt 7 14 1 -
+vt 7 15 0 -
+vt 7 15 1 -
+vt 8 0 0 08
+vt 8 0 1 08
+vt 8 1 0 08
+vt 8 1 1 08
+vt 8 2 0 00
+vt 8 2 1 00
+vt 8 3 0 08
+vt 8 3 1 08
+vt 8 4 0 08
+vt 8 4 1 08
+vt 8 5 0 08
+vt 8 5 1 08
+vt 8 6 0 08
+vt 8 6 1 08
+vt 8 7 0 08
+vt 8 7 1 08
+vt 8 8 0 08
+vt 8 8 1 08
+vt 8 9 0 08
+vt 8 9 1 08
+vt 8 10 0 08
+vt 8 10 1 08
+vt 8 11 0 08
+vt 8 11 1 08
+vt 8 12 0 08
+vt 8 12 1 08
+vt 8 13 0 08
+vt 8 13 1 08
+vt 8 14 0 08
+vt 8 14 1 08
+vt 8 15 0 08
+vt 8 15 1 08
+vt 9 0 0 09
+vt 9 0 1 09
+vt 9 1 0 09
+vt 9 1 1 09
+vt 9 2 0 09
+vt 9 2 1 09
+vt 9 3 0 09
+vt 9 3 1 09
+vt 9 4 0 09
+vt 9 4 1 09
+vt 9 5 0 09
+vt 9 5 1 09
+vt 9 6 0 09
+vt 9 6 1 09
+vt 9 7 0 09
+vt 9 7 1 09
+vt 9 8 0 09
+vt 9 8 1 09
+vt 9 9 0 09
+vt 9 9 1 09
+vt 9 10 0 09
+vt 9 10 1 09
+vt 9 11 0 09
+vt 9 11 1 09
+vt 9 12 0 09
+vt 9 12 1 09
+vt 9 13 0 09
+vt 9 13 1 09
+vt 9 14 0 09
+vt 9 14 1 09
+vt 9 15 0 09
+vt 9 15 1 09
+vt 10 0 0 -
+vt 10 0 1 -
+vt 10 1 0 -
+vt 10 1 1 -
+vt 10 2 0 -
+vt 10 2 1 -
+vt 10 3 0 -
+vt 10 3 1 -
+vt 10 4 0 -
+vt 10 4 1 -
+vt 10 5 0 -
+vt 10 5 1 -
+vt 10 6 0 -
+vt 10 6 1 -
+vt 10 7 0 -
+vt 10 7 1 -
+vt 10 8 0 -
+vt 10 8 1 -
+vt 10 9 0 -
+vt 10 9 1 -
+vt 10 10 0 -
+vt 10 10 1 -
+vt 10 11 0 -
+vt 10 11 1 -
+vt 10 12 0 -
+vt 10 12 1 -
+vt 10 13 0 -
+vt 10 13 1 -
+vt 10 14 0 -
+vt 10 14 1 -
+vt 10 15 0 -
+vt 10 15 1 -
+vt 11 0 0 -
+vt 11 0 1 -
+vt 11 1 0 -
+vt 11 1 1 -
+vt 11 2 0 -
+vt 11 2 1 -
+vt 11 3 0 -
+vt 11 3 1 -
+vt 11 4 0 -
+vt 11 4 1 -
+vt 11 5 0 -
+vt 11 5 1 -
+vt 11 6 0 -
+vt 11 6 1 -
+vt 11 7 0 -
+vt 11 7 1 -
+vt 11 8 0 -
+vt 11 8 1 -
+vt 11 9 0 -
+vt 11 9 1 -
+vt 11 10 0 -
+vt 11 10 1 -
+vt 11 11 0 -
+vt 11 11 1 -
+vt 11 12 0 -
+vt 11 12 1 -
+vt 11 13 0 -
+vt 11 13 1 -
+vt 11 14 0 -
+vt 11 14 1 -
+vt 11 15 0 -
+vt 11 15 1 -
+vt 12 0 0 -
+vt 12 0 1 -
+vt 12 1 0 -
+vt 12 1 1 -
+vt 12 2 0 -
+vt 12 2 1 -
+vt 12 3 0 -
+vt 12 3 1 -
+vt 12 4 0 -
+vt 12 4 1 -
+vt 12 5 0 -
+vt 12 5 1 -
+vt 12 6 0 -
+vt 12 6 1 -
+vt 12 7 0 -
+vt 12 7 1 -
+vt 12 8 0 -
+vt 12 8 1 -
+vt 12 9 0 -
+vt 12 9 1 -
+vt 12 10 0 -
+vt 12 10 1 -
+vt 12 11 0 -
+vt 12 11 1 -
+vt 12 12 0 -
+vt 12 12 1 -
+vt 12 13 0 -
+vt 12 13 1 -
+vt 12 14 0 -
+vt 12 14 1 -
+vt 12 15 0 -
+vt 12 15 1 -
+vt 13 0 0 0d
+vt 13 0 1 0d
+vt 13 1 0 0d
+vt 13 1 1 0d
+vt 13 2 0 0d
+vt 13 2 1 0d
+vt 13 3 0 0d
+vt 13 3 1 0d
+vt 13 4 0 0d
+vt 13 4 1 0d
+vt 13 5 0 0d
+vt 13 5 1 0d
+vt 13 6 0 0d
+vt 13 6 1 0d
+vt 13 7 0 0d
+vt 13 7 1 0d
+vt 13 8 0 0d
+vt 13 8 1 0d
+vt 13 9 0 0d
+vt 13 9 1 0d
+vt 13 10 0 0d
+vt 13 10 1 0d
+vt 13 11 0 0d
+vt 13 11 1 0d
+vt 13 12 0 0d
+vt 13 12 1 0d
+vt 13 13 0 0d
+vt 13 13 1 0d
+vt 13 14 0 0d
+vt 13 14 1 0d
+vt 13 15 0 0d
+vt 13 15 1 0d
+vt 14 0 0 -
+vt 14 0 1 -
+vt 14 1 0 -
+vt 14 1 1 -
+vt 14 2 0 -
+vt 14 2 1 -
+vt 14 3 0 -
+vt 14 3 1 -
+vt 14 4 0 -
+vt 14 4 1 -
+vt 14 5 0 -
+vt 14 5 1 -
+vt 14 6 0 -
+vt 14 6 1 -
+vt 14 7 0 -
+vt 14 7 1 -
+vt 14 8 0 -
+vt 14 8 1 -
+vt 14 9 0 -
+vt 14 9 1 -
+vt 14 10 0 -
+vt 14 10 1 -
+vt 14 11 0 -
+vt 14 11 1 -
+vt 14 12 0 -
+vt 14 12 1 -
+vt 14 13 0 -
+vt 14 13 1 -
+vt 14 14 0 -
+vt 14 14 1 -
+vt 14 15 0 -
+vt 14 15 1 -
+vt 15 0 0 -
+vt 15 0 1 -
+vt 15 1 0 -
+vt 15 1 1 -
+vt 15 2 0 -
+vt 15 2 1 -
+vt 15 3 0 -
+vt 15 3 1 -
+vt 15 4 0 -
+vt 15 4 1 -
+vt 15 5 0 -
+vt 15 5 1 -
+vt 15 6 0 -
+vt 15 6 1 -
+vt 15 7 0 -
+vt 15 7 1 -
+vt 15 8 0 -
+vt 15 8 1 -
+vt 15 9 0 -
+vt 15 9 1 -
+vt 15 10 0 -
+vt 15 10 1 -
+vt 15 11 0 -
+vt 15 11 1 -
+vt 15 12 0 -
+vt 15 12 1 -
+vt 15 13 0 -
+vt 15 13 1 -
+vt 15 14 0 -
+vt 15 14 1 -
+vt 15 15 0 -
+vt 15 15 1 -
+vt 16 0 0 -
+vt 16 0 1 -
+vt 16 1 0 -
+vt 16 1 1 -
+vt 16 2 0 -
+vt 16 2 1 -
+vt 16 3 0 -
+vt 16 3 1 -
+vt 16 4 0 -
+vt 16 4 1 -
+vt 16 5 0 -
+vt 16 5 1 -
+vt 16 6 0 -
+vt 16 6 1 -
+vt 16 7 0 -
+vt 16 7 1 -
+vt 16 8 0 -
+vt 16 8 1 -
+vt 16 9 0 -
+vt 16 9 1 -
+vt 16 10 0 -
+vt 16 10 1 -
+vt 16 11 0 -
+vt 16 11 1 -
+vt 16 12 0 -
+vt 16 12 1 -
+vt 16 13 0 -
+vt 16 13 1 -
+vt 16 14 0 -
+vt 16 14 1 -
+vt 16 15 0 -
+vt 16 15 1 -
+vt 17 0 0 -
+vt 17 0 1 -
+vt 17 1 0 -
+vt 17 1 1 -
+vt 17 2 0 -
+vt 17 2 1 -
+vt 17 3 0 -
+vt 17 3 1 -
+vt 17 4 0 -
+vt 17 4 1 -
+vt 17 5 0 -
+vt 17 5 1 -
+vt 17 6 0 -
+vt 17 6 1 -
+vt 17 7 0 -
+vt 17 7 1 -
+vt 17 8 0 -
+vt 17 8 1 -
+vt 17 9 0 -
+vt 17 9 1 -
+vt 17 10 0 -
+vt 17 10 1 -
+vt 17 11 0 -
+vt 17 11 1 -
+vt 17 12 0 -
+vt 17 12 1 -
+vt 17 13 0 -
+vt 17 13 1 -
+vt 17 14 0 -
+vt 17 14 1 -
+vt 17 15 0 -
+vt 17 15 1 -
+vt 18 0 0 -
+vt 18 0 1 -
+vt 18 1 0 -
+vt 18 1 1 -
+vt 18 2 0 -
+vt 18 2 1 -
+vt 18 3 0 -
+vt 18 3 1 -
+vt 18 4 0 -
+vt 18 4 1 -
+vt 18 5 0 -
+vt 18 5 1 -
+vt 18 6 0 -
+vt 18 6 1 -
+vt 18 7 0 -
+vt 18 7 1 -
+vt 18 8 0 -
+vt 18 8 1 -
+vt 18 9 0 -
+vt 18 9 1 -
+vt 18 10 0 -
+vt 18 10 1 -
+vt 18 11 0 -
+vt 18 11 1 -
+vt 18 12 0 -
+vt 18 12 1 -
+vt 18 13 0 -
+vt 18 13 1 -
+vt 18 14 0 -
+vt 18 14 1 -
+vt 18 15 0 -
+vt 18 15 1 -
+vt 19 0 0 -
+vt 19 0 1 -
+vt 19 1 0 -
+vt 19 1 1 -
+vt 19 2 0 -
+vt 19 2 1 -
+vt 19 3 0 -
+vt 19 3 1 -
+vt 19 4 0 -
+vt 19 4 1 -
+vt 19 5 0 -
+vt 19 5 1 -
+vt 19 6 0 -
+vt 19 6 1 -
+vt 19 7 0 -
+vt 19 7 1 -
+vt 19 8 0 -
+vt 19 8 1 -
+vt 19 9 0 -
+vt 19 9 1 -
+vt 19 10 0 -
+vt 19 10 1 -
+vt 19 11 0 -
+vt 19 11 1 -
+vt 19 12 0 -
+vt 19 12 1 -
+vt 19 13 0 -
+vt 19 13 1 -
+vt 19 14 0 -
+vt 19 14 1 -
+vt 19 15 0 -
+vt 19 15 1 -
+vt 20 0 0 -
+vt 20 0 1 -
+vt 20 1 0 -
+vt 20 1 1 -
+vt 20 2 0 -
+vt 20 2 1 -
+vt 20 3 0 -
+vt 20 3 1 -
+vt 20 4 0 -
+vt 20 4 1 -
+vt 20 5 0 -
+vt 20 5 1 -
+vt 20 6 0 -
+vt 20 6 1 -
+vt 20 7 0 -
+vt 20 7 1 -
+vt 20 8 0 -
+vt 20 8 1 -
+vt 20 9 0 -
+vt 20 9 1 -
+vt 20 10 0 -
+vt 20 10 1 -
+vt 20 11 0 -
+vt 20 11 1 -
+vt 20 12 0 -
+vt 20 12 1 -
+vt 20 13 0 -
+vt 20 13 1 -
+vt 20 14 0 -
+vt 20 14 1 -
+vt 20 15 0 -
+vt 20 15 1 -
+vt 21 0 0 -
+vt 21 0 1 -
+vt 21 1 0 -
+vt 21 1 1 -
+vt 21 2 0 -
+vt 21 2 1 -
+vt 21 3 0 -
+vt 21 3 1 -
+vt 21 4 0 -
+vt 21 4 1 -
+vt 21 5 0 -
+vt 21 5 1 -
+vt 21 6 0 -
+vt 21 6 1 -
+vt 21 7 0 -
+vt 21 7 1 -
+vt 21 8 0 -
+vt 21 8 1 -
+vt 21 9 0 -
+vt 21 9 1 -
+vt 21 10 0 -
+vt 21 10 1 -
+vt 21 11 0 -
+vt 21 11 1 -
+vt 21 12 0 -
+vt 21 12 1 -
+vt 21 13 0 -
+vt 21 13 1 -
+vt 21 14 0 -
+vt 21 14 1 -
+vt 21 15 0 -
+vt 21 15 1 -
+vt 22 0 0 -
+vt 22 0 1 -
+vt 22 1 0 -
+vt 22 1 1 -
+vt 22 2 0 -
+vt 22 2 1 -
+vt 22 3 0 -
+vt 22 3 1 -
+vt 22 4 0 -
+vt 22 4 1 -
+vt 22 5 0 -
+vt 22 5 1 -
+vt 22 6 0 -
+vt 22 6 1 -
+vt 22 7 0 -
+vt 22 7 1 -
+vt 22 8 0 -
+vt 22 8 1 -
+vt 22 9 0 -
+vt 22 9 1 -
+vt 22 10 0 -
+vt 22 10 1 -
+vt 22 11 0 -
+vt 22 11 1 -
+vt 22 12 0 -
+vt 22 12 1 -
+vt 22 13 0 -
+vt 22 13 1 -
+vt 22 14 0 -
+vt 22 14 1 -
+vt 22 15 0 -
+vt 22 15 1 -
+vt 23 0 0 -
+vt 23 0 1 -
+vt 23 1 0 -
+vt 23 1 1 -
+vt 23 2 0 -
+vt 23 2 1 -
+vt 23 3 0 -
+vt 23 3 1 -
+vt 23 4 0 -
+vt 23 4 1 -
+vt 23 5 0 -
+vt 23 5 1 -
+vt 23 6 0 -
+vt 23 6 1 -
+vt 23 7 0 -
+vt 23 7 1 -
+vt 23 8 0 -
+vt 23 8 1 -
+vt 23 9 0 -
+vt 23 9 1 -
+vt 23 10 0 -
+vt 23 10 1 -
+vt 23 11 0 -
+vt 23 11 1 -
+vt 23 12 0 -
+vt 23 12 1 -
+vt 23 13 0 -
+vt 23 13 1 -
+vt 23 14 0 -
+vt 23 14 1 -
+vt 23 15 0 -
+vt 23 15 1 -
+vt 24 0 0 -
+vt 24 0 1 -
+vt 24 1 0 -
+vt 24 1 1 -
+vt 24 2 0 -
+vt 24 2 1 -
+vt 24 3 0 -
+vt 24 3 1 -
+vt 24 4 0 -
+vt 24 4 1 -
+vt 24 5 0 -
+vt 24 5 1 -
+vt 24 6 0 -
+vt 24 6 1 -
+vt 24 7 0 -
+vt 24 7 1 -
+vt 24 8 0 -
+vt 24 8 1 -
+vt 24 9 0 -
+vt 24 9 1 -
+vt 24 10 0 -
+vt 24 10 1 -
+vt 24 11 0 -
+vt 24 11 1 -
+vt 24 12 0 -
+vt 24 12 1 -
+vt 24 13 0 -
+vt 24 13 1 -
+vt 24 14 0 -
+vt 24 14 1 -
+vt 24 15 0 -
+vt 24 15 1 -
+vt 25 0 0 -
+vt 25 0 1 -
+vt 25 1 0 -
+vt 25 1 1 -
+vt 25 2 0 -
+vt 25 2 1 -
+vt 25 3 0 -
+vt 25 3 1 -
+vt 25 4 0 -
+vt 25 4 1 -
+vt 25 5 0 -
+vt 25 5 1 -
+vt 25 6 0 -
+vt 25 6 1 -
+vt 25 7 0 -
+vt 25 7 1 -
+vt 25 8 0 -
+vt 25 8 1 -
+vt 25 9 0 -
+vt 25 9 1 -
+vt 25 10 0 -
+vt 25 10 1 -
+vt 25 11 0 -
+vt 25 11 1 -
+vt 25 12 0 -
+vt 25 12 1 -
+vt 25 13 0 -
+vt 25 13 1 -
+vt 25 14 0 -
+vt 25 14 1 -
+vt 25 15 0 -
+vt 25 15 1 -
+vt 26 0 0 -
+vt 26 0 1 -
+vt 26 1 0 -
+vt 26 1 1 -
+vt 26 2 0 -
+vt 26 2 1 -
+vt 26 3 0 -
+vt 26 3 1 -
+vt 26 4 0 -
+vt 26 4 1 -
+vt 26 5 0 -
+vt 26 5 1 -
+vt 26 6 0 -
+vt 26 6 1 -
+vt 26 7 0 -
+vt 26 7 1 -
+vt 26 8 0 -
+vt 26 8 1 -
+vt 26 9 0 -
+vt 26 9 1 -
+vt 26 10 0 -
+vt 26 10 1 -
+vt 26 11 0 -
+vt 26 11 1 -
+vt 26 12 0 -
+vt 26 12 1 -
+vt 26 13 0 -
+vt 26 13 1 -
+vt 26 14 0 -
+vt 26 14 1 -
+vt 26 15 0 -
+vt 26 15 1 -
+vt 27 0 0 1b
+vt 27 0 1 1b
+vt 27 1 0 1b
+vt 27 1 1 1b
+vt 27 2 0 1b
+vt 27 2 1 1b
+vt 27 3 0 1b
+vt 27 3 1 1b
+vt 27 4 0 1b
+vt 27 4 1 1b
+vt 27 5 0 1b
+vt 27 5 1 1b
+vt 27 6 0 1b
+vt 27 6 1 1b
+vt 27 7 0 1b
+vt 27 7 1 1b
+vt 27 8 0 1b
+vt 27 8 1 1b
+vt 27 9 0 1b
+vt 27 9 1 1b
+vt 27 10 0 1b
+vt 27 10 1 1b
+vt 27 11 0 1b
+vt 27 11 1 1b
+vt 27 12 0 1b
+vt 27 12 1 1b
+vt 27 13 0 1b
+vt 27 13 1 1b
+vt 27 14 0 1b
+vt 27 14 1 1b
+vt 27 15 0 1b
+vt 27 15 1 1b
+vt 28 0 0 -
+vt 28 0 1 -
+vt 28 1 0 -
+vt 28 1 1 -
+vt 28 2 0 -
+vt 28 2 1 -
+vt 28 3 0 -
+vt 28 3 1 -
+vt 28 4 0 -
+vt 28 4 1 -
+vt 28 5 0 -
+vt 28 5 1 -
+vt 28 6 0 -
+vt 28 6 1 -
+vt 28 7 0 -
+vt 28 7 1 -
+vt 28 8 0 -
+vt 28 8 1 -
+vt 28 9 0 -
+vt 28 9 1 -
+vt 28 10 0 -
+vt 28 10 1 -
+vt 28 11 0 -
+vt 28 11 1 -
+vt 28 12 0 -
+vt 28 12 1 -
+vt 28 13 0 -
+vt 28 13 1 -
+vt 28 14 0 -
+vt 28 14 1 -
+vt 28 15 0 -
+vt 28 15 1 -
+vt 29 0 0 -
+vt 29 0 1 -
+vt 29 1 0 -
+vt 29 1 1 -
+vt 29 2 0 -
+vt 29 2 1 -
+vt 29 3 0 -
+vt 29 3 1 -
+vt 29 4 0 -
+vt 29 4 1 -
+vt 29 5 0 -
+vt 29 5 1 -
+vt 29 6 0 -
+vt 29 6 1 -
+vt 29 7 0 -
+vt 29 7 1 -
+vt 29 8 0 -
+vt 29 8 1 -
+vt 29 9 0 -
+vt 29 9 1 -
+vt 29 10 0 -
+vt 29 10 1 -
+vt 29 11 0 -
+vt 29 11 1 -
+vt 29 12 0 -
+vt 29 12 1 -
+vt 29 13 0 -
+vt 29 13 1 -
+vt 29 14 0 -
+vt 29 14 1 -
+vt 29 15 0 -
+vt 29 15 1 -
+vt 30 0 0 -
+vt 30 0 1 -
+vt 30 1 0 -
+vt 30 1 1 -
+vt 30 2 0 -
+vt 30 2 1 -
+vt 30 3 0 -
+vt 30 3 1 -
+vt 30 4 0 -
+vt 30 4 1 -
+vt 30 5 0 -
+vt 30 5 1 -
+vt 30 6 0 -
+vt 30 6 1 -
+vt 30 7 0 -
+vt 30 7 1 -
+vt 30 8 0 -
+vt 30 8 1 -
+vt 30 9 0 -
+vt 30 9 1 -
+vt 30 10 0 -
+vt 30 10 1 -
+vt 30 11 0 -
+vt 30 11 1 -
+vt 30 12 0 -
+vt 30 12 1 -
+vt 30 13 0 -
+vt 30 13 1 -
+vt 30 14 0 -
+vt 30 14 1 -
+vt 30 15 0 -
+vt 30 15 1 -
+vt 31 0 0 -
+vt 31 0 1 -
+vt 31 1 0 -
+vt 31 1 1 -
+vt 31 2 0 -
+vt 31 2 1 -
+vt 31 3 0 -
+vt 31 3 1 -
+vt 31 4 0 -
+vt 31 4 1 -
+vt 31 5 0 -
+vt 31 5 1 -
+vt 31 6 0 -
+vt 31 6 1 -
+vt 31 7 0 -
+vt 31 7 1 -
+vt 31 8 0 -
+vt 31 8 1 -
+vt 31 9 0 -
+vt 31 9 1 -
+vt 31 10 0 -
+vt 31 10 1 -
+vt 31 11 0 -
+vt 31 11 1 -
+vt 31 12 0 -
+vt 31 12 1 -
+vt 31 13 0 -
+vt 31 13 1 -
+vt 31 14 0 -
+vt 31 14 1 -
+vt 31 15 0 -
+vt 31 15 1 -
+vt 32 0 0 -
+vt 32 0 1 -
+vt 32 1 0 -
+vt 32 1 1 -
+vt 32 2 0 00
+vt 32 2 1 00
+vt 32 3 0 -
+vt 32 3 1 -
+vt 32 4 0 -
+vt 32 4 1 -
+vt 32 5 0 -
+vt 32 5 1 -
+vt 32 6 0 -
+vt 32 6 1 -
+vt 32 7 0 -
+vt 32 7 1 -
+vt 32 8 0 -
+vt 32 8 1 -
+vt 32 9 0 -
+vt 32 9 1 -
+vt 32 10 0 -
+vt 32 10 1 -
+vt 32 11 0 -
+vt 32 11 1 -
+vt 32 12 0 -
+vt 32 12 1 -
+vt 32 13 0 -
+vt 32 13 1 -
+vt 32 14 0 -
+vt 32 14 1 -
+vt 32 15 0 -
+vt 32 15 1 -
+vt 33 0 0 1b5b357e
+vt 33 0 1 1b5b357e
+vt 33 1 0 1b5b353b327e
+vt 33 1 1 1b5b353b327e
+vt 33 2 0 1b5b353b357e
+vt 33 2 1 1b5b353b357e
+vt 33 3 0 1b5b353b367e
+vt 33 3 1 1b5b353b367e
+vt 33 4 0 1b5b353b337e
+vt 33 4 1 1b5b353b337e
+vt 33 5 0 1b5b353b347e
+vt 33 5 1 1b5b353b347e
+vt 33 6 0 1b5b353b377e
+vt 33 6 1 1b5b353b377e
+vt 33 7 0 1b5b353b387e
+vt 33 7 1 1b5b353b387e
+vt 33 8 0 1b5b357e
+vt 33 8 1 1b5b357e
+vt 33 9 0 1b5b353b327e
+vt 33 9 1 1b5b353b327e
+vt 33 10 0 1b5b353b357e
+vt 33 10 1 1b5b353b357e
+vt 33 11 0 1b5b353b367e
+vt 33 11 1 1b5b353b367e
+vt 33 12 0 1b5b353b337e
+vt 33 12 1 1b5b353b337e
+vt 33 13 0 1b5b353b347e
+vt 33 13 1 1b5b353b347e
+vt 33 14 0 1b5b353b377e
+vt 33 14 1 1b5b353b377e
+vt 33 15 0 1b5b353b387e
+vt 33 15 1 1b5b353b387e
+vt 34 0 0 1b5b367e
+vt 34 0 1 1b5b367e
+vt 34 1 0 1b5b363b327e
+vt 34 1 1 1b5b363b327e
+vt 34 2 0 1b5b363b357e
+vt 34 2 1 1b5b363b357e
+vt 34 3 0 1b5b363b367e
+vt 34 3 1 1b5b363b367e
+vt 34 4 0 1b5b363b337e
+vt 34 4 1 1b5b363b337e
+vt 34 5 0 1b5b363b347e
+vt 34 5 1 1b5b363b347e
+vt 34 6 0 1b5b363b377e
+vt 34 6 1 1b5b363b377e
+vt 34 7 0 1b5b363b387e
+vt 34 7 1 1b5b363b387e
+vt 34 8 0 1b5b367e
+vt 34 8 1 1b5b367e
+vt 34 9 0 1b5b363b327e
+vt 34 9 1 1b5b363b327e
+vt 34 10 0 1b5b363b357e
+vt 34 10 1 1b5b363b357e
+vt 34 11 0 1b5b363b367e
+vt 34 11 1 1b5b363b367e
+vt 34 12 0 1b5b363b337e
+vt 34 12 1 1b5b363b337e
+vt 34 13 0 1b5b363b347e
+vt 34 13 1 1b5b363b347e
+vt 34 14 0 1b5b363b377e
+vt 34 14 1 1b5b363b377e
+vt 34 15 0 1b5b363b387e
+vt 34 15 1 1b5b363b387e
+vt 35 0 0 1b5b46
+vt 35 0 1 1b5b46
+vt 35 1 0 1b5b313b3246
+vt 35 1 1 1b5b313b3246
+vt 35 2 0 1b5b313b3546
+vt 35 2 1 1b5b313b3546
+vt 35 3 0 1b5b313b3646
+vt 35 3 1 1b5b313b3646
+vt 35 4 0 1b5b313b3346
+vt 35 4 1 1b5b313b3346
+vt 35 5 0 1b5b313b3446
+vt 35 5 1 1b5b313b3446
+vt 35 6 0 1b5b313b3746
+vt 35 6 1 1b5b313b3746
+vt 35 7 0 1b5b313b3846
+vt 35 7 1 1b5b313b3846
+vt 35 8 0 1b5b46
+vt 35 8 1 1b5b46
+vt 35 9 0 1b5b313b3246
+vt 35 9 1 1b5b313b3246
+vt 35 10 0 1b5b313b3546
+vt 35 10 1 1b5b313b3546
+vt 35 11 0 1b5b313b3646
+vt 35 11 1 1b5b313b3646
+vt 35 12 0 1b5b313b3346
+vt 35 12 1 1b5b313b3346
+vt 35 13 0 1b5b313b3446
+vt 35 13 1 1b5b313b3446
+vt 35 14 0 1b5b313b3746
+vt 35 14 1 1b5b313b3746
+vt 35 15 0 1b5b313b3846
+vt 35 15 1 1b5b313b3846
+vt 36 0 0 1b5b48
+vt 36 0 1 1b5b48
+vt 36 1 0 1b5b313b3248
+vt 36 1 1 1b5b313b3248
+vt 36 2 0 1b5b313b3548
+vt 36 2 1 1b5b313b3548
+vt 36 3 0 1b5b313b3648
+vt 36 3 1 1b5b313b3648
+vt 36 4 0 1b5b313b3348
+vt 36 4 1 1b5b313b3348
+vt 36 5 0 1b5b313b3448
+vt 36 5 1 1b5b313b3448
+vt 36 6 0 1b5b313b3748
+vt 36 6 1 1b5b313b3748
+vt 36 7 0 1b5b313b3848
+vt 36 7 1 1b5b313b3848
+vt 36 8 0 1b5b48
+vt 36 8 1 1b5b48
+vt 36 9 0 1b5b313b3248
+vt 36 9 1 1b5b313b3248
+vt 36 10 0 1b5b313b3548
+vt 36 10 1 1b5b313b3548
+vt 36 11 0 1b5b313b3648
+vt 36 11 1 1b5b313b3648
+vt 36 12 0 1b5b313b3348
+vt 36 12 1 1b5b313b3348
+vt 36 13 0 1b5b313b3448
+vt 36 13 1 1b5b313b3448
+vt 36 14 0 1b5b313b3748
+vt 36 14 1 1b5b313b3748
+vt 36 15 0 1b5b313b3848
+vt 36 15 1 1b5b313b3848
+vt 37 0 0 1b5b44
+vt 37 0 1 1b4f44
+vt 37 1 0 1b5b313b3244
+vt 37 1 1 1b5b313b3244
+vt 37 2 0 1b5b313b3544
+vt 37 2 1 1b5b313b3544
+vt 37 3 0 1b5b313b3644
+vt 37 3 1 1b5b313b3644
+vt 37 4 0 1b5b313b3344
+vt 37 4 1 1b5b313b3344
+vt 37 5 0 1b5b313b3444
+vt 37 5 1 1b5b313b3444
+vt 37 6 0 1b5b313b3744
+vt 37 6 1 1b5b313b3744
+vt 37 7 0 1b5b313b3844
+vt 37 7 1 1b5b313b3844
+vt 37 8 0 1b5b44
+vt 37 8 1 1b4f44
+vt 37 9 0 1b5b313b3244
+vt 37 9 1 1b5b313b3244
+vt 37 10 0 1b5b313b3544
+vt 37 10 1 1b5b313b3544
+vt 37 11 0 1b5b313b3644
+vt 37 11 1 1b5b313b3644
+vt 37 12 0 1b5b313b3344
+vt 37 12 1 1b5b313b3344
+vt 37 13 0 1b5b313b3444
+vt 37 13 1 1b5b313b3444
+vt 37 14 0 1b5b313b3744
+vt 37 14 1 1b5b313b3744
+vt 37 15 0 1b5b313b3844
+vt 37 15 1 1b5b313b3844
+vt 38 0 0 1b5b41
+vt 38 0 1 1b4f41
+vt 38 1 0 1b5b313b3241
+vt 38 1 1 1b5b313b3241
+vt 38 2 0 1b5b313b3541
+vt 38 2 1 1b5b313b3541
+vt 38 3 0 1b5b313b3641
+vt 38 3 1 1b5b313b3641
+vt 38 4 0 1b5b313b3341
+vt 38 4 1 1b5b313b3341
+vt 38 5 0 1b5b313b3441
+vt 38 5 1 1b5b313b3441
+vt 38 6 0 1b5b313b3741
+vt 38 6 1 1b5b313b3741
+vt 38 7 0 1b5b313b3841
+vt 38 7 1 1b5b313b3841
+vt 38 8 0 1b5b41
+vt 38 8 1 1b4f41
+vt 38 9 0 1b5b313b3241
+vt 38 9 1 1b5b313b3241
+vt 38 10 0 1b5b313b3541
+vt 38 10 1 1b5b313b3541
+vt 38 11 0 1b5b313b3641
+vt 38 11 1 1b5b313b3641
+vt 38 12 0 1b5b313b3341
+vt 38 12 1 1b5b313b3341
+vt 38 13 0 1b5b313b3441
+vt 38 13 1 1b5b313b3441
+vt 38 14 0 1b5b313b3741
+vt 38 14 1 1b5b313b3741
+vt 38 15 0 1b5b313b3841
+vt 38 15 1 1b5b313b3841
+vt 39 0 0 1b5b43
+vt 39 0 1 1b4f43
+vt 39 1 0 1b5b313b3243
+vt 39 1 1 1b5b313b3243
+vt 39 2 0 1b5b313b3543
+vt 39 2 1 1b5b313b3543
+vt 39 3 0 1b5b313b3643
+vt 39 3 1 1b5b313b3643
+vt 39 4 0 1b5b313b3343
+vt 39 4 1 1b5b313b3343
+vt 39 5 0 1b5b313b3443
+vt 39 5 1 1b5b313b3443
+vt 39 6 0 1b5b313b3743
+vt 39 6 1 1b5b313b3743
+vt 39 7 0 1b5b313b3843
+vt 39 7 1 1b5b313b3843
+vt 39 8 0 1b5b43
+vt 39 8 1 1b4f43
+vt 39 9 0 1b5b313b3243
+vt 39 9 1 1b5b313b3243
+vt 39 10 0 1b5b313b3543
+vt 39 10 1 1b5b313b3543
+vt 39 11 0 1b5b313b3643
+vt 39 11 1 1b5b313b3643
+vt 39 12 0 1b5b313b3343
+vt 39 12 1 1b5b313b3343
+vt 39 13 0 1b5b313b3443
+vt 39 13 1 1b5b313b3443
+vt 39 14 0 1b5b313b3743
+vt 39 14 1 1b5b313b3743
+vt 39 15 0 1b5b313b3843
+vt 39 15 1 1b5b313b3843
+vt 40 0 0 1b5b42
+vt 40 0 1 1b4f42
+vt 40 1 0 1b5b313b3242
+vt 40 1 1 1b5b313b3242
+vt 40 2 0 1b5b313b3542
+vt 40 2 1 1b5b313b3542
+vt 40 3 0 1b5b313b3642
+vt 40 3 1 1b5b313b3642
+vt 40 4 0 1b5b313b3342
+vt 40 4 1 1b5b313b3342
+vt 40 5 0 1b5b313b3442
+vt 40 5 1 1b5b313b3442
+vt 40 6 0 1b5b313b3742
+vt 40 6 1 1b5b313b3742
+vt 40 7 0 1b5b313b3842
+vt 40 7 1 1b5b313b3842
+vt 40 8 0 1b5b42
+vt 40 8 1 1b4f42
+vt 40 9 0 1b5b313b3242
+vt 40 9 1 1b5b313b3242
+vt 40 10 0 1b5b313b3542
+vt 40 10 1 1b5b313b3542
+vt 40 11 0 1b5b313b3642
+vt 40 11 1 1b5b313b3642
+vt 40 12 0 1b5b313b3342
+vt 40 12 1 1b5b313b3342
+vt 40 13 0 1b5b313b3442
+vt 40 13 1 1b5b313b3442
+vt 40 14 0 1b5b313b3742
+vt 40 14 1 1b5b313b3742
+vt 40 15 0 1b5b313b3842
+vt 40 15 1 1b5b313b3842
+vt 41 0 0 -
+vt 41 0 1 -
+vt 41 1 0 -
+vt 41 1 1 -
+vt 41 2 0 -
+vt 41 2 1 -
+vt 41 3 0 -
+vt 41 3 1 -
+vt 41 4 0 -
+vt 41 4 1 -
+vt 41 5 0 -
+vt 41 5 1 -
+vt 41 6 0 -
+vt 41 6 1 -
+vt 41 7 0 -
+vt 41 7 1 -
+vt 41 8 0 -
+vt 41 8 1 -
+vt 41 9 0 -
+vt 41 9 1 -
+vt 41 10 0 -
+vt 41 10 1 -
+vt 41 11 0 -
+vt 41 11 1 -
+vt 41 12 0 -
+vt 41 12 1 -
+vt 41 13 0 -
+vt 41 13 1 -
+vt 41 14 0 -
+vt 41 14 1 -
+vt 41 15 0 -
+vt 41 15 1 -
+vt 42 0 0 -
+vt 42 0 1 -
+vt 42 1 0 -
+vt 42 1 1 -
+vt 42 2 0 -
+vt 42 2 1 -
+vt 42 3 0 -
+vt 42 3 1 -
+vt 42 4 0 -
+vt 42 4 1 -
+vt 42 5 0 -
+vt 42 5 1 -
+vt 42 6 0 -
+vt 42 6 1 -
+vt 42 7 0 -
+vt 42 7 1 -
+vt 42 8 0 -
+vt 42 8 1 -
+vt 42 9 0 -
+vt 42 9 1 -
+vt 42 10 0 -
+vt 42 10 1 -
+vt 42 11 0 -
+vt 42 11 1 -
+vt 42 12 0 -
+vt 42 12 1 -
+vt 42 13 0 -
+vt 42 13 1 -
+vt 42 14 0 -
+vt 42 14 1 -
+vt 42 15 0 -
+vt 42 15 1 -
+vt 43 0 0 -
+vt 43 0 1 -
+vt 43 1 0 -
+vt 43 1 1 -
+vt 43 2 0 -
+vt 43 2 1 -
+vt 43 3 0 -
+vt 43 3 1 -
+vt 43 4 0 -
+vt 43 4 1 -
+vt 43 5 0 -
+vt 43 5 1 -
+vt 43 6 0 -
+vt 43 6 1 -
+vt 43 7 0 -
+vt 43 7 1 -
+vt 43 8 0 -
+vt 43 8 1 -
+vt 43 9 0 -
+vt 43 9 1 -
+vt 43 10 0 -
+vt 43 10 1 -
+vt 43 11 0 -
+vt 43 11 1 -
+vt 43 12 0 -
+vt 43 12 1 -
+vt 43 13 0 -
+vt 43 13 1 -
+vt 43 14 0 -
+vt 43 14 1 -
+vt 43 15 0 -
+vt 43 15 1 -
+vt 44 0 0 -
+vt 44 0 1 -
+vt 44 1 0 -
+vt 44 1 1 -
+vt 44 2 0 -
+vt 44 2 1 -
+vt 44 3 0 -
+vt 44 3 1 -
+vt 44 4 0 -
+vt 44 4 1 -
+vt 44 5 0 -
+vt 44 5 1 -
+vt 44 6 0 -
+vt 44 6 1 -
+vt 44 7 0 -
+vt 44 7 1 -
+vt 44 8 0 -
+vt 44 8 1 -
+vt 44 9 0 -
+vt 44 9 1 -
+vt 44 10 0 -
+vt 44 10 1 -
+vt 44 11 0 -
+vt 44 11 1 -
+vt 44 12 0 -
+vt 44 12 1 -
+vt 44 13 0 -
+vt 44 13 1 -
+vt 44 14 0 -
+vt 44 14 1 -
+vt 44 15 0 -
+vt 44 15 1 -
+vt 45 0 0 1b5b327e
+vt 45 0 1 1b5b327e
+vt 45 1 0 1b5b323b327e
+vt 45 1 1 1b5b323b327e
+vt 45 2 0 1b5b323b357e
+vt 45 2 1 1b5b323b357e
+vt 45 3 0 1b5b323b367e
+vt 45 3 1 1b5b323b367e
+vt 45 4 0 1b5b323b337e
+vt 45 4 1 1b5b323b337e
+vt 45 5 0 1b5b323b347e
+vt 45 5 1 1b5b323b347e
+vt 45 6 0 1b5b323b377e
+vt 45 6 1 1b5b323b377e
+vt 45 7 0 1b5b323b387e
+vt 45 7 1 1b5b323b387e
+vt 45 8 0 1b5b327e
+vt 45 8 1 1b5b327e
+vt 45 9 0 1b5b323b327e
+vt 45 9 1 1b5b323b327e
+vt 45 10 0 1b5b323b357e
+vt 45 10 1 1b5b323b357e
+vt 45 11 0 1b5b323b367e
+vt 45 11 1 1b5b323b367e
+vt 45 12 0 1b5b323b337e
+vt 45 12 1 1b5b323b337e
+vt 45 13 0 1b5b323b347e
+vt 45 13 1 1b5b323b347e
+vt 45 14 0 1b5b323b377e
+vt 45 14 1 1b5b323b377e
+vt 45 15 0 1b5b323b387e
+vt 45 15 1 1b5b323b387e
+vt 46 0 0 1b5b337e
+vt 46 0 1 1b5b337e
+vt 46 1 0 1b5b333b327e
+vt 46 1 1 1b5b333b327e
+vt 46 2 0 1b5b333b357e
+vt 46 2 1 1b5b333b357e
+vt 46 3 0 1b5b333b367e
+vt 46 3 1 1b5b333b367e
+vt 46 4 0 1b5b333b337e
+vt 46 4 1 1b5b333b337e
+vt 46 5 0 1b5b333b347e
+vt 46 5 1 1b5b333b347e
+vt 46 6 0 1b5b333b377e
+vt 46 6 1 1b5b333b377e
+vt 46 7 0 1b5b333b387e
+vt 46 7 1 1b5b333b387e
+vt 46 8 0 1b5b337e
+vt 46 8 1 1b5b337e
+vt 46 9 0 1b5b333b327e
+vt 46 9 1 1b5b333b327e
+vt 46 10 0 1b5b333b357e
+vt 46 10 1 1b5b333b357e
+vt 46 11 0 1b5b333b367e
+vt 46 11 1 1b5b333b367e
+vt 46 12 0 1b5b333b337e
+vt 46 12 1 1b5b333b337e
+vt 46 13 0 1b5b333b347e
+vt 46 13 1 1b5b333b347e
+vt 46 14 0 1b5b333b377e
+vt 46 14 1 1b5b333b377e
+vt 46 15 0 1b5b333b387e
+vt 46 15 1 1b5b333b387e
+vt 47 0 0 -
+vt 47 0 1 -
+vt 47 1 0 -
+vt 47 1 1 -
+vt 47 2 0 -
+vt 47 2 1 -
+vt 47 3 0 -
+vt 47 3 1 -
+vt 47 4 0 -
+vt 47 4 1 -
+vt 47 5 0 -
+vt 47 5 1 -
+vt 47 6 0 -
+vt 47 6 1 -
+vt 47 7 0 -
+vt 47 7 1 -
+vt 47 8 0 -
+vt 47 8 1 -
+vt 47 9 0 -
+vt 47 9 1 -
+vt 47 10 0 -
+vt 47 10 1 -
+vt 47 11 0 -
+vt 47 11 1 -
+vt 47 12 0 -
+vt 47 12 1 -
+vt 47 13 0 -
+vt 47 13 1 -
+vt 47 14 0 -
+vt 47 14 1 -
+vt 47 15 0 -
+vt 47 15 1 -
+vt 48 0 0 -
+vt 48 0 1 -
+vt 48 1 0 -
+vt 48 1 1 -
+vt 48 2 0 -
+vt 48 2 1 -
+vt 48 3 0 -
+vt 48 3 1 -
+vt 48 4 0 -
+vt 48 4 1 -
+vt 48 5 0 -
+vt 48 5 1 -
+vt 48 6 0 -
+vt 48 6 1 -
+vt 48 7 0 -
+vt 48 7 1 -
+vt 48 8 0 -
+vt 48 8 1 -
+vt 48 9 0 -
+vt 48 9 1 -
+vt 48 10 0 -
+vt 48 10 1 -
+vt 48 11 0 -
+vt 48 11 1 -
+vt 48 12 0 -
+vt 48 12 1 -
+vt 48 13 0 -
+vt 48 13 1 -
+vt 48 14 0 -
+vt 48 14 1 -
+vt 48 15 0 -
+vt 48 15 1 -
+vt 49 0 0 -
+vt 49 0 1 -
+vt 49 1 0 -
+vt 49 1 1 -
+vt 49 2 0 -
+vt 49 2 1 -
+vt 49 3 0 -
+vt 49 3 1 -
+vt 49 4 0 -
+vt 49 4 1 -
+vt 49 5 0 -
+vt 49 5 1 -
+vt 49 6 0 -
+vt 49 6 1 -
+vt 49 7 0 -
+vt 49 7 1 -
+vt 49 8 0 -
+vt 49 8 1 -
+vt 49 9 0 -
+vt 49 9 1 -
+vt 49 10 0 -
+vt 49 10 1 -
+vt 49 11 0 -
+vt 49 11 1 -
+vt 49 12 0 -
+vt 49 12 1 -
+vt 49 13 0 -
+vt 49 13 1 -
+vt 49 14 0 -
+vt 49 14 1 -
+vt 49 15 0 -
+vt 49 15 1 -
+vt 50 0 0 -
+vt 50 0 1 -
+vt 50 1 0 -
+vt 50 1 1 -
+vt 50 2 0 -
+vt 50 2 1 -
+vt 50 3 0 -
+vt 50 3 1 -
+vt 50 4 0 -
+vt 50 4 1 -
+vt 50 5 0 -
+vt 50 5 1 -
+vt 50 6 0 -
+vt 50 6 1 -
+vt 50 7 0 -
+vt 50 7 1 -
+vt 50 8 0 -
+vt 50 8 1 -
+vt 50 9 0 -
+vt 50 9 1 -
+vt 50 10 0 -
+vt 50 10 1 -
+vt 50 11 0 -
+vt 50 11 1 -
+vt 50 12 0 -
+vt 50 12 1 -
+vt 50 13 0 -
+vt 50 13 1 -
+vt 50 14 0 -
+vt 50 14 1 -
+vt 50 15 0 -
+vt 50 15 1 -
+vt 51 0 0 -
+vt 51 0 1 -
+vt 51 1 0 -
+vt 51 1 1 -
+vt 51 2 0 -
+vt 51 2 1 -
+vt 51 3 0 -
+vt 51 3 1 -
+vt 51 4 0 -
+vt 51 4 1 -
+vt 51 5 0 -
+vt 51 5 1 -
+vt 51 6 0 -
+vt 51 6 1 -
+vt 51 7 0 -
+vt 51 7 1 -
+vt 51 8 0 -
+vt 51 8 1 -
+vt 51 9 0 -
+vt 51 9 1 -
+vt 51 10 0 -
+vt 51 10 1 -
+vt 51 11 0 -
+vt 51 11 1 -
+vt 51 12 0 -
+vt 51 12 1 -
+vt 51 13 0 -
+vt 51 13 1 -
+vt 51 14 0 -
+vt 51 14 1 -
+vt 51 15 0 -
+vt 51 15 1 -
+vt 52 0 0 -
+vt 52 0 1 -
+vt 52 1 0 -
+vt 52 1 1 -
+vt 52 2 0 -
+vt 52 2 1 -
+vt 52 3 0 -
+vt 52 3 1 -
+vt 52 4 0 -
+vt 52 4 1 -
+vt 52 5 0 -
+vt 52 5 1 -
+vt 52 6 0 -
+vt 52 6 1 -
+vt 52 7 0 -
+vt 52 7 1 -
+vt 52 8 0 -
+vt 52 8 1 -
+vt 52 9 0 -
+vt 52 9 1 -
+vt 52 10 0 -
+vt 52 10 1 -
+vt 52 11 0 -
+vt 52 11 1 -
+vt 52 12 0 -
+vt 52 12 1 -
+vt 52 13 0 -
+vt 52 13 1 -
+vt 52 14 0 -
+vt 52 14 1 -
+vt 52 15 0 -
+vt 52 15 1 -
+vt 53 0 0 -
+vt 53 0 1 -
+vt 53 1 0 -
+vt 53 1 1 -
+vt 53 2 0 -
+vt 53 2 1 -
+vt 53 3 0 -
+vt 53 3 1 -
+vt 53 4 0 -
+vt 53 4 1 -
+vt 53 5 0 -
+vt 53 5 1 -
+vt 53 6 0 -
+vt 53 6 1 -
+vt 53 7 0 -
+vt 53 7 1 -
+vt 53 8 0 -
+vt 53 8 1 -
+vt 53 9 0 -
+vt 53 9 1 -
+vt 53 10 0 -
+vt 53 10 1 -
+vt 53 11 0 -
+vt 53 11 1 -
+vt 53 12 0 -
+vt 53 12 1 -
+vt 53 13 0 -
+vt 53 13 1 -
+vt 53 14 0 -
+vt 53 14 1 -
+vt 53 15 0 -
+vt 53 15 1 -
+vt 54 0 0 -
+vt 54 0 1 -
+vt 54 1 0 -
+vt 54 1 1 -
+vt 54 2 0 1e
+vt 54 2 1 1e
+vt 54 3 0 1e
+vt 54 3 1 1e
+vt 54 4 0 -
+vt 54 4 1 -
+vt 54 5 0 -
+vt 54 5 1 -
+vt 54 6 0 1e
+vt 54 6 1 1e
+vt 54 7 0 1e
+vt 54 7 1 1e
+vt 54 8 0 -
+vt 54 8 1 -
+vt 54 9 0 -
+vt 54 9 1 -
+vt 54 10 0 1e
+vt 54 10 1 1e
+vt 54 11 0 1e
+vt 54 11 1 1e
+vt 54 12 0 -
+vt 54 12 1 -
+vt 54 13 0 -
+vt 54 13 1 -
+vt 54 14 0 1e
+vt 54 14 1 1e
+vt 54 15 0 1e
+vt 54 15 1 1e
+vt 55 0 0 -
+vt 55 0 1 -
+vt 55 1 0 -
+vt 55 1 1 -
+vt 55 2 0 -
+vt 55 2 1 -
+vt 55 3 0 -
+vt 55 3 1 -
+vt 55 4 0 -
+vt 55 4 1 -
+vt 55 5 0 -
+vt 55 5 1 -
+vt 55 6 0 -
+vt 55 6 1 -
+vt 55 7 0 -
+vt 55 7 1 -
+vt 55 8 0 -
+vt 55 8 1 -
+vt 55 9 0 -
+vt 55 9 1 -
+vt 55 10 0 -
+vt 55 10 1 -
+vt 55 11 0 -
+vt 55 11 1 -
+vt 55 12 0 -
+vt 55 12 1 -
+vt 55 13 0 -
+vt 55 13 1 -
+vt 55 14 0 -
+vt 55 14 1 -
+vt 55 15 0 -
+vt 55 15 1 -
+vt 56 0 0 -
+vt 56 0 1 -
+vt 56 1 0 -
+vt 56 1 1 -
+vt 56 2 0 -
+vt 56 2 1 -
+vt 56 3 0 -
+vt 56 3 1 -
+vt 56 4 0 -
+vt 56 4 1 -
+vt 56 5 0 -
+vt 56 5 1 -
+vt 56 6 0 -
+vt 56 6 1 -
+vt 56 7 0 -
+vt 56 7 1 -
+vt 56 8 0 -
+vt 56 8 1 -
+vt 56 9 0 -
+vt 56 9 1 -
+vt 56 10 0 -
+vt 56 10 1 -
+vt 56 11 0 -
+vt 56 11 1 -
+vt 56 12 0 -
+vt 56 12 1 -
+vt 56 13 0 -
+vt 56 13 1 -
+vt 56 14 0 -
+vt 56 14 1 -
+vt 56 15 0 -
+vt 56 15 1 -
+vt 57 0 0 -
+vt 57 0 1 -
+vt 57 1 0 -
+vt 57 1 1 -
+vt 57 2 0 -
+vt 57 2 1 -
+vt 57 3 0 -
+vt 57 3 1 -
+vt 57 4 0 -
+vt 57 4 1 -
+vt 57 5 0 -
+vt 57 5 1 -
+vt 57 6 0 -
+vt 57 6 1 -
+vt 57 7 0 -
+vt 57 7 1 -
+vt 57 8 0 -
+vt 57 8 1 -
+vt 57 9 0 -
+vt 57 9 1 -
+vt 57 10 0 -
+vt 57 10 1 -
+vt 57 11 0 -
+vt 57 11 1 -
+vt 57 12 0 -
+vt 57 12 1 -
+vt 57 13 0 -
+vt 57 13 1 -
+vt 57 14 0 -
+vt 57 14 1 -
+vt 57 15 0 -
+vt 57 15 1 -
+vt 58 0 0 -
+vt 58 0 1 -
+vt 58 1 0 -
+vt 58 1 1 -
+vt 58 2 0 -
+vt 58 2 1 -
+vt 58 3 0 -
+vt 58 3 1 -
+vt 58 4 0 -
+vt 58 4 1 -
+vt 58 5 0 -
+vt 58 5 1 -
+vt 58 6 0 -
+vt 58 6 1 -
+vt 58 7 0 -
+vt 58 7 1 -
+vt 58 8 0 -
+vt 58 8 1 -
+vt 58 9 0 -
+vt 58 9 1 -
+vt 58 10 0 -
+vt 58 10 1 -
+vt 58 11 0 -
+vt 58 11 1 -
+vt 58 12 0 -
+vt 58 12 1 -
+vt 58 13 0 -
+vt 58 13 1 -
+vt 58 14 0 -
+vt 58 14 1 -
+vt 58 15 0 -
+vt 58 15 1 -
+vt 59 0 0 -
+vt 59 0 1 -
+vt 59 1 0 -
+vt 59 1 1 -
+vt 59 2 0 -
+vt 59 2 1 -
+vt 59 3 0 -
+vt 59 3 1 -
+vt 59 4 0 -
+vt 59 4 1 -
+vt 59 5 0 -
+vt 59 5 1 -
+vt 59 6 0 -
+vt 59 6 1 -
+vt 59 7 0 -
+vt 59 7 1 -
+vt 59 8 0 -
+vt 59 8 1 -
+vt 59 9 0 -
+vt 59 9 1 -
+vt 59 10 0 -
+vt 59 10 1 -
+vt 59 11 0 -
+vt 59 11 1 -
+vt 59 12 0 -
+vt 59 12 1 -
+vt 59 13 0 -
+vt 59 13 1 -
+vt 59 14 0 -
+vt 59 14 1 -
+vt 59 15 0 -
+vt 59 15 1 -
+vt 60 0 0 -
+vt 60 0 1 -
+vt 60 1 0 -
+vt 60 1 1 -
+vt 60 2 0 -
+vt 60 2 1 -
+vt 60 3 0 -
+vt 60 3 1 -
+vt 60 4 0 -
+vt 60 4 1 -
+vt 60 5 0 -
+vt 60 5 1 -
+vt 60 6 0 -
+vt 60 6 1 -
+vt 60 7 0 -
+vt 60 7 1 -
+vt 60 8 0 -
+vt 60 8 1 -
+vt 60 9 0 -
+vt 60 9 1 -
+vt 60 10 0 -
+vt 60 10 1 -
+vt 60 11 0 -
+vt 60 11 1 -
+vt 60 12 0 -
+vt 60 12 1 -
+vt 60 13 0 -
+vt 60 13 1 -
+vt 60 14 0 -
+vt 60 14 1 -
+vt 60 15 0 -
+vt 60 15 1 -
+vt 61 0 0 -
+vt 61 0 1 -
+vt 61 1 0 -
+vt 61 1 1 -
+vt 61 2 0 -
+vt 61 2 1 -
+vt 61 3 0 -
+vt 61 3 1 -
+vt 61 4 0 -
+vt 61 4 1 -
+vt 61 5 0 -
+vt 61 5 1 -
+vt 61 6 0 -
+vt 61 6 1 -
+vt 61 7 0 -
+vt 61 7 1 -
+vt 61 8 0 -
+vt 61 8 1 -
+vt 61 9 0 -
+vt 61 9 1 -
+vt 61 10 0 -
+vt 61 10 1 -
+vt 61 11 0 -
+vt 61 11 1 -
+vt 61 12 0 -
+vt 61 12 1 -
+vt 61 13 0 -
+vt 61 13 1 -
+vt 61 14 0 -
+vt 61 14 1 -
+vt 61 15 0 -
+vt 61 15 1 -
+vt 62 0 0 -
+vt 62 0 1 -
+vt 62 1 0 -
+vt 62 1 1 -
+vt 62 2 0 -
+vt 62 2 1 -
+vt 62 3 0 -
+vt 62 3 1 -
+vt 62 4 0 -
+vt 62 4 1 -
+vt 62 5 0 -
+vt 62 5 1 -
+vt 62 6 0 -
+vt 62 6 1 -
+vt 62 7 0 -
+vt 62 7 1 -
+vt 62 8 0 -
+vt 62 8 1 -
+vt 62 9 0 -
+vt 62 9 1 -
+vt 62 10 0 -
+vt 62 10 1 -
+vt 62 11 0 -
+vt 62 11 1 -
+vt 62 12 0 -
+vt 62 12 1 -
+vt 62 13 0 -
+vt 62 13 1 -
+vt 62 14 0 -
+vt 62 14 1 -
+vt 62 15 0 -
+vt 62 15 1 -
+vt 63 0 0 -
+vt 63 0 1 -
+vt 63 1 0 -
+vt 63 1 1 -
+vt 63 2 0 -
+vt 63 2 1 -
+vt 63 3 0 -
+vt 63 3 1 -
+vt 63 4 0 -
+vt 63 4 1 -
+vt 63 5 0 -
+vt 63 5 1 -
+vt 63 6 0 -
+vt 63 6 1 -
+vt 63 7 0 -
+vt 63 7 1 -
+vt 63 8 0 -
+vt 63 8 1 -
+vt 63 9 0 -
+vt 63 9 1 -
+vt 63 10 0 -
+vt 63 10 1 -
+vt 63 11 0 -
+vt 63 11 1 -
+vt 63 12 0 -
+vt 63 12 1 -
+vt 63 13 0 -
+vt 63 13 1 -
+vt 63 14 0 -
+vt 63 14 1 -
+vt 63 15 0 -
+vt 63 15 1 -
+vt 64 0 0 -
+vt 64 0 1 -
+vt 64 1 0 -
+vt 64 1 1 -
+vt 64 2 0 -
+vt 64 2 1 -
+vt 64 3 0 -
+vt 64 3 1 -
+vt 64 4 0 -
+vt 64 4 1 -
+vt 64 5 0 -
+vt 64 5 1 -
+vt 64 6 0 -
+vt 64 6 1 -
+vt 64 7 0 -
+vt 64 7 1 -
+vt 64 8 0 -
+vt 64 8 1 -
+vt 64 9 0 -
+vt 64 9 1 -
+vt 64 10 0 -
+vt 64 10 1 -
+vt 64 11 0 -
+vt 64 11 1 -
+vt 64 12 0 -
+vt 64 12 1 -
+vt 64 13 0 -
+vt 64 13 1 -
+vt 64 14 0 -
+vt 64 14 1 -
+vt 64 15 0 -
+vt 64 15 1 -
+vt 65 0 0 -
+vt 65 0 1 -
+vt 65 1 0 -
+vt 65 1 1 -
+vt 65 2 0 01
+vt 65 2 1 01
+vt 65 3 0 -
+vt 65 3 1 -
+vt 65 4 0 -
+vt 65 4 1 -
+vt 65 5 0 -
+vt 65 5 1 -
+vt 65 6 0 -
+vt 65 6 1 -
+vt 65 7 0 -
+vt 65 7 1 -
+vt 65 8 0 -
+vt 65 8 1 -
+vt 65 9 0 -
+vt 65 9 1 -
+vt 65 10 0 -
+vt 65 10 1 -
+vt 65 11 0 -
+vt 65 11 1 -
+vt 65 12 0 -
+vt 65 12 1 -
+vt 65 13 0 -
+vt 65 13 1 -
+vt 65 14 0 -
+vt 65 14 1 -
+vt 65 15 0 -
+vt 65 15 1 -
+vt 66 0 0 -
+vt 66 0 1 -
+vt 66 1 0 -
+vt 66 1 1 -
+vt 66 2 0 02
+vt 66 2 1 02
+vt 66 3 0 -
+vt 66 3 1 -
+vt 66 4 0 -
+vt 66 4 1 -
+vt 66 5 0 -
+vt 66 5 1 -
+vt 66 6 0 -
+vt 66 6 1 -
+vt 66 7 0 -
+vt 66 7 1 -
+vt 66 8 0 -
+vt 66 8 1 -
+vt 66 9 0 -
+vt 66 9 1 -
+vt 66 10 0 -
+vt 66 10 1 -
+vt 66 11 0 -
+vt 66 11 1 -
+vt 66 12 0 -
+vt 66 12 1 -
+vt 66 13 0 -
+vt 66 13 1 -
+vt 66 14 0 -
+vt 66 14 1 -
+vt 66 15 0 -
+vt 66 15 1 -
+vt 67 0 0 -
+vt 67 0 1 -
+vt 67 1 0 -
+vt 67 1 1 -
+vt 67 2 0 03
+vt 67 2 1 03
+vt 67 3 0 -
+vt 67 3 1 -
+vt 67 4 0 -
+vt 67 4 1 -
+vt 67 5 0 -
+vt 67 5 1 -
+vt 67 6 0 -
+vt 67 6 1 -
+vt 67 7 0 -
+vt 67 7 1 -
+vt 67 8 0 -
+vt 67 8 1 -
+vt 67 9 0 -
+vt 67 9 1 -
+vt 67 10 0 -
+vt 67 10 1 -
+vt 67 11 0 -
+vt 67 11 1 -
+vt 67 12 0 -
+vt 67 12 1 -
+vt 67 13 0 -
+vt 67 13 1 -
+vt 67 14 0 -
+vt 67 14 1 -
+vt 67 15 0 -
+vt 67 15 1 -
+vt 68 0 0 -
+vt 68 0 1 -
+vt 68 1 0 -
+vt 68 1 1 -
+vt 68 2 0 04
+vt 68 2 1 04
+vt 68 3 0 -
+vt 68 3 1 -
+vt 68 4 0 -
+vt 68 4 1 -
+vt 68 5 0 -
+vt 68 5 1 -
+vt 68 6 0 -
+vt 68 6 1 -
+vt 68 7 0 -
+vt 68 7 1 -
+vt 68 8 0 -
+vt 68 8 1 -
+vt 68 9 0 -
+vt 68 9 1 -
+vt 68 10 0 -
+vt 68 10 1 -
+vt 68 11 0 -
+vt 68 11 1 -
+vt 68 12 0 -
+vt 68 12 1 -
+vt 68 13 0 -
+vt 68 13 1 -
+vt 68 14 0 -
+vt 68 14 1 -
+vt 68 15 0 -
+vt 68 15 1 -
+vt 69 0 0 -
+vt 69 0 1 -
+vt 69 1 0 -
+vt 69 1 1 -
+vt 69 2 0 05
+vt 69 2 1 05
+vt 69 3 0 -
+vt 69 3 1 -
+vt 69 4 0 -
+vt 69 4 1 -
+vt 69 5 0 -
+vt 69 5 1 -
+vt 69 6 0 -
+vt 69 6 1 -
+vt 69 7 0 -
+vt 69 7 1 -
+vt 69 8 0 -
+vt 69 8 1 -
+vt 69 9 0 -
+vt 69 9 1 -
+vt 69 10 0 -
+vt 69 10 1 -
+vt 69 11 0 -
+vt 69 11 1 -
+vt 69 12 0 -
+vt 69 12 1 -
+vt 69 13 0 -
+vt 69 13 1 -
+vt 69 14 0 -
+vt 69 14 1 -
+vt 69 15 0 -
+vt 69 15 1 -
+vt 70 0 0 -
+vt 70 0 1 -
+vt 70 1 0 -
+vt 70 1 1 -
+vt 70 2 0 06
+vt 70 2 1 06
+vt 70 3 0 -
+vt 70 3 1 -
+vt 70 4 0 -
+vt 70 4 1 -
+vt 70 5 0 -
+vt 70 5 1 -
+vt 70 6 0 -
+vt 70 6 1 -
+vt 70 7 0 -
+vt 70 7 1 -
+vt 70 8 0 -
+vt 70 8 1 -
+vt 70 9 0 -
+vt 70 9 1 -
+vt 70 10 0 -
+vt 70 10 1 -
+vt 70 11 0 -
+vt 70 11 1 -
+vt 70 12 0 -
+vt 70 12 1 -
+vt 70 13 0 -
+vt 70 13 1 -
+vt 70 14 0 -
+vt 70 14 1 -
+vt 70 15 0 -
+vt 70 15 1 -
+vt 71 0 0 -
+vt 71 0 1 -
+vt 71 1 0 -
+vt 71 1 1 -
+vt 71 2 0 07
+vt 71 2 1 07
+vt 71 3 0 -
+vt 71 3 1 -
+vt 71 4 0 -
+vt 71 4 1 -
+vt 71 5 0 -
+vt 71 5 1 -
+vt 71 6 0 -
+vt 71 6 1 -
+vt 71 7 0 -
+vt 71 7 1 -
+vt 71 8 0 -
+vt 71 8 1 -
+vt 71 9 0 -
+vt 71 9 1 -
+vt 71 10 0 -
+vt 71 10 1 -
+vt 71 11 0 -
+vt 71 11 1 -
+vt 71 12 0 -
+vt 71 12 1 -
+vt 71 13 0 -
+vt 71 13 1 -
+vt 71 14 0 -
+vt 71 14 1 -
+vt 71 15 0 -
+vt 71 15 1 -
+vt 72 0 0 -
+vt 72 0 1 -
+vt 72 1 0 -
+vt 72 1 1 -
+vt 72 2 0 08
+vt 72 2 1 08
+vt 72 3 0 -
+vt 72 3 1 -
+vt 72 4 0 -
+vt 72 4 1 -
+vt 72 5 0 -
+vt 72 5 1 -
+vt 72 6 0 -
+vt 72 6 1 -
+vt 72 7 0 -
+vt 72 7 1 -
+vt 72 8 0 -
+vt 72 8 1 -
+vt 72 9 0 -
+vt 72 9 1 -
+vt 72 10 0 -
+vt 72 10 1 -
+vt 72 11 0 -
+vt 72 11 1 -
+vt 72 12 0 -
+vt 72 12 1 -
+vt 72 13 0 -
+vt 72 13 1 -
+vt 72 14 0 -
+vt 72 14 1 -
+vt 72 15 0 -
+vt 72 15 1 -
+vt 73 0 0 -
+vt 73 0 1 -
+vt 73 1 0 -
+vt 73 1 1 -
+vt 73 2 0 09
+vt 73 2 1 09
+vt 73 3 0 -
+vt 73 3 1 -
+vt 73 4 0 -
+vt 73 4 1 -
+vt 73 5 0 -
+vt 73 5 1 -
+vt 73 6 0 -
+vt 73 6 1 -
+vt 73 7 0 -
+vt 73 7 1 -
+vt 73 8 0 -
+vt 73 8 1 -
+vt 73 9 0 -
+vt 73 9 1 -
+vt 73 10 0 -
+vt 73 10 1 -
+vt 73 11 0 -
+vt 73 11 1 -
+vt 73 12 0 -
+vt 73 12 1 -
+vt 73 13 0 -
+vt 73 13 1 -
+vt 73 14 0 -
+vt 73 14 1 -
+vt 73 15 0 -
+vt 73 15 1 -
+vt 74 0 0 -
+vt 74 0 1 -
+vt 74 1 0 -
+vt 74 1 1 -
+vt 74 2 0 0a
+vt 74 2 1 0a
+vt 74 3 0 -
+vt 74 3 1 -
+vt 74 4 0 -
+vt 74 4 1 -
+vt 74 5 0 -
+vt 74 5 1 -
+vt 74 6 0 -
+vt 74 6 1 -
+vt 74 7 0 -
+vt 74 7 1 -
+vt 74 8 0 -
+vt 74 8 1 -
+vt 74 9 0 -
+vt 74 9 1 -
+vt 74 10 0 -
+vt 74 10 1 -
+vt 74 11 0 -
+vt 74 11 1 -
+vt 74 12 0 -
+vt 74 12 1 -
+vt 74 13 0 -
+vt 74 13 1 -
+vt 74 14 0 -
+vt 74 14 1 -
+vt 74 15 0 -
+vt 74 15 1 -
+vt 75 0 0 -
+vt 75 0 1 -
+vt 75 1 0 -
+vt 75 1 1 -
+vt 75 2 0 0b
+vt 75 2 1 0b
+vt 75 3 0 -
+vt 75 3 1 -
+vt 75 4 0 -
+vt 75 4 1 -
+vt 75 5 0 -
+vt 75 5 1 -
+vt 75 6 0 -
+vt 75 6 1 -
+vt 75 7 0 -
+vt 75 7 1 -
+vt 75 8 0 -
+vt 75 8 1 -
+vt 75 9 0 -
+vt 75 9 1 -
+vt 75 10 0 -
+vt 75 10 1 -
+vt 75 11 0 -
+vt 75 11 1 -
+vt 75 12 0 -
+vt 75 12 1 -
+vt 75 13 0 -
+vt 75 13 1 -
+vt 75 14 0 -
+vt 75 14 1 -
+vt 75 15 0 -
+vt 75 15 1 -
+vt 76 0 0 -
+vt 76 0 1 -
+vt 76 1 0 -
+vt 76 1 1 -
+vt 76 2 0 0c
+vt 76 2 1 0c
+vt 76 3 0 -
+vt 76 3 1 -
+vt 76 4 0 -
+vt 76 4 1 -
+vt 76 5 0 -
+vt 76 5 1 -
+vt 76 6 0 -
+vt 76 6 1 -
+vt 76 7 0 -
+vt 76 7 1 -
+vt 76 8 0 -
+vt 76 8 1 -
+vt 76 9 0 -
+vt 76 9 1 -
+vt 76 10 0 -
+vt 76 10 1 -
+vt 76 11 0 -
+vt 76 11 1 -
+vt 76 12 0 -
+vt 76 12 1 -
+vt 76 13 0 -
+vt 76 13 1 -
+vt 76 14 0 -
+vt 76 14 1 -
+vt 76 15 0 -
+vt 76 15 1 -
+vt 77 0 0 -
+vt 77 0 1 -
+vt 77 1 0 -
+vt 77 1 1 -
+vt 77 2 0 0d
+vt 77 2 1 0d
+vt 77 3 0 -
+vt 77 3 1 -
+vt 77 4 0 -
+vt 77 4 1 -
+vt 77 5 0 -
+vt 77 5 1 -
+vt 77 6 0 -
+vt 77 6 1 -
+vt 77 7 0 -
+vt 77 7 1 -
+vt 77 8 0 -
+vt 77 8 1 -
+vt 77 9 0 -
+vt 77 9 1 -
+vt 77 10 0 -
+vt 77 10 1 -
+vt 77 11 0 -
+vt 77 11 1 -
+vt 77 12 0 -
+vt 77 12 1 -
+vt 77 13 0 -
+vt 77 13 1 -
+vt 77 14 0 -
+vt 77 14 1 -
+vt 77 15 0 -
+vt 77 15 1 -
+vt 78 0 0 -
+vt 78 0 1 -
+vt 78 1 0 -
+vt 78 1 1 -
+vt 78 2 0 0e
+vt 78 2 1 0e
+vt 78 3 0 -
+vt 78 3 1 -
+vt 78 4 0 -
+vt 78 4 1 -
+vt 78 5 0 -
+vt 78 5 1 -
+vt 78 6 0 -
+vt 78 6 1 -
+vt 78 7 0 -
+vt 78 7 1 -
+vt 78 8 0 -
+vt 78 8 1 -
+vt 78 9 0 -
+vt 78 9 1 -
+vt 78 10 0 -
+vt 78 10 1 -
+vt 78 11 0 -
+vt 78 11 1 -
+vt 78 12 0 -
+vt 78 12 1 -
+vt 78 13 0 -
+vt 78 13 1 -
+vt 78 14 0 -
+vt 78 14 1 -
+vt 78 15 0 -
+vt 78 15 1 -
+vt 79 0 0 -
+vt 79 0 1 -
+vt 79 1 0 -
+vt 79 1 1 -
+vt 79 2 0 0f
+vt 79 2 1 0f
+vt 79 3 0 -
+vt 79 3 1 -
+vt 79 4 0 -
+vt 79 4 1 -
+vt 79 5 0 -
+vt 79 5 1 -
+vt 79 6 0 -
+vt 79 6 1 -
+vt 79 7 0 -
+vt 79 7 1 -
+vt 79 8 0 -
+vt 79 8 1 -
+vt 79 9 0 -
+vt 79 9 1 -
+vt 79 10 0 -
+vt 79 10 1 -
+vt 79 11 0 -
+vt 79 11 1 -
+vt 79 12 0 -
+vt 79 12 1 -
+vt 79 13 0 -
+vt 79 13 1 -
+vt 79 14 0 -
+vt 79 14 1 -
+vt 79 15 0 -
+vt 79 15 1 -
+vt 80 0 0 -
+vt 80 0 1 -
+vt 80 1 0 -
+vt 80 1 1 -
+vt 80 2 0 10
+vt 80 2 1 10
+vt 80 3 0 -
+vt 80 3 1 -
+vt 80 4 0 -
+vt 80 4 1 -
+vt 80 5 0 -
+vt 80 5 1 -
+vt 80 6 0 -
+vt 80 6 1 -
+vt 80 7 0 -
+vt 80 7 1 -
+vt 80 8 0 -
+vt 80 8 1 -
+vt 80 9 0 -
+vt 80 9 1 -
+vt 80 10 0 -
+vt 80 10 1 -
+vt 80 11 0 -
+vt 80 11 1 -
+vt 80 12 0 -
+vt 80 12 1 -
+vt 80 13 0 -
+vt 80 13 1 -
+vt 80 14 0 -
+vt 80 14 1 -
+vt 80 15 0 -
+vt 80 15 1 -
+vt 81 0 0 -
+vt 81 0 1 -
+vt 81 1 0 -
+vt 81 1 1 -
+vt 81 2 0 11
+vt 81 2 1 11
+vt 81 3 0 -
+vt 81 3 1 -
+vt 81 4 0 -
+vt 81 4 1 -
+vt 81 5 0 -
+vt 81 5 1 -
+vt 81 6 0 -
+vt 81 6 1 -
+vt 81 7 0 -
+vt 81 7 1 -
+vt 81 8 0 -
+vt 81 8 1 -
+vt 81 9 0 -
+vt 81 9 1 -
+vt 81 10 0 -
+vt 81 10 1 -
+vt 81 11 0 -
+vt 81 11 1 -
+vt 81 12 0 -
+vt 81 12 1 -
+vt 81 13 0 -
+vt 81 13 1 -
+vt 81 14 0 -
+vt 81 14 1 -
+vt 81 15 0 -
+vt 81 15 1 -
+vt 82 0 0 -
+vt 82 0 1 -
+vt 82 1 0 -
+vt 82 1 1 -
+vt 82 2 0 12
+vt 82 2 1 12
+vt 82 3 0 -
+vt 82 3 1 -
+vt 82 4 0 -
+vt 82 4 1 -
+vt 82 5 0 -
+vt 82 5 1 -
+vt 82 6 0 -
+vt 82 6 1 -
+vt 82 7 0 -
+vt 82 7 1 -
+vt 82 8 0 -
+vt 82 8 1 -
+vt 82 9 0 -
+vt 82 9 1 -
+vt 82 10 0 -
+vt 82 10 1 -
+vt 82 11 0 -
+vt 82 11 1 -
+vt 82 12 0 -
+vt 82 12 1 -
+vt 82 13 0 -
+vt 82 13 1 -
+vt 82 14 0 -
+vt 82 14 1 -
+vt 82 15 0 -
+vt 82 15 1 -
+vt 83 0 0 -
+vt 83 0 1 -
+vt 83 1 0 -
+vt 83 1 1 -
+vt 83 2 0 13
+vt 83 2 1 13
+vt 83 3 0 -
+vt 83 3 1 -
+vt 83 4 0 -
+vt 83 4 1 -
+vt 83 5 0 -
+vt 83 5 1 -
+vt 83 6 0 -
+vt 83 6 1 -
+vt 83 7 0 -
+vt 83 7 1 -
+vt 83 8 0 -
+vt 83 8 1 -
+vt 83 9 0 -
+vt 83 9 1 -
+vt 83 10 0 -
+vt 83 10 1 -
+vt 83 11 0 -
+vt 83 11 1 -
+vt 83 12 0 -
+vt 83 12 1 -
+vt 83 13 0 -
+vt 83 13 1 -
+vt 83 14 0 -
+vt 83 14 1 -
+vt 83 15 0 -
+vt 83 15 1 -
+vt 84 0 0 -
+vt 84 0 1 -
+vt 84 1 0 -
+vt 84 1 1 -
+vt 84 2 0 14
+vt 84 2 1 14
+vt 84 3 0 -
+vt 84 3 1 -
+vt 84 4 0 -
+vt 84 4 1 -
+vt 84 5 0 -
+vt 84 5 1 -
+vt 84 6 0 -
+vt 84 6 1 -
+vt 84 7 0 -
+vt 84 7 1 -
+vt 84 8 0 -
+vt 84 8 1 -
+vt 84 9 0 -
+vt 84 9 1 -
+vt 84 10 0 -
+vt 84 10 1 -
+vt 84 11 0 -
+vt 84 11 1 -
+vt 84 12 0 -
+vt 84 12 1 -
+vt 84 13 0 -
+vt 84 13 1 -
+vt 84 14 0 -
+vt 84 14 1 -
+vt 84 15 0 -
+vt 84 15 1 -
+vt 85 0 0 -
+vt 85 0 1 -
+vt 85 1 0 -
+vt 85 1 1 -
+vt 85 2 0 15
+vt 85 2 1 15
+vt 85 3 0 -
+vt 85 3 1 -
+vt 85 4 0 -
+vt 85 4 1 -
+vt 85 5 0 -
+vt 85 5 1 -
+vt 85 6 0 -
+vt 85 6 1 -
+vt 85 7 0 -
+vt 85 7 1 -
+vt 85 8 0 -
+vt 85 8 1 -
+vt 85 9 0 -
+vt 85 9 1 -
+vt 85 10 0 -
+vt 85 10 1 -
+vt 85 11 0 -
+vt 85 11 1 -
+vt 85 12 0 -
+vt 85 12 1 -
+vt 85 13 0 -
+vt 85 13 1 -
+vt 85 14 0 -
+vt 85 14 1 -
+vt 85 15 0 -
+vt 85 15 1 -
+vt 86 0 0 -
+vt 86 0 1 -
+vt 86 1 0 -
+vt 86 1 1 -
+vt 86 2 0 16
+vt 86 2 1 16
+vt 86 3 0 -
+vt 86 3 1 -
+vt 86 4 0 -
+vt 86 4 1 -
+vt 86 5 0 -
+vt 86 5 1 -
+vt 86 6 0 -
+vt 86 6 1 -
+vt 86 7 0 -
+vt 86 7 1 -
+vt 86 8 0 -
+vt 86 8 1 -
+vt 86 9 0 -
+vt 86 9 1 -
+vt 86 10 0 -
+vt 86 10 1 -
+vt 86 11 0 -
+vt 86 11 1 -
+vt 86 12 0 -
+vt 86 12 1 -
+vt 86 13 0 -
+vt 86 13 1 -
+vt 86 14 0 -
+vt 86 14 1 -
+vt 86 15 0 -
+vt 86 15 1 -
+vt 87 0 0 -
+vt 87 0 1 -
+vt 87 1 0 -
+vt 87 1 1 -
+vt 87 2 0 17
+vt 87 2 1 17
+vt 87 3 0 -
+vt 87 3 1 -
+vt 87 4 0 -
+vt 87 4 1 -
+vt 87 5 0 -
+vt 87 5 1 -
+vt 87 6 0 -
+vt 87 6 1 -
+vt 87 7 0 -
+vt 87 7 1 -
+vt 87 8 0 -
+vt 87 8 1 -
+vt 87 9 0 -
+vt 87 9 1 -
+vt 87 10 0 -
+vt 87 10 1 -
+vt 87 11 0 -
+vt 87 11 1 -
+vt 87 12 0 -
+vt 87 12 1 -
+vt 87 13 0 -
+vt 87 13 1 -
+vt 87 14 0 -
+vt 87 14 1 -
+vt 87 15 0 -
+vt 87 15 1 -
+vt 88 0 0 -
+vt 88 0 1 -
+vt 88 1 0 -
+vt 88 1 1 -
+vt 88 2 0 18
+vt 88 2 1 18
+vt 88 3 0 -
+vt 88 3 1 -
+vt 88 4 0 -
+vt 88 4 1 -
+vt 88 5 0 -
+vt 88 5 1 -
+vt 88 6 0 -
+vt 88 6 1 -
+vt 88 7 0 -
+vt 88 7 1 -
+vt 88 8 0 -
+vt 88 8 1 -
+vt 88 9 0 -
+vt 88 9 1 -
+vt 88 10 0 -
+vt 88 10 1 -
+vt 88 11 0 -
+vt 88 11 1 -
+vt 88 12 0 -
+vt 88 12 1 -
+vt 88 13 0 -
+vt 88 13 1 -
+vt 88 14 0 -
+vt 88 14 1 -
+vt 88 15 0 -
+vt 88 15 1 -
+vt 89 0 0 -
+vt 89 0 1 -
+vt 89 1 0 -
+vt 89 1 1 -
+vt 89 2 0 19
+vt 89 2 1 19
+vt 89 3 0 -
+vt 89 3 1 -
+vt 89 4 0 -
+vt 89 4 1 -
+vt 89 5 0 -
+vt 89 5 1 -
+vt 89 6 0 -
+vt 89 6 1 -
+vt 89 7 0 -
+vt 89 7 1 -
+vt 89 8 0 -
+vt 89 8 1 -
+vt 89 9 0 -
+vt 89 9 1 -
+vt 89 10 0 -
+vt 89 10 1 -
+vt 89 11 0 -
+vt 89 11 1 -
+vt 89 12 0 -
+vt 89 12 1 -
+vt 89 13 0 -
+vt 89 13 1 -
+vt 89 14 0 -
+vt 89 14 1 -
+vt 89 15 0 -
+vt 89 15 1 -
+vt 90 0 0 -
+vt 90 0 1 -
+vt 90 1 0 -
+vt 90 1 1 -
+vt 90 2 0 1a
+vt 90 2 1 1a
+vt 90 3 0 -
+vt 90 3 1 -
+vt 90 4 0 -
+vt 90 4 1 -
+vt 90 5 0 -
+vt 90 5 1 -
+vt 90 6 0 -
+vt 90 6 1 -
+vt 90 7 0 -
+vt 90 7 1 -
+vt 90 8 0 -
+vt 90 8 1 -
+vt 90 9 0 -
+vt 90 9 1 -
+vt 90 10 0 -
+vt 90 10 1 -
+vt 90 11 0 -
+vt 90 11 1 -
+vt 90 12 0 -
+vt 90 12 1 -
+vt 90 13 0 -
+vt 90 13 1 -
+vt 90 14 0 -
+vt 90 14 1 -
+vt 90 15 0 -
+vt 90 15 1 -
+vt 91 0 0 -
+vt 91 0 1 -
+vt 91 1 0 -
+vt 91 1 1 -
+vt 91 2 0 -
+vt 91 2 1 -
+vt 91 3 0 -
+vt 91 3 1 -
+vt 91 4 0 -
+vt 91 4 1 -
+vt 91 5 0 -
+vt 91 5 1 -
+vt 91 6 0 -
+vt 91 6 1 -
+vt 91 7 0 -
+vt 91 7 1 -
+vt 91 8 0 -
+vt 91 8 1 -
+vt 91 9 0 -
+vt 91 9 1 -
+vt 91 10 0 -
+vt 91 10 1 -
+vt 91 11 0 -
+vt 91 11 1 -
+vt 91 12 0 -
+vt 91 12 1 -
+vt 91 13 0 -
+vt 91 13 1 -
+vt 91 14 0 -
+vt 91 14 1 -
+vt 91 15 0 -
+vt 91 15 1 -
+vt 92 0 0 -
+vt 92 0 1 -
+vt 92 1 0 -
+vt 92 1 1 -
+vt 92 2 0 -
+vt 92 2 1 -
+vt 92 3 0 -
+vt 92 3 1 -
+vt 92 4 0 -
+vt 92 4 1 -
+vt 92 5 0 -
+vt 92 5 1 -
+vt 92 6 0 -
+vt 92 6 1 -
+vt 92 7 0 -
+vt 92 7 1 -
+vt 92 8 0 -
+vt 92 8 1 -
+vt 92 9 0 -
+vt 92 9 1 -
+vt 92 10 0 -
+vt 92 10 1 -
+vt 92 11 0 -
+vt 92 11 1 -
+vt 92 12 0 -
+vt 92 12 1 -
+vt 92 13 0 -
+vt 92 13 1 -
+vt 92 14 0 -
+vt 92 14 1 -
+vt 92 15 0 -
+vt 92 15 1 -
+vt 93 0 0 -
+vt 93 0 1 -
+vt 93 1 0 -
+vt 93 1 1 -
+vt 93 2 0 -
+vt 93 2 1 -
+vt 93 3 0 -
+vt 93 3 1 -
+vt 93 4 0 -
+vt 93 4 1 -
+vt 93 5 0 -
+vt 93 5 1 -
+vt 93 6 0 -
+vt 93 6 1 -
+vt 93 7 0 -
+vt 93 7 1 -
+vt 93 8 0 -
+vt 93 8 1 -
+vt 93 9 0 -
+vt 93 9 1 -
+vt 93 10 0 -
+vt 93 10 1 -
+vt 93 11 0 -
+vt 93 11 1 -
+vt 93 12 0 -
+vt 93 12 1 -
+vt 93 13 0 -
+vt 93 13 1 -
+vt 93 14 0 -
+vt 93 14 1 -
+vt 93 15 0 -
+vt 93 15 1 -
+vt 94 0 0 -
+vt 94 0 1 -
+vt 94 1 0 -
+vt 94 1 1 -
+vt 94 2 0 -
+vt 94 2 1 -
+vt 94 3 0 -
+vt 94 3 1 -
+vt 94 4 0 -
+vt 94 4 1 -
+vt 94 5 0 -
+vt 94 5 1 -
+vt 94 6 0 -
+vt 94 6 1 -
+vt 94 7 0 -
+vt 94 7 1 -
+vt 94 8 0 -
+vt 94 8 1 -
+vt 94 9 0 -
+vt 94 9 1 -
+vt 94 10 0 -
+vt 94 10 1 -
+vt 94 11 0 -
+vt 94 11 1 -
+vt 94 12 0 -
+vt 94 12 1 -
+vt 94 13 0 -
+vt 94 13 1 -
+vt 94 14 0 -
+vt 94 14 1 -
+vt 94 15 0 -
+vt 94 15 1 -
+vt 95 0 0 -
+vt 95 0 1 -
+vt 95 1 0 -
+vt 95 1 1 -
+vt 95 2 0 -
+vt 95 2 1 -
+vt 95 3 0 -
+vt 95 3 1 -
+vt 95 4 0 -
+vt 95 4 1 -
+vt 95 5 0 -
+vt 95 5 1 -
+vt 95 6 0 -
+vt 95 6 1 -
+vt 95 7 0 -
+vt 95 7 1 -
+vt 95 8 0 -
+vt 95 8 1 -
+vt 95 9 0 -
+vt 95 9 1 -
+vt 95 10 0 -
+vt 95 10 1 -
+vt 95 11 0 -
+vt 95 11 1 -
+vt 95 12 0 -
+vt 95 12 1 -
+vt 95 13 0 -
+vt 95 13 1 -
+vt 95 14 0 -
+vt 95 14 1 -
+vt 95 15 0 -
+vt 95 15 1 -
+vt 96 0 0 -
+vt 96 0 1 -
+vt 96 1 0 -
+vt 96 1 1 -
+vt 96 2 0 -
+vt 96 2 1 -
+vt 96 3 0 -
+vt 96 3 1 -
+vt 96 4 0 -
+vt 96 4 1 -
+vt 96 5 0 -
+vt 96 5 1 -
+vt 96 6 0 -
+vt 96 6 1 -
+vt 96 7 0 -
+vt 96 7 1 -
+vt 96 8 0 -
+vt 96 8 1 -
+vt 96 9 0 -
+vt 96 9 1 -
+vt 96 10 0 -
+vt 96 10 1 -
+vt 96 11 0 -
+vt 96 11 1 -
+vt 96 12 0 -
+vt 96 12 1 -
+vt 96 13 0 -
+vt 96 13 1 -
+vt 96 14 0 -
+vt 96 14 1 -
+vt 96 15 0 -
+vt 96 15 1 -
+vt 97 0 0 -
+vt 97 0 1 -
+vt 97 1 0 -
+vt 97 1 1 -
+vt 97 2 0 -
+vt 97 2 1 -
+vt 97 3 0 -
+vt 97 3 1 -
+vt 97 4 0 -
+vt 97 4 1 -
+vt 97 5 0 -
+vt 97 5 1 -
+vt 97 6 0 -
+vt 97 6 1 -
+vt 97 7 0 -
+vt 97 7 1 -
+vt 97 8 0 -
+vt 97 8 1 -
+vt 97 9 0 -
+vt 97 9 1 -
+vt 97 10 0 -
+vt 97 10 1 -
+vt 97 11 0 -
+vt 97 11 1 -
+vt 97 12 0 -
+vt 97 12 1 -
+vt 97 13 0 -
+vt 97 13 1 -
+vt 97 14 0 -
+vt 97 14 1 -
+vt 97 15 0 -
+vt 97 15 1 -
+vt 98 0 0 -
+vt 98 0 1 -
+vt 98 1 0 -
+vt 98 1 1 -
+vt 98 2 0 -
+vt 98 2 1 -
+vt 98 3 0 -
+vt 98 3 1 -
+vt 98 4 0 -
+vt 98 4 1 -
+vt 98 5 0 -
+vt 98 5 1 -
+vt 98 6 0 -
+vt 98 6 1 -
+vt 98 7 0 -
+vt 98 7 1 -
+vt 98 8 0 -
+vt 98 8 1 -
+vt 98 9 0 -
+vt 98 9 1 -
+vt 98 10 0 -
+vt 98 10 1 -
+vt 98 11 0 -
+vt 98 11 1 -
+vt 98 12 0 -
+vt 98 12 1 -
+vt 98 13 0 -
+vt 98 13 1 -
+vt 98 14 0 -
+vt 98 14 1 -
+vt 98 15 0 -
+vt 98 15 1 -
+vt 99 0 0 -
+vt 99 0 1 -
+vt 99 1 0 -
+vt 99 1 1 -
+vt 99 2 0 -
+vt 99 2 1 -
+vt 99 3 0 -
+vt 99 3 1 -
+vt 99 4 0 -
+vt 99 4 1 -
+vt 99 5 0 -
+vt 99 5 1 -
+vt 99 6 0 -
+vt 99 6 1 -
+vt 99 7 0 -
+vt 99 7 1 -
+vt 99 8 0 -
+vt 99 8 1 -
+vt 99 9 0 -
+vt 99 9 1 -
+vt 99 10 0 -
+vt 99 10 1 -
+vt 99 11 0 -
+vt 99 11 1 -
+vt 99 12 0 -
+vt 99 12 1 -
+vt 99 13 0 -
+vt 99 13 1 -
+vt 99 14 0 -
+vt 99 14 1 -
+vt 99 15 0 -
+vt 99 15 1 -
+vt 100 0 0 -
+vt 100 0 1 -
+vt 100 1 0 -
+vt 100 1 1 -
+vt 100 2 0 -
+vt 100 2 1 -
+vt 100 3 0 -
+vt 100 3 1 -
+vt 100 4 0 -
+vt 100 4 1 -
+vt 100 5 0 -
+vt 100 5 1 -
+vt 100 6 0 -
+vt 100 6 1 -
+vt 100 7 0 -
+vt 100 7 1 -
+vt 100 8 0 -
+vt 100 8 1 -
+vt 100 9 0 -
+vt 100 9 1 -
+vt 100 10 0 -
+vt 100 10 1 -
+vt 100 11 0 -
+vt 100 11 1 -
+vt 100 12 0 -
+vt 100 12 1 -
+vt 100 13 0 -
+vt 100 13 1 -
+vt 100 14 0 -
+vt 100 14 1 -
+vt 100 15 0 -
+vt 100 15 1 -
+vt 101 0 0 -
+vt 101 0 1 -
+vt 101 1 0 -
+vt 101 1 1 -
+vt 101 2 0 -
+vt 101 2 1 -
+vt 101 3 0 -
+vt 101 3 1 -
+vt 101 4 0 -
+vt 101 4 1 -
+vt 101 5 0 -
+vt 101 5 1 -
+vt 101 6 0 -
+vt 101 6 1 -
+vt 101 7 0 -
+vt 101 7 1 -
+vt 101 8 0 -
+vt 101 8 1 -
+vt 101 9 0 -
+vt 101 9 1 -
+vt 101 10 0 -
+vt 101 10 1 -
+vt 101 11 0 -
+vt 101 11 1 -
+vt 101 12 0 -
+vt 101 12 1 -
+vt 101 13 0 -
+vt 101 13 1 -
+vt 101 14 0 -
+vt 101 14 1 -
+vt 101 15 0 -
+vt 101 15 1 -
+vt 102 0 0 -
+vt 102 0 1 -
+vt 102 1 0 -
+vt 102 1 1 -
+vt 102 2 0 -
+vt 102 2 1 -
+vt 102 3 0 -
+vt 102 3 1 -
+vt 102 4 0 -
+vt 102 4 1 -
+vt 102 5 0 -
+vt 102 5 1 -
+vt 102 6 0 -
+vt 102 6 1 -
+vt 102 7 0 -
+vt 102 7 1 -
+vt 102 8 0 -
+vt 102 8 1 -
+vt 102 9 0 -
+vt 102 9 1 -
+vt 102 10 0 -
+vt 102 10 1 -
+vt 102 11 0 -
+vt 102 11 1 -
+vt 102 12 0 -
+vt 102 12 1 -
+vt 102 13 0 -
+vt 102 13 1 -
+vt 102 14 0 -
+vt 102 14 1 -
+vt 102 15 0 -
+vt 102 15 1 -
+vt 103 0 0 -
+vt 103 0 1 -
+vt 103 1 0 -
+vt 103 1 1 -
+vt 103 2 0 -
+vt 103 2 1 -
+vt 103 3 0 -
+vt 103 3 1 -
+vt 103 4 0 -
+vt 103 4 1 -
+vt 103 5 0 -
+vt 103 5 1 -
+vt 103 6 0 -
+vt 103 6 1 -
+vt 103 7 0 -
+vt 103 7 1 -
+vt 103 8 0 -
+vt 103 8 1 -
+vt 103 9 0 -
+vt 103 9 1 -
+vt 103 10 0 -
+vt 103 10 1 -
+vt 103 11 0 -
+vt 103 11 1 -
+vt 103 12 0 -
+vt 103 12 1 -
+vt 103 13 0 -
+vt 103 13 1 -
+vt 103 14 0 -
+vt 103 14 1 -
+vt 103 15 0 -
+vt 103 15 1 -
+vt 104 0 0 -
+vt 104 0 1 -
+vt 104 1 0 -
+vt 104 1 1 -
+vt 104 2 0 -
+vt 104 2 1 -
+vt 104 3 0 -
+vt 104 3 1 -
+vt 104 4 0 -
+vt 104 4 1 -
+vt 104 5 0 -
+vt 104 5 1 -
+vt 104 6 0 -
+vt 104 6 1 -
+vt 104 7 0 -
+vt 104 7 1 -
+vt 104 8 0 -
+vt 104 8 1 -
+vt 104 9 0 -
+vt 104 9 1 -
+vt 104 10 0 -
+vt 104 10 1 -
+vt 104 11 0 -
+vt 104 11 1 -
+vt 104 12 0 -
+vt 104 12 1 -
+vt 104 13 0 -
+vt 104 13 1 -
+vt 104 14 0 -
+vt 104 14 1 -
+vt 104 15 0 -
+vt 104 15 1 -
+vt 105 0 0 -
+vt 105 0 1 -
+vt 105 1 0 -
+vt 105 1 1 -
+vt 105 2 0 -
+vt 105 2 1 -
+vt 105 3 0 -
+vt 105 3 1 -
+vt 105 4 0 -
+vt 105 4 1 -
+vt 105 5 0 -
+vt 105 5 1 -
+vt 105 6 0 -
+vt 105 6 1 -
+vt 105 7 0 -
+vt 105 7 1 -
+vt 105 8 0 -
+vt 105 8 1 -
+vt 105 9 0 -
+vt 105 9 1 -
+vt 105 10 0 -
+vt 105 10 1 -
+vt 105 11 0 -
+vt 105 11 1 -
+vt 105 12 0 -
+vt 105 12 1 -
+vt 105 13 0 -
+vt 105 13 1 -
+vt 105 14 0 -
+vt 105 14 1 -
+vt 105 15 0 -
+vt 105 15 1 -
+vt 106 0 0 -
+vt 106 0 1 -
+vt 106 1 0 -
+vt 106 1 1 -
+vt 106 2 0 -
+vt 106 2 1 -
+vt 106 3 0 -
+vt 106 3 1 -
+vt 106 4 0 -
+vt 106 4 1 -
+vt 106 5 0 -
+vt 106 5 1 -
+vt 106 6 0 -
+vt 106 6 1 -
+vt 106 7 0 -
+vt 106 7 1 -
+vt 106 8 0 -
+vt 106 8 1 -
+vt 106 9 0 -
+vt 106 9 1 -
+vt 106 10 0 -
+vt 106 10 1 -
+vt 106 11 0 -
+vt 106 11 1 -
+vt 106 12 0 -
+vt 106 12 1 -
+vt 106 13 0 -
+vt 106 13 1 -
+vt 106 14 0 -
+vt 106 14 1 -
+vt 106 15 0 -
+vt 106 15 1 -
+vt 107 0 0 -
+vt 107 0 1 -
+vt 107 1 0 -
+vt 107 1 1 -
+vt 107 2 0 -
+vt 107 2 1 -
+vt 107 3 0 -
+vt 107 3 1 -
+vt 107 4 0 -
+vt 107 4 1 -
+vt 107 5 0 -
+vt 107 5 1 -
+vt 107 6 0 -
+vt 107 6 1 -
+vt 107 7 0 -
+vt 107 7 1 -
+vt 107 8 0 -
+vt 107 8 1 -
+vt 107 9 0 -
+vt 107 9 1 -
+vt 107 10 0 -
+vt 107 10 1 -
+vt 107 11 0 -
+vt 107 11 1 -
+vt 107 12 0 -
+vt 107 12 1 -
+vt 107 13 0 -
+vt 107 13 1 -
+vt 107 14 0 -
+vt 107 14 1 -
+vt 107 15 0 -
+vt 107 15 1 -
+vt 108 0 0 -
+vt 108 0 1 -
+vt 108 1 0 -
+vt 108 1 1 -
+vt 108 2 0 -
+vt 108 2 1 -
+vt 108 3 0 -
+vt 108 3 1 -
+vt 108 4 0 -
+vt 108 4 1 -
+vt 108 5 0 -
+vt 108 5 1 -
+vt 108 6 0 -
+vt 108 6 1 -
+vt 108 7 0 -
+vt 108 7 1 -
+vt 108 8 0 -
+vt 108 8 1 -
+vt 108 9 0 -
+vt 108 9 1 -
+vt 108 10 0 -
+vt 108 10 1 -
+vt 108 11 0 -
+vt 108 11 1 -
+vt 108 12 0 -
+vt 108 12 1 -
+vt 108 13 0 -
+vt 108 13 1 -
+vt 108 14 0 -
+vt 108 14 1 -
+vt 108 15 0 -
+vt 108 15 1 -
+vt 109 0 0 -
+vt 109 0 1 -
+vt 109 1 0 -
+vt 109 1 1 -
+vt 109 2 0 -
+vt 109 2 1 -
+vt 109 3 0 -
+vt 109 3 1 -
+vt 109 4 0 -
+vt 109 4 1 -
+vt 109 5 0 -
+vt 109 5 1 -
+vt 109 6 0 -
+vt 109 6 1 -
+vt 109 7 0 -
+vt 109 7 1 -
+vt 109 8 0 -
+vt 109 8 1 -
+vt 109 9 0 -
+vt 109 9 1 -
+vt 109 10 0 -
+vt 109 10 1 -
+vt 109 11 0 -
+vt 109 11 1 -
+vt 109 12 0 -
+vt 109 12 1 -
+vt 109 13 0 -
+vt 109 13 1 -
+vt 109 14 0 -
+vt 109 14 1 -
+vt 109 15 0 -
+vt 109 15 1 -
+vt 110 0 0 -
+vt 110 0 1 -
+vt 110 1 0 -
+vt 110 1 1 -
+vt 110 2 0 -
+vt 110 2 1 -
+vt 110 3 0 -
+vt 110 3 1 -
+vt 110 4 0 -
+vt 110 4 1 -
+vt 110 5 0 -
+vt 110 5 1 -
+vt 110 6 0 -
+vt 110 6 1 -
+vt 110 7 0 -
+vt 110 7 1 -
+vt 110 8 0 -
+vt 110 8 1 -
+vt 110 9 0 -
+vt 110 9 1 -
+vt 110 10 0 -
+vt 110 10 1 -
+vt 110 11 0 -
+vt 110 11 1 -
+vt 110 12 0 -
+vt 110 12 1 -
+vt 110 13 0 -
+vt 110 13 1 -
+vt 110 14 0 -
+vt 110 14 1 -
+vt 110 15 0 -
+vt 110 15 1 -
+vt 111 0 0 -
+vt 111 0 1 -
+vt 111 1 0 -
+vt 111 1 1 -
+vt 111 2 0 -
+vt 111 2 1 -
+vt 111 3 0 -
+vt 111 3 1 -
+vt 111 4 0 -
+vt 111 4 1 -
+vt 111 5 0 -
+vt 111 5 1 -
+vt 111 6 0 -
+vt 111 6 1 -
+vt 111 7 0 -
+vt 111 7 1 -
+vt 111 8 0 -
+vt 111 8 1 -
+vt 111 9 0 -
+vt 111 9 1 -
+vt 111 10 0 -
+vt 111 10 1 -
+vt 111 11 0 -
+vt 111 11 1 -
+vt 111 12 0 -
+vt 111 12 1 -
+vt 111 13 0 -
+vt 111 13 1 -
+vt 111 14 0 -
+vt 111 14 1 -
+vt 111 15 0 -
+vt 111 15 1 -
+vt 112 0 0 1b4f50
+vt 112 0 1 1b4f50
+vt 112 1 0 1b4f50
+vt 112 1 1 1b4f50
+vt 112 2 0 1b4f50
+vt 112 2 1 1b4f50
+vt 112 3 0 1b4f50
+vt 112 3 1 1b4f50
+vt 112 4 0 1b4f50
+vt 112 4 1 1b4f50
+vt 112 5 0 1b4f50
+vt 112 5 1 1b4f50
+vt 112 6 0 1b4f50
+vt 112 6 1 1b4f50
+vt 112 7 0 1b4f50
+vt 112 7 1 1b4f50
+vt 112 8 0 1b4f50
+vt 112 8 1 1b4f50
+vt 112 9 0 1b4f50
+vt 112 9 1 1b4f50
+vt 112 10 0 1b4f50
+vt 112 10 1 1b4f50
+vt 112 11 0 1b4f50
+vt 112 11 1 1b4f50
+vt 112 12 0 1b4f50
+vt 112 12 1 1b4f50
+vt 112 13 0 1b4f50
+vt 112 13 1 1b4f50
+vt 112 14 0 1b4f50
+vt 112 14 1 1b4f50
+vt 112 15 0 1b4f50
+vt 112 15 1 1b4f50
+vt 113 0 0 1b4f51
+vt 113 0 1 1b4f51
+vt 113 1 0 1b4f51
+vt 113 1 1 1b4f51
+vt 113 2 0 1b4f51
+vt 113 2 1 1b4f51
+vt 113 3 0 1b4f51
+vt 113 3 1 1b4f51
+vt 113 4 0 1b4f51
+vt 113 4 1 1b4f51
+vt 113 5 0 1b4f51
+vt 113 5 1 1b4f51
+vt 113 6 0 1b4f51
+vt 113 6 1 1b4f51
+vt 113 7 0 1b4f51
+vt 113 7 1 1b4f51
+vt 113 8 0 1b4f51
+vt 113 8 1 1b4f51
+vt 113 9 0 1b4f51
+vt 113 9 1 1b4f51
+vt 113 10 0 1b4f51
+vt 113 10 1 1b4f51
+vt 113 11 0 1b4f51
+vt 113 11 1 1b4f51
+vt 113 12 0 1b4f51
+vt 113 12 1 1b4f51
+vt 113 13 0 1b4f51
+vt 113 13 1 1b4f51
+vt 113 14 0 1b4f51
+vt 113 14 1 1b4f51
+vt 113 15 0 1b4f51
+vt 113 15 1 1b4f51
+vt 114 0 0 1b4f52
+vt 114 0 1 1b4f52
+vt 114 1 0 1b4f52
+vt 114 1 1 1b4f52
+vt 114 2 0 1b4f52
+vt 114 2 1 1b4f52
+vt 114 3 0 1b4f52
+vt 114 3 1 1b4f52
+vt 114 4 0 1b4f52
+vt 114 4 1 1b4f52
+vt 114 5 0 1b4f52
+vt 114 5 1 1b4f52
+vt 114 6 0 1b4f52
+vt 114 6 1 1b4f52
+vt 114 7 0 1b4f52
+vt 114 7 1 1b4f52
+vt 114 8 0 1b4f52
+vt 114 8 1 1b4f52
+vt 114 9 0 1b4f52
+vt 114 9 1 1b4f52
+vt 114 10 0 1b4f52
+vt 114 10 1 1b4f52
+vt 114 11 0 1b4f52
+vt 114 11 1 1b4f52
+vt 114 12 0 1b4f52
+vt 114 12 1 1b4f52
+vt 114 13 0 1b4f52
+vt 114 13 1 1b4f52
+vt 114 14 0 1b4f52
+vt 114 14 1 1b4f52
+vt 114 15 0 1b4f52
+vt 114 15 1 1b4f52
+vt 115 0 0 1b4f53
+vt 115 0 1 1b4f53
+vt 115 1 0 1b4f53
+vt 115 1 1 1b4f53
+vt 115 2 0 1b4f53
+vt 115 2 1 1b4f53
+vt 115 3 0 1b4f53
+vt 115 3 1 1b4f53
+vt 115 4 0 1b4f53
+vt 115 4 1 1b4f53
+vt 115 5 0 1b4f53
+vt 115 5 1 1b4f53
+vt 115 6 0 1b4f53
+vt 115 6 1 1b4f53
+vt 115 7 0 1b4f53
+vt 115 7 1 1b4f53
+vt 115 8 0 1b4f53
+vt 115 8 1 1b4f53
+vt 115 9 0 1b4f53
+vt 115 9 1 1b4f53
+vt 115 10 0 1b4f53
+vt 115 10 1 1b4f53
+vt 115 11 0 1b4f53
+vt 115 11 1 1b4f53
+vt 115 12 0 1b4f53
+vt 115 12 1 1b4f53
+vt 115 13 0 1b4f53
+vt 115 13 1 1b4f53
+vt 115 14 0 1b4f53
+vt 115 14 1 1b4f53
+vt 115 15 0 1b4f53
+vt 115 15 1 1b4f53
+vt 116 0 0 1b5b31357e
+vt 116 0 1 1b5b31357e
+vt 116 1 0 1b5b31357e
+vt 116 1 1 1b5b31357e
+vt 116 2 0 1b5b31357e
+vt 116 2 1 1b5b31357e
+vt 116 3 0 1b5b31357e
+vt 116 3 1 1b5b31357e
+vt 116 4 0 1b5b31357e
+vt 116 4 1 1b5b31357e
+vt 116 5 0 1b5b31357e
+vt 116 5 1 1b5b31357e
+vt 116 6 0 1b5b31357e
+vt 116 6 1 1b5b31357e
+vt 116 7 0 1b5b31357e
+vt 116 7 1 1b5b31357e
+vt 116 8 0 1b5b31357e
+vt 116 8 1 1b5b31357e
+vt 116 9 0 1b5b31357e
+vt 116 9 1 1b5b31357e
+vt 116 10 0 1b5b31357e
+vt 116 10 1 1b5b31357e
+vt 116 11 0 1b5b31357e
+vt 116 11 1 1b5b31357e
+vt 116 12 0 1b5b31357e
+vt 116 12 1 1b5b31357e
+vt 116 13 0 1b5b31357e
+vt 116 13 1 1b5b31357e
+vt 116 14 0 1b5b31357e
+vt 116 14 1 1b5b31357e
+vt 116 15 0 1b5b31357e
+vt 116 15 1 1b5b31357e
+vt 117 0 0 1b5b31377e
+vt 117 0 1 1b5b31377e
+vt 117 1 0 1b5b31377e
+vt 117 1 1 1b5b31377e
+vt 117 2 0 1b5b31377e
+vt 117 2 1 1b5b31377e
+vt 117 3 0 1b5b31377e
+vt 117 3 1 1b5b31377e
+vt 117 4 0 1b5b31377e
+vt 117 4 1 1b5b31377e
+vt 117 5 0 1b5b31377e
+vt 117 5 1 1b5b31377e
+vt 117 6 0 1b5b31377e
+vt 117 6 1 1b5b31377e
+vt 117 7 0 1b5b31377e
+vt 117 7 1 1b5b31377e
+vt 117 8 0 1b5b31377e
+vt 117 8 1 1b5b31377e
+vt 117 9 0 1b5b31377e
+vt 117 9 1 1b5b31377e
+vt 117 10 0 1b5b31377e
+vt 117 10 1 1b5b31377e
+vt 117 11 0 1b5b31377e
+vt 117 11 1 1b5b31377e
+vt 117 12 0 1b5b31377e
+vt 117 12 1 1b5b31377e
+vt 117 13 0 1b5b31377e
+vt 117 13 1 1b5b31377e
+vt 117 14 0 1b5b31377e
+vt 117 14 1 1b5b31377e
+vt 117 15 0 1b5b31377e
+vt 117 15 1 1b5b31377e
+vt 118 0 0 1b5b31387e
+vt 118 0 1 1b5b31387e
+vt 118 1 0 1b5b31387e
+vt 118 1 1 1b5b31387e
+vt 118 2 0 1b5b31387e
+vt 118 2 1 1b5b31387e
+vt 118 3 0 1b5b31387e
+vt 118 3 1 1b5b31387e
+vt 118 4 0 1b5b31387e
+vt 118 4 1 1b5b31387e
+vt 118 5 0 1b5b31387e
+vt 118 5 1 1b5b31387e
+vt 118 6 0 1b5b31387e
+vt 118 6 1 1b5b31387e
+vt 118 7 0 1b5b31387e
+vt 118 7 1 1b5b31387e
+vt 118 8 0 1b5b31387e
+vt 118 8 1 1b5b31387e
+vt 118 9 0 1b5b31387e
+vt 118 9 1 1b5b31387e
+vt 118 10 0 1b5b31387e
+vt 118 10 1 1b5b31387e
+vt 118 11 0 1b5b31387e
+vt 118 11 1 1b5b31387e
+vt 118 12 0 1b5b31387e
+vt 118 12 1 1b5b31387e
+vt 118 13 0 1b5b31387e
+vt 118 13 1 1b5b31387e
+vt 118 14 0 1b5b31387e
+vt 118 14 1 1b5b31387e
+vt 118 15 0 1b5b31387e
+vt 118 15 1 1b5b31387e
+vt 119 0 0 1b5b31397e
+vt 119 0 1 1b5b31397e
+vt 119 1 0 1b5b31397e
+vt 119 1 1 1b5b31397e
+vt 119 2 0 1b5b31397e
+vt 119 2 1 1b5b31397e
+vt 119 3 0 1b5b31397e
+vt 119 3 1 1b5b31397e
+vt 119 4 0 1b5b31397e
+vt 119 4 1 1b5b31397e
+vt 119 5 0 1b5b31397e
+vt 119 5 1 1b5b31397e
+vt 119 6 0 1b5b31397e
+vt 119 6 1 1b5b31397e
+vt 119 7 0 1b5b31397e
+vt 119 7 1 1b5b31397e
+vt 119 8 0 1b5b31397e
+vt 119 8 1 1b5b31397e
+vt 119 9 0 1b5b31397e
+vt 119 9 1 1b5b31397e
+vt 119 10 0 1b5b31397e
+vt 119 10 1 1b5b31397e
+vt 119 11 0 1b5b31397e
+vt 119 11 1 1b5b31397e
+vt 119 12 0 1b5b31397e
+vt 119 12 1 1b5b31397e
+vt 119 13 0 1b5b31397e
+vt 119 13 1 1b5b31397e
+vt 119 14 0 1b5b31397e
+vt 119 14 1 1b5b31397e
+vt 119 15 0 1b5b31397e
+vt 119 15 1 1b5b31397e
+vt 120 0 0 1b5b32307e
+vt 120 0 1 1b5b32307e
+vt 120 1 0 1b5b32307e
+vt 120 1 1 1b5b32307e
+vt 120 2 0 1b5b32307e
+vt 120 2 1 1b5b32307e
+vt 120 3 0 1b5b32307e
+vt 120 3 1 1b5b32307e
+vt 120 4 0 1b5b32307e
+vt 120 4 1 1b5b32307e
+vt 120 5 0 1b5b32307e
+vt 120 5 1 1b5b32307e
+vt 120 6 0 1b5b32307e
+vt 120 6 1 1b5b32307e
+vt 120 7 0 1b5b32307e
+vt 120 7 1 1b5b32307e
+vt 120 8 0 1b5b32307e
+vt 120 8 1 1b5b32307e
+vt 120 9 0 1b5b32307e
+vt 120 9 1 1b5b32307e
+vt 120 10 0 1b5b32307e
+vt 120 10 1 1b5b32307e
+vt 120 11 0 1b5b32307e
+vt 120 11 1 1b5b32307e
+vt 120 12 0 1b5b32307e
+vt 120 12 1 1b5b32307e
+vt 120 13 0 1b5b32307e
+vt 120 13 1 1b5b32307e
+vt 120 14 0 1b5b32307e
+vt 120 14 1 1b5b32307e
+vt 120 15 0 1b5b32307e
+vt 120 15 1 1b5b32307e
+vt 121 0 0 1b5b32317e
+vt 121 0 1 1b5b32317e
+vt 121 1 0 1b5b32317e
+vt 121 1 1 1b5b32317e
+vt 121 2 0 1b5b32317e
+vt 121 2 1 1b5b32317e
+vt 121 3 0 1b5b32317e
+vt 121 3 1 1b5b32317e
+vt 121 4 0 1b5b32317e
+vt 121 4 1 1b5b32317e
+vt 121 5 0 1b5b32317e
+vt 121 5 1 1b5b32317e
+vt 121 6 0 1b5b32317e
+vt 121 6 1 1b5b32317e
+vt 121 7 0 1b5b32317e
+vt 121 7 1 1b5b32317e
+vt 121 8 0 1b5b32317e
+vt 121 8 1 1b5b32317e
+vt 121 9 0 1b5b32317e
+vt 121 9 1 1b5b32317e
+vt 121 10 0 1b5b32317e
+vt 121 10 1 1b5b32317e
+vt 121 11 0 1b5b32317e
+vt 121 11 1 1b5b32317e
+vt 121 12 0 1b5b32317e
+vt 121 12 1 1b5b32317e
+vt 121 13 0 1b5b32317e
+vt 121 13 1 1b5b32317e
+vt 121 14 0 1b5b32317e
+vt 121 14 1 1b5b32317e
+vt 121 15 0 1b5b32317e
+vt 121 15 1 1b5b32317e
+vt 122 0 0 1b5b32337e
+vt 122 0 1 1b5b32337e
+vt 122 1 0 1b5b32337e
+vt 122 1 1 1b5b32337e
+vt 122 2 0 1b5b32337e
+vt 122 2 1 1b5b32337e
+vt 122 3 0 1b5b32337e
+vt 122 3 1 1b5b32337e
+vt 122 4 0 1b5b32337e
+vt 122 4 1 1b5b32337e
+vt 122 5 0 1b5b32337e
+vt 122 5 1 1b5b32337e
+vt 122 6 0 1b5b32337e
+vt 122 6 1 1b5b32337e
+vt 122 7 0 1b5b32337e
+vt 122 7 1 1b5b32337e
+vt 122 8 0 1b5b32337e
+vt 122 8 1 1b5b32337e
+vt 122 9 0 1b5b32337e
+vt 122 9 1 1b5b32337e
+vt 122 10 0 1b5b32337e
+vt 122 10 1 1b5b32337e
+vt 122 11 0 1b5b32337e
+vt 122 11 1 1b5b32337e
+vt 122 12 0 1b5b32337e
+vt 122 12 1 1b5b32337e
+vt 122 13 0 1b5b32337e
+vt 122 13 1 1b5b32337e
+vt 122 14 0 1b5b32337e
+vt 122 14 1 1b5b32337e
+vt 122 15 0 1b5b32337e
+vt 122 15 1 1b5b32337e
+vt 123 0 0 1b5b32347e
+vt 123 0 1 1b5b32347e
+vt 123 1 0 1b5b32347e
+vt 123 1 1 1b5b32347e
+vt 123 2 0 1b5b32347e
+vt 123 2 1 1b5b32347e
+vt 123 3 0 1b5b32347e
+vt 123 3 1 1b5b32347e
+vt 123 4 0 1b5b32347e
+vt 123 4 1 1b5b32347e
+vt 123 5 0 1b5b32347e
+vt 123 5 1 1b5b32347e
+vt 123 6 0 1b5b32347e
+vt 123 6 1 1b5b32347e
+vt 123 7 0 1b5b32347e
+vt 123 7 1 1b5b32347e
+vt 123 8 0 1b5b32347e
+vt 123 8 1 1b5b32347e
+vt 123 9 0 1b5b32347e
+vt 123 9 1 1b5b32347e
+vt 123 10 0 1b5b32347e
+vt 123 10 1 1b5b32347e
+vt 123 11 0 1b5b32347e
+vt 123 11 1 1b5b32347e
+vt 123 12 0 1b5b32347e
+vt 123 12 1 1b5b32347e
+vt 123 13 0 1b5b32347e
+vt 123 13 1 1b5b32347e
+vt 123 14 0 1b5b32347e
+vt 123 14 1 1b5b32347e
+vt 123 15 0 1b5b32347e
+vt 123 15 1 1b5b32347e
+vt 124 0 0 1b5b32357e
+vt 124 0 1 1b5b32357e
+vt 124 1 0 1b5b32357e
+vt 124 1 1 1b5b32357e
+vt 124 2 0 1b5b32357e
+vt 124 2 1 1b5b32357e
+vt 124 3 0 1b5b32357e
+vt 124 3 1 1b5b32357e
+vt 124 4 0 1b5b32357e
+vt 124 4 1 1b5b32357e
+vt 124 5 0 1b5b32357e
+vt 124 5 1 1b5b32357e
+vt 124 6 0 1b5b32357e
+vt 124 6 1 1b5b32357e
+vt 124 7 0 1b5b32357e
+vt 124 7 1 1b5b32357e
+vt 124 8 0 1b5b32357e
+vt 124 8 1 1b5b32357e
+vt 124 9 0 1b5b32357e
+vt 124 9 1 1b5b32357e
+vt 124 10 0 1b5b32357e
+vt 124 10 1 1b5b32357e
+vt 124 11 0 1b5b32357e
+vt 124 11 1 1b5b32357e
+vt 124 12 0 1b5b32357e
+vt 124 12 1 1b5b32357e
+vt 124 13 0 1b5b32357e
+vt 124 13 1 1b5b32357e
+vt 124 14 0 1b5b32357e
+vt 124 14 1 1b5b32357e
+vt 124 15 0 1b5b32357e
+vt 124 15 1 1b5b32357e
+vt 125 0 0 1b5b32367e
+vt 125 0 1 1b5b32367e
+vt 125 1 0 1b5b32367e
+vt 125 1 1 1b5b32367e
+vt 125 2 0 1b5b32367e
+vt 125 2 1 1b5b32367e
+vt 125 3 0 1b5b32367e
+vt 125 3 1 1b5b32367e
+vt 125 4 0 1b5b32367e
+vt 125 4 1 1b5b32367e
+vt 125 5 0 1b5b32367e
+vt 125 5 1 1b5b32367e
+vt 125 6 0 1b5b32367e
+vt 125 6 1 1b5b32367e
+vt 125 7 0 1b5b32367e
+vt 125 7 1 1b5b32367e
+vt 125 8 0 1b5b32367e
+vt 125 8 1 1b5b32367e
+vt 125 9 0 1b5b32367e
+vt 125 9 1 1b5b32367e
+vt 125 10 0 1b5b32367e
+vt 125 10 1 1b5b32367e
+vt 125 11 0 1b5b32367e
+vt 125 11 1 1b5b32367e
+vt 125 12 0 1b5b32367e
+vt 125 12 1 1b5b32367e
+vt 125 13 0 1b5b32367e
+vt 125 13 1 1b5b32367e
+vt 125 14 0 1b5b32367e
+vt 125 14 1 1b5b32367e
+vt 125 15 0 1b5b32367e
+vt 125 15 1 1b5b32367e
+vt 126 0 0 1b5b32387e
+vt 126 0 1 1b5b32387e
+vt 126 1 0 1b5b32387e
+vt 126 1 1 1b5b32387e
+vt 126 2 0 1b5b32387e
+vt 126 2 1 1b5b32387e
+vt 126 3 0 1b5b32387e
+vt 126 3 1 1b5b32387e
+vt 126 4 0 1b5b32387e
+vt 126 4 1 1b5b32387e
+vt 126 5 0 1b5b32387e
+vt 126 5 1 1b5b32387e
+vt 126 6 0 1b5b32387e
+vt 126 6 1 1b5b32387e
+vt 126 7 0 1b5b32387e
+vt 126 7 1 1b5b32387e
+vt 126 8 0 1b5b32387e
+vt 126 8 1 1b5b32387e
+vt 126 9 0 1b5b32387e
+vt 126 9 1 1b5b32387e
+vt 126 10 0 1b5b32387e
+vt 126 10 1 1b5b32387e
+vt 126 11 0 1b5b32387e
+vt 126 11 1 1b5b32387e
+vt 126 12 0 1b5b32387e
+vt 126 12 1 1b5b32387e
+vt 126 13 0 1b5b32387e
+vt 126 13 1 1b5b32387e
+vt 126 14 0 1b5b32387e
+vt 126 14 1 1b5b32387e
+vt 126 15 0 1b5b32387e
+vt 126 15 1 1b5b32387e
+vt 127 0 0 1b5b32397e
+vt 127 0 1 1b5b32397e
+vt 127 1 0 1b5b32397e
+vt 127 1 1 1b5b32397e
+vt 127 2 0 1b5b32397e
+vt 127 2 1 1b5b32397e
+vt 127 3 0 1b5b32397e
+vt 127 3 1 1b5b32397e
+vt 127 4 0 1b5b32397e
+vt 127 4 1 1b5b32397e
+vt 127 5 0 1b5b32397e
+vt 127 5 1 1b5b32397e
+vt 127 6 0 1b5b32397e
+vt 127 6 1 1b5b32397e
+vt 127 7 0 1b5b32397e
+vt 127 7 1 1b5b32397e
+vt 127 8 0 1b5b32397e
+vt 127 8 1 1b5b32397e
+vt 127 9 0 1b5b32397e
+vt 127 9 1 1b5b32397e
+vt 127 10 0 1b5b32397e
+vt 127 10 1 1b5b32397e
+vt 127 11 0 1b5b32397e
+vt 127 11 1 1b5b32397e
+vt 127 12 0 1b5b32397e
+vt 127 12 1 1b5b32397e
+vt 127 13 0 1b5b32397e
+vt 127 13 1 1b5b32397e
+vt 127 14 0 1b5b32397e
+vt 127 14 1 1b5b32397e
+vt 127 15 0 1b5b32397e
+vt 127 15 1 1b5b32397e
+vt 128 0 0 1b5b33317e
+vt 128 0 1 1b5b33317e
+vt 128 1 0 1b5b33317e
+vt 128 1 1 1b5b33317e
+vt 128 2 0 1b5b33317e
+vt 128 2 1 1b5b33317e
+vt 128 3 0 1b5b33317e
+vt 128 3 1 1b5b33317e
+vt 128 4 0 1b5b33317e
+vt 128 4 1 1b5b33317e
+vt 128 5 0 1b5b33317e
+vt 128 5 1 1b5b33317e
+vt 128 6 0 1b5b33317e
+vt 128 6 1 1b5b33317e
+vt 128 7 0 1b5b33317e
+vt 128 7 1 1b5b33317e
+vt 128 8 0 1b5b33317e
+vt 128 8 1 1b5b33317e
+vt 128 9 0 1b5b33317e
+vt 128 9 1 1b5b33317e
+vt 128 10 0 1b5b33317e
+vt 128 10 1 1b5b33317e
+vt 128 11 0 1b5b33317e
+vt 128 11 1 1b5b33317e
+vt 128 12 0 1b5b33317e
+vt 128 12 1 1b5b33317e
+vt 128 13 0 1b5b33317e
+vt 128 13 1 1b5b33317e
+vt 128 14 0 1b5b33317e
+vt 128 14 1 1b5b33317e
+vt 128 15 0 1b5b33317e
+vt 128 15 1 1b5b33317e
+vt 129 0 0 1b5b33327e
+vt 129 0 1 1b5b33327e
+vt 129 1 0 1b5b33327e
+vt 129 1 1 1b5b33327e
+vt 129 2 0 1b5b33327e
+vt 129 2 1 1b5b33327e
+vt 129 3 0 1b5b33327e
+vt 129 3 1 1b5b33327e
+vt 129 4 0 1b5b33327e
+vt 129 4 1 1b5b33327e
+vt 129 5 0 1b5b33327e
+vt 129 5 1 1b5b33327e
+vt 129 6 0 1b5b33327e
+vt 129 6 1 1b5b33327e
+vt 129 7 0 1b5b33327e
+vt 129 7 1 1b5b33327e
+vt 129 8 0 1b5b33327e
+vt 129 8 1 1b5b33327e
+vt 129 9 0 1b5b33327e
+vt 129 9 1 1b5b33327e
+vt 129 10 0 1b5b33327e
+vt 129 10 1 1b5b33327e
+vt 129 11 0 1b5b33327e
+vt 129 11 1 1b5b33327e
+vt 129 12 0 1b5b33327e
+vt 129 12 1 1b5b33327e
+vt 129 13 0 1b5b33327e
+vt 129 13 1 1b5b33327e
+vt 129 14 0 1b5b33327e
+vt 129 14 1 1b5b33327e
+vt 129 15 0 1b5b33327e
+vt 129 15 1 1b5b33327e
+vt 130 0 0 1b5b33337e
+vt 130 0 1 1b5b33337e
+vt 130 1 0 1b5b33337e
+vt 130 1 1 1b5b33337e
+vt 130 2 0 1b5b33337e
+vt 130 2 1 1b5b33337e
+vt 130 3 0 1b5b33337e
+vt 130 3 1 1b5b33337e
+vt 130 4 0 1b5b33337e
+vt 130 4 1 1b5b33337e
+vt 130 5 0 1b5b33337e
+vt 130 5 1 1b5b33337e
+vt 130 6 0 1b5b33337e
+vt 130 6 1 1b5b33337e
+vt 130 7 0 1b5b33337e
+vt 130 7 1 1b5b33337e
+vt 130 8 0 1b5b33337e
+vt 130 8 1 1b5b33337e
+vt 130 9 0 1b5b33337e
+vt 130 9 1 1b5b33337e
+vt 130 10 0 1b5b33337e
+vt 130 10 1 1b5b33337e
+vt 130 11 0 1b5b33337e
+vt 130 11 1 1b5b33337e
+vt 130 12 0 1b5b33337e
+vt 130 12 1 1b5b33337e
+vt 130 13 0 1b5b33337e
+vt 130 13 1 1b5b33337e
+vt 130 14 0 1b5b33337e
+vt 130 14 1 1b5b33337e
+vt 130 15 0 1b5b33337e
+vt 130 15 1 1b5b33337e
+vt 131 0 0 1b5b33347e
+vt 131 0 1 1b5b33347e
+vt 131 1 0 1b5b33347e
+vt 131 1 1 1b5b33347e
+vt 131 2 0 1b5b33347e
+vt 131 2 1 1b5b33347e
+vt 131 3 0 1b5b33347e
+vt 131 3 1 1b5b33347e
+vt 131 4 0 1b5b33347e
+vt 131 4 1 1b5b33347e
+vt 131 5 0 1b5b33347e
+vt 131 5 1 1b5b33347e
+vt 131 6 0 1b5b33347e
+vt 131 6 1 1b5b33347e
+vt 131 7 0 1b5b33347e
+vt 131 7 1 1b5b33347e
+vt 131 8 0 1b5b33347e
+vt 131 8 1 1b5b33347e
+vt 131 9 0 1b5b33347e
+vt 131 9 1 1b5b33347e
+vt 131 10 0 1b5b33347e
+vt 131 10 1 1b5b33347e
+vt 131 11 0 1b5b33347e
+vt 131 11 1 1b5b33347e
+vt 131 12 0 1b5b33347e
+vt 131 12 1 1b5b33347e
+vt 131 13 0 1b5b33347e
+vt 131 13 1 1b5b33347e
+vt 131 14 0 1b5b33347e
+vt 131 14 1 1b5b33347e
+vt 131 15 0 1b5b33347e
+vt 131 15 1 1b5b33347e
+vt 132 0 0 -
+vt 132 0 1 -
+vt 132 1 0 -
+vt 132 1 1 -
+vt 132 2 0 -
+vt 132 2 1 -
+vt 132 3 0 -
+vt 132 3 1 -
+vt 132 4 0 -
+vt 132 4 1 -
+vt 132 5 0 -
+vt 132 5 1 -
+vt 132 6 0 -
+vt 132 6 1 -
+vt 132 7 0 -
+vt 132 7 1 -
+vt 132 8 0 -
+vt 132 8 1 -
+vt 132 9 0 -
+vt 132 9 1 -
+vt 132 10 0 -
+vt 132 10 1 -
+vt 132 11 0 -
+vt 132 11 1 -
+vt 132 12 0 -
+vt 132 12 1 -
+vt 132 13 0 -
+vt 132 13 1 -
+vt 132 14 0 -
+vt 132 14 1 -
+vt 132 15 0 -
+vt 132 15 1 -
+vt 133 0 0 -
+vt 133 0 1 -
+vt 133 1 0 -
+vt 133 1 1 -
+vt 133 2 0 -
+vt 133 2 1 -
+vt 133 3 0 -
+vt 133 3 1 -
+vt 133 4 0 -
+vt 133 4 1 -
+vt 133 5 0 -
+vt 133 5 1 -
+vt 133 6 0 -
+vt 133 6 1 -
+vt 133 7 0 -
+vt 133 7 1 -
+vt 133 8 0 -
+vt 133 8 1 -
+vt 133 9 0 -
+vt 133 9 1 -
+vt 133 10 0 -
+vt 133 10 1 -
+vt 133 11 0 -
+vt 133 11 1 -
+vt 133 12 0 -
+vt 133 12 1 -
+vt 133 13 0 -
+vt 133 13 1 -
+vt 133 14 0 -
+vt 133 14 1 -
+vt 133 15 0 -
+vt 133 15 1 -
+vt 134 0 0 -
+vt 134 0 1 -
+vt 134 1 0 -
+vt 134 1 1 -
+vt 134 2 0 -
+vt 134 2 1 -
+vt 134 3 0 -
+vt 134 3 1 -
+vt 134 4 0 -
+vt 134 4 1 -
+vt 134 5 0 -
+vt 134 5 1 -
+vt 134 6 0 -
+vt 134 6 1 -
+vt 134 7 0 -
+vt 134 7 1 -
+vt 134 8 0 -
+vt 134 8 1 -
+vt 134 9 0 -
+vt 134 9 1 -
+vt 134 10 0 -
+vt 134 10 1 -
+vt 134 11 0 -
+vt 134 11 1 -
+vt 134 12 0 -
+vt 134 12 1 -
+vt 134 13 0 -
+vt 134 13 1 -
+vt 134 14 0 -
+vt 134 14 1 -
+vt 134 15 0 -
+vt 134 15 1 -
+vt 135 0 0 -
+vt 135 0 1 -
+vt 135 1 0 -
+vt 135 1 1 -
+vt 135 2 0 -
+vt 135 2 1 -
+vt 135 3 0 -
+vt 135 3 1 -
+vt 135 4 0 -
+vt 135 4 1 -
+vt 135 5 0 -
+vt 135 5 1 -
+vt 135 6 0 -
+vt 135 6 1 -
+vt 135 7 0 -
+vt 135 7 1 -
+vt 135 8 0 -
+vt 135 8 1 -
+vt 135 9 0 -
+vt 135 9 1 -
+vt 135 10 0 -
+vt 135 10 1 -
+vt 135 11 0 -
+vt 135 11 1 -
+vt 135 12 0 -
+vt 135 12 1 -
+vt 135 13 0 -
+vt 135 13 1 -
+vt 135 14 0 -
+vt 135 14 1 -
+vt 135 15 0 -
+vt 135 15 1 -
+vt 136 0 0 -
+vt 136 0 1 -
+vt 136 1 0 -
+vt 136 1 1 -
+vt 136 2 0 -
+vt 136 2 1 -
+vt 136 3 0 -
+vt 136 3 1 -
+vt 136 4 0 -
+vt 136 4 1 -
+vt 136 5 0 -
+vt 136 5 1 -
+vt 136 6 0 -
+vt 136 6 1 -
+vt 136 7 0 -
+vt 136 7 1 -
+vt 136 8 0 -
+vt 136 8 1 -
+vt 136 9 0 -
+vt 136 9 1 -
+vt 136 10 0 -
+vt 136 10 1 -
+vt 136 11 0 -
+vt 136 11 1 -
+vt 136 12 0 -
+vt 136 12 1 -
+vt 136 13 0 -
+vt 136 13 1 -
+vt 136 14 0 -
+vt 136 14 1 -
+vt 136 15 0 -
+vt 136 15 1 -
+vt 137 0 0 -
+vt 137 0 1 -
+vt 137 1 0 -
+vt 137 1 1 -
+vt 137 2 0 -
+vt 137 2 1 -
+vt 137 3 0 -
+vt 137 3 1 -
+vt 137 4 0 -
+vt 137 4 1 -
+vt 137 5 0 -
+vt 137 5 1 -
+vt 137 6 0 -
+vt 137 6 1 -
+vt 137 7 0 -
+vt 137 7 1 -
+vt 137 8 0 -
+vt 137 8 1 -
+vt 137 9 0 -
+vt 137 9 1 -
+vt 137 10 0 -
+vt 137 10 1 -
+vt 137 11 0 -
+vt 137 11 1 -
+vt 137 12 0 -
+vt 137 12 1 -
+vt 137 13 0 -
+vt 137 13 1 -
+vt 137 14 0 -
+vt 137 14 1 -
+vt 137 15 0 -
+vt 137 15 1 -
+vt 138 0 0 -
+vt 138 0 1 -
+vt 138 1 0 -
+vt 138 1 1 -
+vt 138 2 0 -
+vt 138 2 1 -
+vt 138 3 0 -
+vt 138 3 1 -
+vt 138 4 0 -
+vt 138 4 1 -
+vt 138 5 0 -
+vt 138 5 1 -
+vt 138 6 0 -
+vt 138 6 1 -
+vt 138 7 0 -
+vt 138 7 1 -
+vt 138 8 0 -
+vt 138 8 1 -
+vt 138 9 0 -
+vt 138 9 1 -
+vt 138 10 0 -
+vt 138 10 1 -
+vt 138 11 0 -
+vt 138 11 1 -
+vt 138 12 0 -
+vt 138 12 1 -
+vt 138 13 0 -
+vt 138 13 1 -
+vt 138 14 0 -
+vt 138 14 1 -
+vt 138 15 0 -
+vt 138 15 1 -
+vt 139 0 0 -
+vt 139 0 1 -
+vt 139 1 0 -
+vt 139 1 1 -
+vt 139 2 0 -
+vt 139 2 1 -
+vt 139 3 0 -
+vt 139 3 1 -
+vt 139 4 0 -
+vt 139 4 1 -
+vt 139 5 0 -
+vt 139 5 1 -
+vt 139 6 0 -
+vt 139 6 1 -
+vt 139 7 0 -
+vt 139 7 1 -
+vt 139 8 0 -
+vt 139 8 1 -
+vt 139 9 0 -
+vt 139 9 1 -
+vt 139 10 0 -
+vt 139 10 1 -
+vt 139 11 0 -
+vt 139 11 1 -
+vt 139 12 0 -
+vt 139 12 1 -
+vt 139 13 0 -
+vt 139 13 1 -
+vt 139 14 0 -
+vt 139 14 1 -
+vt 139 15 0 -
+vt 139 15 1 -
+vt 140 0 0 -
+vt 140 0 1 -
+vt 140 1 0 -
+vt 140 1 1 -
+vt 140 2 0 -
+vt 140 2 1 -
+vt 140 3 0 -
+vt 140 3 1 -
+vt 140 4 0 -
+vt 140 4 1 -
+vt 140 5 0 -
+vt 140 5 1 -
+vt 140 6 0 -
+vt 140 6 1 -
+vt 140 7 0 -
+vt 140 7 1 -
+vt 140 8 0 -
+vt 140 8 1 -
+vt 140 9 0 -
+vt 140 9 1 -
+vt 140 10 0 -
+vt 140 10 1 -
+vt 140 11 0 -
+vt 140 11 1 -
+vt 140 12 0 -
+vt 140 12 1 -
+vt 140 13 0 -
+vt 140 13 1 -
+vt 140 14 0 -
+vt 140 14 1 -
+vt 140 15 0 -
+vt 140 15 1 -
+vt 141 0 0 -
+vt 141 0 1 -
+vt 141 1 0 -
+vt 141 1 1 -
+vt 141 2 0 -
+vt 141 2 1 -
+vt 141 3 0 -
+vt 141 3 1 -
+vt 141 4 0 -
+vt 141 4 1 -
+vt 141 5 0 -
+vt 141 5 1 -
+vt 141 6 0 -
+vt 141 6 1 -
+vt 141 7 0 -
+vt 141 7 1 -
+vt 141 8 0 -
+vt 141 8 1 -
+vt 141 9 0 -
+vt 141 9 1 -
+vt 141 10 0 -
+vt 141 10 1 -
+vt 141 11 0 -
+vt 141 11 1 -
+vt 141 12 0 -
+vt 141 12 1 -
+vt 141 13 0 -
+vt 141 13 1 -
+vt 141 14 0 -
+vt 141 14 1 -
+vt 141 15 0 -
+vt 141 15 1 -
+vt 142 0 0 -
+vt 142 0 1 -
+vt 142 1 0 -
+vt 142 1 1 -
+vt 142 2 0 -
+vt 142 2 1 -
+vt 142 3 0 -
+vt 142 3 1 -
+vt 142 4 0 -
+vt 142 4 1 -
+vt 142 5 0 -
+vt 142 5 1 -
+vt 142 6 0 -
+vt 142 6 1 -
+vt 142 7 0 -
+vt 142 7 1 -
+vt 142 8 0 -
+vt 142 8 1 -
+vt 142 9 0 -
+vt 142 9 1 -
+vt 142 10 0 -
+vt 142 10 1 -
+vt 142 11 0 -
+vt 142 11 1 -
+vt 142 12 0 -
+vt 142 12 1 -
+vt 142 13 0 -
+vt 142 13 1 -
+vt 142 14 0 -
+vt 142 14 1 -
+vt 142 15 0 -
+vt 142 15 1 -
+vt 143 0 0 -
+vt 143 0 1 -
+vt 143 1 0 -
+vt 143 1 1 -
+vt 143 2 0 -
+vt 143 2 1 -
+vt 143 3 0 -
+vt 143 3 1 -
+vt 143 4 0 -
+vt 143 4 1 -
+vt 143 5 0 -
+vt 143 5 1 -
+vt 143 6 0 -
+vt 143 6 1 -
+vt 143 7 0 -
+vt 143 7 1 -
+vt 143 8 0 -
+vt 143 8 1 -
+vt 143 9 0 -
+vt 143 9 1 -
+vt 143 10 0 -
+vt 143 10 1 -
+vt 143 11 0 -
+vt 143 11 1 -
+vt 143 12 0 -
+vt 143 12 1 -
+vt 143 13 0 -
+vt 143 13 1 -
+vt 143 14 0 -
+vt 143 14 1 -
+vt 143 15 0 -
+vt 143 15 1 -
+vt 144 0 0 -
+vt 144 0 1 -
+vt 144 1 0 -
+vt 144 1 1 -
+vt 144 2 0 -
+vt 144 2 1 -
+vt 144 3 0 -
+vt 144 3 1 -
+vt 144 4 0 -
+vt 144 4 1 -
+vt 144 5 0 -
+vt 144 5 1 -
+vt 144 6 0 -
+vt 144 6 1 -
+vt 144 7 0 -
+vt 144 7 1 -
+vt 144 8 0 -
+vt 144 8 1 -
+vt 144 9 0 -
+vt 144 9 1 -
+vt 144 10 0 -
+vt 144 10 1 -
+vt 144 11 0 -
+vt 144 11 1 -
+vt 144 12 0 -
+vt 144 12 1 -
+vt 144 13 0 -
+vt 144 13 1 -
+vt 144 14 0 -
+vt 144 14 1 -
+vt 144 15 0 -
+vt 144 15 1 -
+vt 145 0 0 -
+vt 145 0 1 -
+vt 145 1 0 -
+vt 145 1 1 -
+vt 145 2 0 -
+vt 145 2 1 -
+vt 145 3 0 -
+vt 145 3 1 -
+vt 145 4 0 -
+vt 145 4 1 -
+vt 145 5 0 -
+vt 145 5 1 -
+vt 145 6 0 -
+vt 145 6 1 -
+vt 145 7 0 -
+vt 145 7 1 -
+vt 145 8 0 -
+vt 145 8 1 -
+vt 145 9 0 -
+vt 145 9 1 -
+vt 145 10 0 -
+vt 145 10 1 -
+vt 145 11 0 -
+vt 145 11 1 -
+vt 145 12 0 -
+vt 145 12 1 -
+vt 145 13 0 -
+vt 145 13 1 -
+vt 145 14 0 -
+vt 145 14 1 -
+vt 145 15 0 -
+vt 145 15 1 -
+vt 146 0 0 -
+vt 146 0 1 -
+vt 146 1 0 -
+vt 146 1 1 -
+vt 146 2 0 -
+vt 146 2 1 -
+vt 146 3 0 -
+vt 146 3 1 -
+vt 146 4 0 -
+vt 146 4 1 -
+vt 146 5 0 -
+vt 146 5 1 -
+vt 146 6 0 -
+vt 146 6 1 -
+vt 146 7 0 -
+vt 146 7 1 -
+vt 146 8 0 -
+vt 146 8 1 -
+vt 146 9 0 -
+vt 146 9 1 -
+vt 146 10 0 -
+vt 146 10 1 -
+vt 146 11 0 -
+vt 146 11 1 -
+vt 146 12 0 -
+vt 146 12 1 -
+vt 146 13 0 -
+vt 146 13 1 -
+vt 146 14 0 -
+vt 146 14 1 -
+vt 146 15 0 -
+vt 146 15 1 -
+vt 147 0 0 -
+vt 147 0 1 -
+vt 147 1 0 -
+vt 147 1 1 -
+vt 147 2 0 -
+vt 147 2 1 -
+vt 147 3 0 -
+vt 147 3 1 -
+vt 147 4 0 -
+vt 147 4 1 -
+vt 147 5 0 -
+vt 147 5 1 -
+vt 147 6 0 -
+vt 147 6 1 -
+vt 147 7 0 -
+vt 147 7 1 -
+vt 147 8 0 -
+vt 147 8 1 -
+vt 147 9 0 -
+vt 147 9 1 -
+vt 147 10 0 -
+vt 147 10 1 -
+vt 147 11 0 -
+vt 147 11 1 -
+vt 147 12 0 -
+vt 147 12 1 -
+vt 147 13 0 -
+vt 147 13 1 -
+vt 147 14 0 -
+vt 147 14 1 -
+vt 147 15 0 -
+vt 147 15 1 -
+vt 148 0 0 -
+vt 148 0 1 -
+vt 148 1 0 -
+vt 148 1 1 -
+vt 148 2 0 -
+vt 148 2 1 -
+vt 148 3 0 -
+vt 148 3 1 -
+vt 148 4 0 -
+vt 148 4 1 -
+vt 148 5 0 -
+vt 148 5 1 -
+vt 148 6 0 -
+vt 148 6 1 -
+vt 148 7 0 -
+vt 148 7 1 -
+vt 148 8 0 -
+vt 148 8 1 -
+vt 148 9 0 -
+vt 148 9 1 -
+vt 148 10 0 -
+vt 148 10 1 -
+vt 148 11 0 -
+vt 148 11 1 -
+vt 148 12 0 -
+vt 148 12 1 -
+vt 148 13 0 -
+vt 148 13 1 -
+vt 148 14 0 -
+vt 148 14 1 -
+vt 148 15 0 -
+vt 148 15 1 -
+vt 149 0 0 -
+vt 149 0 1 -
+vt 149 1 0 -
+vt 149 1 1 -
+vt 149 2 0 -
+vt 149 2 1 -
+vt 149 3 0 -
+vt 149 3 1 -
+vt 149 4 0 -
+vt 149 4 1 -
+vt 149 5 0 -
+vt 149 5 1 -
+vt 149 6 0 -
+vt 149 6 1 -
+vt 149 7 0 -
+vt 149 7 1 -
+vt 149 8 0 -
+vt 149 8 1 -
+vt 149 9 0 -
+vt 149 9 1 -
+vt 149 10 0 -
+vt 149 10 1 -
+vt 149 11 0 -
+vt 149 11 1 -
+vt 149 12 0 -
+vt 149 12 1 -
+vt 149 13 0 -
+vt 149 13 1 -
+vt 149 14 0 -
+vt 149 14 1 -
+vt 149 15 0 -
+vt 149 15 1 -
+vt 150 0 0 -
+vt 150 0 1 -
+vt 150 1 0 -
+vt 150 1 1 -
+vt 150 2 0 -
+vt 150 2 1 -
+vt 150 3 0 -
+vt 150 3 1 -
+vt 150 4 0 -
+vt 150 4 1 -
+vt 150 5 0 -
+vt 150 5 1 -
+vt 150 6 0 -
+vt 150 6 1 -
+vt 150 7 0 -
+vt 150 7 1 -
+vt 150 8 0 -
+vt 150 8 1 -
+vt 150 9 0 -
+vt 150 9 1 -
+vt 150 10 0 -
+vt 150 10 1 -
+vt 150 11 0 -
+vt 150 11 1 -
+vt 150 12 0 -
+vt 150 12 1 -
+vt 150 13 0 -
+vt 150 13 1 -
+vt 150 14 0 -
+vt 150 14 1 -
+vt 150 15 0 -
+vt 150 15 1 -
+vt 151 0 0 -
+vt 151 0 1 -
+vt 151 1 0 -
+vt 151 1 1 -
+vt 151 2 0 -
+vt 151 2 1 -
+vt 151 3 0 -
+vt 151 3 1 -
+vt 151 4 0 -
+vt 151 4 1 -
+vt 151 5 0 -
+vt 151 5 1 -
+vt 151 6 0 -
+vt 151 6 1 -
+vt 151 7 0 -
+vt 151 7 1 -
+vt 151 8 0 -
+vt 151 8 1 -
+vt 151 9 0 -
+vt 151 9 1 -
+vt 151 10 0 -
+vt 151 10 1 -
+vt 151 11 0 -
+vt 151 11 1 -
+vt 151 12 0 -
+vt 151 12 1 -
+vt 151 13 0 -
+vt 151 13 1 -
+vt 151 14 0 -
+vt 151 14 1 -
+vt 151 15 0 -
+vt 151 15 1 -
+vt 152 0 0 -
+vt 152 0 1 -
+vt 152 1 0 -
+vt 152 1 1 -
+vt 152 2 0 -
+vt 152 2 1 -
+vt 152 3 0 -
+vt 152 3 1 -
+vt 152 4 0 -
+vt 152 4 1 -
+vt 152 5 0 -
+vt 152 5 1 -
+vt 152 6 0 -
+vt 152 6 1 -
+vt 152 7 0 -
+vt 152 7 1 -
+vt 152 8 0 -
+vt 152 8 1 -
+vt 152 9 0 -
+vt 152 9 1 -
+vt 152 10 0 -
+vt 152 10 1 -
+vt 152 11 0 -
+vt 152 11 1 -
+vt 152 12 0 -
+vt 152 12 1 -
+vt 152 13 0 -
+vt 152 13 1 -
+vt 152 14 0 -
+vt 152 14 1 -
+vt 152 15 0 -
+vt 152 15 1 -
+vt 153 0 0 -
+vt 153 0 1 -
+vt 153 1 0 -
+vt 153 1 1 -
+vt 153 2 0 -
+vt 153 2 1 -
+vt 153 3 0 -
+vt 153 3 1 -
+vt 153 4 0 -
+vt 153 4 1 -
+vt 153 5 0 -
+vt 153 5 1 -
+vt 153 6 0 -
+vt 153 6 1 -
+vt 153 7 0 -
+vt 153 7 1 -
+vt 153 8 0 -
+vt 153 8 1 -
+vt 153 9 0 -
+vt 153 9 1 -
+vt 153 10 0 -
+vt 153 10 1 -
+vt 153 11 0 -
+vt 153 11 1 -
+vt 153 12 0 -
+vt 153 12 1 -
+vt 153 13 0 -
+vt 153 13 1 -
+vt 153 14 0 -
+vt 153 14 1 -
+vt 153 15 0 -
+vt 153 15 1 -
+vt 154 0 0 -
+vt 154 0 1 -
+vt 154 1 0 -
+vt 154 1 1 -
+vt 154 2 0 -
+vt 154 2 1 -
+vt 154 3 0 -
+vt 154 3 1 -
+vt 154 4 0 -
+vt 154 4 1 -
+vt 154 5 0 -
+vt 154 5 1 -
+vt 154 6 0 -
+vt 154 6 1 -
+vt 154 7 0 -
+vt 154 7 1 -
+vt 154 8 0 -
+vt 154 8 1 -
+vt 154 9 0 -
+vt 154 9 1 -
+vt 154 10 0 -
+vt 154 10 1 -
+vt 154 11 0 -
+vt 154 11 1 -
+vt 154 12 0 -
+vt 154 12 1 -
+vt 154 13 0 -
+vt 154 13 1 -
+vt 154 14 0 -
+vt 154 14 1 -
+vt 154 15 0 -
+vt 154 15 1 -
+vt 155 0 0 -
+vt 155 0 1 -
+vt 155 1 0 -
+vt 155 1 1 -
+vt 155 2 0 -
+vt 155 2 1 -
+vt 155 3 0 -
+vt 155 3 1 -
+vt 155 4 0 -
+vt 155 4 1 -
+vt 155 5 0 -
+vt 155 5 1 -
+vt 155 6 0 -
+vt 155 6 1 -
+vt 155 7 0 -
+vt 155 7 1 -
+vt 155 8 0 -
+vt 155 8 1 -
+vt 155 9 0 -
+vt 155 9 1 -
+vt 155 10 0 -
+vt 155 10 1 -
+vt 155 11 0 -
+vt 155 11 1 -
+vt 155 12 0 -
+vt 155 12 1 -
+vt 155 13 0 -
+vt 155 13 1 -
+vt 155 14 0 -
+vt 155 14 1 -
+vt 155 15 0 -
+vt 155 15 1 -
+vt 156 0 0 -
+vt 156 0 1 -
+vt 156 1 0 -
+vt 156 1 1 -
+vt 156 2 0 -
+vt 156 2 1 -
+vt 156 3 0 -
+vt 156 3 1 -
+vt 156 4 0 -
+vt 156 4 1 -
+vt 156 5 0 -
+vt 156 5 1 -
+vt 156 6 0 -
+vt 156 6 1 -
+vt 156 7 0 -
+vt 156 7 1 -
+vt 156 8 0 -
+vt 156 8 1 -
+vt 156 9 0 -
+vt 156 9 1 -
+vt 156 10 0 -
+vt 156 10 1 -
+vt 156 11 0 -
+vt 156 11 1 -
+vt 156 12 0 -
+vt 156 12 1 -
+vt 156 13 0 -
+vt 156 13 1 -
+vt 156 14 0 -
+vt 156 14 1 -
+vt 156 15 0 -
+vt 156 15 1 -
+vt 157 0 0 -
+vt 157 0 1 -
+vt 157 1 0 -
+vt 157 1 1 -
+vt 157 2 0 -
+vt 157 2 1 -
+vt 157 3 0 -
+vt 157 3 1 -
+vt 157 4 0 -
+vt 157 4 1 -
+vt 157 5 0 -
+vt 157 5 1 -
+vt 157 6 0 -
+vt 157 6 1 -
+vt 157 7 0 -
+vt 157 7 1 -
+vt 157 8 0 -
+vt 157 8 1 -
+vt 157 9 0 -
+vt 157 9 1 -
+vt 157 10 0 -
+vt 157 10 1 -
+vt 157 11 0 -
+vt 157 11 1 -
+vt 157 12 0 -
+vt 157 12 1 -
+vt 157 13 0 -
+vt 157 13 1 -
+vt 157 14 0 -
+vt 157 14 1 -
+vt 157 15 0 -
+vt 157 15 1 -
+vt 158 0 0 -
+vt 158 0 1 -
+vt 158 1 0 -
+vt 158 1 1 -
+vt 158 2 0 -
+vt 158 2 1 -
+vt 158 3 0 -
+vt 158 3 1 -
+vt 158 4 0 -
+vt 158 4 1 -
+vt 158 5 0 -
+vt 158 5 1 -
+vt 158 6 0 -
+vt 158 6 1 -
+vt 158 7 0 -
+vt 158 7 1 -
+vt 158 8 0 -
+vt 158 8 1 -
+vt 158 9 0 -
+vt 158 9 1 -
+vt 158 10 0 -
+vt 158 10 1 -
+vt 158 11 0 -
+vt 158 11 1 -
+vt 158 12 0 -
+vt 158 12 1 -
+vt 158 13 0 -
+vt 158 13 1 -
+vt 158 14 0 -
+vt 158 14 1 -
+vt 158 15 0 -
+vt 158 15 1 -
+vt 159 0 0 -
+vt 159 0 1 -
+vt 159 1 0 -
+vt 159 1 1 -
+vt 159 2 0 -
+vt 159 2 1 -
+vt 159 3 0 -
+vt 159 3 1 -
+vt 159 4 0 -
+vt 159 4 1 -
+vt 159 5 0 -
+vt 159 5 1 -
+vt 159 6 0 -
+vt 159 6 1 -
+vt 159 7 0 -
+vt 159 7 1 -
+vt 159 8 0 -
+vt 159 8 1 -
+vt 159 9 0 -
+vt 159 9 1 -
+vt 159 10 0 -
+vt 159 10 1 -
+vt 159 11 0 -
+vt 159 11 1 -
+vt 159 12 0 -
+vt 159 12 1 -
+vt 159 13 0 -
+vt 159 13 1 -
+vt 159 14 0 -
+vt 159 14 1 -
+vt 159 15 0 -
+vt 159 15 1 -
+vt 160 0 0 -
+vt 160 0 1 -
+vt 160 1 0 -
+vt 160 1 1 -
+vt 160 2 0 -
+vt 160 2 1 -
+vt 160 3 0 -
+vt 160 3 1 -
+vt 160 4 0 -
+vt 160 4 1 -
+vt 160 5 0 -
+vt 160 5 1 -
+vt 160 6 0 -
+vt 160 6 1 -
+vt 160 7 0 -
+vt 160 7 1 -
+vt 160 8 0 -
+vt 160 8 1 -
+vt 160 9 0 -
+vt 160 9 1 -
+vt 160 10 0 -
+vt 160 10 1 -
+vt 160 11 0 -
+vt 160 11 1 -
+vt 160 12 0 -
+vt 160 12 1 -
+vt 160 13 0 -
+vt 160 13 1 -
+vt 160 14 0 -
+vt 160 14 1 -
+vt 160 15 0 -
+vt 160 15 1 -
+vt 161 0 0 -
+vt 161 0 1 -
+vt 161 1 0 -
+vt 161 1 1 -
+vt 161 2 0 -
+vt 161 2 1 -
+vt 161 3 0 -
+vt 161 3 1 -
+vt 161 4 0 -
+vt 161 4 1 -
+vt 161 5 0 -
+vt 161 5 1 -
+vt 161 6 0 -
+vt 161 6 1 -
+vt 161 7 0 -
+vt 161 7 1 -
+vt 161 8 0 -
+vt 161 8 1 -
+vt 161 9 0 -
+vt 161 9 1 -
+vt 161 10 0 -
+vt 161 10 1 -
+vt 161 11 0 -
+vt 161 11 1 -
+vt 161 12 0 -
+vt 161 12 1 -
+vt 161 13 0 -
+vt 161 13 1 -
+vt 161 14 0 -
+vt 161 14 1 -
+vt 161 15 0 -
+vt 161 15 1 -
+vt 162 0 0 -
+vt 162 0 1 -
+vt 162 1 0 -
+vt 162 1 1 -
+vt 162 2 0 -
+vt 162 2 1 -
+vt 162 3 0 -
+vt 162 3 1 -
+vt 162 4 0 -
+vt 162 4 1 -
+vt 162 5 0 -
+vt 162 5 1 -
+vt 162 6 0 -
+vt 162 6 1 -
+vt 162 7 0 -
+vt 162 7 1 -
+vt 162 8 0 -
+vt 162 8 1 -
+vt 162 9 0 -
+vt 162 9 1 -
+vt 162 10 0 -
+vt 162 10 1 -
+vt 162 11 0 -
+vt 162 11 1 -
+vt 162 12 0 -
+vt 162 12 1 -
+vt 162 13 0 -
+vt 162 13 1 -
+vt 162 14 0 -
+vt 162 14 1 -
+vt 162 15 0 -
+vt 162 15 1 -
+vt 163 0 0 -
+vt 163 0 1 -
+vt 163 1 0 -
+vt 163 1 1 -
+vt 163 2 0 -
+vt 163 2 1 -
+vt 163 3 0 -
+vt 163 3 1 -
+vt 163 4 0 -
+vt 163 4 1 -
+vt 163 5 0 -
+vt 163 5 1 -
+vt 163 6 0 -
+vt 163 6 1 -
+vt 163 7 0 -
+vt 163 7 1 -
+vt 163 8 0 -
+vt 163 8 1 -
+vt 163 9 0 -
+vt 163 9 1 -
+vt 163 10 0 -
+vt 163 10 1 -
+vt 163 11 0 -
+vt 163 11 1 -
+vt 163 12 0 -
+vt 163 12 1 -
+vt 163 13 0 -
+vt 163 13 1 -
+vt 163 14 0 -
+vt 163 14 1 -
+vt 163 15 0 -
+vt 163 15 1 -
+vt 164 0 0 -
+vt 164 0 1 -
+vt 164 1 0 -
+vt 164 1 1 -
+vt 164 2 0 -
+vt 164 2 1 -
+vt 164 3 0 -
+vt 164 3 1 -
+vt 164 4 0 -
+vt 164 4 1 -
+vt 164 5 0 -
+vt 164 5 1 -
+vt 164 6 0 -
+vt 164 6 1 -
+vt 164 7 0 -
+vt 164 7 1 -
+vt 164 8 0 -
+vt 164 8 1 -
+vt 164 9 0 -
+vt 164 9 1 -
+vt 164 10 0 -
+vt 164 10 1 -
+vt 164 11 0 -
+vt 164 11 1 -
+vt 164 12 0 -
+vt 164 12 1 -
+vt 164 13 0 -
+vt 164 13 1 -
+vt 164 14 0 -
+vt 164 14 1 -
+vt 164 15 0 -
+vt 164 15 1 -
+vt 165 0 0 -
+vt 165 0 1 -
+vt 165 1 0 -
+vt 165 1 1 -
+vt 165 2 0 -
+vt 165 2 1 -
+vt 165 3 0 -
+vt 165 3 1 -
+vt 165 4 0 -
+vt 165 4 1 -
+vt 165 5 0 -
+vt 165 5 1 -
+vt 165 6 0 -
+vt 165 6 1 -
+vt 165 7 0 -
+vt 165 7 1 -
+vt 165 8 0 -
+vt 165 8 1 -
+vt 165 9 0 -
+vt 165 9 1 -
+vt 165 10 0 -
+vt 165 10 1 -
+vt 165 11 0 -
+vt 165 11 1 -
+vt 165 12 0 -
+vt 165 12 1 -
+vt 165 13 0 -
+vt 165 13 1 -
+vt 165 14 0 -
+vt 165 14 1 -
+vt 165 15 0 -
+vt 165 15 1 -
+vt 166 0 0 -
+vt 166 0 1 -
+vt 166 1 0 -
+vt 166 1 1 -
+vt 166 2 0 -
+vt 166 2 1 -
+vt 166 3 0 -
+vt 166 3 1 -
+vt 166 4 0 -
+vt 166 4 1 -
+vt 166 5 0 -
+vt 166 5 1 -
+vt 166 6 0 -
+vt 166 6 1 -
+vt 166 7 0 -
+vt 166 7 1 -
+vt 166 8 0 -
+vt 166 8 1 -
+vt 166 9 0 -
+vt 166 9 1 -
+vt 166 10 0 -
+vt 166 10 1 -
+vt 166 11 0 -
+vt 166 11 1 -
+vt 166 12 0 -
+vt 166 12 1 -
+vt 166 13 0 -
+vt 166 13 1 -
+vt 166 14 0 -
+vt 166 14 1 -
+vt 166 15 0 -
+vt 166 15 1 -
+vt 167 0 0 -
+vt 167 0 1 -
+vt 167 1 0 -
+vt 167 1 1 -
+vt 167 2 0 -
+vt 167 2 1 -
+vt 167 3 0 -
+vt 167 3 1 -
+vt 167 4 0 -
+vt 167 4 1 -
+vt 167 5 0 -
+vt 167 5 1 -
+vt 167 6 0 -
+vt 167 6 1 -
+vt 167 7 0 -
+vt 167 7 1 -
+vt 167 8 0 -
+vt 167 8 1 -
+vt 167 9 0 -
+vt 167 9 1 -
+vt 167 10 0 -
+vt 167 10 1 -
+vt 167 11 0 -
+vt 167 11 1 -
+vt 167 12 0 -
+vt 167 12 1 -
+vt 167 13 0 -
+vt 167 13 1 -
+vt 167 14 0 -
+vt 167 14 1 -
+vt 167 15 0 -
+vt 167 15 1 -
+vt 168 0 0 -
+vt 168 0 1 -
+vt 168 1 0 -
+vt 168 1 1 -
+vt 168 2 0 -
+vt 168 2 1 -
+vt 168 3 0 -
+vt 168 3 1 -
+vt 168 4 0 -
+vt 168 4 1 -
+vt 168 5 0 -
+vt 168 5 1 -
+vt 168 6 0 -
+vt 168 6 1 -
+vt 168 7 0 -
+vt 168 7 1 -
+vt 168 8 0 -
+vt 168 8 1 -
+vt 168 9 0 -
+vt 168 9 1 -
+vt 168 10 0 -
+vt 168 10 1 -
+vt 168 11 0 -
+vt 168 11 1 -
+vt 168 12 0 -
+vt 168 12 1 -
+vt 168 13 0 -
+vt 168 13 1 -
+vt 168 14 0 -
+vt 168 14 1 -
+vt 168 15 0 -
+vt 168 15 1 -
+vt 169 0 0 -
+vt 169 0 1 -
+vt 169 1 0 -
+vt 169 1 1 -
+vt 169 2 0 -
+vt 169 2 1 -
+vt 169 3 0 -
+vt 169 3 1 -
+vt 169 4 0 -
+vt 169 4 1 -
+vt 169 5 0 -
+vt 169 5 1 -
+vt 169 6 0 -
+vt 169 6 1 -
+vt 169 7 0 -
+vt 169 7 1 -
+vt 169 8 0 -
+vt 169 8 1 -
+vt 169 9 0 -
+vt 169 9 1 -
+vt 169 10 0 -
+vt 169 10 1 -
+vt 169 11 0 -
+vt 169 11 1 -
+vt 169 12 0 -
+vt 169 12 1 -
+vt 169 13 0 -
+vt 169 13 1 -
+vt 169 14 0 -
+vt 169 14 1 -
+vt 169 15 0 -
+vt 169 15 1 -
+vt 170 0 0 -
+vt 170 0 1 -
+vt 170 1 0 -
+vt 170 1 1 -
+vt 170 2 0 -
+vt 170 2 1 -
+vt 170 3 0 -
+vt 170 3 1 -
+vt 170 4 0 -
+vt 170 4 1 -
+vt 170 5 0 -
+vt 170 5 1 -
+vt 170 6 0 -
+vt 170 6 1 -
+vt 170 7 0 -
+vt 170 7 1 -
+vt 170 8 0 -
+vt 170 8 1 -
+vt 170 9 0 -
+vt 170 9 1 -
+vt 170 10 0 -
+vt 170 10 1 -
+vt 170 11 0 -
+vt 170 11 1 -
+vt 170 12 0 -
+vt 170 12 1 -
+vt 170 13 0 -
+vt 170 13 1 -
+vt 170 14 0 -
+vt 170 14 1 -
+vt 170 15 0 -
+vt 170 15 1 -
+vt 171 0 0 -
+vt 171 0 1 -
+vt 171 1 0 -
+vt 171 1 1 -
+vt 171 2 0 -
+vt 171 2 1 -
+vt 171 3 0 -
+vt 171 3 1 -
+vt 171 4 0 -
+vt 171 4 1 -
+vt 171 5 0 -
+vt 171 5 1 -
+vt 171 6 0 -
+vt 171 6 1 -
+vt 171 7 0 -
+vt 171 7 1 -
+vt 171 8 0 -
+vt 171 8 1 -
+vt 171 9 0 -
+vt 171 9 1 -
+vt 171 10 0 -
+vt 171 10 1 -
+vt 171 11 0 -
+vt 171 11 1 -
+vt 171 12 0 -
+vt 171 12 1 -
+vt 171 13 0 -
+vt 171 13 1 -
+vt 171 14 0 -
+vt 171 14 1 -
+vt 171 15 0 -
+vt 171 15 1 -
+vt 172 0 0 -
+vt 172 0 1 -
+vt 172 1 0 -
+vt 172 1 1 -
+vt 172 2 0 -
+vt 172 2 1 -
+vt 172 3 0 -
+vt 172 3 1 -
+vt 172 4 0 -
+vt 172 4 1 -
+vt 172 5 0 -
+vt 172 5 1 -
+vt 172 6 0 -
+vt 172 6 1 -
+vt 172 7 0 -
+vt 172 7 1 -
+vt 172 8 0 -
+vt 172 8 1 -
+vt 172 9 0 -
+vt 172 9 1 -
+vt 172 10 0 -
+vt 172 10 1 -
+vt 172 11 0 -
+vt 172 11 1 -
+vt 172 12 0 -
+vt 172 12 1 -
+vt 172 13 0 -
+vt 172 13 1 -
+vt 172 14 0 -
+vt 172 14 1 -
+vt 172 15 0 -
+vt 172 15 1 -
+vt 173 0 0 -
+vt 173 0 1 -
+vt 173 1 0 -
+vt 173 1 1 -
+vt 173 2 0 -
+vt 173 2 1 -
+vt 173 3 0 -
+vt 173 3 1 -
+vt 173 4 0 -
+vt 173 4 1 -
+vt 173 5 0 -
+vt 173 5 1 -
+vt 173 6 0 -
+vt 173 6 1 -
+vt 173 7 0 -
+vt 173 7 1 -
+vt 173 8 0 -
+vt 173 8 1 -
+vt 173 9 0 -
+vt 173 9 1 -
+vt 173 10 0 -
+vt 173 10 1 -
+vt 173 11 0 -
+vt 173 11 1 -
+vt 173 12 0 -
+vt 173 12 1 -
+vt 173 13 0 -
+vt 173 13 1 -
+vt 173 14 0 -
+vt 173 14 1 -
+vt 173 15 0 -
+vt 173 15 1 -
+vt 174 0 0 -
+vt 174 0 1 -
+vt 174 1 0 -
+vt 174 1 1 -
+vt 174 2 0 -
+vt 174 2 1 -
+vt 174 3 0 -
+vt 174 3 1 -
+vt 174 4 0 -
+vt 174 4 1 -
+vt 174 5 0 -
+vt 174 5 1 -
+vt 174 6 0 -
+vt 174 6 1 -
+vt 174 7 0 -
+vt 174 7 1 -
+vt 174 8 0 -
+vt 174 8 1 -
+vt 174 9 0 -
+vt 174 9 1 -
+vt 174 10 0 -
+vt 174 10 1 -
+vt 174 11 0 -
+vt 174 11 1 -
+vt 174 12 0 -
+vt 174 12 1 -
+vt 174 13 0 -
+vt 174 13 1 -
+vt 174 14 0 -
+vt 174 14 1 -
+vt 174 15 0 -
+vt 174 15 1 -
+vt 175 0 0 -
+vt 175 0 1 -
+vt 175 1 0 -
+vt 175 1 1 -
+vt 175 2 0 -
+vt 175 2 1 -
+vt 175 3 0 -
+vt 175 3 1 -
+vt 175 4 0 -
+vt 175 4 1 -
+vt 175 5 0 -
+vt 175 5 1 -
+vt 175 6 0 -
+vt 175 6 1 -
+vt 175 7 0 -
+vt 175 7 1 -
+vt 175 8 0 -
+vt 175 8 1 -
+vt 175 9 0 -
+vt 175 9 1 -
+vt 175 10 0 -
+vt 175 10 1 -
+vt 175 11 0 -
+vt 175 11 1 -
+vt 175 12 0 -
+vt 175 12 1 -
+vt 175 13 0 -
+vt 175 13 1 -
+vt 175 14 0 -
+vt 175 14 1 -
+vt 175 15 0 -
+vt 175 15 1 -
+vt 176 0 0 -
+vt 176 0 1 -
+vt 176 1 0 -
+vt 176 1 1 -
+vt 176 2 0 -
+vt 176 2 1 -
+vt 176 3 0 -
+vt 176 3 1 -
+vt 176 4 0 -
+vt 176 4 1 -
+vt 176 5 0 -
+vt 176 5 1 -
+vt 176 6 0 -
+vt 176 6 1 -
+vt 176 7 0 -
+vt 176 7 1 -
+vt 176 8 0 -
+vt 176 8 1 -
+vt 176 9 0 -
+vt 176 9 1 -
+vt 176 10 0 -
+vt 176 10 1 -
+vt 176 11 0 -
+vt 176 11 1 -
+vt 176 12 0 -
+vt 176 12 1 -
+vt 176 13 0 -
+vt 176 13 1 -
+vt 176 14 0 -
+vt 176 14 1 -
+vt 176 15 0 -
+vt 176 15 1 -
+vt 177 0 0 -
+vt 177 0 1 -
+vt 177 1 0 -
+vt 177 1 1 -
+vt 177 2 0 -
+vt 177 2 1 -
+vt 177 3 0 -
+vt 177 3 1 -
+vt 177 4 0 -
+vt 177 4 1 -
+vt 177 5 0 -
+vt 177 5 1 -
+vt 177 6 0 -
+vt 177 6 1 -
+vt 177 7 0 -
+vt 177 7 1 -
+vt 177 8 0 -
+vt 177 8 1 -
+vt 177 9 0 -
+vt 177 9 1 -
+vt 177 10 0 -
+vt 177 10 1 -
+vt 177 11 0 -
+vt 177 11 1 -
+vt 177 12 0 -
+vt 177 12 1 -
+vt 177 13 0 -
+vt 177 13 1 -
+vt 177 14 0 -
+vt 177 14 1 -
+vt 177 15 0 -
+vt 177 15 1 -
+vt 178 0 0 -
+vt 178 0 1 -
+vt 178 1 0 -
+vt 178 1 1 -
+vt 178 2 0 -
+vt 178 2 1 -
+vt 178 3 0 -
+vt 178 3 1 -
+vt 178 4 0 -
+vt 178 4 1 -
+vt 178 5 0 -
+vt 178 5 1 -
+vt 178 6 0 -
+vt 178 6 1 -
+vt 178 7 0 -
+vt 178 7 1 -
+vt 178 8 0 -
+vt 178 8 1 -
+vt 178 9 0 -
+vt 178 9 1 -
+vt 178 10 0 -
+vt 178 10 1 -
+vt 178 11 0 -
+vt 178 11 1 -
+vt 178 12 0 -
+vt 178 12 1 -
+vt 178 13 0 -
+vt 178 13 1 -
+vt 178 14 0 -
+vt 178 14 1 -
+vt 178 15 0 -
+vt 178 15 1 -
+vt 179 0 0 -
+vt 179 0 1 -
+vt 179 1 0 -
+vt 179 1 1 -
+vt 179 2 0 -
+vt 179 2 1 -
+vt 179 3 0 -
+vt 179 3 1 -
+vt 179 4 0 -
+vt 179 4 1 -
+vt 179 5 0 -
+vt 179 5 1 -
+vt 179 6 0 -
+vt 179 6 1 -
+vt 179 7 0 -
+vt 179 7 1 -
+vt 179 8 0 -
+vt 179 8 1 -
+vt 179 9 0 -
+vt 179 9 1 -
+vt 179 10 0 -
+vt 179 10 1 -
+vt 179 11 0 -
+vt 179 11 1 -
+vt 179 12 0 -
+vt 179 12 1 -
+vt 179 13 0 -
+vt 179 13 1 -
+vt 179 14 0 -
+vt 179 14 1 -
+vt 179 15 0 -
+vt 179 15 1 -
+vt 180 0 0 -
+vt 180 0 1 -
+vt 180 1 0 -
+vt 180 1 1 -
+vt 180 2 0 -
+vt 180 2 1 -
+vt 180 3 0 -
+vt 180 3 1 -
+vt 180 4 0 -
+vt 180 4 1 -
+vt 180 5 0 -
+vt 180 5 1 -
+vt 180 6 0 -
+vt 180 6 1 -
+vt 180 7 0 -
+vt 180 7 1 -
+vt 180 8 0 -
+vt 180 8 1 -
+vt 180 9 0 -
+vt 180 9 1 -
+vt 180 10 0 -
+vt 180 10 1 -
+vt 180 11 0 -
+vt 180 11 1 -
+vt 180 12 0 -
+vt 180 12 1 -
+vt 180 13 0 -
+vt 180 13 1 -
+vt 180 14 0 -
+vt 180 14 1 -
+vt 180 15 0 -
+vt 180 15 1 -
+vt 181 0 0 -
+vt 181 0 1 -
+vt 181 1 0 -
+vt 181 1 1 -
+vt 181 2 0 -
+vt 181 2 1 -
+vt 181 3 0 -
+vt 181 3 1 -
+vt 181 4 0 -
+vt 181 4 1 -
+vt 181 5 0 -
+vt 181 5 1 -
+vt 181 6 0 -
+vt 181 6 1 -
+vt 181 7 0 -
+vt 181 7 1 -
+vt 181 8 0 -
+vt 181 8 1 -
+vt 181 9 0 -
+vt 181 9 1 -
+vt 181 10 0 -
+vt 181 10 1 -
+vt 181 11 0 -
+vt 181 11 1 -
+vt 181 12 0 -
+vt 181 12 1 -
+vt 181 13 0 -
+vt 181 13 1 -
+vt 181 14 0 -
+vt 181 14 1 -
+vt 181 15 0 -
+vt 181 15 1 -
+vt 182 0 0 -
+vt 182 0 1 -
+vt 182 1 0 -
+vt 182 1 1 -
+vt 182 2 0 -
+vt 182 2 1 -
+vt 182 3 0 -
+vt 182 3 1 -
+vt 182 4 0 -
+vt 182 4 1 -
+vt 182 5 0 -
+vt 182 5 1 -
+vt 182 6 0 -
+vt 182 6 1 -
+vt 182 7 0 -
+vt 182 7 1 -
+vt 182 8 0 -
+vt 182 8 1 -
+vt 182 9 0 -
+vt 182 9 1 -
+vt 182 10 0 -
+vt 182 10 1 -
+vt 182 11 0 -
+vt 182 11 1 -
+vt 182 12 0 -
+vt 182 12 1 -
+vt 182 13 0 -
+vt 182 13 1 -
+vt 182 14 0 -
+vt 182 14 1 -
+vt 182 15 0 -
+vt 182 15 1 -
+vt 183 0 0 -
+vt 183 0 1 -
+vt 183 1 0 -
+vt 183 1 1 -
+vt 183 2 0 -
+vt 183 2 1 -
+vt 183 3 0 -
+vt 183 3 1 -
+vt 183 4 0 -
+vt 183 4 1 -
+vt 183 5 0 -
+vt 183 5 1 -
+vt 183 6 0 -
+vt 183 6 1 -
+vt 183 7 0 -
+vt 183 7 1 -
+vt 183 8 0 -
+vt 183 8 1 -
+vt 183 9 0 -
+vt 183 9 1 -
+vt 183 10 0 -
+vt 183 10 1 -
+vt 183 11 0 -
+vt 183 11 1 -
+vt 183 12 0 -
+vt 183 12 1 -
+vt 183 13 0 -
+vt 183 13 1 -
+vt 183 14 0 -
+vt 183 14 1 -
+vt 183 15 0 -
+vt 183 15 1 -
+vt 184 0 0 -
+vt 184 0 1 -
+vt 184 1 0 -
+vt 184 1 1 -
+vt 184 2 0 -
+vt 184 2 1 -
+vt 184 3 0 -
+vt 184 3 1 -
+vt 184 4 0 -
+vt 184 4 1 -
+vt 184 5 0 -
+vt 184 5 1 -
+vt 184 6 0 -
+vt 184 6 1 -
+vt 184 7 0 -
+vt 184 7 1 -
+vt 184 8 0 -
+vt 184 8 1 -
+vt 184 9 0 -
+vt 184 9 1 -
+vt 184 10 0 -
+vt 184 10 1 -
+vt 184 11 0 -
+vt 184 11 1 -
+vt 184 12 0 -
+vt 184 12 1 -
+vt 184 13 0 -
+vt 184 13 1 -
+vt 184 14 0 -
+vt 184 14 1 -
+vt 184 15 0 -
+vt 184 15 1 -
+vt 185 0 0 -
+vt 185 0 1 -
+vt 185 1 0 -
+vt 185 1 1 -
+vt 185 2 0 -
+vt 185 2 1 -
+vt 185 3 0 -
+vt 185 3 1 -
+vt 185 4 0 -
+vt 185 4 1 -
+vt 185 5 0 -
+vt 185 5 1 -
+vt 185 6 0 -
+vt 185 6 1 -
+vt 185 7 0 -
+vt 185 7 1 -
+vt 185 8 0 -
+vt 185 8 1 -
+vt 185 9 0 -
+vt 185 9 1 -
+vt 185 10 0 -
+vt 185 10 1 -
+vt 185 11 0 -
+vt 185 11 1 -
+vt 185 12 0 -
+vt 185 12 1 -
+vt 185 13 0 -
+vt 185 13 1 -
+vt 185 14 0 -
+vt 185 14 1 -
+vt 185 15 0 -
+vt 185 15 1 -
+vt 186 0 0 -
+vt 186 0 1 -
+vt 186 1 0 -
+vt 186 1 1 -
+vt 186 2 0 -
+vt 186 2 1 -
+vt 186 3 0 -
+vt 186 3 1 -
+vt 186 4 0 -
+vt 186 4 1 -
+vt 186 5 0 -
+vt 186 5 1 -
+vt 186 6 0 -
+vt 186 6 1 -
+vt 186 7 0 -
+vt 186 7 1 -
+vt 186 8 0 -
+vt 186 8 1 -
+vt 186 9 0 -
+vt 186 9 1 -
+vt 186 10 0 -
+vt 186 10 1 -
+vt 186 11 0 -
+vt 186 11 1 -
+vt 186 12 0 -
+vt 186 12 1 -
+vt 186 13 0 -
+vt 186 13 1 -
+vt 186 14 0 -
+vt 186 14 1 -
+vt 186 15 0 -
+vt 186 15 1 -
+vt 187 0 0 -
+vt 187 0 1 -
+vt 187 1 0 -
+vt 187 1 1 -
+vt 187 2 0 -
+vt 187 2 1 -
+vt 187 3 0 -
+vt 187 3 1 -
+vt 187 4 0 -
+vt 187 4 1 -
+vt 187 5 0 -
+vt 187 5 1 -
+vt 187 6 0 -
+vt 187 6 1 -
+vt 187 7 0 -
+vt 187 7 1 -
+vt 187 8 0 -
+vt 187 8 1 -
+vt 187 9 0 -
+vt 187 9 1 -
+vt 187 10 0 -
+vt 187 10 1 -
+vt 187 11 0 -
+vt 187 11 1 -
+vt 187 12 0 -
+vt 187 12 1 -
+vt 187 13 0 -
+vt 187 13 1 -
+vt 187 14 0 -
+vt 187 14 1 -
+vt 187 15 0 -
+vt 187 15 1 -
+vt 188 0 0 -
+vt 188 0 1 -
+vt 188 1 0 -
+vt 188 1 1 -
+vt 188 2 0 -
+vt 188 2 1 -
+vt 188 3 0 -
+vt 188 3 1 -
+vt 188 4 0 -
+vt 188 4 1 -
+vt 188 5 0 -
+vt 188 5 1 -
+vt 188 6 0 -
+vt 188 6 1 -
+vt 188 7 0 -
+vt 188 7 1 -
+vt 188 8 0 -
+vt 188 8 1 -
+vt 188 9 0 -
+vt 188 9 1 -
+vt 188 10 0 -
+vt 188 10 1 -
+vt 188 11 0 -
+vt 188 11 1 -
+vt 188 12 0 -
+vt 188 12 1 -
+vt 188 13 0 -
+vt 188 13 1 -
+vt 188 14 0 -
+vt 188 14 1 -
+vt 188 15 0 -
+vt 188 15 1 -
+vt 189 0 0 -
+vt 189 0 1 -
+vt 189 1 0 -
+vt 189 1 1 -
+vt 189 2 0 -
+vt 189 2 1 -
+vt 189 3 0 -
+vt 189 3 1 -
+vt 189 4 0 -
+vt 189 4 1 -
+vt 189 5 0 -
+vt 189 5 1 -
+vt 189 6 0 -
+vt 189 6 1 -
+vt 189 7 0 -
+vt 189 7 1 -
+vt 189 8 0 -
+vt 189 8 1 -
+vt 189 9 0 -
+vt 189 9 1 -
+vt 189 10 0 -
+vt 189 10 1 -
+vt 189 11 0 -
+vt 189 11 1 -
+vt 189 12 0 -
+vt 189 12 1 -
+vt 189 13 0 -
+vt 189 13 1 -
+vt 189 14 0 -
+vt 189 14 1 -
+vt 189 15 0 -
+vt 189 15 1 -
+vt 190 0 0 -
+vt 190 0 1 -
+vt 190 1 0 -
+vt 190 1 1 -
+vt 190 2 0 -
+vt 190 2 1 -
+vt 190 3 0 -
+vt 190 3 1 -
+vt 190 4 0 -
+vt 190 4 1 -
+vt 190 5 0 -
+vt 190 5 1 -
+vt 190 6 0 -
+vt 190 6 1 -
+vt 190 7 0 -
+vt 190 7 1 -
+vt 190 8 0 -
+vt 190 8 1 -
+vt 190 9 0 -
+vt 190 9 1 -
+vt 190 10 0 -
+vt 190 10 1 -
+vt 190 11 0 -
+vt 190 11 1 -
+vt 190 12 0 -
+vt 190 12 1 -
+vt 190 13 0 -
+vt 190 13 1 -
+vt 190 14 0 -
+vt 190 14 1 -
+vt 190 15 0 -
+vt 190 15 1 -
+vt 191 0 0 -
+vt 191 0 1 -
+vt 191 1 0 -
+vt 191 1 1 -
+vt 191 2 0 -
+vt 191 2 1 -
+vt 191 3 0 -
+vt 191 3 1 -
+vt 191 4 0 -
+vt 191 4 1 -
+vt 191 5 0 -
+vt 191 5 1 -
+vt 191 6 0 -
+vt 191 6 1 -
+vt 191 7 0 -
+vt 191 7 1 -
+vt 191 8 0 -
+vt 191 8 1 -
+vt 191 9 0 -
+vt 191 9 1 -
+vt 191 10 0 -
+vt 191 10 1 -
+vt 191 11 0 -
+vt 191 11 1 -
+vt 191 12 0 -
+vt 191 12 1 -
+vt 191 13 0 -
+vt 191 13 1 -
+vt 191 14 0 -
+vt 191 14 1 -
+vt 191 15 0 -
+vt 191 15 1 -
+vt 192 0 0 -
+vt 192 0 1 -
+vt 192 1 0 -
+vt 192 1 1 -
+vt 192 2 0 -
+vt 192 2 1 -
+vt 192 3 0 -
+vt 192 3 1 -
+vt 192 4 0 -
+vt 192 4 1 -
+vt 192 5 0 -
+vt 192 5 1 -
+vt 192 6 0 -
+vt 192 6 1 -
+vt 192 7 0 -
+vt 192 7 1 -
+vt 192 8 0 -
+vt 192 8 1 -
+vt 192 9 0 -
+vt 192 9 1 -
+vt 192 10 0 -
+vt 192 10 1 -
+vt 192 11 0 -
+vt 192 11 1 -
+vt 192 12 0 -
+vt 192 12 1 -
+vt 192 13 0 -
+vt 192 13 1 -
+vt 192 14 0 -
+vt 192 14 1 -
+vt 192 15 0 -
+vt 192 15 1 -
+vt 193 0 0 -
+vt 193 0 1 -
+vt 193 1 0 -
+vt 193 1 1 -
+vt 193 2 0 -
+vt 193 2 1 -
+vt 193 3 0 -
+vt 193 3 1 -
+vt 193 4 0 -
+vt 193 4 1 -
+vt 193 5 0 -
+vt 193 5 1 -
+vt 193 6 0 -
+vt 193 6 1 -
+vt 193 7 0 -
+vt 193 7 1 -
+vt 193 8 0 -
+vt 193 8 1 -
+vt 193 9 0 -
+vt 193 9 1 -
+vt 193 10 0 -
+vt 193 10 1 -
+vt 193 11 0 -
+vt 193 11 1 -
+vt 193 12 0 -
+vt 193 12 1 -
+vt 193 13 0 -
+vt 193 13 1 -
+vt 193 14 0 -
+vt 193 14 1 -
+vt 193 15 0 -
+vt 193 15 1 -
+vt 194 0 0 -
+vt 194 0 1 -
+vt 194 1 0 -
+vt 194 1 1 -
+vt 194 2 0 -
+vt 194 2 1 -
+vt 194 3 0 -
+vt 194 3 1 -
+vt 194 4 0 -
+vt 194 4 1 -
+vt 194 5 0 -
+vt 194 5 1 -
+vt 194 6 0 -
+vt 194 6 1 -
+vt 194 7 0 -
+vt 194 7 1 -
+vt 194 8 0 -
+vt 194 8 1 -
+vt 194 9 0 -
+vt 194 9 1 -
+vt 194 10 0 -
+vt 194 10 1 -
+vt 194 11 0 -
+vt 194 11 1 -
+vt 194 12 0 -
+vt 194 12 1 -
+vt 194 13 0 -
+vt 194 13 1 -
+vt 194 14 0 -
+vt 194 14 1 -
+vt 194 15 0 -
+vt 194 15 1 -
+vt 195 0 0 -
+vt 195 0 1 -
+vt 195 1 0 -
+vt 195 1 1 -
+vt 195 2 0 -
+vt 195 2 1 -
+vt 195 3 0 -
+vt 195 3 1 -
+vt 195 4 0 -
+vt 195 4 1 -
+vt 195 5 0 -
+vt 195 5 1 -
+vt 195 6 0 -
+vt 195 6 1 -
+vt 195 7 0 -
+vt 195 7 1 -
+vt 195 8 0 -
+vt 195 8 1 -
+vt 195 9 0 -
+vt 195 9 1 -
+vt 195 10 0 -
+vt 195 10 1 -
+vt 195 11 0 -
+vt 195 11 1 -
+vt 195 12 0 -
+vt 195 12 1 -
+vt 195 13 0 -
+vt 195 13 1 -
+vt 195 14 0 -
+vt 195 14 1 -
+vt 195 15 0 -
+vt 195 15 1 -
+vt 196 0 0 -
+vt 196 0 1 -
+vt 196 1 0 -
+vt 196 1 1 -
+vt 196 2 0 -
+vt 196 2 1 -
+vt 196 3 0 -
+vt 196 3 1 -
+vt 196 4 0 -
+vt 196 4 1 -
+vt 196 5 0 -
+vt 196 5 1 -
+vt 196 6 0 -
+vt 196 6 1 -
+vt 196 7 0 -
+vt 196 7 1 -
+vt 196 8 0 -
+vt 196 8 1 -
+vt 196 9 0 -
+vt 196 9 1 -
+vt 196 10 0 -
+vt 196 10 1 -
+vt 196 11 0 -
+vt 196 11 1 -
+vt 196 12 0 -
+vt 196 12 1 -
+vt 196 13 0 -
+vt 196 13 1 -
+vt 196 14 0 -
+vt 196 14 1 -
+vt 196 15 0 -
+vt 196 15 1 -
+vt 197 0 0 -
+vt 197 0 1 -
+vt 197 1 0 -
+vt 197 1 1 -
+vt 197 2 0 -
+vt 197 2 1 -
+vt 197 3 0 -
+vt 197 3 1 -
+vt 197 4 0 -
+vt 197 4 1 -
+vt 197 5 0 -
+vt 197 5 1 -
+vt 197 6 0 -
+vt 197 6 1 -
+vt 197 7 0 -
+vt 197 7 1 -
+vt 197 8 0 -
+vt 197 8 1 -
+vt 197 9 0 -
+vt 197 9 1 -
+vt 197 10 0 -
+vt 197 10 1 -
+vt 197 11 0 -
+vt 197 11 1 -
+vt 197 12 0 -
+vt 197 12 1 -
+vt 197 13 0 -
+vt 197 13 1 -
+vt 197 14 0 -
+vt 197 14 1 -
+vt 197 15 0 -
+vt 197 15 1 -
+vt 198 0 0 -
+vt 198 0 1 -
+vt 198 1 0 -
+vt 198 1 1 -
+vt 198 2 0 -
+vt 198 2 1 -
+vt 198 3 0 -
+vt 198 3 1 -
+vt 198 4 0 -
+vt 198 4 1 -
+vt 198 5 0 -
+vt 198 5 1 -
+vt 198 6 0 -
+vt 198 6 1 -
+vt 198 7 0 -
+vt 198 7 1 -
+vt 198 8 0 -
+vt 198 8 1 -
+vt 198 9 0 -
+vt 198 9 1 -
+vt 198 10 0 -
+vt 198 10 1 -
+vt 198 11 0 -
+vt 198 11 1 -
+vt 198 12 0 -
+vt 198 12 1 -
+vt 198 13 0 -
+vt 198 13 1 -
+vt 198 14 0 -
+vt 198 14 1 -
+vt 198 15 0 -
+vt 198 15 1 -
+vt 199 0 0 -
+vt 199 0 1 -
+vt 199 1 0 -
+vt 199 1 1 -
+vt 199 2 0 -
+vt 199 2 1 -
+vt 199 3 0 -
+vt 199 3 1 -
+vt 199 4 0 -
+vt 199 4 1 -
+vt 199 5 0 -
+vt 199 5 1 -
+vt 199 6 0 -
+vt 199 6 1 -
+vt 199 7 0 -
+vt 199 7 1 -
+vt 199 8 0 -
+vt 199 8 1 -
+vt 199 9 0 -
+vt 199 9 1 -
+vt 199 10 0 -
+vt 199 10 1 -
+vt 199 11 0 -
+vt 199 11 1 -
+vt 199 12 0 -
+vt 199 12 1 -
+vt 199 13 0 -
+vt 199 13 1 -
+vt 199 14 0 -
+vt 199 14 1 -
+vt 199 15 0 -
+vt 199 15 1 -
+vt 200 0 0 -
+vt 200 0 1 -
+vt 200 1 0 -
+vt 200 1 1 -
+vt 200 2 0 -
+vt 200 2 1 -
+vt 200 3 0 -
+vt 200 3 1 -
+vt 200 4 0 -
+vt 200 4 1 -
+vt 200 5 0 -
+vt 200 5 1 -
+vt 200 6 0 -
+vt 200 6 1 -
+vt 200 7 0 -
+vt 200 7 1 -
+vt 200 8 0 -
+vt 200 8 1 -
+vt 200 9 0 -
+vt 200 9 1 -
+vt 200 10 0 -
+vt 200 10 1 -
+vt 200 11 0 -
+vt 200 11 1 -
+vt 200 12 0 -
+vt 200 12 1 -
+vt 200 13 0 -
+vt 200 13 1 -
+vt 200 14 0 -
+vt 200 14 1 -
+vt 200 15 0 -
+vt 200 15 1 -
+vt 201 0 0 -
+vt 201 0 1 -
+vt 201 1 0 -
+vt 201 1 1 -
+vt 201 2 0 -
+vt 201 2 1 -
+vt 201 3 0 -
+vt 201 3 1 -
+vt 201 4 0 -
+vt 201 4 1 -
+vt 201 5 0 -
+vt 201 5 1 -
+vt 201 6 0 -
+vt 201 6 1 -
+vt 201 7 0 -
+vt 201 7 1 -
+vt 201 8 0 -
+vt 201 8 1 -
+vt 201 9 0 -
+vt 201 9 1 -
+vt 201 10 0 -
+vt 201 10 1 -
+vt 201 11 0 -
+vt 201 11 1 -
+vt 201 12 0 -
+vt 201 12 1 -
+vt 201 13 0 -
+vt 201 13 1 -
+vt 201 14 0 -
+vt 201 14 1 -
+vt 201 15 0 -
+vt 201 15 1 -
+vt 202 0 0 -
+vt 202 0 1 -
+vt 202 1 0 -
+vt 202 1 1 -
+vt 202 2 0 -
+vt 202 2 1 -
+vt 202 3 0 -
+vt 202 3 1 -
+vt 202 4 0 -
+vt 202 4 1 -
+vt 202 5 0 -
+vt 202 5 1 -
+vt 202 6 0 -
+vt 202 6 1 -
+vt 202 7 0 -
+vt 202 7 1 -
+vt 202 8 0 -
+vt 202 8 1 -
+vt 202 9 0 -
+vt 202 9 1 -
+vt 202 10 0 -
+vt 202 10 1 -
+vt 202 11 0 -
+vt 202 11 1 -
+vt 202 12 0 -
+vt 202 12 1 -
+vt 202 13 0 -
+vt 202 13 1 -
+vt 202 14 0 -
+vt 202 14 1 -
+vt 202 15 0 -
+vt 202 15 1 -
+vt 203 0 0 -
+vt 203 0 1 -
+vt 203 1 0 -
+vt 203 1 1 -
+vt 203 2 0 -
+vt 203 2 1 -
+vt 203 3 0 -
+vt 203 3 1 -
+vt 203 4 0 -
+vt 203 4 1 -
+vt 203 5 0 -
+vt 203 5 1 -
+vt 203 6 0 -
+vt 203 6 1 -
+vt 203 7 0 -
+vt 203 7 1 -
+vt 203 8 0 -
+vt 203 8 1 -
+vt 203 9 0 -
+vt 203 9 1 -
+vt 203 10 0 -
+vt 203 10 1 -
+vt 203 11 0 -
+vt 203 11 1 -
+vt 203 12 0 -
+vt 203 12 1 -
+vt 203 13 0 -
+vt 203 13 1 -
+vt 203 14 0 -
+vt 203 14 1 -
+vt 203 15 0 -
+vt 203 15 1 -
+vt 204 0 0 -
+vt 204 0 1 -
+vt 204 1 0 -
+vt 204 1 1 -
+vt 204 2 0 -
+vt 204 2 1 -
+vt 204 3 0 -
+vt 204 3 1 -
+vt 204 4 0 -
+vt 204 4 1 -
+vt 204 5 0 -
+vt 204 5 1 -
+vt 204 6 0 -
+vt 204 6 1 -
+vt 204 7 0 -
+vt 204 7 1 -
+vt 204 8 0 -
+vt 204 8 1 -
+vt 204 9 0 -
+vt 204 9 1 -
+vt 204 10 0 -
+vt 204 10 1 -
+vt 204 11 0 -
+vt 204 11 1 -
+vt 204 12 0 -
+vt 204 12 1 -
+vt 204 13 0 -
+vt 204 13 1 -
+vt 204 14 0 -
+vt 204 14 1 -
+vt 204 15 0 -
+vt 204 15 1 -
+vt 205 0 0 -
+vt 205 0 1 -
+vt 205 1 0 -
+vt 205 1 1 -
+vt 205 2 0 -
+vt 205 2 1 -
+vt 205 3 0 -
+vt 205 3 1 -
+vt 205 4 0 -
+vt 205 4 1 -
+vt 205 5 0 -
+vt 205 5 1 -
+vt 205 6 0 -
+vt 205 6 1 -
+vt 205 7 0 -
+vt 205 7 1 -
+vt 205 8 0 -
+vt 205 8 1 -
+vt 205 9 0 -
+vt 205 9 1 -
+vt 205 10 0 -
+vt 205 10 1 -
+vt 205 11 0 -
+vt 205 11 1 -
+vt 205 12 0 -
+vt 205 12 1 -
+vt 205 13 0 -
+vt 205 13 1 -
+vt 205 14 0 -
+vt 205 14 1 -
+vt 205 15 0 -
+vt 205 15 1 -
+vt 206 0 0 -
+vt 206 0 1 -
+vt 206 1 0 -
+vt 206 1 1 -
+vt 206 2 0 -
+vt 206 2 1 -
+vt 206 3 0 -
+vt 206 3 1 -
+vt 206 4 0 -
+vt 206 4 1 -
+vt 206 5 0 -
+vt 206 5 1 -
+vt 206 6 0 -
+vt 206 6 1 -
+vt 206 7 0 -
+vt 206 7 1 -
+vt 206 8 0 -
+vt 206 8 1 -
+vt 206 9 0 -
+vt 206 9 1 -
+vt 206 10 0 -
+vt 206 10 1 -
+vt 206 11 0 -
+vt 206 11 1 -
+vt 206 12 0 -
+vt 206 12 1 -
+vt 206 13 0 -
+vt 206 13 1 -
+vt 206 14 0 -
+vt 206 14 1 -
+vt 206 15 0 -
+vt 206 15 1 -
+vt 207 0 0 -
+vt 207 0 1 -
+vt 207 1 0 -
+vt 207 1 1 -
+vt 207 2 0 -
+vt 207 2 1 -
+vt 207 3 0 -
+vt 207 3 1 -
+vt 207 4 0 -
+vt 207 4 1 -
+vt 207 5 0 -
+vt 207 5 1 -
+vt 207 6 0 -
+vt 207 6 1 -
+vt 207 7 0 -
+vt 207 7 1 -
+vt 207 8 0 -
+vt 207 8 1 -
+vt 207 9 0 -
+vt 207 9 1 -
+vt 207 10 0 -
+vt 207 10 1 -
+vt 207 11 0 -
+vt 207 11 1 -
+vt 207 12 0 -
+vt 207 12 1 -
+vt 207 13 0 -
+vt 207 13 1 -
+vt 207 14 0 -
+vt 207 14 1 -
+vt 207 15 0 -
+vt 207 15 1 -
+vt 208 0 0 -
+vt 208 0 1 -
+vt 208 1 0 -
+vt 208 1 1 -
+vt 208 2 0 -
+vt 208 2 1 -
+vt 208 3 0 -
+vt 208 3 1 -
+vt 208 4 0 -
+vt 208 4 1 -
+vt 208 5 0 -
+vt 208 5 1 -
+vt 208 6 0 -
+vt 208 6 1 -
+vt 208 7 0 -
+vt 208 7 1 -
+vt 208 8 0 -
+vt 208 8 1 -
+vt 208 9 0 -
+vt 208 9 1 -
+vt 208 10 0 -
+vt 208 10 1 -
+vt 208 11 0 -
+vt 208 11 1 -
+vt 208 12 0 -
+vt 208 12 1 -
+vt 208 13 0 -
+vt 208 13 1 -
+vt 208 14 0 -
+vt 208 14 1 -
+vt 208 15 0 -
+vt 208 15 1 -
+vt 209 0 0 -
+vt 209 0 1 -
+vt 209 1 0 -
+vt 209 1 1 -
+vt 209 2 0 -
+vt 209 2 1 -
+vt 209 3 0 -
+vt 209 3 1 -
+vt 209 4 0 -
+vt 209 4 1 -
+vt 209 5 0 -
+vt 209 5 1 -
+vt 209 6 0 -
+vt 209 6 1 -
+vt 209 7 0 -
+vt 209 7 1 -
+vt 209 8 0 -
+vt 209 8 1 -
+vt 209 9 0 -
+vt 209 9 1 -
+vt 209 10 0 -
+vt 209 10 1 -
+vt 209 11 0 -
+vt 209 11 1 -
+vt 209 12 0 -
+vt 209 12 1 -
+vt 209 13 0 -
+vt 209 13 1 -
+vt 209 14 0 -
+vt 209 14 1 -
+vt 209 15 0 -
+vt 209 15 1 -
+vt 210 0 0 -
+vt 210 0 1 -
+vt 210 1 0 -
+vt 210 1 1 -
+vt 210 2 0 -
+vt 210 2 1 -
+vt 210 3 0 -
+vt 210 3 1 -
+vt 210 4 0 -
+vt 210 4 1 -
+vt 210 5 0 -
+vt 210 5 1 -
+vt 210 6 0 -
+vt 210 6 1 -
+vt 210 7 0 -
+vt 210 7 1 -
+vt 210 8 0 -
+vt 210 8 1 -
+vt 210 9 0 -
+vt 210 9 1 -
+vt 210 10 0 -
+vt 210 10 1 -
+vt 210 11 0 -
+vt 210 11 1 -
+vt 210 12 0 -
+vt 210 12 1 -
+vt 210 13 0 -
+vt 210 13 1 -
+vt 210 14 0 -
+vt 210 14 1 -
+vt 210 15 0 -
+vt 210 15 1 -
+vt 211 0 0 -
+vt 211 0 1 -
+vt 211 1 0 -
+vt 211 1 1 -
+vt 211 2 0 -
+vt 211 2 1 -
+vt 211 3 0 -
+vt 211 3 1 -
+vt 211 4 0 -
+vt 211 4 1 -
+vt 211 5 0 -
+vt 211 5 1 -
+vt 211 6 0 -
+vt 211 6 1 -
+vt 211 7 0 -
+vt 211 7 1 -
+vt 211 8 0 -
+vt 211 8 1 -
+vt 211 9 0 -
+vt 211 9 1 -
+vt 211 10 0 -
+vt 211 10 1 -
+vt 211 11 0 -
+vt 211 11 1 -
+vt 211 12 0 -
+vt 211 12 1 -
+vt 211 13 0 -
+vt 211 13 1 -
+vt 211 14 0 -
+vt 211 14 1 -
+vt 211 15 0 -
+vt 211 15 1 -
+vt 212 0 0 -
+vt 212 0 1 -
+vt 212 1 0 -
+vt 212 1 1 -
+vt 212 2 0 -
+vt 212 2 1 -
+vt 212 3 0 -
+vt 212 3 1 -
+vt 212 4 0 -
+vt 212 4 1 -
+vt 212 5 0 -
+vt 212 5 1 -
+vt 212 6 0 -
+vt 212 6 1 -
+vt 212 7 0 -
+vt 212 7 1 -
+vt 212 8 0 -
+vt 212 8 1 -
+vt 212 9 0 -
+vt 212 9 1 -
+vt 212 10 0 -
+vt 212 10 1 -
+vt 212 11 0 -
+vt 212 11 1 -
+vt 212 12 0 -
+vt 212 12 1 -
+vt 212 13 0 -
+vt 212 13 1 -
+vt 212 14 0 -
+vt 212 14 1 -
+vt 212 15 0 -
+vt 212 15 1 -
+vt 213 0 0 -
+vt 213 0 1 -
+vt 213 1 0 -
+vt 213 1 1 -
+vt 213 2 0 -
+vt 213 2 1 -
+vt 213 3 0 -
+vt 213 3 1 -
+vt 213 4 0 -
+vt 213 4 1 -
+vt 213 5 0 -
+vt 213 5 1 -
+vt 213 6 0 -
+vt 213 6 1 -
+vt 213 7 0 -
+vt 213 7 1 -
+vt 213 8 0 -
+vt 213 8 1 -
+vt 213 9 0 -
+vt 213 9 1 -
+vt 213 10 0 -
+vt 213 10 1 -
+vt 213 11 0 -
+vt 213 11 1 -
+vt 213 12 0 -
+vt 213 12 1 -
+vt 213 13 0 -
+vt 213 13 1 -
+vt 213 14 0 -
+vt 213 14 1 -
+vt 213 15 0 -
+vt 213 15 1 -
+vt 214 0 0 -
+vt 214 0 1 -
+vt 214 1 0 -
+vt 214 1 1 -
+vt 214 2 0 -
+vt 214 2 1 -
+vt 214 3 0 -
+vt 214 3 1 -
+vt 214 4 0 -
+vt 214 4 1 -
+vt 214 5 0 -
+vt 214 5 1 -
+vt 214 6 0 -
+vt 214 6 1 -
+vt 214 7 0 -
+vt 214 7 1 -
+vt 214 8 0 -
+vt 214 8 1 -
+vt 214 9 0 -
+vt 214 9 1 -
+vt 214 10 0 -
+vt 214 10 1 -
+vt 214 11 0 -
+vt 214 11 1 -
+vt 214 12 0 -
+vt 214 12 1 -
+vt 214 13 0 -
+vt 214 13 1 -
+vt 214 14 0 -
+vt 214 14 1 -
+vt 214 15 0 -
+vt 214 15 1 -
+vt 215 0 0 -
+vt 215 0 1 -
+vt 215 1 0 -
+vt 215 1 1 -
+vt 215 2 0 -
+vt 215 2 1 -
+vt 215 3 0 -
+vt 215 3 1 -
+vt 215 4 0 -
+vt 215 4 1 -
+vt 215 5 0 -
+vt 215 5 1 -
+vt 215 6 0 -
+vt 215 6 1 -
+vt 215 7 0 -
+vt 215 7 1 -
+vt 215 8 0 -
+vt 215 8 1 -
+vt 215 9 0 -
+vt 215 9 1 -
+vt 215 10 0 -
+vt 215 10 1 -
+vt 215 11 0 -
+vt 215 11 1 -
+vt 215 12 0 -
+vt 215 12 1 -
+vt 215 13 0 -
+vt 215 13 1 -
+vt 215 14 0 -
+vt 215 14 1 -
+vt 215 15 0 -
+vt 215 15 1 -
+vt 216 0 0 -
+vt 216 0 1 -
+vt 216 1 0 -
+vt 216 1 1 -
+vt 216 2 0 -
+vt 216 2 1 -
+vt 216 3 0 -
+vt 216 3 1 -
+vt 216 4 0 -
+vt 216 4 1 -
+vt 216 5 0 -
+vt 216 5 1 -
+vt 216 6 0 -
+vt 216 6 1 -
+vt 216 7 0 -
+vt 216 7 1 -
+vt 216 8 0 -
+vt 216 8 1 -
+vt 216 9 0 -
+vt 216 9 1 -
+vt 216 10 0 -
+vt 216 10 1 -
+vt 216 11 0 -
+vt 216 11 1 -
+vt 216 12 0 -
+vt 216 12 1 -
+vt 216 13 0 -
+vt 216 13 1 -
+vt 216 14 0 -
+vt 216 14 1 -
+vt 216 15 0 -
+vt 216 15 1 -
+vt 217 0 0 -
+vt 217 0 1 -
+vt 217 1 0 -
+vt 217 1 1 -
+vt 217 2 0 -
+vt 217 2 1 -
+vt 217 3 0 -
+vt 217 3 1 -
+vt 217 4 0 -
+vt 217 4 1 -
+vt 217 5 0 -
+vt 217 5 1 -
+vt 217 6 0 -
+vt 217 6 1 -
+vt 217 7 0 -
+vt 217 7 1 -
+vt 217 8 0 -
+vt 217 8 1 -
+vt 217 9 0 -
+vt 217 9 1 -
+vt 217 10 0 -
+vt 217 10 1 -
+vt 217 11 0 -
+vt 217 11 1 -
+vt 217 12 0 -
+vt 217 12 1 -
+vt 217 13 0 -
+vt 217 13 1 -
+vt 217 14 0 -
+vt 217 14 1 -
+vt 217 15 0 -
+vt 217 15 1 -
+vt 218 0 0 -
+vt 218 0 1 -
+vt 218 1 0 -
+vt 218 1 1 -
+vt 218 2 0 -
+vt 218 2 1 -
+vt 218 3 0 -
+vt 218 3 1 -
+vt 218 4 0 -
+vt 218 4 1 -
+vt 218 5 0 -
+vt 218 5 1 -
+vt 218 6 0 -
+vt 218 6 1 -
+vt 218 7 0 -
+vt 218 7 1 -
+vt 218 8 0 -
+vt 218 8 1 -
+vt 218 9 0 -
+vt 218 9 1 -
+vt 218 10 0 -
+vt 218 10 1 -
+vt 218 11 0 -
+vt 218 11 1 -
+vt 218 12 0 -
+vt 218 12 1 -
+vt 218 13 0 -
+vt 218 13 1 -
+vt 218 14 0 -
+vt 218 14 1 -
+vt 218 15 0 -
+vt 218 15 1 -
+vt 219 0 0 -
+vt 219 0 1 -
+vt 219 1 0 -
+vt 219 1 1 -
+vt 219 2 0 -
+vt 219 2 1 -
+vt 219 3 0 -
+vt 219 3 1 -
+vt 219 4 0 -
+vt 219 4 1 -
+vt 219 5 0 -
+vt 219 5 1 -
+vt 219 6 0 -
+vt 219 6 1 -
+vt 219 7 0 -
+vt 219 7 1 -
+vt 219 8 0 -
+vt 219 8 1 -
+vt 219 9 0 -
+vt 219 9 1 -
+vt 219 10 0 -
+vt 219 10 1 -
+vt 219 11 0 -
+vt 219 11 1 -
+vt 219 12 0 -
+vt 219 12 1 -
+vt 219 13 0 -
+vt 219 13 1 -
+vt 219 14 0 -
+vt 219 14 1 -
+vt 219 15 0 -
+vt 219 15 1 -
+vt 220 0 0 -
+vt 220 0 1 -
+vt 220 1 0 -
+vt 220 1 1 -
+vt 220 2 0 -
+vt 220 2 1 -
+vt 220 3 0 -
+vt 220 3 1 -
+vt 220 4 0 -
+vt 220 4 1 -
+vt 220 5 0 -
+vt 220 5 1 -
+vt 220 6 0 -
+vt 220 6 1 -
+vt 220 7 0 -
+vt 220 7 1 -
+vt 220 8 0 -
+vt 220 8 1 -
+vt 220 9 0 -
+vt 220 9 1 -
+vt 220 10 0 -
+vt 220 10 1 -
+vt 220 11 0 -
+vt 220 11 1 -
+vt 220 12 0 -
+vt 220 12 1 -
+vt 220 13 0 -
+vt 220 13 1 -
+vt 220 14 0 -
+vt 220 14 1 -
+vt 220 15 0 -
+vt 220 15 1 -
+vt 221 0 0 -
+vt 221 0 1 -
+vt 221 1 0 -
+vt 221 1 1 -
+vt 221 2 0 1d
+vt 221 2 1 1d
+vt 221 3 0 -
+vt 221 3 1 -
+vt 221 4 0 -
+vt 221 4 1 -
+vt 221 5 0 -
+vt 221 5 1 -
+vt 221 6 0 -
+vt 221 6 1 -
+vt 221 7 0 -
+vt 221 7 1 -
+vt 221 8 0 -
+vt 221 8 1 -
+vt 221 9 0 -
+vt 221 9 1 -
+vt 221 10 0 -
+vt 221 10 1 -
+vt 221 11 0 -
+vt 221 11 1 -
+vt 221 12 0 -
+vt 221 12 1 -
+vt 221 13 0 -
+vt 221 13 1 -
+vt 221 14 0 -
+vt 221 14 1 -
+vt 221 15 0 -
+vt 221 15 1 -
+vt 222 0 0 -
+vt 222 0 1 -
+vt 222 1 0 -
+vt 222 1 1 -
+vt 222 2 0 -
+vt 222 2 1 -
+vt 222 3 0 -
+vt 222 3 1 -
+vt 222 4 0 -
+vt 222 4 1 -
+vt 222 5 0 -
+vt 222 5 1 -
+vt 222 6 0 -
+vt 222 6 1 -
+vt 222 7 0 -
+vt 222 7 1 -
+vt 222 8 0 -
+vt 222 8 1 -
+vt 222 9 0 -
+vt 222 9 1 -
+vt 222 10 0 -
+vt 222 10 1 -
+vt 222 11 0 -
+vt 222 11 1 -
+vt 222 12 0 -
+vt 222 12 1 -
+vt 222 13 0 -
+vt 222 13 1 -
+vt 222 14 0 -
+vt 222 14 1 -
+vt 222 15 0 -
+vt 222 15 1 -
+vt 223 0 0 -
+vt 223 0 1 -
+vt 223 1 0 -
+vt 223 1 1 -
+vt 223 2 0 -
+vt 223 2 1 -
+vt 223 3 0 -
+vt 223 3 1 -
+vt 223 4 0 -
+vt 223 4 1 -
+vt 223 5 0 -
+vt 223 5 1 -
+vt 223 6 0 -
+vt 223 6 1 -
+vt 223 7 0 -
+vt 223 7 1 -
+vt 223 8 0 -
+vt 223 8 1 -
+vt 223 9 0 -
+vt 223 9 1 -
+vt 223 10 0 -
+vt 223 10 1 -
+vt 223 11 0 -
+vt 223 11 1 -
+vt 223 12 0 -
+vt 223 12 1 -
+vt 223 13 0 -
+vt 223 13 1 -
+vt 223 14 0 -
+vt 223 14 1 -
+vt 223 15 0 -
+vt 223 15 1 -
+vt 224 0 0 -
+vt 224 0 1 -
+vt 224 1 0 -
+vt 224 1 1 -
+vt 224 2 0 -
+vt 224 2 1 -
+vt 224 3 0 -
+vt 224 3 1 -
+vt 224 4 0 -
+vt 224 4 1 -
+vt 224 5 0 -
+vt 224 5 1 -
+vt 224 6 0 -
+vt 224 6 1 -
+vt 224 7 0 -
+vt 224 7 1 -
+vt 224 8 0 -
+vt 224 8 1 -
+vt 224 9 0 -
+vt 224 9 1 -
+vt 224 10 0 -
+vt 224 10 1 -
+vt 224 11 0 -
+vt 224 11 1 -
+vt 224 12 0 -
+vt 224 12 1 -
+vt 224 13 0 -
+vt 224 13 1 -
+vt 224 14 0 -
+vt 224 14 1 -
+vt 224 15 0 -
+vt 224 15 1 -
+vt 225 0 0 -
+vt 225 0 1 -
+vt 225 1 0 -
+vt 225 1 1 -
+vt 225 2 0 -
+vt 225 2 1 -
+vt 225 3 0 -
+vt 225 3 1 -
+vt 225 4 0 -
+vt 225 4 1 -
+vt 225 5 0 -
+vt 225 5 1 -
+vt 225 6 0 -
+vt 225 6 1 -
+vt 225 7 0 -
+vt 225 7 1 -
+vt 225 8 0 -
+vt 225 8 1 -
+vt 225 9 0 -
+vt 225 9 1 -
+vt 225 10 0 -
+vt 225 10 1 -
+vt 225 11 0 -
+vt 225 11 1 -
+vt 225 12 0 -
+vt 225 12 1 -
+vt 225 13 0 -
+vt 225 13 1 -
+vt 225 14 0 -
+vt 225 14 1 -
+vt 225 15 0 -
+vt 225 15 1 -
+vt 226 0 0 -
+vt 226 0 1 -
+vt 226 1 0 -
+vt 226 1 1 -
+vt 226 2 0 1c
+vt 226 2 1 1c
+vt 226 3 0 -
+vt 226 3 1 -
+vt 226 4 0 -
+vt 226 4 1 -
+vt 226 5 0 -
+vt 226 5 1 -
+vt 226 6 0 -
+vt 226 6 1 -
+vt 226 7 0 -
+vt 226 7 1 -
+vt 226 8 0 -
+vt 226 8 1 -
+vt 226 9 0 -
+vt 226 9 1 -
+vt 226 10 0 -
+vt 226 10 1 -
+vt 226 11 0 -
+vt 226 11 1 -
+vt 226 12 0 -
+vt 226 12 1 -
+vt 226 13 0 -
+vt 226 13 1 -
+vt 226 14 0 -
+vt 226 14 1 -
+vt 226 15 0 -
+vt 226 15 1 -
+vt 227 0 0 -
+vt 227 0 1 -
+vt 227 1 0 -
+vt 227 1 1 -
+vt 227 2 0 -
+vt 227 2 1 -
+vt 227 3 0 -
+vt 227 3 1 -
+vt 227 4 0 -
+vt 227 4 1 -
+vt 227 5 0 -
+vt 227 5 1 -
+vt 227 6 0 -
+vt 227 6 1 -
+vt 227 7 0 -
+vt 227 7 1 -
+vt 227 8 0 -
+vt 227 8 1 -
+vt 227 9 0 -
+vt 227 9 1 -
+vt 227 10 0 -
+vt 227 10 1 -
+vt 227 11 0 -
+vt 227 11 1 -
+vt 227 12 0 -
+vt 227 12 1 -
+vt 227 13 0 -
+vt 227 13 1 -
+vt 227 14 0 -
+vt 227 14 1 -
+vt 227 15 0 -
+vt 227 15 1 -
+vt 228 0 0 -
+vt 228 0 1 -
+vt 228 1 0 -
+vt 228 1 1 -
+vt 228 2 0 -
+vt 228 2 1 -
+vt 228 3 0 -
+vt 228 3 1 -
+vt 228 4 0 -
+vt 228 4 1 -
+vt 228 5 0 -
+vt 228 5 1 -
+vt 228 6 0 -
+vt 228 6 1 -
+vt 228 7 0 -
+vt 228 7 1 -
+vt 228 8 0 -
+vt 228 8 1 -
+vt 228 9 0 -
+vt 228 9 1 -
+vt 228 10 0 -
+vt 228 10 1 -
+vt 228 11 0 -
+vt 228 11 1 -
+vt 228 12 0 -
+vt 228 12 1 -
+vt 228 13 0 -
+vt 228 13 1 -
+vt 228 14 0 -
+vt 228 14 1 -
+vt 228 15 0 -
+vt 228 15 1 -
+vt 229 0 0 -
+vt 229 0 1 -
+vt 229 1 0 -
+vt 229 1 1 -
+vt 229 2 0 -
+vt 229 2 1 -
+vt 229 3 0 -
+vt 229 3 1 -
+vt 229 4 0 -
+vt 229 4 1 -
+vt 229 5 0 -
+vt 229 5 1 -
+vt 229 6 0 -
+vt 229 6 1 -
+vt 229 7 0 -
+vt 229 7 1 -
+vt 229 8 0 -
+vt 229 8 1 -
+vt 229 9 0 -
+vt 229 9 1 -
+vt 229 10 0 -
+vt 229 10 1 -
+vt 229 11 0 -
+vt 229 11 1 -
+vt 229 12 0 -
+vt 229 12 1 -
+vt 229 13 0 -
+vt 229 13 1 -
+vt 229 14 0 -
+vt 229 14 1 -
+vt 229 15 0 -
+vt 229 15 1 -
+vt 230 0 0 -
+vt 230 0 1 -
+vt 230 1 0 -
+vt 230 1 1 -
+vt 230 2 0 -
+vt 230 2 1 -
+vt 230 3 0 -
+vt 230 3 1 -
+vt 230 4 0 -
+vt 230 4 1 -
+vt 230 5 0 -
+vt 230 5 1 -
+vt 230 6 0 -
+vt 230 6 1 -
+vt 230 7 0 -
+vt 230 7 1 -
+vt 230 8 0 -
+vt 230 8 1 -
+vt 230 9 0 -
+vt 230 9 1 -
+vt 230 10 0 -
+vt 230 10 1 -
+vt 230 11 0 -
+vt 230 11 1 -
+vt 230 12 0 -
+vt 230 12 1 -
+vt 230 13 0 -
+vt 230 13 1 -
+vt 230 14 0 -
+vt 230 14 1 -
+vt 230 15 0 -
+vt 230 15 1 -
+vt 231 0 0 -
+vt 231 0 1 -
+vt 231 1 0 -
+vt 231 1 1 -
+vt 231 2 0 -
+vt 231 2 1 -
+vt 231 3 0 -
+vt 231 3 1 -
+vt 231 4 0 -
+vt 231 4 1 -
+vt 231 5 0 -
+vt 231 5 1 -
+vt 231 6 0 -
+vt 231 6 1 -
+vt 231 7 0 -
+vt 231 7 1 -
+vt 231 8 0 -
+vt 231 8 1 -
+vt 231 9 0 -
+vt 231 9 1 -
+vt 231 10 0 -
+vt 231 10 1 -
+vt 231 11 0 -
+vt 231 11 1 -
+vt 231 12 0 -
+vt 231 12 1 -
+vt 231 13 0 -
+vt 231 13 1 -
+vt 231 14 0 -
+vt 231 14 1 -
+vt 231 15 0 -
+vt 231 15 1 -
+vt 232 0 0 -
+vt 232 0 1 -
+vt 232 1 0 -
+vt 232 1 1 -
+vt 232 2 0 -
+vt 232 2 1 -
+vt 232 3 0 -
+vt 232 3 1 -
+vt 232 4 0 -
+vt 232 4 1 -
+vt 232 5 0 -
+vt 232 5 1 -
+vt 232 6 0 -
+vt 232 6 1 -
+vt 232 7 0 -
+vt 232 7 1 -
+vt 232 8 0 -
+vt 232 8 1 -
+vt 232 9 0 -
+vt 232 9 1 -
+vt 232 10 0 -
+vt 232 10 1 -
+vt 232 11 0 -
+vt 232 11 1 -
+vt 232 12 0 -
+vt 232 12 1 -
+vt 232 13 0 -
+vt 232 13 1 -
+vt 232 14 0 -
+vt 232 14 1 -
+vt 232 15 0 -
+vt 232 15 1 -
+vt 233 0 0 -
+vt 233 0 1 -
+vt 233 1 0 -
+vt 233 1 1 -
+vt 233 2 0 -
+vt 233 2 1 -
+vt 233 3 0 -
+vt 233 3 1 -
+vt 233 4 0 -
+vt 233 4 1 -
+vt 233 5 0 -
+vt 233 5 1 -
+vt 233 6 0 -
+vt 233 6 1 -
+vt 233 7 0 -
+vt 233 7 1 -
+vt 233 8 0 -
+vt 233 8 1 -
+vt 233 9 0 -
+vt 233 9 1 -
+vt 233 10 0 -
+vt 233 10 1 -
+vt 233 11 0 -
+vt 233 11 1 -
+vt 233 12 0 -
+vt 233 12 1 -
+vt 233 13 0 -
+vt 233 13 1 -
+vt 233 14 0 -
+vt 233 14 1 -
+vt 233 15 0 -
+vt 233 15 1 -
+vt 234 0 0 -
+vt 234 0 1 -
+vt 234 1 0 -
+vt 234 1 1 -
+vt 234 2 0 -
+vt 234 2 1 -
+vt 234 3 0 -
+vt 234 3 1 -
+vt 234 4 0 -
+vt 234 4 1 -
+vt 234 5 0 -
+vt 234 5 1 -
+vt 234 6 0 -
+vt 234 6 1 -
+vt 234 7 0 -
+vt 234 7 1 -
+vt 234 8 0 -
+vt 234 8 1 -
+vt 234 9 0 -
+vt 234 9 1 -
+vt 234 10 0 -
+vt 234 10 1 -
+vt 234 11 0 -
+vt 234 11 1 -
+vt 234 12 0 -
+vt 234 12 1 -
+vt 234 13 0 -
+vt 234 13 1 -
+vt 234 14 0 -
+vt 234 14 1 -
+vt 234 15 0 -
+vt 234 15 1 -
+vt 235 0 0 -
+vt 235 0 1 -
+vt 235 1 0 -
+vt 235 1 1 -
+vt 235 2 0 -
+vt 235 2 1 -
+vt 235 3 0 -
+vt 235 3 1 -
+vt 235 4 0 -
+vt 235 4 1 -
+vt 235 5 0 -
+vt 235 5 1 -
+vt 235 6 0 -
+vt 235 6 1 -
+vt 235 7 0 -
+vt 235 7 1 -
+vt 235 8 0 -
+vt 235 8 1 -
+vt 235 9 0 -
+vt 235 9 1 -
+vt 235 10 0 -
+vt 235 10 1 -
+vt 235 11 0 -
+vt 235 11 1 -
+vt 235 12 0 -
+vt 235 12 1 -
+vt 235 13 0 -
+vt 235 13 1 -
+vt 235 14 0 -
+vt 235 14 1 -
+vt 235 15 0 -
+vt 235 15 1 -
+vt 236 0 0 -
+vt 236 0 1 -
+vt 236 1 0 -
+vt 236 1 1 -
+vt 236 2 0 -
+vt 236 2 1 -
+vt 236 3 0 -
+vt 236 3 1 -
+vt 236 4 0 -
+vt 236 4 1 -
+vt 236 5 0 -
+vt 236 5 1 -
+vt 236 6 0 -
+vt 236 6 1 -
+vt 236 7 0 -
+vt 236 7 1 -
+vt 236 8 0 -
+vt 236 8 1 -
+vt 236 9 0 -
+vt 236 9 1 -
+vt 236 10 0 -
+vt 236 10 1 -
+vt 236 11 0 -
+vt 236 11 1 -
+vt 236 12 0 -
+vt 236 12 1 -
+vt 236 13 0 -
+vt 236 13 1 -
+vt 236 14 0 -
+vt 236 14 1 -
+vt 236 15 0 -
+vt 236 15 1 -
+vt 237 0 0 -
+vt 237 0 1 -
+vt 237 1 0 -
+vt 237 1 1 -
+vt 237 2 0 -
+vt 237 2 1 -
+vt 237 3 0 -
+vt 237 3 1 -
+vt 237 4 0 -
+vt 237 4 1 -
+vt 237 5 0 -
+vt 237 5 1 -
+vt 237 6 0 -
+vt 237 6 1 -
+vt 237 7 0 -
+vt 237 7 1 -
+vt 237 8 0 -
+vt 237 8 1 -
+vt 237 9 0 -
+vt 237 9 1 -
+vt 237 10 0 -
+vt 237 10 1 -
+vt 237 11 0 -
+vt 237 11 1 -
+vt 237 12 0 -
+vt 237 12 1 -
+vt 237 13 0 -
+vt 237 13 1 -
+vt 237 14 0 -
+vt 237 14 1 -
+vt 237 15 0 -
+vt 237 15 1 -
+vt 238 0 0 -
+vt 238 0 1 -
+vt 238 1 0 -
+vt 238 1 1 -
+vt 238 2 0 -
+vt 238 2 1 -
+vt 238 3 0 -
+vt 238 3 1 -
+vt 238 4 0 -
+vt 238 4 1 -
+vt 238 5 0 -
+vt 238 5 1 -
+vt 238 6 0 -
+vt 238 6 1 -
+vt 238 7 0 -
+vt 238 7 1 -
+vt 238 8 0 -
+vt 238 8 1 -
+vt 238 9 0 -
+vt 238 9 1 -
+vt 238 10 0 -
+vt 238 10 1 -
+vt 238 11 0 -
+vt 238 11 1 -
+vt 238 12 0 -
+vt 238 12 1 -
+vt 238 13 0 -
+vt 238 13 1 -
+vt 238 14 0 -
+vt 238 14 1 -
+vt 238 15 0 -
+vt 238 15 1 -
+vt 239 0 0 -
+vt 239 0 1 -
+vt 239 1 0 -
+vt 239 1 1 -
+vt 239 2 0 -
+vt 239 2 1 -
+vt 239 3 0 -
+vt 239 3 1 -
+vt 239 4 0 -
+vt 239 4 1 -
+vt 239 5 0 -
+vt 239 5 1 -
+vt 239 6 0 -
+vt 239 6 1 -
+vt 239 7 0 -
+vt 239 7 1 -
+vt 239 8 0 -
+vt 239 8 1 -
+vt 239 9 0 -
+vt 239 9 1 -
+vt 239 10 0 -
+vt 239 10 1 -
+vt 239 11 0 -
+vt 239 11 1 -
+vt 239 12 0 -
+vt 239 12 1 -
+vt 239 13 0 -
+vt 239 13 1 -
+vt 239 14 0 -
+vt 239 14 1 -
+vt 239 15 0 -
+vt 239 15 1 -
+vt 240 0 0 -
+vt 240 0 1 -
+vt 240 1 0 -
+vt 240 1 1 -
+vt 240 2 0 -
+vt 240 2 1 -
+vt 240 3 0 -
+vt 240 3 1 -
+vt 240 4 0 -
+vt 240 4 1 -
+vt 240 5 0 -
+vt 240 5 1 -
+vt 240 6 0 -
+vt 240 6 1 -
+vt 240 7 0 -
+vt 240 7 1 -
+vt 240 8 0 -
+vt 240 8 1 -
+vt 240 9 0 -
+vt 240 9 1 -
+vt 240 10 0 -
+vt 240 10 1 -
+vt 240 11 0 -
+vt 240 11 1 -
+vt 240 12 0 -
+vt 240 12 1 -
+vt 240 13 0 -
+vt 240 13 1 -
+vt 240 14 0 -
+vt 240 14 1 -
+vt 240 15 0 -
+vt 240 15 1 -
+vt 241 0 0 -
+vt 241 0 1 -
+vt 241 1 0 -
+vt 241 1 1 -
+vt 241 2 0 -
+vt 241 2 1 -
+vt 241 3 0 -
+vt 241 3 1 -
+vt 241 4 0 -
+vt 241 4 1 -
+vt 241 5 0 -
+vt 241 5 1 -
+vt 241 6 0 -
+vt 241 6 1 -
+vt 241 7 0 -
+vt 241 7 1 -
+vt 241 8 0 -
+vt 241 8 1 -
+vt 241 9 0 -
+vt 241 9 1 -
+vt 241 10 0 -
+vt 241 10 1 -
+vt 241 11 0 -
+vt 241 11 1 -
+vt 241 12 0 -
+vt 241 12 1 -
+vt 241 13 0 -
+vt 241 13 1 -
+vt 241 14 0 -
+vt 241 14 1 -
+vt 241 15 0 -
+vt 241 15 1 -
+vt 242 0 0 -
+vt 242 0 1 -
+vt 242 1 0 -
+vt 242 1 1 -
+vt 242 2 0 -
+vt 242 2 1 -
+vt 242 3 0 -
+vt 242 3 1 -
+vt 242 4 0 -
+vt 242 4 1 -
+vt 242 5 0 -
+vt 242 5 1 -
+vt 242 6 0 -
+vt 242 6 1 -
+vt 242 7 0 -
+vt 242 7 1 -
+vt 242 8 0 -
+vt 242 8 1 -
+vt 242 9 0 -
+vt 242 9 1 -
+vt 242 10 0 -
+vt 242 10 1 -
+vt 242 11 0 -
+vt 242 11 1 -
+vt 242 12 0 -
+vt 242 12 1 -
+vt 242 13 0 -
+vt 242 13 1 -
+vt 242 14 0 -
+vt 242 14 1 -
+vt 242 15 0 -
+vt 242 15 1 -
+vt 243 0 0 -
+vt 243 0 1 -
+vt 243 1 0 -
+vt 243 1 1 -
+vt 243 2 0 -
+vt 243 2 1 -
+vt 243 3 0 -
+vt 243 3 1 -
+vt 243 4 0 -
+vt 243 4 1 -
+vt 243 5 0 -
+vt 243 5 1 -
+vt 243 6 0 -
+vt 243 6 1 -
+vt 243 7 0 -
+vt 243 7 1 -
+vt 243 8 0 -
+vt 243 8 1 -
+vt 243 9 0 -
+vt 243 9 1 -
+vt 243 10 0 -
+vt 243 10 1 -
+vt 243 11 0 -
+vt 243 11 1 -
+vt 243 12 0 -
+vt 243 12 1 -
+vt 243 13 0 -
+vt 243 13 1 -
+vt 243 14 0 -
+vt 243 14 1 -
+vt 243 15 0 -
+vt 243 15 1 -
+vt 244 0 0 -
+vt 244 0 1 -
+vt 244 1 0 -
+vt 244 1 1 -
+vt 244 2 0 -
+vt 244 2 1 -
+vt 244 3 0 -
+vt 244 3 1 -
+vt 244 4 0 -
+vt 244 4 1 -
+vt 244 5 0 -
+vt 244 5 1 -
+vt 244 6 0 -
+vt 244 6 1 -
+vt 244 7 0 -
+vt 244 7 1 -
+vt 244 8 0 -
+vt 244 8 1 -
+vt 244 9 0 -
+vt 244 9 1 -
+vt 244 10 0 -
+vt 244 10 1 -
+vt 244 11 0 -
+vt 244 11 1 -
+vt 244 12 0 -
+vt 244 12 1 -
+vt 244 13 0 -
+vt 244 13 1 -
+vt 244 14 0 -
+vt 244 14 1 -
+vt 244 15 0 -
+vt 244 15 1 -
+vt 245 0 0 -
+vt 245 0 1 -
+vt 245 1 0 -
+vt 245 1 1 -
+vt 245 2 0 -
+vt 245 2 1 -
+vt 245 3 0 -
+vt 245 3 1 -
+vt 245 4 0 -
+vt 245 4 1 -
+vt 245 5 0 -
+vt 245 5 1 -
+vt 245 6 0 -
+vt 245 6 1 -
+vt 245 7 0 -
+vt 245 7 1 -
+vt 245 8 0 -
+vt 245 8 1 -
+vt 245 9 0 -
+vt 245 9 1 -
+vt 245 10 0 -
+vt 245 10 1 -
+vt 245 11 0 -
+vt 245 11 1 -
+vt 245 12 0 -
+vt 245 12 1 -
+vt 245 13 0 -
+vt 245 13 1 -
+vt 245 14 0 -
+vt 245 14 1 -
+vt 245 15 0 -
+vt 245 15 1 -
+vt 246 0 0 -
+vt 246 0 1 -
+vt 246 1 0 -
+vt 246 1 1 -
+vt 246 2 0 -
+vt 246 2 1 -
+vt 246 3 0 -
+vt 246 3 1 -
+vt 246 4 0 -
+vt 246 4 1 -
+vt 246 5 0 -
+vt 246 5 1 -
+vt 246 6 0 -
+vt 246 6 1 -
+vt 246 7 0 -
+vt 246 7 1 -
+vt 246 8 0 -
+vt 246 8 1 -
+vt 246 9 0 -
+vt 246 9 1 -
+vt 246 10 0 -
+vt 246 10 1 -
+vt 246 11 0 -
+vt 246 11 1 -
+vt 246 12 0 -
+vt 246 12 1 -
+vt 246 13 0 -
+vt 246 13 1 -
+vt 246 14 0 -
+vt 246 14 1 -
+vt 246 15 0 -
+vt 246 15 1 -
+vt 247 0 0 -
+vt 247 0 1 -
+vt 247 1 0 -
+vt 247 1 1 -
+vt 247 2 0 -
+vt 247 2 1 -
+vt 247 3 0 -
+vt 247 3 1 -
+vt 247 4 0 -
+vt 247 4 1 -
+vt 247 5 0 -
+vt 247 5 1 -
+vt 247 6 0 -
+vt 247 6 1 -
+vt 247 7 0 -
+vt 247 7 1 -
+vt 247 8 0 -
+vt 247 8 1 -
+vt 247 9 0 -
+vt 247 9 1 -
+vt 247 10 0 -
+vt 247 10 1 -
+vt 247 11 0 -
+vt 247 11 1 -
+vt 247 12 0 -
+vt 247 12 1 -
+vt 247 13 0 -
+vt 247 13 1 -
+vt 247 14 0 -
+vt 247 14 1 -
+vt 247 15 0 -
+vt 247 15 1 -
+vt 248 0 0 -
+vt 248 0 1 -
+vt 248 1 0 -
+vt 248 1 1 -
+vt 248 2 0 -
+vt 248 2 1 -
+vt 248 3 0 -
+vt 248 3 1 -
+vt 248 4 0 -
+vt 248 4 1 -
+vt 248 5 0 -
+vt 248 5 1 -
+vt 248 6 0 -
+vt 248 6 1 -
+vt 248 7 0 -
+vt 248 7 1 -
+vt 248 8 0 -
+vt 248 8 1 -
+vt 248 9 0 -
+vt 248 9 1 -
+vt 248 10 0 -
+vt 248 10 1 -
+vt 248 11 0 -
+vt 248 11 1 -
+vt 248 12 0 -
+vt 248 12 1 -
+vt 248 13 0 -
+vt 248 13 1 -
+vt 248 14 0 -
+vt 248 14 1 -
+vt 248 15 0 -
+vt 248 15 1 -
+vt 249 0 0 -
+vt 249 0 1 -
+vt 249 1 0 -
+vt 249 1 1 -
+vt 249 2 0 -
+vt 249 2 1 -
+vt 249 3 0 -
+vt 249 3 1 -
+vt 249 4 0 -
+vt 249 4 1 -
+vt 249 5 0 -
+vt 249 5 1 -
+vt 249 6 0 -
+vt 249 6 1 -
+vt 249 7 0 -
+vt 249 7 1 -
+vt 249 8 0 -
+vt 249 8 1 -
+vt 249 9 0 -
+vt 249 9 1 -
+vt 249 10 0 -
+vt 249 10 1 -
+vt 249 11 0 -
+vt 249 11 1 -
+vt 249 12 0 -
+vt 249 12 1 -
+vt 249 13 0 -
+vt 249 13 1 -
+vt 249 14 0 -
+vt 249 14 1 -
+vt 249 15 0 -
+vt 249 15 1 -
+vt 250 0 0 -
+vt 250 0 1 -
+vt 250 1 0 -
+vt 250 1 1 -
+vt 250 2 0 -
+vt 250 2 1 -
+vt 250 3 0 -
+vt 250 3 1 -
+vt 250 4 0 -
+vt 250 4 1 -
+vt 250 5 0 -
+vt 250 5 1 -
+vt 250 6 0 -
+vt 250 6 1 -
+vt 250 7 0 -
+vt 250 7 1 -
+vt 250 8 0 -
+vt 250 8 1 -
+vt 250 9 0 -
+vt 250 9 1 -
+vt 250 10 0 -
+vt 250 10 1 -
+vt 250 11 0 -
+vt 250 11 1 -
+vt 250 12 0 -
+vt 250 12 1 -
+vt 250 13 0 -
+vt 250 13 1 -
+vt 250 14 0 -
+vt 250 14 1 -
+vt 250 15 0 -
+vt 250 15 1 -
+vt 251 0 0 -
+vt 251 0 1 -
+vt 251 1 0 -
+vt 251 1 1 -
+vt 251 2 0 -
+vt 251 2 1 -
+vt 251 3 0 -
+vt 251 3 1 -
+vt 251 4 0 -
+vt 251 4 1 -
+vt 251 5 0 -
+vt 251 5 1 -
+vt 251 6 0 -
+vt 251 6 1 -
+vt 251 7 0 -
+vt 251 7 1 -
+vt 251 8 0 -
+vt 251 8 1 -
+vt 251 9 0 -
+vt 251 9 1 -
+vt 251 10 0 -
+vt 251 10 1 -
+vt 251 11 0 -
+vt 251 11 1 -
+vt 251 12 0 -
+vt 251 12 1 -
+vt 251 13 0 -
+vt 251 13 1 -
+vt 251 14 0 -
+vt 251 14 1 -
+vt 251 15 0 -
+vt 251 15 1 -
+vt 252 0 0 -
+vt 252 0 1 -
+vt 252 1 0 -
+vt 252 1 1 -
+vt 252 2 0 -
+vt 252 2 1 -
+vt 252 3 0 -
+vt 252 3 1 -
+vt 252 4 0 -
+vt 252 4 1 -
+vt 252 5 0 -
+vt 252 5 1 -
+vt 252 6 0 -
+vt 252 6 1 -
+vt 252 7 0 -
+vt 252 7 1 -
+vt 252 8 0 -
+vt 252 8 1 -
+vt 252 9 0 -
+vt 252 9 1 -
+vt 252 10 0 -
+vt 252 10 1 -
+vt 252 11 0 -
+vt 252 11 1 -
+vt 252 12 0 -
+vt 252 12 1 -
+vt 252 13 0 -
+vt 252 13 1 -
+vt 252 14 0 -
+vt 252 14 1 -
+vt 252 15 0 -
+vt 252 15 1 -
+vt 253 0 0 -
+vt 253 0 1 -
+vt 253 1 0 -
+vt 253 1 1 -
+vt 253 2 0 -
+vt 253 2 1 -
+vt 253 3 0 -
+vt 253 3 1 -
+vt 253 4 0 -
+vt 253 4 1 -
+vt 253 5 0 -
+vt 253 5 1 -
+vt 253 6 0 -
+vt 253 6 1 -
+vt 253 7 0 -
+vt 253 7 1 -
+vt 253 8 0 -
+vt 253 8 1 -
+vt 253 9 0 -
+vt 253 9 1 -
+vt 253 10 0 -
+vt 253 10 1 -
+vt 253 11 0 -
+vt 253 11 1 -
+vt 253 12 0 -
+vt 253 12 1 -
+vt 253 13 0 -
+vt 253 13 1 -
+vt 253 14 0 -
+vt 253 14 1 -
+vt 253 15 0 -
+vt 253 15 1 -
+vt 254 0 0 -
+vt 254 0 1 -
+vt 254 1 0 -
+vt 254 1 1 -
+vt 254 2 0 -
+vt 254 2 1 -
+vt 254 3 0 -
+vt 254 3 1 -
+vt 254 4 0 -
+vt 254 4 1 -
+vt 254 5 0 -
+vt 254 5 1 -
+vt 254 6 0 -
+vt 254 6 1 -
+vt 254 7 0 -
+vt 254 7 1 -
+vt 254 8 0 -
+vt 254 8 1 -
+vt 254 9 0 -
+vt 254 9 1 -
+vt 254 10 0 -
+vt 254 10 1 -
+vt 254 11 0 -
+vt 254 11 1 -
+vt 254 12 0 -
+vt 254 12 1 -
+vt 254 13 0 -
+vt 254 13 1 -
+vt 254 14 0 -
+vt 254 14 1 -
+vt 254 15 0 -
+vt 254 15 1 -
+vt 255 0 0 -
+vt 255 0 1 -
+vt 255 1 0 -
+vt 255 1 1 -
+vt 255 2 0 -
+vt 255 2 1 -
+vt 255 3 0 -
+vt 255 3 1 -
+vt 255 4 0 -
+vt 255 4 1 -
+vt 255 5 0 -
+vt 255 5 1 -
+vt 255 6 0 -
+vt 255 6 1 -
+vt 255 7 0 -
+vt 255 7 1 -
+vt 255 8 0 -
+vt 255 8 1 -
+vt 255 9 0 -
+vt 255 9 1 -
+vt 255 10 0 -
+vt 255 10 1 -
+vt 255 11 0 -
+vt 255 11 1 -
+vt 255 12 0 -
+vt 255 12 1 -
+vt 255 13 0 -
+vt 255 13 1 -
+vt 255 14 0 -
+vt 255 14 1 -
+vt 255 15 0 -
+vt 255 15 1 -
