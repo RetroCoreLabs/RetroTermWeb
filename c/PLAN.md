@@ -131,21 +131,26 @@ Not touched: the generated files and the ROM font data, apart from the name of a
 
 ## Phase 4 - `rt_shell`
 
-- [ ] `c/apps/common/`: `session.c` (terminal + connection + keys, grown out of
-      `c/examples/common/host.c`), `options.c` (command line), `version.h.in`
-- [ ] `c/apps/rt_shell/ansi_out.c`: for every changed row write cursor address, attributes and
-      the characters as UTF-8; U+FFFD or a near shape where a TDV picture has no Unicode
-      character
-- [ ] `tty_posix.c`: raw mode, second screen on start, all restored on exit and on a signal
-- [ ] `keys_in.c`: ESC + letter is ALT + letter (Alt+H HJELP, Alt+S SLUTT, ...); a lone ESC is
-      sent after a short wait
-- [ ] `keymenu.c`: Ctrl+] opens a menu of all TDV keys by name, plus Disconnect, Break, Quit.
-      This is the virtual keyboard of the shell program.
-- [ ] Status line on row 26: address, bytes sent and received, lamps, key hint
-- [ ] With no address: ask on a prompt line
-- [ ] Test: the ANSI output fed into a VT100 terminal of the library gives the same text
-- [ ] By hand: against the RetroTerm TestServer on port 2323, its TDV 2200 menu and its key
-      detection menu; against SINTRAN on nd100x
+- [x] `c/apps/common/`: `session.c` (terminal + connection + keys, written new on `rt_conn.h`;
+      `c/examples/common/host.c` still has its own key code for a local command),
+      `options.c` (command line), `version.h.in` (version of `package.json`, commit, date)
+- [x] `c/apps/rt_shell/ansi_out.c`: changed rows only, cursor address, attributes, colours,
+      line sizes, characters as UTF-8; U+FFFD where a TDV picture has no Unicode character,
+      control characters of the screen as their pictures U+2400 to U+2421
+- [x] `tty_posix.c`: raw mode, second screen on start, all restored on exit, SIGTERM and SIGHUP
+- [x] `keys_in.c`: ESC + letter is ALT + letter (Alt+H HJELP, Alt+S SLUTT, ...); a lone ESC is
+      sent after 50 ms
+- [x] `keymenu.c`: Ctrl+] opens a line on the status row where a TDV key is typed by name
+      (`hjelp`, `shift push1`), or `break`, or `quit`. A list to pick from with the arrows was
+      the plan; typing the name was simpler and is what was built
+- [x] Status line on row 26: program and version, address, bytes sent and received, lamps,
+      key hint
+- [x] With no address: ask on a prompt line
+- [x] Test `c/apps/tests/test_apps.c`: the ANSI output fed into a VT100 terminal of the library
+      gives the same text; command line, key decoder and key menu
+- [ ] By hand (Ronny): against the RetroTerm TestServer on port 2323, its TDV 2200 menu and its
+      key detection menu; against SINTRAN on nd100x. Not run: the program has only been built
+      and its parts tested
 
 ## Phase 5 - `rt_sdl`
 

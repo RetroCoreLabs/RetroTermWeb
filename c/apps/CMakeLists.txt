@@ -1,0 +1,34 @@
+# The programs on the terminal library and rtnet: rt_shell now, rt_sdl in a later step.
+
+# Version of package.json in the repository root; commit and date of this CMake run.
+file(READ "${PROJECT_SOURCE_DIR}/../package.json" RT_PACKAGE_JSON)
+string(REGEX MATCH "\"version\": *\"([^\"]+)\"" RT_VERSION_MATCH "${RT_PACKAGE_JSON}")
+set(RT_APP_VERSION "${CMAKE_MATCH_1}")
+execute_process(COMMAND git rev-parse --short HEAD
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+    OUTPUT_VARIABLE RT_APP_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if(NOT RT_APP_COMMIT)
+    set(RT_APP_COMMIT "unknown")
+endif()
+string(TIMESTAMP RT_APP_DATE "%Y-%m-%d")
+configure_file(common/version.h.in "${CMAKE_CURRENT_BINARY_DIR}/version.h" @ONLY)
+
+# Shared by both programs.
+add_library(app_common STATIC common/options.c common/session.c)
+target_include_directories(app_common PUBLIC common "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(app_common PUBLIC retroterm rtnet PRIVATE rt_warnings)
+
+# The parts of rt_shell without an operating system, so that the tests use them too.
+add_library(shell_parts STATIC rt_shell/ansi_out.c rt_shell/keys_in.c rt_shell/keymenu.c)
+target_include_directories(shell_parts PUBLIC rt_shell)
+target_link_libraries(shell_parts PUBLIC retroterm PRIVATE rt_warnings)
+
+add_executable(rt_shell rt_shell/main.c rt_shell/tty_posix.c)
+target_link_libraries(rt_shell PRIVATE app_common shell_parts rt_warnings)
+
+# Tests only when this folder is the project itself, as in c/CMakeLists.txt.
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    add_executable(test_apps tests/test_apps.c)
+    target_link_libraries(test_apps PRIVATE app_common shell_parts test_support rt_warnings)
+    add_test(NAME apps COMMAND test_apps)
+endif()

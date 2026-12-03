@@ -1,0 +1,17 @@
+/*
+ * version.h - name and build of the programs; written by CMake from version.h.in.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ *
+ * The version is that of package.json in the repository root. The commit and the date are
+ * those of the last time CMake was run, not of the last build.
+ */
+#ifndef VERSION_H
+#define VERSION_H
+
+#define APP_VERSION    "@RT_APP_VERSION@"
+#define APP_COMMIT     "@RT_APP_COMMIT@"
+#define APP_BUILD_DATE "@RT_APP_DATE@"
+
+#endif
