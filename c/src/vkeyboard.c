@@ -27,12 +27,12 @@ typedef struct
     RtKeyGlyph glyph;
 } GlyphRow;
 
-#define STEP 65 /* a key of 60 and the gap of 5 */
-#define NAV_X 1074
-#define FUNC_X 1314
-#define LAMP_X 85   /* centre of the first lamp */
-#define LAMP_Y 95   /* in the part of row F that has no keys */
-#define LAMP_STEP 130
+#define STEP        65 /* a key of 60 and the gap of 5 */
+#define NAV_X       1074
+#define FUNC_X      1314
+#define LAMP_X      85 /* centre of the first lamp */
+#define LAMP_Y      95 /* in the part of row F that has no keys */
+#define LAMP_STEP   130
 #define ROWS(table) (sizeof(table) / sizeof((table)[0]))
 
 // clang-format off
@@ -161,7 +161,8 @@ int rt_vkeyboard_at(int x, int y)
     RtVKey vkey;
     for (int i = 0; rt_vkeyboard_key(i, &vkey) > 0; i++)
     {
-        if ((x >= vkey.x) && (x < (vkey.x + vkey.width)) && (y >= vkey.y) && (y < (vkey.y + vkey.height)))
+        if ((x >= vkey.x) && (x < (vkey.x + vkey.width)) && (y >= vkey.y) &&
+            (y < (vkey.y + vkey.height)))
         {
             return i;
         }

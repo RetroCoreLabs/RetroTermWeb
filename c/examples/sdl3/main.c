@@ -52,8 +52,8 @@ static bool open_window(App *app)
     const int height = screen->height + keys->height;
 
     if (!SDL_Init(SDL_INIT_VIDEO) ||
-        !SDL_CreateWindowAndRenderer("RetroTerm", width, height, SDL_WINDOW_RESIZABLE,
-                                     &app->window, &app->renderer) ||
+        !SDL_CreateWindowAndRenderer("RetroTerm", width, height, SDL_WINDOW_RESIZABLE, &app->window,
+                                     &app->renderer) ||
         !SDL_SetRenderLogicalPresentation(app->renderer, width, height,
                                           SDL_LOGICAL_PRESENTATION_LETTERBOX))
     {
@@ -123,8 +123,7 @@ static bool draw(App *app, uint32_t now_ms)
     host_draw(&app->host, now_ms, &new_screen, &new_keys);
     return (!new_screen ||
             SDL_UpdateTexture(app->screen, NULL, screen->pixels, (int)screen->stride)) &&
-           (!new_keys ||
-            SDL_UpdateTexture(app->keyboard, NULL, keys->pixels, (int)keys->stride)) &&
+           (!new_keys || SDL_UpdateTexture(app->keyboard, NULL, keys->pixels, (int)keys->stride)) &&
            SDL_RenderClear(app->renderer) &&
            SDL_RenderTexture(app->renderer, app->screen, NULL, &screen_at) &&
            ((app->keyboard == NULL) ||

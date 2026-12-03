@@ -373,7 +373,8 @@ static void escape_intermediate(RtTerm *t, uint8_t final)
     {
         designate(t, lead - '(', final);
     }
-    else if ((t->p.inter_count == 1) && (lead == '#') && (final == '6') && (t->sw.grm == RT_GRM_SGR))
+    else if ((t->p.inter_count == 1) && (lead == '#') && (final == '6') &&
+             (t->sw.grm == RT_GRM_SGR))
     {
         rt_blank(t, t->row, 39, t->cols - 1); /* 2215 7.8: what is right of 39 is lost */
         for (int col = 0; col < 39; col++)
@@ -477,9 +478,7 @@ static bool lamp_sequence(RtTerm *t, uint8_t final)
  */
 static void firmware_lamps(RtTerm *t, uint8_t final)
 {
-    RtLampState state = (final == 'S')   ? RT_LAMP_ON
-                        : (final == 'T') ? RT_LAMP_BLINK
-                                         : RT_LAMP_OFF;
+    RtLampState state = (final == 'S') ? RT_LAMP_ON : (final == 'T') ? RT_LAMP_BLINK : RT_LAMP_OFF;
 
     for (int i = (t->p.count > 0) ? t->p.count - 1 : 0; i >= 0; i--)
     {

@@ -25,9 +25,9 @@ typedef struct
 
 #define ROWS(table) (sizeof(table) / sizeof((table)[0]))
 #define L(language) (1u << RT_LANG_##language)
-#define L_NO (L(NORWEGIAN) | L(DANISH) | L(SDS))
-#define L_SV (L(SWEDISH) | L(FINNISH))
-#define L_DE (L(GERMAN) | L(SWISS))
+#define L_NO        (L(NORWEGIAN) | L(DANISH) | L(SDS))
+#define L_SV        (L(SWEDISH) | L(FINNISH))
+#define L_DE        (L(GERMAN) | L(SWISS))
 
 // clang-format off
 static const AltRow s_alt[] =

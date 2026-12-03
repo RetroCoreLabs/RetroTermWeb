@@ -83,7 +83,8 @@ static void check_state(const RtTerm *t)
 static bool is_same_cell(const RtCell *a, const RtCell *b)
 {
     return (a->codepoint == b->codepoint) && (a->attrs == b->attrs) && (a->font == b->font) &&
-           (a->alt_set == b->alt_set) && (a->field == b->field) && (a->fg == b->fg) && (a->bg == b->bg);
+           (a->alt_set == b->alt_set) && (a->field == b->field) && (a->fg == b->fg) &&
+           (a->bg == b->bg);
 }
 
 /* A copy kept up to date holds what the terminal holds. */

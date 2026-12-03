@@ -10,12 +10,12 @@
 
 #include "draw_internal.h"
 
-#define ROWS(table)  (sizeof(table) / sizeof((table)[0]))
-#define INSET        6  /* from the key to its top */
-#define LAMP_RADIUS  8
-#define LAMP_TEXT    14 /* from the centre of a lamp to its label */
-#define LABEL_MAX    16 /* characters; the longest label has 7 */
-#define LAMP_MS      500u
+#define ROWS(table)   (sizeof(table) / sizeof((table)[0]))
+#define INSET         6 /* from the key to its top */
+#define LAMP_RADIUS   8
+#define LAMP_TEXT     14 /* from the centre of a lamp to its label */
+#define LABEL_MAX     16 /* characters; the longest label has 7 */
+#define LAMP_MS       500u
 #define NEW_PARAGRAPH 0xE000u /* the drawing of E13, KeySymbols/E13.svg of the C# emulator */
 
 #define COLOR_PANEL  0xFF2D2D30u

@@ -25,7 +25,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define RT_MAX_ROWS  25
+#define RT_MAX_ROWS 25
 #ifndef RT_MAX_COLS
 #define RT_MAX_COLS 132 /* a build setting, the same for the library and its users; 80 or more */
 #endif

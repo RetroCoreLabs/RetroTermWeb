@@ -83,7 +83,7 @@ static void check_art(int x0, int y0, const char *const *art, int rows, uint32_t
     check_true(true, line, "picture");
 }
 
-#define ART(x, y, art, ink, ground)                                                              \
+#define ART(x, y, art, ink, ground)                                                                \
     check_art((x), (y), (art), (int)(sizeof(art) / sizeof((art)[0])), (ink), (ground), __LINE__)
 #define PIXEL(x, y, want) CHECK_INT(s_pixels[(y)][(x)], (want))
 
@@ -431,8 +431,7 @@ static void test_dirty(void)
     CHECK_INT(p.rects[1].y, 112);
     put(&p.f, "\x1b[1;1HA\x1b[9;1HA");
     (void)rt_term_copy(p.f.t, &p.screen); /* changed */
-    CHECK_INT(rt_render_paint(&p.painter, &p.screen, &p.look, NULL, 0u, &p.surface, p.rects, 1),
-              1);
+    CHECK_INT(rt_render_paint(&p.painter, &p.screen, &p.look, NULL, 0u, &p.surface, p.rects, 1), 1);
     CHECK_INT(p.rects[0].h, 126); /* the one rectangle covers both */
     put(&p.f, "\x1b[20;1HA");
     s_pixels[0][0] = PADDING;

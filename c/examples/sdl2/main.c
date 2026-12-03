@@ -142,7 +142,7 @@ static bool shoot(App *app, const char *path, SDL_Rect part)
     bool ok = false;
 
     if ((argb != NULL) && (SDL_RenderReadPixels(app->renderer, &part, SDL_PIXELFORMAT_ARGB8888,
-                                             argb->pixels, argb->pitch) == 0))
+                                                argb->pixels, argb->pitch) == 0))
     {
         const RtSurface surface = {argb->pixels, argb->w, argb->h, (size_t)argb->pitch,
                                    RT_PIXEL_ARGB32};

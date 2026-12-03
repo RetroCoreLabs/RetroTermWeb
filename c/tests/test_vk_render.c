@@ -57,9 +57,9 @@ static RtVKey key_of(const char *grid, int *index)
 /* C1 is A: the key is 60 x 60, the label 8 x 14 in its middle. */
 static void test_key(void)
 {
-    static const char *const k_a[14] = {
-        "........", "..###...", ".#...#..", "#.....#.", "#.....#.", "#.....#.", "#######.",
-        "#.....#.", "#.....#.", "#.....#.", "........", "........", "........", "........"};
+    static const char *const k_a[14] = {"........", "..###...", ".#...#..", "#.....#.", "#.....#.",
+                                        "#.....#.", "#######.", "#.....#.", "#.....#.", "#.....#.",
+                                        "........", "........", "........", "........"};
     const RtVKeyboard keyboard = {.language = RT_LANG_NORWEGIAN};
     int index = 0;
     const RtVKey a = key_of("C1", &index);

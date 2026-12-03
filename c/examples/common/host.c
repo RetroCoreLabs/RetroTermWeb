@@ -58,14 +58,15 @@ int host_open(Host *host, RtModel model, const char *command)
     (void)rt_term_copy(host->term, &host->screen); /* a new terminal is always a change */
     rt_render_size(&host->screen, &host->look, &width, &height);
     /* Room for 132 columns on a VT100. */
-    host->screen_surface = make_surface(is_vt ? RT_MAX_COLS * 8 * host->look.scale_x : width,
-                                        height);
+    host->screen_surface =
+        make_surface(is_vt ? RT_MAX_COLS * 8 * host->look.scale_x : width, height);
     if (!is_vt)
     {
         rt_vk_render_size(HOST_KEYBOARD_PERCENT, &width, &height);
         host->keyboard_surface = make_surface(width, height);
     }
-    if ((host->screen_surface.pixels == NULL) || (!is_vt && (host->keyboard_surface.pixels == NULL)))
+    if ((host->screen_surface.pixels == NULL) ||
+        (!is_vt && (host->keyboard_surface.pixels == NULL)))
     {
         return -1;
     }
@@ -115,12 +116,11 @@ void host_draw(Host *host, uint32_t now_ms, bool *screen, bool *keys)
 
     memcpy(lamps, host->screen.lamps, sizeof lamps);
     (void)rt_term_copy(host->term, &host->screen); /* rt_render_paint sees what changed */
-    *screen = rt_render_paint(&host->painter, &host->screen, &host->look, &host->selection,
-                              now_ms, &host->screen_surface, NULL, 0) > 0;
+    *screen = rt_render_paint(&host->painter, &host->screen, &host->look, &host->selection, now_ms,
+                              &host->screen_surface, NULL, 0) > 0;
     *keys = false;
     if ((host->keyboard_surface.pixels != NULL) &&
-        (host->keyboard_dirty || blinked ||
-         (memcmp(lamps, host->screen.lamps, sizeof lamps) != 0)))
+        (host->keyboard_dirty || blinked || (memcmp(lamps, host->screen.lamps, sizeof lamps) != 0)))
     {
         *keys = rt_vk_render(&host->keyboard, host->screen.lamps, HOST_KEYBOARD_PERCENT, now_ms,
                              &host->keyboard_surface) >= 0;

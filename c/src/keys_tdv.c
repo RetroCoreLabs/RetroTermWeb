@@ -71,8 +71,9 @@ static const char *function_code(const RtKeyDef *def, unsigned mods, const RtKey
 {
     if (!modes->extended)
     {
-        return ((def->simple != NULL) || ((def->info.flags & RT_KEY_FIXED) == 0u)) ? def->simple
-                                                                              : def->ext_normal;
+        return ((def->simple != NULL) || ((def->info.flags & RT_KEY_FIXED) == 0u))
+                   ? def->simple
+                   : def->ext_normal;
     }
     if (modes->app_keypad && (def->pad_function != NULL))
     {

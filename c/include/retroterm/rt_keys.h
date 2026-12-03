@@ -293,8 +293,9 @@ int rt_keys_tdv_code(int key, unsigned mods, const RtKeyModes *modes, uint8_t *o
 /**
  * @brief Bytes of any TDV 2200 key as pressed on its own keyboard, typewriter keys included. As the
  *        keyboard of the C# emulator: LOCK disables the orange and brown keys that have not the
- *        same code in both modes, PUSH keys excepted, and does not shift; CTRL makes 01 to 1A of A to Z
- *        and 00 of the space bar, gives nothing with other letters, and has no effect on the rest;
+ *        same code in both modes, PUSH keys excepted, and does not shift; CTRL makes 01 to 1A of
+ *        A to Z and 00 of the space bar, gives nothing with other letters, and has no effect on
+ *        the rest;
  *        the numeric pad types digits, period and minus, and D54 nothing.
  * @param key   Key from 0.
  * @param mods  RT_MOD_ bits; ALT and META are not on this keyboard and have no effect.
@@ -331,8 +332,7 @@ RtKeyPress rt_keys_tdv_host(int host, unsigned mods, const RtKeyModes *modes, ui
  * @param cap   Its size; RT_KEYS_MAX is always enough.
  * @return Number of bytes, or an RT_KEYS_E_ value. RT_KEYS_E_TEXT: wait for the text.
  */
-int rt_keys_vt100_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t *out,
-                       size_t cap);
+int rt_keys_vt100_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t *out, size_t cap);
 
 /**
  * @brief The encoding of the line of a model, as TerminalProfile.cs of the C# emulator.

@@ -51,7 +51,8 @@ static bool is_same_state(const RtState *a, const RtState *b)
            (a->video_on == b->video_on) && (a->app_cursor == b->app_cursor) &&
            (a->app_keypad == b->app_keypad) && (a->new_line == b->new_line) &&
            (a->extended == b->extended) && (a->auto_repeat == b->auto_repeat) &&
-           (a->smooth_scroll == b->smooth_scroll) && (a->grm == b->grm) && (a->national == b->national);
+           (a->smooth_scroll == b->smooth_scroll) && (a->grm == b->grm) &&
+           (a->national == b->national);
 }
 
 /* Count a change of the cursor or of a mode since the last call. */

@@ -28,8 +28,7 @@ bool rt_term_copy(const RtTerm *term, RtScreen *screen)
         {
             screen->row_version[row] = term->row_version[row];
             screen->sizes[row] = term->sizes[term->screen][row];
-            memcpy(screen->cells[row], term->screens[term->screen][row],
-                   sizeof screen->cells[row]);
+            memcpy(screen->cells[row], term->screens[term->screen][row], sizeof screen->cells[row]);
         }
     }
     return true;

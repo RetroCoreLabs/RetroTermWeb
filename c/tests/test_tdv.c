@@ -583,8 +583,8 @@ static void test_unhandled(void)
 static void test_versions(void)
 {
     static const char *const k_changes[] = {
-        "\x1b[3;3H", "\x1b[?25l", "\x1b[?25h", "\x1b[4 q", "\x05", "\x16",
-        "\x02",      "\x03",      "\x1b[?1h",  "\x1b%N",
+        "\x1b[3;3H", "\x1b[?25l", "\x1b[?25h", "\x1b[4 q", "\x05",
+        "\x16",      "\x02",      "\x03",      "\x1b[?1h", "\x1b%N",
     };
     Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
     uint32_t row_2 = rt_term_row_version(f.t, 2);
@@ -673,7 +673,8 @@ static void test_memory(void)
     free(memory);
 }
 
-/* All of 20 to 7E in the three sets against the C# emulator's TdvCharacterGenerator.cs, TDV 2200. */
+/* All of 20 to 7E in the three sets against TdvCharacterGenerator.cs of the C# emulator, for the
+ * TDV 2200. */
 static void test_national(void)
 {
     static const struct
@@ -770,16 +771,16 @@ static void test_sets_unicode(void)
 /* The text of a screen: rows joined with LF, no blanks at the end, national letters as UTF-8. */
 static void test_screen_text(void)
 {
-    static const RtSwitches k_norwegian = {.extended = true, .grm = RT_GRM_SGR,
-                                           .national = RT_NATIONAL_NORWEGIAN};
+    static const RtSwitches k_norwegian = {
+        .extended = true, .grm = RT_GRM_SGR, .national = RT_NATIONAL_NORWEGIAN};
     Fixture f = open_fixture(RT_MODEL_TDV2200, &k_norwegian);
     static RtScreen screen;
     char text[256];
     char small[4];
     const RtSelection line = {.on = true, .row0 = 0, .col0 = 1, .row1 = 1, .col1 = 0};
     const RtSelection back = {.on = true, .row0 = 1, .col0 = 0, .row1 = 0, .col1 = 1};
-    const RtSelection block = {.on = true, .block = true, .row0 = 1, .col0 = 2, .row1 = 0,
-                               .col1 = 1};
+    const RtSelection block = {
+        .on = true, .block = true, .row0 = 1, .col0 = 2, .row1 = 0, .col1 = 1};
 
     memset(&screen, 0, sizeof screen);
     put(&f, "\x1b[1;1HA[C  \x1b[2;1Hxyz");

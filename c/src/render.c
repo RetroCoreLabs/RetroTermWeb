@@ -31,16 +31,16 @@ static int glyph_height(RtModel model)
 RtLook rt_render_look(RtModel model)
 {
     /* TerminalPalette.cs and the theme Default of TerminalRenderer.cs */
-    static const RtLook k_look = {
-        .foreground = 0xFF00FF88u,
-        .background = 0xFF001911u,
-        .cursor = 0xFF00FF88u,
-        .selection = 0xFF444488u,
-        .palette = {0xFF000000u, 0xFFCD0000u, 0xFF00CD00u, 0xFFCDCD00u, 0xFF0000EEu, 0xFFCD00CDu,
-                    0xFF00CDCDu, 0xFFE5E5E5u, 0xFF7F7F7Fu, 0xFFFF0000u, 0xFF00FF00u, 0xFFFFFF00u,
-                    0xFF5C5CFFu, 0xFFFF00FFu, 0xFF00FFFFu, 0xFFFFFFFFu},
-        .scale_x = 1,
-        .scale_y = 1};
+    static const RtLook k_look = {.foreground = 0xFF00FF88u,
+                                  .background = 0xFF001911u,
+                                  .cursor = 0xFF00FF88u,
+                                  .selection = 0xFF444488u,
+                                  .palette = {0xFF000000u, 0xFFCD0000u, 0xFF00CD00u, 0xFFCDCD00u,
+                                              0xFF0000EEu, 0xFFCD00CDu, 0xFF00CDCDu, 0xFFE5E5E5u,
+                                              0xFF7F7F7Fu, 0xFFFF0000u, 0xFF00FF00u, 0xFFFFFF00u,
+                                              0xFF5C5CFFu, 0xFFFF00FFu, 0xFF00FFFFu, 0xFFFFFFFFu},
+                                  .scale_x = 1,
+                                  .scale_y = 1};
     RtLook look = k_look;
 
     look.scale_y = (model == RT_MODEL_VT100) ? 2 : 1;
@@ -79,8 +79,8 @@ static uint32_t cell_color(const RtLook *look, RtColor color, uint32_t standard)
     case 1u:
         return indexed_color(look, (color >> 8u) & 0xFFu);
     case 2u:
-        return 0xFF000000u | (((color >> 8u) & 0xFFu) << 16u) |
-               (((color >> 16u) & 0xFFu) << 8u) | (color >> 24u);
+        return 0xFF000000u | (((color >> 8u) & 0xFFu) << 16u) | (((color >> 16u) & 0xFFu) << 8u) |
+               (color >> 24u);
     default:
         return standard;
     }
@@ -243,8 +243,7 @@ static void draw_row(const Frame *f, int row)
 {
     const RtScreen *s = f->screen;
     const int cols = (s->sizes[row] == RT_LINE_SINGLE) ? s->cols : s->cols / 2;
-    const uint32_t ground =
-        s->state.reverse_screen ? f->look->foreground : f->look->background;
+    const uint32_t ground = s->state.reverse_screen ? f->look->foreground : f->look->background;
 
     if (!s->state.video_on)
     {
@@ -256,9 +255,8 @@ static void draw_row(const Frame *f, int row)
     {
         const RtCell *cell = &s->cells[row][col];
         const RtRect r = cell_rect(f, row, col);
-        uint32_t color = is_reversed(f, cell)
-                             ? foreground_of(f, cell)
-                             : cell_color(f->look, cell->bg, f->look->background);
+        uint32_t color = is_reversed(f, cell) ? foreground_of(f, cell)
+                                              : cell_color(f->look, cell->bg, f->look->background);
 
         if (is_selected(f->selection, row, col))
         {
@@ -273,9 +271,8 @@ static void draw_row(const Frame *f, int row)
         if (is_visible(f, cell))
         {
             draw_character(f, row, col, cell,
-                           is_reversed(f, cell)
-                               ? cell_color(f->look, cell->bg, f->look->background)
-                               : foreground_of(f, cell));
+                           is_reversed(f, cell) ? cell_color(f->look, cell->bg, f->look->background)
+                                                : foreground_of(f, cell));
         }
         if ((f->painter->cursor_row == row) && (f->painter->cursor_col == col))
         {
@@ -334,8 +331,8 @@ static bool same_surface(const RtSurface *a, const RtSurface *b)
 static bool same_look(const RtLook *a, const RtLook *b)
 {
     return (a->foreground == b->foreground) && (a->background == b->background) &&
-           (a->cursor == b->cursor) && (a->selection == b->selection) && (a->scale_x == b->scale_x) &&
-           (a->scale_y == b->scale_y) &&
+           (a->cursor == b->cursor) && (a->selection == b->selection) &&
+           (a->scale_x == b->scale_x) && (a->scale_y == b->scale_y) &&
            (memcmp(a->palette, b->palette, sizeof a->palette) == 0);
 }
 
@@ -460,8 +457,7 @@ uint32_t rt_render_next(const RtScreen *screen, uint32_t now_ms)
     return wait;
 }
 
-bool rt_render_cell_at(const RtScreen *screen, const RtLook *look, int x, int y, int *row,
-                       int *col)
+bool rt_render_cell_at(const RtScreen *screen, const RtLook *look, int x, int y, int *row, int *col)
 {
     int width = 0;
     int height = 0;
@@ -472,7 +468,6 @@ bool rt_render_cell_at(const RtScreen *screen, const RtLook *look, int x, int y,
         return false;
     }
     *row = y / (glyph_height(screen->model) * look->scale_y);
-    *col = x / (RT_FONT_WIDTH * look->scale_x *
-                ((screen->sizes[*row] == RT_LINE_SINGLE) ? 1 : 2));
+    *col = x / (RT_FONT_WIDTH * look->scale_x * ((screen->sizes[*row] == RT_LINE_SINGLE) ? 1 : 2));
     return true;
 }
