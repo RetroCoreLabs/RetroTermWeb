@@ -110,17 +110,24 @@ Not touched: the generated files and the ROM font data, apart from the name of a
 
 ## Phase 3 - connections library `rtnet` (Linux)
 
-- [ ] `c/net/include/rtnet/rt_conn.h`: open by address, read without waiting, write, break,
-      close, state, bytes sent and received
-- [ ] `c/net/src/conn.c`: reads `telnet://host:port`, `host:port`,
-      `serial:/dev/ttyS3,9600,8N1` (and `ssh://user@host:port` for phase 6)
-- [ ] `c/net/src/tcp_posix.c`: sockets
-- [ ] `c/net/src/telnet.c`: options as the C# `TelnetConnection.cs` (ECHO, SUPPRESS-GO-AHEAD,
-      TERMINAL-TYPE, NAWS, break); terminal type strings read from the C#, not guessed
-- [ ] `c/net/src/serial_posix.c`: termios
-- [ ] Tests: telnet against a scripted peer in memory; serial through a pseudo terminal pair
-- [ ] `c/CMakeLists.txt`: `add_subdirectory(net)`
-- [ ] README: serial ports under WSL 2 need usbipd
+- [x] `c/net/include/rtnet/rt_conn.h`: open by address, read without waiting, write, break,
+      resize, close, the descriptor to wait on, state with bytes sent and received
+- [x] `c/net/src/conn.c`: reads `telnet://host:port`, `host:port`, `[::1]:2323`,
+      `serial:/dev/ttyS3,9600,8N1` and `ssh://user@host:port` (opening SSH fails until phase 6)
+- [x] `c/net/src/tcp_posix.c`, `line_posix.c`: sockets that do not wait, connect with a time
+      limit, every address of a name tried, no SIGPIPE
+- [x] `c/net/src/telnet.c` and `rt_telnet.h`: the four options of `TelnetConnection.cs`
+      (terminal types "TDV2200" and "VT100", as `ConnectionFactory.WireTerminalType` passes
+      them). Different on purpose and said in the header: commands cut by the network are put
+      together; the type is sent on SEND (RFC 1091); no answer to an option that already is
+      (RFC 1143)
+- [x] `c/net/src/serial_posix.c`: termios, raw, speeds 50 to 230400, 5 to 8 data bits,
+      parity, 1 or 2 stop bits, break
+- [x] Tests: `c/net/tests/test_telnet.c` (10 tests, every cut of a stream), `test_conn.c`
+      (addresses, telnet over a local socket, serial over a pseudo terminal pair)
+- [x] `c/CMakeLists.txt` adds `net` on UNIX systems
+- [x] README: what was seen of the serial ports of WSL 2 (`/dev/ttyS0` to `S7` are
+      `PORT_UNKNOWN`, root only); usbipd is installed, not tried
 
 ## Phase 4 - `rt_shell`
 

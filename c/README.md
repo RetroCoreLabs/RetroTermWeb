@@ -34,6 +34,25 @@ The second line writes what the C# keyboard tables answer (the TDV 2200 keys, th
 There a cell holds the Unicode character (the code for sets 2 to 4) and a national letter is in set 0,
 because the C# emulator keeps a cell that way; `test_parity` writes its own cells the same way for that file.
 
+## Connections: rtnet
+
+`net/` is a second library, `rtnet`, for the connections of a terminal program: telnet and serial
+ports through one interface, `net/include/rtnet/rt_conn.h`. It uses the operating system; the
+terminal library does not, and neither needs the other. The telnet protocol alone is
+`net/include/rtnet/rt_telnet.h`, without a socket, so that it is tested byte by byte
+(`net/tests/test_telnet.c`); `net/tests/test_conn.c` opens a real TCP connection to itself and a
+serial port that is one end of a pseudo terminal pair.
+
+An address is `telnet://host:port`, `host:port`, or `serial:DEVICE,SPEED,FRAME` such as
+`serial:/dev/ttyUSB0,9600,8N1`. Only the POSIX lines (Linux, macOS) exist so far; on another
+system `rtnet` is left out of the build.
+
+Seen on WSL 2 (Linux 6.18.58, 4 December 2026): `/dev/ttyS0` to `/dev/ttyS7` exist, belong to
+root with mode 600, and `/sys/class/tty/ttyS0/type` is 0, which `linux/serial.h` names
+`PORT_UNKNOWN`. Whether those ports reach the serial ports of Windows was not tried. A USB serial
+adapter can be handed to WSL 2 with `usbipd` (installed here as `/usr/bin/usbipd`) and is then
+`/dev/ttyUSB0` or `/dev/ttyACM0`; that was not tried either.
+
 ## Pictures and windows
 
 `rt_dump MODEL INPUT SCREEN.ppm [KEYBOARD.ppm]` (`-DRT_DUMP=OFF` leaves it out) writes the picture of a
