@@ -75,6 +75,9 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     endif()
 endif()
 
+# The connections: telnet, later serial ports and SSH.
+add_subdirectory(net)
+
 # Writes pictures; check-picture.mjs compares them with the TypeScript renderer.
 option(RT_DUMP "Build rt_dump" ON)
 if(RT_DUMP AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)

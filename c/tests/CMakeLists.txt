@@ -1,5 +1,7 @@
 add_library(test_support STATIC test_support.c)
 target_link_libraries(test_support PUBLIC retroterm rt_warnings)
+# test_support.h, also for the tests of the other libraries in this folder.
+target_include_directories(test_support PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 add_executable(test_tdv test_tdv.c)
 target_link_libraries(test_tdv PRIVATE test_support)
