@@ -49,8 +49,18 @@ static void open_picture(Picture *p, RtModel model)
 static int paint(Picture *p, uint32_t now_ms)
 {
     (void)rt_term_copy(p->f.t, &p->screen); /* unchanged is no fault here */
-    return rt_render_paint(&p->painter, &p->screen, &p->look, &p->selection, now_ms, &p->surface,
-                           p->rects, RT_MAX_ROWS);
+    const RtPaint job = {
+        .selection = &p->selection, .now_ms = now_ms, .rects = p->rects, .max_rects = RT_MAX_ROWS};
+
+    return rt_render_paint(&p->painter, &p->screen, &p->look, &p->surface, &job);
+}
+
+/* Draw the copy of the screen as the test changed it, without a new copy, at time 0. */
+static int paint_as_is(Picture *p)
+{
+    const RtPaint job = {.rects = p->rects, .max_rects = RT_MAX_ROWS};
+
+    return rt_render_paint(&p->painter, &p->screen, &p->look, &p->surface, &job);
 }
 
 /* Feed text with the cursor off and draw it. */
@@ -189,7 +199,7 @@ static void test_scale_glyph(void)
     p.look.scale_y = 3;
     put(&p.f, "A\x1b[?25l");
     CHECK(rt_term_copy(p.f.t, &p.screen));
-    CHECK_INT(rt_render_paint(&p.painter, &p.screen, &p.look, NULL, 0u, &big, NULL, 0), 1);
+    CHECK_INT(rt_render_paint(&p.painter, &p.screen, &p.look, &big, NULL), 1);
     for (int y = 0; y < 6; y++)
     {
         for (int x = 0; x < 16; x++)
@@ -378,8 +388,7 @@ static void test_tall_tdv(void)
     p.screen.sizes[0] = RT_LINE_TALL_TOP;
     p.screen.sizes[1] = RT_LINE_TALL_BOTTOM;
     p.painter.valid = false;
-    CHECK_INT(rt_render_paint(&p.painter, &p.screen, &p.look, NULL, 0u, &p.surface, p.rects, 25),
-              1);
+    CHECK_INT(paint_as_is(&p), 1);
     ART(0, 0, k_tall_top, FG, BG);
     ART(0, 14, k_tall_bottom, FG, BG);
     close_fixture(&p.f);
@@ -431,7 +440,9 @@ static void test_dirty(void)
     CHECK_INT(p.rects[1].y, 112);
     put(&p.f, "\x1b[1;1HA\x1b[9;1HA");
     (void)rt_term_copy(p.f.t, &p.screen); /* changed */
-    CHECK_INT(rt_render_paint(&p.painter, &p.screen, &p.look, NULL, 0u, &p.surface, p.rects, 1), 1);
+    const RtPaint one = {.rects = p.rects, .max_rects = 1};
+
+    CHECK_INT(rt_render_paint(&p.painter, &p.screen, &p.look, &p.surface, &one), 1);
     CHECK_INT(p.rects[0].h, 126); /* the one rectangle covers both */
     put(&p.f, "\x1b[20;1HA");
     s_pixels[0][0] = PADDING;
@@ -480,8 +491,7 @@ static void test_video(void)
     put(&p.f, "A\x1b[7mB");
     (void)rt_term_copy(p.f.t, &p.screen); /* changed */
     p.screen.state.video_on = false;
-    CHECK_INT(rt_render_paint(&p.painter, &p.screen, &p.look, NULL, 0u, &p.surface, p.rects, 25),
-              1);
+    CHECK_INT(paint_as_is(&p), 1);
     PIXEL(3, 1, BG);
     PIXEL(8, 0, BG);
     PIXEL(16, 0, BG);
@@ -495,8 +505,7 @@ static void test_errors(void)
 
     open_picture(&p, RT_MODEL_TDV2200);
     show(&p, "");
-    CHECK_INT(rt_render_paint(NULL, &p.screen, &p.look, NULL, 0u, &p.surface, NULL, 0),
-              RT_RENDER_E_ARGUMENT);
+    CHECK_INT(rt_render_paint(NULL, &p.screen, &p.look, &p.surface, NULL), RT_RENDER_E_ARGUMENT);
     p.look.scale_x = 0;
     CHECK_INT(paint(&p, 0u), RT_RENDER_E_ARGUMENT);
     p.look.scale_x = RT_SCALE_MAX + 1;

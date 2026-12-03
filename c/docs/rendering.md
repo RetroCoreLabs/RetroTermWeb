@@ -138,8 +138,8 @@ void rt_render_size(const RtScreen *s, const RtLook *look, int *width, int *heig
 
 /* Draw what changed. Rectangles drawn go to rects; returns their number, 0 for none, -1 when the
    surface is too small. max_rects RT_MAX_ROWS is always enough. */
-int rt_render_paint(RtPainter *p, const RtScreen *s, const RtLook *look, const RtSelection *sel,
-                    uint32_t now_ms, RtSurface surface, RtRect *rects, int max_rects);
+int rt_render_paint(RtPainter *p, const RtScreen *s, const RtLook *look,
+                    const RtSurface *surface, const RtPaint *paint);
 
 /* Milliseconds until something on the screen blinks; UINT32_MAX when nothing does. */
 uint32_t rt_render_next(const RtScreen *s, const RtLook *look, uint32_t now_ms);

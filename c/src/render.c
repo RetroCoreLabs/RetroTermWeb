@@ -391,10 +391,11 @@ static bool is_look_valid(const RtLook *look)
 }
 
 int rt_render_paint(RtPainter *painter, const RtScreen *screen, const RtLook *look,
-                    const RtSelection *selection, uint32_t now_ms, const RtSurface *surface,
-                    RtRect *rects, int max_rects)
+                    const RtSurface *surface, const RtPaint *paint)
 {
     static const RtSelection k_none = {.on = false};
+    static const RtPaint k_plain = {.selection = NULL};
+    const RtPaint *job = (paint != NULL) ? paint : &k_plain;
     int width = 0;
     int height = 0;
     int count = 0;
@@ -412,13 +413,13 @@ int rt_render_paint(RtPainter *painter, const RtScreen *screen, const RtLook *lo
     const RtPainter old = *painter;
     const Frame f = {.screen = screen,
                      .look = look,
-                     .selection = (selection != NULL) ? selection : &k_none,
+                     .selection = (job->selection != NULL) ? job->selection : &k_none,
                      .surface = surface,
                      .painter = painter,
                      .cell_w = RT_FONT_WIDTH * look->scale_x,
                      .cell_h = glyph_height(screen->model) * look->scale_y};
 
-    *painter = next_state(&f, &old, now_ms);
+    *painter = next_state(&f, &old, job->now_ms);
     const bool all = everything_changed(&old, painter);
 
     for (int row = 0; row < screen->rows; row++)
@@ -427,7 +428,7 @@ int rt_render_paint(RtPainter *painter, const RtScreen *screen, const RtLook *lo
         {
             draw_row(&f, row);
             painter->row_version[row] = screen->row_version[row];
-            count = add_rect(rects, max_rects, count, row_rect(&f, row));
+            count = add_rect(job->rects, job->max_rects, count, row_rect(&f, row));
         }
     }
     return count;

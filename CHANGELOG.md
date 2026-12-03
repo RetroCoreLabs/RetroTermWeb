@@ -9,6 +9,9 @@
 - C library: `ctest` compares the 472 byte streams with the C# emulators too (`parity_csharp`); the
   differences are named in `c/tests/known-differences-csharp.txt`
 - `make c`, `c-test`, `c-release`, `c-sanitize` and `c-clean` build the C library; the C tests run in CI
+- C library: `rt_render_paint` takes the marked text, the time and the list of drawn parts in one
+  `RtPaint` struct (5 parameters instead of 8); callers must be changed
+- C library: `ctest` compares 10205 answers of the keyboard tables with the C# emulator (`keys_csharp`)
 - C terminal library in `c/`: TDV2200 and VT100 emulation as a C11 library with no drawing and no
   operating system, compared with the TypeScript emulators by `ctest`
 - C library: the TDV2200 and VT100 fonts as C tables, and `rt_render.h`, which draws a screen into pixels in

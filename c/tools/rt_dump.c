@@ -76,7 +76,7 @@ static int dump_screen(const RtScreen *screen, const char *path)
 
     rt_render_size(screen, &look, &width, &height);
     RtSurface surface = make_surface(width, height);
-    const int drawn = rt_render_paint(&painter, screen, &look, NULL, 0u, &surface, NULL, 0);
+    const int drawn = rt_render_paint(&painter, screen, &look, &surface, NULL);
     const int result = (drawn > 0) ? write_ppm(path, &surface) : -1;
 
     free(surface.pixels);

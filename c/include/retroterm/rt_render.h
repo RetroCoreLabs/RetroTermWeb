@@ -111,21 +111,29 @@ RtLook rt_render_look(RtModel model);
 void rt_render_size(const RtScreen *screen, const RtLook *look, int *width, int *height);
 
 /**
+ * What changes from one call of rt_render_paint to the next. All zero is a draw without marked
+ * text, at time 0, that does not tell which parts it drew.
+ */
+typedef struct
+{
+    const RtSelection *selection; /**< marked text, or NULL */
+    uint32_t now_ms;              /**< the host's time in milliseconds, for blinking; it may wrap */
+    RtRect *rects;                /**< filled with the parts drawn, or NULL */
+    int max_rects;                /**< room in rects. With too little room the last one covers
+                                       the rest; RT_MAX_ROWS is always enough */
+} RtPaint;
+
+/**
  * @brief Draw what changed since the last call.
- * @param painter   What the surface shows; changed.
- * @param screen    Copy of the screen.
- * @param look      Look.
- * @param selection Marked text, or NULL.
- * @param now_ms    The host's time in milliseconds, for blinking; it may wrap.
- * @param surface   Pixels; nothing outside rt_render_size is touched.
- * @param rects     Filled with the parts drawn, or NULL.
- * @param max_rects Room in rects. With too little room the last one covers the rest;
- *                  RT_MAX_ROWS is always enough.
+ * @param painter What the surface shows; changed.
+ * @param screen  Copy of the screen.
+ * @param look    Look.
+ * @param surface Pixels; nothing outside rt_render_size is touched.
+ * @param paint   Marked text, time and where to report the parts drawn; NULL is as all zero.
  * @return Number of parts drawn, 0 for none, RT_RENDER_E_ARGUMENT or RT_RENDER_E_SURFACE.
  */
 int rt_render_paint(RtPainter *painter, const RtScreen *screen, const RtLook *look,
-                    const RtSelection *selection, uint32_t now_ms, const RtSurface *surface,
-                    RtRect *rects, int max_rects);
+                    const RtSurface *surface, const RtPaint *paint);
 
 /**
  * @brief Time until something blinks.
