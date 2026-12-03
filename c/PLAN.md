@@ -1,0 +1,173 @@
+# Plan: two terminal programs on the C library
+
+All paths are relative to the repository root.
+
+Goal: two C programs that test the library in `c/` and are useful on their own.
+
+- `rt_shell` runs inside a normal shell window and draws with ANSI codes and Unicode.
+- `rt_sdl` opens an SDL 2 window of 80 x 25 drawn with the TDV ROM font, with a status bar and
+  a connect box.
+
+Both connect by telnet, serial port and SSH, take the same command line, and send the special
+TDV keys (HJELP, SLUTT and the others) with ALT. Linux under WSL first, then Windows and Mac.
+
+Command line of both:
+
+```
+rt_shell|rt_sdl [-m tdv2200|vt100] [-l no|sv|de|us...] [URL | host[:port]] [--telnet|--ssh|--serial]
+```
+
+Rules for all new C code: the house C standard (ASCII only, braces on their own line, 100
+columns, `static` for everything that is not part of a module's interface, brackets in mixed
+expressions, parameter checks in public functions, Doxygen blocks in headers).
+
+Order of work, decided 4 December 2026: bugs first, then cleanup that makes the code correct,
+then features. So the differences with the C# emulator are read and the bugs fixed (phase 1),
+then the older library code is brought up to the house C standard (phase 2), and only then
+comes the first feature (phase 3). The shell program is built before the window program.
+
+## Phase 0 - library gaps and first check (done)
+
+- [x] TDV character sets 2 and 3 come out as Unicode (`c/src/tdv_sets.c`)
+- [x] `rt_screen_text` gives the screen or a selection as UTF-8 text
+- [x] Scroll left and right (SL, SR) as the ND-1200 manual 5.69 and 5.70
+- [x] Second screen (modes 47, 1047, 1049) and erase 3 as the C# emulator
+- [x] Screens compared by machine with the C# emulator: `c/tests/cases-csharp.txt`,
+      472 cases, 431 equal, 41 listed in `c/tests/known-differences-csharp.txt`
+- [x] Top `Makefile`: `c`, `c-test`, `c-release`, `c-sanitize`, `c-clean`
+- [x] `c-library` job in `.github/workflows/ci.yml` (written, never run on GitHub)
+- [x] House C standard applied to the lines changed in this phase
+
+## Phase 1 - the differences with the C# emulator read, bugs fixed
+
+Before anything else. Where the manual decides against the C library it is a bug and is fixed
+here, with a test.
+
+- [x] Every entry of `c/tests/known-differences-csharp.txt` (41) read against the 2215 manual
+      (8.4 to 8.7, 7.9.3) and the ND-1200 manual (5.40, 5.44, 5.49). Result: in all 41 the C
+      library does what the manual says; no bug found, no code changed. Each line of the file
+      now names the manual section and what the C# emulator does.
+- [x] Keyboard tables compared with C# by machine: `c/tests/keys-csharp.txt` (10205 answers,
+      written by `CParityCases --keys`) and the new test `c/tests/test_keys_csharp.c`. All
+      equal; `c/tests/known-differences-keys-csharp.txt` is empty.
+- [x] List for the people who work on the C# emulator and TypeScript: the reasons in
+      `c/tests/known-differences-csharp.txt` and `c/tests/known-differences.txt`
+- [ ] When the work on the C# emulator is finished: write `c/tests/cases-csharp.txt` and
+      `c/tests/keys-csharp.txt` again with the `CParityCases` tool of the C# repository and
+      read only the entries that moved
+
+Left open in this phase:
+
+- Two of the 41 rest on a reading and not on the words of the manual: `CSI 1;1;24;80 v`
+  (the manual gives NDRREC one value; the C library reads the first) and `CSI 5;20 s` at
+  column 20 (5 characters into 1 column is taken as "meaningless" and ignored).
+- What the C# TDV keyboard sends for a PC key is not compared by machine: that answer depends
+  on the key bindings in the settings of the user. `c/tests/test_keys.c` holds it by hand.
+
+## Phase 2 - older library code up to the house C standard
+
+Renames, brackets and layout only; no change of behaviour. `make c-test` after every todo. Each
+todo is a commit of its own, so that a rename can be told apart from a change of logic.
+
+Counted on 4 December 2026, over `c/src`, `c/include`, `c/tests`, `c/examples` and `c/tools`
+without the generated files (`font_tdv2200.c`, `font_vt100.c`, `keys_labels.c`,
+`keys_expected.h`, `keys_places.h`):
+
+| Rule | Found |
+|---|---|
+| Warning set of the standard (1.3) | already on in `c/CMakeLists.txt`; the build has 0 warnings |
+| Non-ASCII bytes, tabs, trailing blanks (1.5) | 0 |
+| Banned functions (8.4); `printf` or `exit` in the library (7.4, 9.4) | 0 |
+| Layout by `clang-format` (2.x) | 179 lines in 18 files; most in `src/render.c` (49) and `tests/test_keys.c` (36) |
+| Lines over 100 columns (2.3) | 3: `include/retroterm/rt_keys.h` 296, `tests/test_keys.c` 480, `tests/test_tdv.c` 676 |
+| Global data without `g_` (3.3) | 8, all declared in `src/keys_internal.h` and `src/font_internal.h`, none in a public header: `rt_key_defs`, `rt_key_def_count`, `rt_key_aliases`, `rt_key_alias_count`, `rt_label_rows`, `rt_label_row_count`, `rt_font_tdv2200`, `rt_font_vt100` |
+| Brackets around each side of `&&` and `\|\|` (6.2) | about 200 lines in 17 files of `c/src` (rough count by pattern); none found in arithmetic |
+| Function size and parameters (7.1) | 1: `rt_render_paint` has 8 parameters, the limit is 6 |
+| Functions that could be `static` (4.6) | 0 found by `clang-tidy` |
+| Parameter checks in the 58 public functions (7.5) | not counted yet |
+
+- [x] Add `c/.clang-format` that matches the standard
+- [x] Count the breaks per rule before changing anything (table above)
+- [ ] The 8 global tables get the `g_` prefix; `tools/gen-keys.mjs` and `tools/gen-fonts.mjs`
+      write three of them and change too
+- [ ] Brackets around each side of `&&` and `||`
+- [ ] Layout: `clang-format` over the 18 files, and the 3 long lines wrapped
+- [ ] `rt_render_paint`: 8 parameters (decision open)
+- [ ] Public functions: read all 58 for parameter checks and for the Doxygen block
+- [ ] Warning flags in `c/CMakeLists.txt` only for gcc and clang
+- [ ] `c/README.md` and `CHANGELOG.md` name every public name that changed
+
+Not touched: the generated files and the ROM font data, apart from the name of a table.
+
+## Phase 3 - connections library `rtnet` (Linux)
+
+- [ ] `c/net/include/rtnet/rt_conn.h`: open by address, read without waiting, write, break,
+      close, state, bytes sent and received
+- [ ] `c/net/src/conn.c`: reads `telnet://host:port`, `host:port`,
+      `serial:/dev/ttyS3,9600,8N1` (and `ssh://user@host:port` for phase 6)
+- [ ] `c/net/src/tcp_posix.c`: sockets
+- [ ] `c/net/src/telnet.c`: options as the C# `TelnetConnection.cs` (ECHO, SUPPRESS-GO-AHEAD,
+      TERMINAL-TYPE, NAWS, break); terminal type strings read from the C#, not guessed
+- [ ] `c/net/src/serial_posix.c`: termios
+- [ ] Tests: telnet against a scripted peer in memory; serial through a pseudo terminal pair
+- [ ] `c/CMakeLists.txt`: `add_subdirectory(net)`
+- [ ] README: serial ports under WSL 2 need usbipd
+
+## Phase 4 - `rt_shell`
+
+- [ ] `c/apps/common/`: `session.c` (terminal + connection + keys, grown out of
+      `c/examples/common/host.c`), `options.c` (command line), `version.h.in`
+- [ ] `c/apps/rt_shell/ansi_out.c`: for every changed row write cursor address, attributes and
+      the characters as UTF-8; U+FFFD or a near shape where a TDV picture has no Unicode
+      character
+- [ ] `tty_posix.c`: raw mode, second screen on start, all restored on exit and on a signal
+- [ ] `keys_in.c`: ESC + letter is ALT + letter (Alt+H HJELP, Alt+S SLUTT, ...); a lone ESC is
+      sent after a short wait
+- [ ] `keymenu.c`: Ctrl+] opens a menu of all TDV keys by name, plus Disconnect, Break, Quit.
+      This is the virtual keyboard of the shell program.
+- [ ] Status line on row 26: address, bytes sent and received, lamps, key hint
+- [ ] With no address: ask on a prompt line
+- [ ] Test: the ANSI output fed into a VT100 terminal of the library gives the same text
+- [ ] By hand: against the RetroTerm TestServer on port 2323, its TDV 2200 menu and its key
+      detection menu; against SINTRAN on nd100x
+
+## Phase 5 - `rt_sdl`
+
+- [ ] `c/apps/rt_sdl/main.c` grown from `c/examples/sdl2/main.c`: 80 x 25, ROM font,
+      resizable, the picture follows the window
+- [ ] `statusbar.c`: program name and build version, address, state, bytes sent and received,
+      lamps, Disconnect and Keyboard buttons
+- [ ] `connectbox.c`: kind (telnet, serial, later SSH), host, port or device and speed
+- [ ] Drawn TDV keyboard shown and hidden with F12 or the status bar button
+- [ ] ALT keys the same as in `rt_shell`; copy of a selection with `rt_screen_text`
+- [ ] `--shot` writes the picture; compared with `rt_dump` of the same bytes
+- [ ] By hand: the same two hosts as phase 4
+
+## Phase 6 - SSH
+
+- [ ] git submodule `external/libssh2`, built by CMake with its tests and examples off
+- [ ] `c/net/src/ssh.c`: password and key file; the host key is kept in a file and asked about
+      on first contact
+- [ ] CMake option `RT_SSH=OFF` builds without it
+- [ ] The question about the host key in the status line of `rt_shell` and in a box in `rt_sdl`
+
+## Phase 7 - Windows and Mac
+
+- [ ] `c/net/src/tcp_win.c`, `serial_win.c`; `c/apps/rt_shell/tty_win.c` (console mode, UTF-8)
+- [ ] `make c-win`: build with mingw from WSL
+- [ ] `rt_sdl` on Windows (needs the SDL 2 package for mingw)
+- [ ] Mac: code kept to POSIX; not tested until it is built on a Mac
+
+## Phase 8 - TrueType in `rt_sdl` (option)
+
+- [ ] `--font FILE.ttf` through SDL2_ttf, drawn at the size of the window; cells without a
+      Unicode character still come from the ROM font
+- [ ] Built only where SDL2_ttf is found
+
+## Known and not planned
+
+- The C# emulator moves 1 column by default for SL and SR; the ND-1200 manual says 40.
+- The C# emulator keeps a saved cursor for each of the two screens; the C library keeps one.
+- The C library has no TDV 2215 model.
+- TDV pictures without a Unicode character: set 2 codes 38 and 45 to 4C, set 3 codes 2B, 2C,
+  3C to 3F and 7C, all of set 4.
