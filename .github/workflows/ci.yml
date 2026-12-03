@@ -34,3 +34,27 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  c-library:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      # The C tests check that the files written from TypeScript are current.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the C library
+        run: |
+          cmake -S c -B c/build -DCMAKE_BUILD_TYPE=Debug
+          cmake --build c/build -- -j4
+
+      - name: C tests
+        run: cd c/build && ctest --output-on-failure </dev/null
