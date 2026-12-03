@@ -75,8 +75,12 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     endif()
 endif()
 
-# The connections: telnet, later serial ports and SSH.
-add_subdirectory(net)
+# The connections: telnet and serial ports, later SSH.
+if(UNIX)
+    add_subdirectory(net)
+else()
+    message(STATUS "rtnet is not built: it has no TCP and serial code for this system yet")
+endif()
 
 # Writes pictures; check-picture.mjs compares them with the TypeScript renderer.
 option(RT_DUMP "Build rt_dump" ON)
