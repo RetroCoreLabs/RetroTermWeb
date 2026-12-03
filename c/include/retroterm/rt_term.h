@@ -9,6 +9,11 @@
  * back into the same terminal. Memory is allocated in rt_term_create only; rt_term_init takes the
  * caller's memory.
  *
+ * A NULL pointer never crashes a function here. A function that changes the terminal does
+ * nothing then; one that asks gives 0, NULL, RT_LAMP_OFF, RT_LINE_SINGLE or RT_MODEL_TDV2200;
+ * rt_term_state sets the state to all zero. The switches and callbacks of rt_term_create and
+ * rt_term_init may be NULL: the defaults, and no callbacks.
+ *
  * Sources named in the code:
  *   2215      TDV 2215 Functional Specifications, Tandberg Data, publ. no. 5176 (February 1983)
  *   2200/9    TDV 2200/9 S User's Guide (ND), Tandberg Data

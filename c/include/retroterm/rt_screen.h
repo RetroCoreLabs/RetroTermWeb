@@ -7,6 +7,9 @@
  * No operating system, no drawing, no memory allocation. The caller owns the RtScreen. Only
  * rt_term_copy reads the terminal; a caller with more than one thread calls it under the lock that
  * it holds for rt_term_feed, and reads the copy without it.
+ *
+ * A NULL pointer never crashes a function here: rt_term_copy copies nothing and returns false,
+ * rt_screen_text gives the empty text.
  */
 #ifndef RT_SCREEN_H
 #define RT_SCREEN_H

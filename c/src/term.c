@@ -359,6 +359,11 @@ void rt_term_reset(RtTerm *term)
 {
     RtTerm *t = term;
 
+    if (term == NULL)
+    {
+        return;
+    }
+
     t->rows = (t->model == RT_MODEL_TDV2200) ? 25 : 24;
     t->cols = 80;
     t->sw = t->initial;
@@ -412,6 +417,10 @@ void rt_term_reset(RtTerm *term)
 
 void rt_term_feed(RtTerm *term, const uint8_t *data, size_t length)
 {
+    if ((term == NULL) || (data == NULL))
+    {
+        return;
+    }
     for (size_t i = 0; i < length; i++)
     {
         rt_parse(term, data[i]);
@@ -426,22 +435,22 @@ void rt_term_feed(RtTerm *term, const uint8_t *data, size_t length)
 
 RtModel rt_term_model(const RtTerm *term)
 {
-    return term->model;
+    return (term != NULL) ? term->model : RT_MODEL_TDV2200;
 }
 
 int rt_term_rows(const RtTerm *term)
 {
-    return term->rows;
+    return (term != NULL) ? term->rows : 0;
 }
 
 int rt_term_cols(const RtTerm *term)
 {
-    return term->cols;
+    return (term != NULL) ? term->cols : 0;
 }
 
 const RtCell *rt_term_row(const RtTerm *term, int row)
 {
-    if ((row < 0) || (row >= term->rows))
+    if ((term == NULL) || (row < 0) || (row >= term->rows))
     {
         return NULL;
     }
@@ -450,7 +459,7 @@ const RtCell *rt_term_row(const RtTerm *term, int row)
 
 RtLineSize rt_term_line_size(const RtTerm *term, int row)
 {
-    if ((row < 0) || (row >= term->rows))
+    if ((term == NULL) || (row < 0) || (row >= term->rows))
     {
         return RT_LINE_SINGLE;
     }
@@ -459,16 +468,25 @@ RtLineSize rt_term_line_size(const RtTerm *term, int row)
 
 uint32_t rt_term_version(const RtTerm *term)
 {
-    return term->version;
+    return (term != NULL) ? term->version : 0u;
 }
 
 uint32_t rt_term_row_version(const RtTerm *term, int row)
 {
-    return ((row >= 0) && (row < term->rows)) ? term->row_version[row] : 0u;
+    return ((term != NULL) && (row >= 0) && (row < term->rows)) ? term->row_version[row] : 0u;
 }
 
 void rt_term_state(const RtTerm *term, RtState *state)
 {
+    if (state == NULL)
+    {
+        return;
+    }
+    if (term == NULL)
+    {
+        memset(state, 0, sizeof *state);
+        return;
+    }
     state->row = term->row;
     state->col = term->col;
     state->cursor_visible = term->cursor_visible;
@@ -487,7 +505,7 @@ void rt_term_state(const RtTerm *term, RtState *state)
 
 RtLampState rt_term_lamp(const RtTerm *term, int lamp)
 {
-    if ((lamp < 0) || (lamp >= RT_LAMPS))
+    if ((term == NULL) || (lamp < 0) || (lamp >= RT_LAMPS))
     {
         return RT_LAMP_OFF;
     }
@@ -496,7 +514,7 @@ RtLampState rt_term_lamp(const RtTerm *term, int lamp)
 
 void rt_term_clear_key(RtTerm *term)
 {
-    if (term->model != RT_MODEL_TDV2200)
+    if ((term == NULL) || (term->model != RT_MODEL_TDV2200))
     {
         return;
     }
@@ -510,8 +528,12 @@ void rt_term_clear_key(RtTerm *term)
 
 const uint8_t *rt_term_push_key(const RtTerm *term, int key, size_t *length)
 {
+    if (length == NULL)
+    {
+        return NULL;
+    }
     *length = 0u;
-    if ((key < 1) || (key > RT_PUSH_KEYS) || (term->push_length[key - 1] == 0u))
+    if ((term == NULL) || (key < 1) || (key > RT_PUSH_KEYS) || (term->push_length[key - 1] == 0u))
     {
         return NULL;
     }
@@ -521,7 +543,7 @@ const uint8_t *rt_term_push_key(const RtTerm *term, int key, size_t *length)
 
 uint32_t rt_term_unhandled(const RtTerm *term)
 {
-    return term->unhandled;
+    return (term != NULL) ? term->unhandled : 0u;
 }
 
 uint32_t rt_national_unicode(RtNational set, uint32_t code)
@@ -550,6 +572,10 @@ uint32_t rt_national_unicode(RtNational set, uint32_t code)
 
 uint32_t rt_cell_unicode(const RtCell *cell)
 {
+    if (cell == NULL)
+    {
+        return 0u;
+    }
     if ((cell->alt_set != 0u) || (cell->font == 4u))
     {
         return 0u;

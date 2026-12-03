@@ -20,6 +20,10 @@
  *   selection   takes the place of the background
  * Italic, strikethrough and protection are not drawn, as with the C# bitmap fonts. A character that
  * the font has not is drawn as a hollow box and counted.
+ *
+ * A NULL pointer never crashes a function here: rt_render_paint returns RT_RENDER_E_ARGUMENT,
+ * rt_render_size gives 0 by 0, rt_render_next UINT32_MAX and rt_render_cell_at false. The
+ * RtPaint of rt_render_paint may be NULL.
  */
 #ifndef RT_RENDER_H
 #define RT_RENDER_H

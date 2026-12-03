@@ -8,6 +8,9 @@
  * are those of VirtualKeyboardPanel.axaml.cs of the C# emulator; the key tops are rectangles, not
  * circles. Labels are in the font of the TDV 2200, 8 x 14 pixels times the whole part of the scale.
  * Fourteen label characters that its ROM has not are drawn in the same style, in vk_render.c.
+ *
+ * A NULL keyboard or surface gives RT_RENDER_E_ARGUMENT; NULL lamps are drawn as all off;
+ * rt_vk_render_size leaves out the size that has no place to go.
  */
 #ifndef RT_VK_RENDER_H
 #define RT_VK_RENDER_H

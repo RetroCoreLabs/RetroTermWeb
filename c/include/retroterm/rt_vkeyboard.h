@@ -10,6 +10,9 @@
  *
  * This is the keyboard of a TDV 2200 and it always gives TDV codes. A window with a VT100 must not
  * offer it: there is no keyboard of a VT100 here yet.
+ *
+ * A NULL pointer never crashes a function here: it gives RT_KEYS_E_ARGUMENT, no modifiers, or
+ * false; rt_vkeyboard_size leaves out the size that has no place to go.
  */
 #ifndef RT_VKEYBOARD_H
 #define RT_VKEYBOARD_H

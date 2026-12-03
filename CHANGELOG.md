@@ -11,6 +11,8 @@
 - `make c`, `c-test`, `c-release`, `c-sanitize` and `c-clean` build the C library; the C tests run in CI
 - C library: `rt_render_paint` takes the marked text, the time and the list of drawn parts in one
   `RtPaint` struct (5 parameters instead of 8); callers must be changed
+- C library: no public function crashes on a NULL pointer; the headers say what each one gives then, and
+  `ctest` calls all of them with NULL (`arguments`)
 - C library: `ctest` compares 10205 answers of the keyboard tables with the C# emulator (`keys_csharp`)
 - C terminal library in `c/`: TDV2200 and VT100 emulation as a C11 library with no drawing and no
   operating system, compared with the TypeScript emulators by `ctest`

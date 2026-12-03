@@ -79,11 +79,15 @@ int rt_keys_put(const char *text, uint8_t *out, size_t cap)
 
 RtKeyModes rt_keys_modes(const RtState *state, RtLanguage language)
 {
-    const RtKeyModes modes = {.extended = state->extended,
-                              .app_cursor = state->app_cursor,
-                              .app_keypad = state->app_keypad,
-                              .new_line = state->new_line,
-                              .language = language};
+    RtKeyModes modes = {.language = language};
+
+    if (state != NULL)
+    {
+        modes.extended = state->extended;
+        modes.app_cursor = state->app_cursor;
+        modes.app_keypad = state->app_keypad;
+        modes.new_line = state->new_line;
+    }
     return modes;
 }
 

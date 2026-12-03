@@ -152,8 +152,14 @@ void rt_vkeyboard_size(int *width, int *height)
         right = ((vkey.x + vkey.width) > right) ? vkey.x + vkey.width : right;
         bottom = ((vkey.y + vkey.height) > bottom) ? vkey.y + vkey.height : bottom;
     }
-    *width = right + 10;
-    *height = bottom + 10;
+    if (width != NULL)
+    {
+        *width = right + 10;
+    }
+    if (height != NULL)
+    {
+        *height = bottom + 10;
+    }
 }
 
 int rt_vkeyboard_at(int x, int y)
@@ -186,6 +192,10 @@ int rt_vkeyboard_lamp(int lamp, int *x, int *y, const char **label)
 
 unsigned rt_vkeyboard_mods(const RtVKeyboard *keyboard)
 {
+    if (keyboard == NULL)
+    {
+        return 0u;
+    }
     return (keyboard->shift ? (unsigned)RT_MOD_SHIFT : 0u) |
            (keyboard->ctrl ? (unsigned)RT_MOD_CTRL : 0u) |
            (keyboard->caps ? (unsigned)RT_MOD_CAPS : 0u) |

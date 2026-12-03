@@ -8,7 +8,8 @@
  * state and may be called from any thread.
  *
  * Every function that gives bytes writes them into the caller's buffer and returns their number,
- * 1 or more, or one of the negative RT_KEYS_E_ values. It never returns 0.
+ * 1 or more, or one of the negative RT_KEYS_E_ values. It never returns 0. A NULL pointer gives
+ * RT_KEYS_E_ARGUMENT; rt_keys_modes without a state gives all modes off.
  *
  * Sources named in the code:
  *   2200/9    TDV 2200/9 S User's Guide (ND), Tandberg Data

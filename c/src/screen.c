@@ -12,7 +12,7 @@
 
 bool rt_term_copy(const RtTerm *term, RtScreen *screen)
 {
-    if (screen->version == term->version)
+    if ((term == NULL) || (screen == NULL) || (screen->version == term->version))
     {
         return false;
     }

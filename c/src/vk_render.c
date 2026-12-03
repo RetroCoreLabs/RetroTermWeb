@@ -308,9 +308,18 @@ static void draw_lamps(Panel *p, const RtLampState *lamps, uint32_t now_ms)
 
 void rt_vk_render_size(int percent, int *width, int *height)
 {
-    rt_vkeyboard_size(width, height);
-    *width = (*width * percent) / 100;
-    *height = (*height * percent) / 100;
+    int full_width = 0;
+    int full_height = 0;
+
+    rt_vkeyboard_size(&full_width, &full_height);
+    if (width != NULL)
+    {
+        *width = (full_width * percent) / 100;
+    }
+    if (height != NULL)
+    {
+        *height = (full_height * percent) / 100;
+    }
 }
 
 int rt_vk_render(const RtVKeyboard *keyboard, const RtLampState *lamps, int percent,

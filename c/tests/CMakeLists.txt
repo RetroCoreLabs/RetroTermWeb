@@ -25,6 +25,10 @@ add_executable(test_fuzz test_fuzz.c)
 target_link_libraries(test_fuzz PRIVATE test_support)
 add_test(NAME fuzz COMMAND test_fuzz)
 
+add_executable(test_arguments test_arguments.c)
+target_link_libraries(test_arguments PRIVATE test_support)
+add_test(NAME arguments COMMAND test_arguments)
+
 add_executable(test_parity test_parity.c)
 target_link_libraries(test_parity PRIVATE retroterm)
 add_test(NAME parity COMMAND test_parity

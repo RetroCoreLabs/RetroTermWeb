@@ -49,8 +49,16 @@ RtLook rt_render_look(RtModel model)
 
 void rt_render_size(const RtScreen *screen, const RtLook *look, int *width, int *height)
 {
-    *width = screen->cols * RT_FONT_WIDTH * look->scale_x;
-    *height = screen->rows * glyph_height(screen->model) * look->scale_y;
+    const bool known = (screen != NULL) && (look != NULL);
+
+    if (width != NULL)
+    {
+        *width = known ? screen->cols * RT_FONT_WIDTH * look->scale_x : 0;
+    }
+    if (height != NULL)
+    {
+        *height = known ? screen->rows * glyph_height(screen->model) * look->scale_y : 0;
+    }
 }
 
 /* TerminalPalette.GetRgb. */
@@ -438,7 +446,7 @@ uint32_t rt_render_next(const RtScreen *screen, uint32_t now_ms)
 {
     uint32_t wait = UINT32_MAX;
 
-    if (!screen->state.video_on)
+    if ((screen == NULL) || !screen->state.video_on)
     {
         return wait;
     }
@@ -463,7 +471,11 @@ bool rt_render_cell_at(const RtScreen *screen, const RtLook *look, int x, int y,
     int width = 0;
     int height = 0;
 
-    rt_render_size(screen, look, &width, &height);
+    if ((row == NULL) || (col == NULL))
+    {
+        return false;
+    }
+    rt_render_size(screen, look, &width, &height); /* 0 by 0 without a screen or a look */
     if ((x < 0) || (y < 0) || (x >= width) || (y >= height))
     {
         return false;

@@ -199,7 +199,7 @@ int rt_keys_tdv_press(int key, unsigned mods, const RtKeyModes *modes, uint8_t *
 {
     const int length = rt_keys_tdv_code(key, mods, modes, out, cap);
 
-    if (length != RT_KEYS_E_TEXT)
+    if (length != RT_KEYS_E_TEXT) /* also RT_KEYS_E_ARGUMENT for modes or out NULL */
     {
         return length;
     }
