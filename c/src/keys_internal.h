@@ -36,12 +36,12 @@ typedef struct
     RtKeyLabel label;
 } RtLabelRow;
 
-extern const RtKeyDef rt_key_defs[];
-extern const size_t rt_key_def_count;
-extern const RtKeyAlias rt_key_aliases[];
-extern const size_t rt_key_alias_count;
-extern const RtLabelRow rt_label_rows[];
-extern const size_t rt_label_row_count;
+extern const RtKeyDef g_rt_key_defs[];
+extern const size_t g_rt_key_def_count;
+extern const RtKeyAlias g_rt_key_aliases[];
+extern const size_t g_rt_key_alias_count;
+extern const RtLabelRow g_rt_label_rows[];
+extern const size_t g_rt_label_row_count;
 
 /**
  * @brief Copy a code to the caller.

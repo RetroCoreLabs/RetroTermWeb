@@ -79,9 +79,9 @@ for (let i = 0; i * vt.height < vt.glyphs.length; i++) {
 const files = [
   ['font_tdv2200.c', source('font_tdv2200.c',
     'the character ROM of the TDV 2200, then O with dots and sharp s, which it lacks.',
-    'rt_font_tdv2200', 'RT_TDV_GLYPHS][RT_TDV_HEIGHT', [...tdvRom, ...drawn])],
+    'g_rt_font_tdv2200', 'RT_TDV_GLYPHS][RT_TDV_HEIGHT', [...tdvRom, ...drawn])],
   ['font_vt100.c', source('font_vt100.c', 'the character ROM of the VT100.',
-    'rt_font_vt100', 'RT_VT_GLYPHS][RT_VT_HEIGHT', vtRom)],
+    'g_rt_font_vt100', 'RT_VT_GLYPHS][RT_VT_HEIGHT', vtRom)],
 ];
 let status = 0;
 for (const [name, text] of files) {

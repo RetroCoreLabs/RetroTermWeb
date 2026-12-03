@@ -20,8 +20,8 @@
 #define RT_VT_HEIGHT  10
 #define RT_VT_GLYPHS  128
 
-extern const uint8_t rt_font_tdv2200[RT_TDV_GLYPHS][RT_TDV_HEIGHT];
-extern const uint8_t rt_font_vt100[RT_VT_GLYPHS][RT_VT_HEIGHT];
+extern const uint8_t g_rt_font_tdv2200[RT_TDV_GLYPHS][RT_TDV_HEIGHT];
+extern const uint8_t g_rt_font_vt100[RT_VT_GLYPHS][RT_VT_HEIGHT];
 
 /**
  * @brief The glyph of a cell.

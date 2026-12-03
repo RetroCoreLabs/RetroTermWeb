@@ -44,26 +44,26 @@ const uint8_t *rt_font_tdv_unicode(uint32_t codepoint)
 {
     if (codepoint < SET_SIZE)
     {
-        return rt_font_tdv2200[codepoint];
+        return g_rt_font_tdv2200[codepoint];
     }
     if (codepoint == 0xD6u || codepoint == 0xDFu)
     {
-        return rt_font_tdv2200[codepoint == 0xD6u ? O_UMLAUT : SHARP_S];
+        return g_rt_font_tdv2200[codepoint == 0xD6u ? O_UMLAUT : SHARP_S];
     }
     size_t at = find(k_letters, ROWS(k_letters), codepoint);
 
     if (at < ROWS(k_letters))
     {
-        return rt_font_tdv2200[at];
+        return g_rt_font_tdv2200[at];
     }
     int code = rt_tdv_set_code(2u, codepoint);
 
     if (code >= 0)
     {
-        return rt_font_tdv2200[SET_SIZE + (size_t)code];
+        return g_rt_font_tdv2200[SET_SIZE + (size_t)code];
     }
     code = rt_tdv_set_code(3u, codepoint);
-    return (code >= 0) ? rt_font_tdv2200[(2u * SET_SIZE) + (size_t)code] : NULL;
+    return (code >= 0) ? g_rt_font_tdv2200[(2u * SET_SIZE) + (size_t)code] : NULL;
 }
 
 /* The ROM position of a line drawing character is its place in DEC's set, 5F to 7E. */
@@ -73,10 +73,10 @@ static const uint8_t *vt100_glyph(uint32_t codepoint)
     {
         if (rt_vt_line_drawing(0x5Fu + i) == codepoint)
         {
-            return rt_font_vt100[i];
+            return g_rt_font_vt100[i];
         }
     }
-    return codepoint < SET_SIZE ? rt_font_vt100[codepoint] : NULL;
+    return codepoint < SET_SIZE ? g_rt_font_vt100[codepoint] : NULL;
 }
 
 const uint8_t *rt_font_glyph(RtModel model, const RtCell *cell)
@@ -87,7 +87,7 @@ const uint8_t *rt_font_glyph(RtModel model, const RtCell *cell)
     }
     if (cell->font >= 2u && cell->font <= 4u && cell->codepoint < SET_SIZE)
     {
-        return rt_font_tdv2200[((cell->font - 1u) * SET_SIZE) + cell->codepoint];
+        return g_rt_font_tdv2200[((cell->font - 1u) * SET_SIZE) + cell->codepoint];
     }
     if (cell->font >= 5u && cell->font <= 7u)
     {

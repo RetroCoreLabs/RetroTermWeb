@@ -116,12 +116,12 @@ const char *rt_keys_error_name(int error)
 
 int rt_keys_count(void)
 {
-    return (int)rt_key_def_count;
+    return (int)g_rt_key_def_count;
 }
 
 const RtKeyInfo *rt_keys_info(int key)
 {
-    return (key >= 0 && key < rt_keys_count()) ? &rt_key_defs[key].info : NULL;
+    return (key >= 0 && key < rt_keys_count()) ? &g_rt_key_defs[key].info : NULL;
 }
 
 int rt_keys_find_grid(const char *grid)
@@ -132,7 +132,7 @@ int rt_keys_find_grid(const char *grid)
     }
     for (int i = 0; i < rt_keys_count(); i++)
     {
-        if (strcmp(rt_key_defs[i].info.grid, grid) == 0)
+        if (strcmp(g_rt_key_defs[i].info.grid, grid) == 0)
         {
             return i;
         }
@@ -162,16 +162,16 @@ int rt_keys_find_name(const char *name)
         return RT_KEYS_E_ARGUMENT;
     }
     /* The other names come first: "tab" is A49 although the key top of F47 says TAB. */
-    for (size_t i = 0; i < rt_key_alias_count; i++)
+    for (size_t i = 0; i < g_rt_key_alias_count; i++)
     {
-        if (same_name(rt_key_aliases[i].name, name))
+        if (same_name(g_rt_key_aliases[i].name, name))
         {
-            return rt_keys_find_grid(rt_key_aliases[i].grid);
+            return rt_keys_find_grid(g_rt_key_aliases[i].grid);
         }
     }
     for (int i = 0; i < rt_keys_count(); i++)
     {
-        if (same_name(rt_key_defs[i].info.name, name))
+        if (same_name(g_rt_key_defs[i].info.name, name))
         {
             return i;
         }
@@ -187,7 +187,7 @@ int rt_keys_find_host(int host)
     }
     for (int i = 0; host > 0 && i < rt_keys_count(); i++)
     {
-        if (rt_key_defs[i].info.host == host)
+        if (g_rt_key_defs[i].info.host == host)
         {
             return i;
         }
@@ -233,9 +233,9 @@ int rt_keys_label(int key, RtLanguage language, RtKeyLabel *label)
     {
         return RT_KEYS_E_ARGUMENT;
     }
-    for (size_t i = 0; i < rt_label_row_count; i++)
+    for (size_t i = 0; i < g_rt_label_row_count; i++)
     {
-        const RtLabelRow *row = &rt_label_rows[i];
+        const RtLabelRow *row = &g_rt_label_rows[i];
         if ((row->languages & (1u << language)) != 0u && strcmp(row->grid, info->grid) == 0)
         {
             *label = row->label;

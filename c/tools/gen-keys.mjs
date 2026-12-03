@@ -68,7 +68,7 @@ function labelOf(grid, language) {
 function labelSource() {
   let out = fileHead('keys_labels.c', 'labels of the TDV 2200 keys for each national layout.');
   out += '#include "keys_internal.h"\n\n/* One row for each label and the languages that use it. */\n';
-  out += '// clang-format off\nconst RtLabelRow rt_label_rows[] =\n{\n';
+  out += '// clang-format off\nconst RtLabelRow g_rt_label_rows[] =\n{\n';
   for (const grid of registry.allKeys.keys()) {
     const groups = new Map();
     languages.forEach((language, bit) => {
@@ -80,8 +80,8 @@ function labelSource() {
       out += `    {"${grid}", 0x${mask.toString(16).padStart(3, '0')}u, {${id}}},\n`;
     }
   }
-  return out + '};\n// clang-format on\nconst size_t rt_label_row_count =\n' +
-    '    sizeof rt_label_rows / sizeof rt_label_rows[0];\n';
+  return out + '};\n// clang-format on\nconst size_t g_rt_label_row_count =\n' +
+    '    sizeof g_rt_label_rows / sizeof g_rt_label_rows[0];\n';
 }
 
 function gridTable() {

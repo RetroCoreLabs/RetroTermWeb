@@ -103,7 +103,7 @@ int rt_keys_tdv_code(int key, unsigned mods, const RtKeyModes *modes, uint8_t *o
     {
         return RT_KEYS_E_UNKNOWN;
     }
-    const RtKeyDef *def = &rt_key_defs[key];
+    const RtKeyDef *def = &g_rt_key_defs[key];
     const unsigned flags = def->info.flags;
     const bool pad_function = modes->extended && modes->app_keypad && def->pad_function != NULL;
 
@@ -166,10 +166,10 @@ static bool is_letter(uint32_t c)
 /* The character a typewriter key or a key of the numeric pad gives; 0 for none. */
 static uint32_t typed_char(int key, unsigned mods, RtLanguage language)
 {
-    const bool is_pad = (rt_key_defs[key].info.flags & RT_KEY_PAD) != 0u;
+    const bool is_pad = (g_rt_key_defs[key].info.flags & RT_KEY_PAD) != 0u;
     const bool shift = (mods & RT_MOD_SHIFT) != 0u;
     const bool capital = shift != ((mods & RT_MOD_CAPS) != 0u);
-    const char *text = rt_key_defs[key].text;
+    const char *text = g_rt_key_defs[key].text;
     RtKeyLabel label;
 
     if (rt_keys_label(key, language, &label) < 0)
@@ -217,7 +217,7 @@ int rt_keys_tdv_press(int key, unsigned mods, const RtKeyModes *modes, uint8_t *
         return RT_KEYS_E_NOTHING;
     }
     /* CTRL makes a control code of A to Z and of the space bar only. */
-    const bool control = is_letter(typed) || rt_key_defs[key].info.host == RT_HOST_SPACE;
+    const bool control = is_letter(typed) || g_rt_key_defs[key].info.host == RT_HOST_SPACE;
 
     return rt_keys_char(typed, control ? mods : 0u, modes->language, RT_ENCODING_8BIT, out, cap);
 }
@@ -284,7 +284,7 @@ RtKeyPress rt_keys_tdv_host(int host, unsigned mods, const RtKeyModes *modes, ui
     RtKeyModes used = *modes;
 
     used.app_keypad = false;
-    used.extended = modes->extended || held != 0u || rt_key_defs[press.key].simple == NULL;
+    used.extended = modes->extended || held != 0u || g_rt_key_defs[press.key].simple == NULL;
     press.bytes = rt_keys_tdv_code(press.key, mods, &used, out, cap);
     if (press.bytes == RT_KEYS_E_LOCAL)
     {

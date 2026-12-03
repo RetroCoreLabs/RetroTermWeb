@@ -18,7 +18,7 @@
 #include "keys_internal.h"
 
 // clang-format off
-const RtKeyDef rt_key_defs[] =
+const RtKeyDef g_rt_key_defs[] =
 {
     {{"G0", "ESC", 'G', 0, RT_KEY_ORANGE, RT_KEY_FIXED, 27},
      "\033", NULL, NULL, NULL, NULL, NULL},
@@ -264,7 +264,7 @@ const RtKeyDef rt_key_defs[] =
      NULL, NULL, NULL, NULL, "\033[78_", NULL},
 };
 
-const RtKeyAlias rt_key_aliases[] =
+const RtKeyAlias g_rt_key_aliases[] =
 {
     {"avsh", "G11"},
     {"f48_key", "F48"},
@@ -348,5 +348,5 @@ const RtKeyAlias rt_key_aliases[] =
     {"push8", "G8"},
 };
 // clang-format on
-const size_t rt_key_def_count = sizeof rt_key_defs / sizeof rt_key_defs[0];
-const size_t rt_key_alias_count = sizeof rt_key_aliases / sizeof rt_key_aliases[0];
+const size_t g_rt_key_def_count = sizeof g_rt_key_defs / sizeof g_rt_key_defs[0];
+const size_t g_rt_key_alias_count = sizeof g_rt_key_aliases / sizeof g_rt_key_aliases[0];

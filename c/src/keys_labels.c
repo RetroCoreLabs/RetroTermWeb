@@ -10,7 +10,7 @@
 
 /* One row for each label and the languages that use it. */
 // clang-format off
-const RtLabelRow rt_label_rows[] =
+const RtLabelRow g_rt_label_rows[] =
 {
     {"G0", 0xfffu, {"ESC", NULL, NULL}},
     {"G1", 0xfffu, {"P1", NULL, NULL}},
@@ -218,5 +218,5 @@ const RtLabelRow rt_label_rows[] =
     {"A53", 0xfffu, {".", NULL, NULL}},
 };
 // clang-format on
-const size_t rt_label_row_count =
-    sizeof rt_label_rows / sizeof rt_label_rows[0];
+const size_t g_rt_label_row_count =
+    sizeof g_rt_label_rows / sizeof g_rt_label_rows[0];
