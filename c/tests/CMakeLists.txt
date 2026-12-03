@@ -1,5 +1,5 @@
 add_library(test_support STATIC test_support.c)
-target_link_libraries(test_support PUBLIC retroterm)
+target_link_libraries(test_support PUBLIC retroterm rt_warnings)
 
 add_executable(test_tdv test_tdv.c)
 target_link_libraries(test_tdv PRIVATE test_support)
@@ -30,7 +30,7 @@ target_link_libraries(test_arguments PRIVATE test_support)
 add_test(NAME arguments COMMAND test_arguments)
 
 add_executable(test_parity test_parity.c)
-target_link_libraries(test_parity PRIVATE retroterm)
+target_link_libraries(test_parity PRIVATE retroterm rt_warnings)
 add_test(NAME parity COMMAND test_parity
     ${CMAKE_CURRENT_SOURCE_DIR}/cases.txt ${CMAKE_CURRENT_SOURCE_DIR}/known-differences.txt)
 # The same streams through the C# emulators; the file is written by the tool CParityCases of the
@@ -41,7 +41,7 @@ add_test(NAME parity_csharp COMMAND test_parity
 
 # The keyboard tables against the C# emulator; the file is written by the same tool with --keys.
 add_executable(test_keys_csharp test_keys_csharp.c)
-target_link_libraries(test_keys_csharp PRIVATE retroterm)
+target_link_libraries(test_keys_csharp PRIVATE retroterm rt_warnings)
 add_test(NAME keys_csharp COMMAND test_keys_csharp
     ${CMAKE_CURRENT_SOURCE_DIR}/keys-csharp.txt
     ${CMAKE_CURRENT_SOURCE_DIR}/known-differences-keys-csharp.txt)

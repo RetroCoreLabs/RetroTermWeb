@@ -5,8 +5,7 @@ find_package(SDL3 QUIET CONFIG)
 
 function(add_example name library)
     add_executable(rt_${name} ${name}/main.c common/host.c common/pty.c)
-    target_compile_options(rt_${name} PRIVATE -Wall -Wextra -Wshadow -Wmissing-prototypes)
-    target_link_libraries(rt_${name} PRIVATE retroterm ${library} util)
+    target_link_libraries(rt_${name} PRIVATE retroterm rt_warnings ${library} util)
     foreach(model tdv2200 vt100)
         add_test(NAME example_${name}_${model} COMMAND ${CMAKE_COMMAND}
             -DNAME=${name} -DEXAMPLE=$<TARGET_FILE:rt_${name}> -DRT_DUMP=$<TARGET_FILE:rt_dump>

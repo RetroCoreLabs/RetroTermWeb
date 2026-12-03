@@ -9,6 +9,20 @@ option(RT_SANITIZE "Build with the address and undefined behaviour sanitizers" O
 
 set(RT_MAX_COLS 132 CACHE STRING "Columns a row has memory for; 80 saves a third")
 
+# The warning set of the house C standard, in one place for the library, the tests, the tools
+# and the examples. Only gcc and clang know these flags; another compiler builds without them.
+add_library(rt_warnings INTERFACE)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(rt_warnings INTERFACE
+        -Wall -Wextra -Wformat=2 -Wimplicit-fallthrough
+        -Wstrict-prototypes -Wmissing-prototypes -Wold-style-definition
+        -Wshadow -Wpointer-arith -Wundef -Wvla -Wwrite-strings
+        -Werror=implicit-function-declaration
+        -Werror=incompatible-pointer-types
+        -Werror=int-conversion
+        -Werror=format-security)
+endif()
+
 add_library(retroterm STATIC
     src/draw.c
     src/font.c
@@ -28,15 +42,8 @@ add_library(retroterm STATIC
     src/vt_modes.c)
 target_include_directories(retroterm PUBLIC include)
 target_compile_definitions(retroterm PUBLIC RT_MAX_COLS=${RT_MAX_COLS})
-target_compile_options(retroterm PRIVATE
-    -Wall -Wextra -Wformat=2 -Wimplicit-fallthrough
-    -Wstrict-prototypes -Wmissing-prototypes -Wold-style-definition
-    -Wshadow -Wpointer-arith -Wundef -Wvla -Wwrite-strings
-    -Werror=implicit-function-declaration
-    -Werror=incompatible-pointer-types
-    -Werror=int-conversion
-    -Werror=format-security)
-if(RT_SANITIZE)
+target_link_libraries(retroterm PRIVATE $<BUILD_INTERFACE:rt_warnings>)
+if(RT_SANITIZE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(retroterm PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
     target_link_options(retroterm PUBLIC -fsanitize=address,undefined)
 endif()
@@ -58,8 +65,7 @@ target_sources(retroterm PRIVATE
     src/vkeyboard.c)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     add_executable(test_keys tests/test_keys.c)
-    target_compile_options(test_keys PRIVATE -Wall -Wextra -Wshadow -Wmissing-prototypes)
-    target_link_libraries(test_keys PRIVATE retroterm)
+    target_link_libraries(test_keys PRIVATE retroterm rt_warnings)
     add_test(NAME keys COMMAND test_keys)
     if(NODE_PROGRAM AND EXISTS ${CMAKE_SOURCE_DIR}/../node_modules/esbuild)
         add_test(NAME keys_current
@@ -73,8 +79,7 @@ endif()
 option(RT_DUMP "Build rt_dump" ON)
 if(RT_DUMP AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     add_executable(rt_dump tools/rt_dump.c)
-    target_compile_options(rt_dump PRIVATE -Wall -Wextra -Wshadow -Wmissing-prototypes)
-    target_link_libraries(rt_dump PRIVATE retroterm)
+    target_link_libraries(rt_dump PRIVATE retroterm rt_warnings)
     if(NODE_PROGRAM AND EXISTS ${CMAKE_SOURCE_DIR}/../node_modules/esbuild)
         add_test(NAME picture COMMAND ${NODE_PROGRAM} ${CMAKE_SOURCE_DIR}/tools/check-picture.mjs
             $<TARGET_FILE:rt_dump> ${CMAKE_CURRENT_BINARY_DIR})

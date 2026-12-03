@@ -88,14 +88,23 @@ without the generated files (`font_tdv2200.c`, `font_vt100.c`, `keys_labels.c`,
 
 - [x] Add `c/.clang-format` that matches the standard
 - [x] Count the breaks per rule before changing anything (table above)
-- [ ] The 8 global tables get the `g_` prefix; `tools/gen-keys.mjs` and `tools/gen-fonts.mjs`
-      write three of them and change too
-- [ ] Brackets around each side of `&&` and `||`
-- [ ] Layout: `clang-format` over the 18 files, and the 3 long lines wrapped
-- [ ] `rt_render_paint`: 8 parameters (decision open)
-- [ ] Public functions: read all 58 for parameter checks and for the Doxygen block
-- [ ] Warning flags in `c/CMakeLists.txt` only for gcc and clang
-- [ ] `c/README.md` and `CHANGELOG.md` name every public name that changed
+- [x] The 8 global tables have the `g_` prefix; `tools/gen-keys.mjs` and `tools/gen-fonts.mjs`
+      write them so
+- [x] Brackets: 879 places by a script that reads the syntax tree of clang, 7 by hand, and
+      `examples/sdl3/main.c` by hand (SDL 3 is not installed here, so that file is not
+      compiled here). Of the 34 files compiled before and after, 33 gave the same code byte for
+      byte; the other differs in the text of one test message.
+- [x] Layout: `clang-format` over all hand-written files, the long lines wrapped; the library
+      compiles to the same code
+- [x] `rt_render_paint` takes selection, time and drawn parts in one `RtPaint` struct: 5
+      parameters
+- [x] Parameter checks: 26 of the 58 public functions took a pointer without a check; none
+      crashes on NULL now. The headers say what each gives, and `tests/test_arguments.c` calls
+      all of them with NULL (also run once under the address sanitizer)
+- [x] All 58 public functions have their Doxygen block
+- [x] The warning flags are in one place (`rt_warnings` in `c/CMakeLists.txt`), only for gcc
+      and clang, and now also on all tests, tools and examples; 0 warnings
+- [x] `CHANGELOG.md` names the public changes (`rt_render_paint`, NULL pointers)
 
 Not touched: the generated files and the ROM font data, apart from the name of a table.
 
