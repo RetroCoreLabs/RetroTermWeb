@@ -549,9 +549,13 @@ uint32_t rt_national_unicode(RtNational set, uint32_t code)
 
 uint32_t rt_cell_unicode(const RtCell *cell)
 {
-    if (cell->alt_set != 0u || (cell->font >= 2u && cell->font <= 4u))
+    if (cell->alt_set != 0u || cell->font == 4u)
     {
         return 0u;
+    }
+    if (cell->font == 2u || cell->font == 3u)
+    {
+        return rt_tdv_set_unicode(cell->font, cell->codepoint);
     }
     if (cell->font >= 5u && cell->font <= 7u)
     {

@@ -1,8 +1,8 @@
 # Drawing the C terminal and its keyboard for many clients
 
-Built: sections 2.1 (`rt_term_copy`), 2.2, the fonts of 3, the drawing of 5 and the SDL programs of
-4.2. Where the analysis below and the headers differ, the headers are right. Not built: `rt_screen_text`,
-and the clients 4.1, 4.4 and 4.5. Read on 2026-12-02: the terminal library at 0a6049a, the
+Built: sections 2.1 (`rt_term_copy`, `rt_screen_text`), 2.2, the fonts of 3, the drawing of 5 and the SDL programs of
+4.2. Where the analysis below and the headers differ, the headers are right. Not built:
+the clients 4.1, 4.4 and 4.5. Read on 2026-12-02: the terminal library at 0a6049a, the
 keyboard files (`rt_keys.h`, `rt_vkeyboard.h`, `vkeyboard.c`) as they lay uncommitted beside it,
 sintranx at 592fd87, nd-lang's VS Code extension at 5fbace6f. Line numbers are of those states.
 "Inference" marks what was not measured. Paths without a repository name are in this one.

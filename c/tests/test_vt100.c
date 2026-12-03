@@ -189,9 +189,22 @@ static void test_modes(void)
     CHECK(state.app_cursor && state.reverse_screen && !state.cursor_visible);
     CHECK(state.app_keypad && state.new_line);
     CHECK_INT(state.cursor_style, RT_CURSOR_BLINK_UNDERLINE);
+    /* The alternate screen as the C# emulator: 1049 starts empty with the cursor at home and
+       brings the cursor back; 47 is not erased; 1047 is erased when it is left; ED 3 leaves
+       the screen. */
     put(&f, "AB\x1b[?1049h");
     CHECK_ROW(&f, 0, "");
-    put(&f, "\x1b[?1049l");
+    CHECK_CURSOR(&f, 0, 0);
+    put(&f, "\x1b[5;5Hq\x1b[?1049l");
+    CHECK_ROW(&f, 0, "AB");
+    CHECK_CURSOR(&f, 0, 2);
+    put(&f, "\x1b[?47h");
+    CHECK_CELL(&f, 4, 4, 'q', 0);
+    put(&f, "\x1b[?47l\x1b[?1047h");
+    CHECK_CELL(&f, 4, 4, 'q', 0);
+    put(&f, "\x1b[?1047l\x1b[?47h");
+    CHECK_CELL(&f, 4, 4, ' ', 0);
+    put(&f, "\x1b[?47l\x1b[3J");
     CHECK_ROW(&f, 0, "AB");
     put(&f, "\x1b[4h\x1b[1;1HX");
     CHECK_ROW(&f, 0, "XAB");

@@ -73,17 +73,6 @@ typedef struct
     int scale_y;
 } RtLook;
 
-/** Marked text, given by the host; both ends belong to it. */
-typedef struct
-{
-    bool on;
-    bool block; /**< a rectangle; false: from the start to the end through whole lines */
-    int row0;   /**< the start or the end, in any order */
-    int col0;
-    int row1;
-    int col1;
-} RtSelection;
-
 /** What a surface shows. Set it to zero for a full repaint, and whenever the pixels are lost. */
 typedef struct
 {

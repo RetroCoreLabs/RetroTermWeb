@@ -588,6 +588,11 @@ void rt_tdv_csi(RtTerm *t, uint8_t final)
     {
         marked_sequence(t, final);
     }
+    else if ((t->p.inter_count == 1) && (t->p.inter[0] == ' ') &&
+             ((final == '@') || (final == 'A')))
+    {
+        rt_tdv_scroll_columns(t, final);
+    }
     else if (t->p.inter_count > 0)
     {
         rt_vt_csi(t, final);

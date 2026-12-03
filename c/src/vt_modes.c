@@ -23,7 +23,7 @@ static void set_columns(RtTerm *t, bool wide)
     rt_move_to(t, 0, 0);
 }
 
-/* The alternate screen of xterm, as TS has it: cleared when it is shown. */
+/* The alternate screen of xterm, as the C# emulator has it. */
 static void show_screen(RtTerm *t, bool alternate)
 {
     if ((t->screen == 1) == alternate)
@@ -31,19 +31,28 @@ static void show_screen(RtTerm *t, bool alternate)
         return;
     }
     t->screen = alternate ? 1 : 0;
-    if (alternate)
-    {
-        rt_blank_rows(t, 0, t->rows - 1);
-    }
     rt_touch_all(t);
 }
 
+/* Mode 1047: the alternate screen is erased when it is left, not when it is shown. */
+static void mode_1047(RtTerm *t, bool set)
+{
+    if (!set && (t->screen == 1))
+    {
+        rt_blank_rows(t, 0, t->rows - 1);
+    }
+    show_screen(t, set);
+}
+
+/* Mode 1049: the cursor is kept, and the alternate screen starts empty with the cursor at home. */
 static void mode_1049(RtTerm *t, bool set)
 {
     if (set)
     {
         rt_vt_save(t);
         show_screen(t, true);
+        rt_blank_rows(t, 0, t->rows - 1);
+        rt_move_to(t, 0, 0);
     }
     else
     {
@@ -87,9 +96,11 @@ void rt_vt_dec_mode(RtTerm *t, int mode, bool set)
     case 25:
         t->cursor_visible = set;
         break;
-    case 47:
-    case 1047:
+    case 47: /* not erased */
         show_screen(t, set);
+        break;
+    case 1047:
+        mode_1047(t, set);
         break;
     case 1048:
         if (set)

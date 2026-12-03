@@ -18,6 +18,32 @@ static Area default_area(const RtTerm *t)
     return (t->origin && t->has_work) ? t->work : whole_screen(t);
 }
 
+/* SL and SR, ND-1200 5.69 and 5.70: the columns move n places to the left or the right, 40 when
+ * n is not given, and blank columns come in at the other side. With Origin Mode only the work
+ * area moves. The cursor stays. More columns than there are: ignored, a parameter error. */
+void rt_tdv_scroll_columns(RtTerm *t, uint8_t final)
+{
+    const Area area = default_area(t);
+    const int count = rt_param(t, 0, 40);
+
+    if ((count < 1) || (count > ((area.right - area.left) + 1)))
+    {
+        rt_report_sequence(t, "CSI", final);
+        return;
+    }
+    for (int row = area.top; row <= area.bottom; row++)
+    {
+        if (final == '@')
+        {
+            rt_delete_cells(t, row, area.left, count, area.right);
+        }
+        else
+        {
+            rt_insert_cells(t, row, area.left, count, area.right);
+        }
+    }
+}
+
 /* Parameters l1;c1;l2;c2, counted from 1; with Origin Mode from the work area's corner. */
 static bool read_area(RtTerm *t, uint8_t final, Area *area)
 {

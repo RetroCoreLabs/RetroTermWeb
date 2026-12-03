@@ -147,6 +147,13 @@ struct RtTerm
     uint32_t unhandled;
 };
 
+/* tdv_sets.c */
+#define RT_TDV_SET_CODES 95u /* codes 20 to 7E */
+/* The Unicode character of a code of set 2 or 3; 0 when Unicode has none, or for another set. */
+uint32_t rt_tdv_set_unicode(unsigned font, uint32_t code);
+/* The code, 20 to 7E, that a Unicode character has in set 2 or 3; -1 when it is not in the set. */
+int rt_tdv_set_code(unsigned font, uint32_t codepoint);
+
 /* term.c */
 RtCell *rt_cell_at(RtTerm *t, int row, int col);
 void rt_touch(RtTerm *t, int row);
@@ -213,6 +220,7 @@ void rt_tdv_erase_page(RtTerm *t);
 
 /* tdv_rect.c: rectangles and the work area, ND-1200 */
 bool rt_tdv_rect(RtTerm *t, uint8_t final);
+void rt_tdv_scroll_columns(RtTerm *t, uint8_t final);
 
 /* tdv_modes.c */
 void rt_tdv_mode(RtTerm *t, int mode, bool set);

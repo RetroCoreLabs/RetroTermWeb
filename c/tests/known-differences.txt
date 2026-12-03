@@ -42,3 +42,11 @@ tdv2200.tdv.42-NDDWA  ND-1200 5.44: n;m s inserts up to column m, or is ignored;
 spec.dsr  2215 8.7: DSR answers 6 only; TS answers 5
 line.tdv2200-3  2215 8.6: ESC # takes 5 and 6 only
 line.tdv2200-4  2215 8.6: ESC # takes 5 and 6 only
+vt100.vt.19-ED3  xterm and the C# emulator: ED 3 drops the lines rolled off and leaves the screen; TS erases it
+vt100.vt.72-ALTBUF  the C# emulator: mode 1049 puts the cursor at home on the empty screen; TS leaves it
+tdv2200.vt.72-ALTBUF  the C# emulator: mode 1049 puts the cursor at home on the empty screen; TS leaves it
+tdv2200.tdv.34-ISO646  ND-1200 5.69: CSI n SP @ is SL, the columns move left; TS does nothing
+tdv2200.tdv.35-ISO646  ND-1200 5.69: CSI n SP @ is SL, the columns move left; TS does nothing
+tdv2200.tdv.36-ISO646  ND-1200 5.69: CSI n SP @ is SL, the columns move left; TS does nothing
+tdv2200.tdv.37-ISO646  ND-1200 5.69: CSI n SP @ is SL, the columns move left; TS does nothing
+tdv2200.tdv.38-ISO646  ND-1200 5.69: CSI n SP @ is SL, the columns move left; TS does nothing

@@ -35,4 +35,28 @@ typedef struct
  */
 bool rt_term_copy(const RtTerm *term, RtScreen *screen);
 
+/** Marked text, given by the host; both ends belong to it. */
+typedef struct
+{
+    bool on;
+    bool block; /**< a rectangle; false: from the start to the end through whole lines */
+    int row0;   /**< the start or the end, in any order */
+    int col0;
+    int row1;
+    int col1;
+} RtSelection;
+
+/**
+ * @brief Give the text of a screen, or of the marked part of it, as UTF-8. Rows are joined with
+ *        LF and the blanks at the end of a row are left out. A character that Unicode does not
+ *        have (rt_cell_unicode gives 0) is U+FFFD.
+ * @param screen    Copy of the screen; NULL gives an empty text.
+ * @param selection Marked part; NULL, or one that is not on, for the whole screen.
+ * @param out       Buffer; it gets as much as it has room for and always ends in NUL. May be NULL
+ *                  when cap is 0.
+ * @param cap       Its size.
+ * @return The bytes the whole text needs, without the NUL, as snprintf does.
+ */
+size_t rt_screen_text(const RtScreen *screen, const RtSelection *selection, char *out, size_t cap);
+
 #endif

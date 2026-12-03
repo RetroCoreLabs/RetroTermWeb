@@ -412,8 +412,10 @@ static void erase_display(RtTerm *t, int mode)
         rt_blank(t, t->row, 0, t->col);
         break;
     case 2:
-    case 3: /* 3 also drops the lines rolled off; those are the host program's */
         rt_blank_rows(t, 0, t->rows - 1);
+        break;
+    case 3: /* xterm: the lines rolled off the top are dropped; those are the host program's.
+               The screen stays, as in the C# emulator. */
         break;
     default:
         rt_report_sequence(t, "CSI", 'J');

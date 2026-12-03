@@ -305,8 +305,10 @@ uint32_t rt_term_unhandled(const RtTerm *term);
 /**
  * @brief Get the Unicode character of a cell.
  * @param cell Cell.
- * @return The character; national sets as rt_national_unicode; 0 when the cell is from a set for which
- *         no table is held (font 2, 3, 4 and the NDSS sets): draw it from the font ROM.
+ * @return The character; national sets as rt_national_unicode; sets 2 and 3 (font 2 and 3) by the
+ *         table of the C# emulator (TdvCharacterGenerator.cs). 0 when Unicode has no character of
+ *         that shape, and for font 4 and the NDSS sets, for which no table is held: draw it from
+ *         the font ROM.
  */
 uint32_t rt_cell_unicode(const RtCell *cell);
 

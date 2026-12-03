@@ -4,6 +4,11 @@
 
 ### Features
 
+- C library: `rt_cell_unicode` gives the Unicode character of the TDV sets 2 and 3, and `rt_screen_text`
+  the text of a screen or of its marked part as UTF-8
+- C library: `ctest` compares the 472 byte streams with the C# emulators too (`parity_csharp`); the
+  differences are named in `c/tests/known-differences-csharp.txt`
+- `make c`, `c-test`, `c-release`, `c-sanitize` and `c-clean` build the C library; the C tests run in CI
 - C terminal library in `c/`: TDV2200 and VT100 emulation as a C11 library with no drawing and no
   operating system, compared with the TypeScript emulators by `ctest`
 - C library: the TDV2200 and VT100 fonts as C tables, and `rt_render.h`, which draws a screen into pixels in
@@ -14,6 +19,10 @@
 
 ### Fixes
 
+- C library, TDV 2200: `CSI n SP @` and `CSI n SP A` move the columns left and right (SL and SR,
+  ND-1200 5.69 and 5.70), 40 columns when no number is given
+- C library as the C# emulator: mode 1049 puts the cursor at home on the empty alternate screen, mode 47
+  does not erase it, mode 1047 erases it when it is left; on a VT100 `CSI 3 J` leaves the screen
 - TDV2200 key registry as the C# emulator: codes with Extended Control Mode off for STRYK, KOPI,
   FLYTT, FUNK, the three E-row keys and HOME; pad ENTER in Function mode; PC keys of the B row and
   the space bar; AVSN; the missing key names

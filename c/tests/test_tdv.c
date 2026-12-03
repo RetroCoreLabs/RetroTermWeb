@@ -714,6 +714,97 @@ static void test_national(void)
     }
 }
 
+/* ND-1200 5.69 and 5.70: SL and SR move the columns, 40 when no number is given; the cursor
+ * stays; with Origin Mode only the work area moves; more columns than there are is an error. */
+static void test_scroll_columns(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1b[1;1Habcdef\x1b[2;41Hxy\x1b[3;5H\x1b[2 @");
+    CHECK_ROW(&f, 0, "cdef");
+    CHECK_CELL(&f, 1, 38, 'x', 0);
+    CHECK_CURSOR(&f, 2, 4);
+    put(&f, "\x1b[3 A");
+    CHECK_ROW(&f, 0, "   cdef");
+    CHECK_CELL(&f, 1, 41, 'x', 0);
+    put(&f, "\x1b[ @");
+    CHECK_ROW(&f, 0, "");
+    CHECK_CELL(&f, 1, 1, 'x', 0);
+    CHECK_INT(f.unhandled, 0);
+    put(&f, "\x1b[81 @");
+    CHECK_CELL(&f, 1, 1, 'x', 0);
+    CHECK_INT(f.unhandled, 1);
+    put(&f, "\x1b[80 A");
+    CHECK_ROW(&f, 1, "");
+    close_fixture(&f);
+}
+
+/* Sets 2 and 3 as Unicode, by ToUnicode of TdvCharacterGenerator.cs of the C# emulator. */
+static void test_sets_unicode(void)
+{
+    static const struct
+    {
+        RtCell cell;
+        uint32_t want;
+    } k_cells[] = {
+        {{.codepoint = 0x21u, .font = 2u}, 0x03B1u}, /* alpha */
+        {{.codepoint = 0x61u, .font = 2u}, 0x2514u}, /* corner */
+        {{.codepoint = 0x7Eu, .font = 2u}, 0x2261u},
+        {{.codepoint = 0x45u, .font = 2u}, 0u}, /* a bar: not in Unicode */
+        {{.codepoint = 0x20u, .font = 2u}, 0x20u},
+        {{.codepoint = 0x7Fu, .font = 2u}, 0u},
+        {{.codepoint = 0x1Fu, .font = 2u}, 0u},
+        {{.codepoint = 0x40u, .font = 3u}, 0x00C0u},
+        {{.codepoint = 0x7Eu, .font = 3u}, 0x00B8u},
+        {{.codepoint = 0x20u, .font = 3u}, 0x20u},
+        {{.codepoint = 0x41u, .font = 4u}, 0u},
+        {{.codepoint = 0x61u, .font = 2u, .alt_set = 1u}, 0u},
+    };
+
+    for (size_t i = 0; i < sizeof k_cells / sizeof k_cells[0]; i++)
+    {
+        CHECK_INT(rt_cell_unicode(&k_cells[i].cell), k_cells[i].want);
+    }
+}
+
+/* The text of a screen: rows joined with LF, no blanks at the end, national letters as UTF-8. */
+static void test_screen_text(void)
+{
+    static const RtSwitches k_norwegian = {.extended = true, .grm = RT_GRM_SGR,
+                                           .national = RT_NATIONAL_NORWEGIAN};
+    Fixture f = open_fixture(RT_MODEL_TDV2200, &k_norwegian);
+    static RtScreen screen;
+    char text[256];
+    char small[4];
+    const RtSelection line = {.on = true, .row0 = 0, .col0 = 1, .row1 = 1, .col1 = 0};
+    const RtSelection back = {.on = true, .row0 = 1, .col0 = 0, .row1 = 0, .col1 = 1};
+    const RtSelection block = {.on = true, .block = true, .row0 = 1, .col0 = 2, .row1 = 0,
+                               .col1 = 1};
+
+    memset(&screen, 0, sizeof screen);
+    put(&f, "\x1b[1;1HA[C  \x1b[2;1Hxyz");
+    (void)rt_term_copy(f.t, &screen);
+    CHECK_INT(rt_screen_text(&screen, &line, text, sizeof text), 5);
+    CHECK_STR(text, "\xC3\x86"
+                    "C\nx");
+    CHECK_INT(rt_screen_text(&screen, &back, text, sizeof text), 5);
+    CHECK_INT(rt_screen_text(&screen, &block, text, sizeof text), 6);
+    CHECK_STR(text, "\xC3\x86"
+                    "C\nyz");
+    CHECK_INT(rt_screen_text(&screen, &line, small, sizeof small), 5);
+    CHECK_STR(small, "\xC3\x86"
+                     "C");
+    CHECK_INT(rt_screen_text(&screen, &line, NULL, 0), 5);
+    /* The whole screen: 4 bytes of row 1, 3 of row 2 and 24 LF. */
+    CHECK_INT(rt_screen_text(&screen, NULL, text, sizeof text), 4 + 3 + 24);
+    screen.cells[0][0].font = 2u;
+    screen.cells[0][0].codepoint = 0x45u;
+    CHECK_INT(rt_screen_text(&screen, &line, text, sizeof text), 5);
+    (void)rt_screen_text(&screen, NULL, text, sizeof text);
+    CHECK(strncmp(text, "\xEF\xBF\xBD", 3) == 0);
+    close_fixture(&f);
+}
+
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
@@ -746,6 +837,9 @@ int main(int argc, char **argv)
         {"copy", test_copy},
         {"memory", test_memory},
         {"national", test_national},
+        {"scroll_columns", test_scroll_columns},
+        {"sets_unicode", test_sets_unicode},
+        {"screen_text", test_screen_text},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

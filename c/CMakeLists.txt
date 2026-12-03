@@ -21,6 +21,7 @@ add_library(retroterm STATIC
     src/tdv_edit.c
     src/tdv_message.c
     src/tdv_rect.c
+    src/tdv_sets.c
     src/tdv_modes.c
     src/term.c
     src/vt100.c
