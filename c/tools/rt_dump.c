@@ -30,7 +30,7 @@ static int write_ppm(const char *path, const RtSurface *surface)
         return -1;
     }
     ok = fprintf(f, "P6\n%d %d\n255\n", surface->width, surface->height) > 0;
-    for (size_t i = 0; ok && i < (size_t)surface->width * (size_t)surface->height; i++)
+    for (size_t i = 0; ok && (i < ((size_t)surface->width * (size_t)surface->height)); i++)
     {
         ok = fwrite(&pixels[i * PIXEL_BYTES], 1, 3, f) == 3;
     }
@@ -103,8 +103,8 @@ int main(int argc, char **argv)
     static RtScreen screen;
     RtModel model = RT_MODEL_TDV2200;
 
-    if (argc < 4 || argc > 6 ||
-        (strcmp(argv[1], "tdv2200") != 0 && strcmp(argv[1], "vt100") != 0))
+    if ((argc < 4) || (argc > 6) ||
+        ((strcmp(argv[1], "tdv2200") != 0) && (strcmp(argv[1], "vt100") != 0)))
     {
         (void)fprintf(stderr, "usage: rt_dump tdv2200|vt100 INPUT SCREEN.ppm "
                               "[KEYBOARD.ppm [LANGUAGE]]\n");
@@ -116,7 +116,7 @@ int main(int argc, char **argv)
     }
     RtTerm *term = rt_term_create(model, NULL, NULL);
 
-    if (term == NULL || feed_file(term, argv[2]) != 0)
+    if ((term == NULL) || (feed_file(term, argv[2]) != 0))
     {
         (void)fprintf(stderr, "rt_dump: cannot read %s\n", argv[2]);
         rt_term_destroy(term);
@@ -125,7 +125,7 @@ int main(int argc, char **argv)
     (void)rt_term_copy(term, &screen); /* a terminal that did not change is drawn too */
     int result = dump_screen(&screen, argv[3]);
 
-    if (result == 0 && argc >= 5)
+    if ((result == 0) && (argc >= 5))
     {
         const long language = (argc == 6) ? strtol(argv[5], NULL, 10) : 0L;
 

@@ -16,7 +16,7 @@ static const uint16_t k_line_drawing[32] = {
 
 uint32_t rt_vt_line_drawing(uint32_t codepoint)
 {
-    if (codepoint < 0x5Fu || codepoint > 0x7Eu)
+    if ((codepoint < 0x5Fu) || (codepoint > 0x7Eu))
     {
         return codepoint;
     }
@@ -115,7 +115,7 @@ static void put_cell(RtTerm *t, uint32_t codepoint)
 {
     RtCell *cell;
 
-    if (t->insert && t->col < t->cols - 1)
+    if (t->insert && (t->col < (t->cols - 1)))
     {
         rt_insert_cells(t, t->row, t->col, 1, t->cols - 1);
     }
@@ -137,7 +137,7 @@ void rt_vt_print(RtTerm *t, uint32_t codepoint)
     {
         codepoint = rt_vt_line_drawing(codepoint);
     }
-    else if (set == 1 && codepoint == '#')
+    else if ((set == 1) && (codepoint == '#'))
     {
         codepoint = 0xA3u; /* UK set */
     }
@@ -261,11 +261,11 @@ static void escape_intermediate(RtTerm *t, uint8_t final)
 {
     uint8_t lead = t->p.inter[0];
 
-    if (t->p.inter_count == 1 && lead == '#')
+    if ((t->p.inter_count == 1) && (lead == '#'))
     {
         escape_hash(t, final);
     }
-    else if (t->p.inter_count == 1 && lead >= '(' && lead <= '+')
+    else if ((t->p.inter_count == 1) && (lead >= '(') && (lead <= '+'))
     {
         rt_vt_designate(t, lead - '(', final);
     }
@@ -331,14 +331,14 @@ static void move_up(RtTerm *t, int count)
 {
     int limit = (t->row >= t->top) ? t->top : 0;
 
-    rt_move_to(t, (t->row - count < limit) ? limit : t->row - count, t->col);
+    rt_move_to(t, ((t->row - count) < limit) ? limit : t->row - count, t->col);
 }
 
 static void move_down(RtTerm *t, int count)
 {
     int limit = (t->row <= t->bottom) ? t->bottom : t->rows - 1;
 
-    rt_move_to(t, (t->row + count > limit) ? limit : t->row + count, t->col);
+    rt_move_to(t, ((t->row + count) > limit) ? limit : t->row + count, t->col);
 }
 
 /* CUP, HVP and VPA. With DECOM the row counts from, and stays inside, the margins. */
@@ -445,11 +445,11 @@ static void erase_line(RtTerm *t, int mode)
 /* IL and DL act inside the scrolling region only, VT420 p. 150. */
 static void shift_lines(RtTerm *t, uint8_t final, int count)
 {
-    if (t->row < t->top || t->row > t->bottom)
+    if ((t->row < t->top) || (t->row > t->bottom))
     {
         return;
     }
-    for (int i = 0; i < count && i <= t->bottom - t->row; i++)
+    for (int i = 0; (i < count) && (i <= (t->bottom - t->row)); i++)
     {
         if (final == 'L')
         {
@@ -492,15 +492,15 @@ static bool csi_edit(RtTerm *t, uint8_t final)
         rt_delete_cells(t, t->row, t->col, count, last);
         return true;
     case 'X':
-        rt_blank(t, t->row, t->col, (count > last - t->col) ? last : t->col + count - 1);
+        rt_blank(t, t->row, t->col, (count > (last - t->col)) ? last : t->col + count - 1);
         return true;
     case 'S':
     case 'T':
-        if (final == 'T' && t->p.count > 1)
+        if ((final == 'T') && (t->p.count > 1))
         {
             return true; /* highlight mouse tracking; ignored, as the C# emulator */
         }
-        for (int i = 0; i < count && i < t->rows; i++)
+        for (int i = 0; (i < count) && (i < t->rows); i++)
         {
             if (final == 'S')
             {
@@ -524,7 +524,7 @@ static void set_margins(RtTerm *t)
     int bottom = rt_param(t, 1, t->rows) - 1;
 
     /* ND-1200 5.56 allows a region of one line; the VT100 needs two. */
-    if (bottom >= t->rows || top > bottom || (top == bottom && t->model == RT_MODEL_VT100))
+    if ((bottom >= t->rows) || (top > bottom) || ((top == bottom) && (t->model == RT_MODEL_VT100)))
     {
         rt_report_sequence(t, "CSI", 'r');
         return;
@@ -596,11 +596,11 @@ static void cursor_style(RtTerm *t)
 
 static void csi_intermediate(RtTerm *t, uint8_t final)
 {
-    if (final == 'q' && t->p.inter_count == 1 && t->p.inter[0] == ' ')
+    if ((final == 'q') && (t->p.inter_count == 1) && (t->p.inter[0] == ' '))
     {
         cursor_style(t);
     }
-    else if (final == 'q' && t->p.inter_count == 1 && t->p.inter[0] == '"')
+    else if ((final == 'q') && (t->p.inter_count == 1) && (t->p.inter[0] == '"'))
     {
         t->attrs = (rt_param(t, 0, 0) == 1) ? (uint16_t)(t->attrs | RT_ATTR_PROTECTED)
                                             : (uint16_t)(t->attrs & ~RT_ATTR_PROTECTED);
@@ -627,7 +627,7 @@ static void load_lamps(RtTerm *t)
         }
         for (int n = 0; n < RT_LAMPS; n++)
         {
-            if (lamp == 0 || lamp == n + 1)
+            if ((lamp == 0) || (lamp == (n + 1)))
             {
                 rt_set_lamp(t, n, (lamp == 0) ? RT_LAMP_OFF : RT_LAMP_ON);
             }
@@ -703,12 +703,12 @@ static void csi_other(RtTerm *t, uint8_t final)
 
 void rt_vt_csi(RtTerm *t, uint8_t final)
 {
-    if (t->p.marker == '?' && (final == 'h' || final == 'l') && t->p.inter_count == 0)
+    if ((t->p.marker == '?') && ((final == 'h') || (final == 'l')) && (t->p.inter_count == 0))
     {
         change_modes(t, final);
     }
-    else if (t->p.marker == '>' && final == 'c' && t->p.inter_count == 0 &&
-             t->model == RT_MODEL_VT100)
+    else if ((t->p.marker == '>') && (final == 'c') && (t->p.inter_count == 0) &&
+             (t->model == RT_MODEL_VT100))
     {
         device_attributes(t);
     }

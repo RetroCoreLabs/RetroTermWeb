@@ -66,15 +66,15 @@ static void check_state(const RtTerm *t)
     bool ok;
 
     rt_term_state(t, &state);
-    ok = state.row >= 0 && state.row < rt_term_rows(t) && state.col >= 0 &&
-         state.col < rt_term_cols(t);
-    for (int row = 0; ok && row < rt_term_rows(t); row++)
+    ok = (state.row >= 0) && (state.row < rt_term_rows(t)) && (state.col >= 0) &&
+         (state.col < rt_term_cols(t));
+    for (int row = 0; ok && (row < rt_term_rows(t)); row++)
     {
         const RtCell *cells = rt_term_row(t, row);
 
         for (int col = 0; col < rt_term_cols(t); col++)
         {
-            ok = ok && cells[col].font <= 7u && cells[col].alt_set <= 9u;
+            ok = ok && (cells[col].font <= 7u) && (cells[col].alt_set <= 9u);
         }
     }
     CHECK(ok);
@@ -82,8 +82,8 @@ static void check_state(const RtTerm *t)
 
 static bool is_same_cell(const RtCell *a, const RtCell *b)
 {
-    return a->codepoint == b->codepoint && a->attrs == b->attrs && a->font == b->font &&
-           a->alt_set == b->alt_set && a->field == b->field && a->fg == b->fg && a->bg == b->bg;
+    return (a->codepoint == b->codepoint) && (a->attrs == b->attrs) && (a->font == b->font) &&
+           (a->alt_set == b->alt_set) && (a->field == b->field) && (a->fg == b->fg) && (a->bg == b->bg);
 }
 
 /* A copy kept up to date holds what the terminal holds. */
@@ -94,17 +94,17 @@ static void check_copy(const RtTerm *t, RtScreen *screen)
 
     (void)rt_term_copy(t, screen); /* whether anything changed is not checked here */
     rt_term_state(t, &state);
-    ok = screen->rows == rt_term_rows(t) && screen->cols == rt_term_cols(t) &&
-         screen->state.row == state.row && screen->state.col == state.col &&
-         screen->state.reverse_screen == state.reverse_screen;
+    ok = (screen->rows == rt_term_rows(t)) && (screen->cols == rt_term_cols(t)) &&
+         (screen->state.row == state.row) && (screen->state.col == state.col) &&
+         (screen->state.reverse_screen == state.reverse_screen);
     for (int lamp = 0; lamp < RT_LAMPS; lamp++)
     {
-        ok = ok && screen->lamps[lamp] == rt_term_lamp(t, lamp);
+        ok = ok && (screen->lamps[lamp] == rt_term_lamp(t, lamp));
     }
-    for (int row = 0; ok && row < rt_term_rows(t); row++)
+    for (int row = 0; ok && (row < rt_term_rows(t)); row++)
     {
         ok = screen->sizes[row] == rt_term_line_size(t, row);
-        for (int col = 0; ok && col < rt_term_cols(t); col++)
+        for (int col = 0; ok && (col < rt_term_cols(t)); col++)
         {
             ok = is_same_cell(&screen->cells[row][col], &rt_term_row(t, row)[col]);
         }

@@ -358,7 +358,7 @@ static void test_push_keys(void)
     put(&f, "\x1bPP014C495354\x1b\\");
     text = rt_term_push_key(f.t, 1, &length);
     CHECK_INT((int)length, 4);
-    CHECK(text != NULL && memcmp(text, "LIST", 4) == 0);
+    CHECK((text != NULL) && (memcmp(text, "LIST", 4) == 0));
     put(&f, "\x1bPP010g");
     CHECK_INT(f.unhandled, 1);
     put(&f, "\x1bPP0141\x1b[1;1H");
@@ -596,7 +596,7 @@ static void test_versions(void)
     put(&f, "\x1b[4;1Hx");
     CHECK(rt_term_row_version(f.t, 3) != row_3);
     CHECK(rt_term_row_version(f.t, 2) == row_2);
-    for (size_t i = 0; i < sizeof k_changes / sizeof k_changes[0]; i++)
+    for (size_t i = 0; i < (sizeof k_changes / sizeof k_changes[0]); i++)
     {
         uint32_t before = rt_term_version(f.t);
 
@@ -701,9 +701,9 @@ static void test_national(void)
             RtCell cell = {.codepoint = code, .font = (uint8_t)((set > 0) ? 4 + set : 0)};
             uint32_t want = code;
 
-            for (size_t i = 0; i < sizeof k_letters / sizeof k_letters[0]; i++)
+            for (size_t i = 0; i < (sizeof k_letters / sizeof k_letters[0]); i++)
             {
-                if ((int)k_letters[i].set == set && k_letters[i].code == code)
+                if (((int)k_letters[i].set == set) && (k_letters[i].code == code))
                 {
                     want = k_letters[i].want;
                 }
@@ -761,7 +761,7 @@ static void test_sets_unicode(void)
         {{.codepoint = 0x61u, .font = 2u, .alt_set = 1u}, 0u},
     };
 
-    for (size_t i = 0; i < sizeof k_cells / sizeof k_cells[0]; i++)
+    for (size_t i = 0; i < (sizeof k_cells / sizeof k_cells[0]); i++)
     {
         CHECK_INT(rt_cell_unicode(&k_cells[i].cell), k_cells[i].want);
     }

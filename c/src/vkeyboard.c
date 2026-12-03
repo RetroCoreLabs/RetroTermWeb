@@ -87,7 +87,7 @@ static int find_key(char row, int column)
     for (int i = 0; i < rt_keys_count(); i++)
     {
         const RtKeyInfo *info = rt_keys_info(i);
-        if (info->row == row && info->column == column)
+        if ((info->row == row) && (info->column == column))
         {
             return i;
         }
@@ -99,7 +99,7 @@ static RtKeyGlyph find_glyph(char row, int column)
 {
     for (size_t i = 0; i < ROWS(s_glyphs); i++)
     {
-        if (s_glyphs[i].row == row && s_glyphs[i].column == column)
+        if ((s_glyphs[i].row == row) && (s_glyphs[i].column == column))
         {
             return s_glyphs[i].glyph;
         }
@@ -119,7 +119,7 @@ int rt_vkeyboard_count(void)
 
 int rt_vkeyboard_key(int index, RtVKey *vkey)
 {
-    if (index < 0 || vkey == NULL)
+    if ((index < 0) || (vkey == NULL))
     {
         return RT_KEYS_E_ARGUMENT;
     }
@@ -149,8 +149,8 @@ void rt_vkeyboard_size(int *width, int *height)
     int bottom = 0;
     for (int i = 0; rt_vkeyboard_key(i, &vkey) > 0; i++)
     {
-        right = vkey.x + vkey.width > right ? vkey.x + vkey.width : right;
-        bottom = vkey.y + vkey.height > bottom ? vkey.y + vkey.height : bottom;
+        right = ((vkey.x + vkey.width) > right) ? vkey.x + vkey.width : right;
+        bottom = ((vkey.y + vkey.height) > bottom) ? vkey.y + vkey.height : bottom;
     }
     *width = right + 10;
     *height = bottom + 10;
@@ -161,7 +161,7 @@ int rt_vkeyboard_at(int x, int y)
     RtVKey vkey;
     for (int i = 0; rt_vkeyboard_key(i, &vkey) > 0; i++)
     {
-        if (x >= vkey.x && x < vkey.x + vkey.width && y >= vkey.y && y < vkey.y + vkey.height)
+        if ((x >= vkey.x) && (x < (vkey.x + vkey.width)) && (y >= vkey.y) && (y < (vkey.y + vkey.height)))
         {
             return i;
         }
@@ -173,7 +173,7 @@ int rt_vkeyboard_lamp(int lamp, int *x, int *y, const char **label)
 {
     static const char *const k_labels[RT_LAMPS] = {"EXP", "APP", "BUSY", "MSG"};
 
-    if (lamp < 0 || lamp >= RT_LAMPS || x == NULL || y == NULL || label == NULL)
+    if ((lamp < 0) || (lamp >= RT_LAMPS) || (x == NULL) || (y == NULL) || (label == NULL))
     {
         return RT_KEYS_E_ARGUMENT;
     }
@@ -215,7 +215,7 @@ RtKeyPress rt_vkeyboard_press(RtVKeyboard *keyboard, int index, unsigned mods, u
     RtKeyPress press = {.bytes = RT_KEYS_E_ARGUMENT, .key = RT_KEYS_E_UNKNOWN, .mods = mods};
     RtVKey vkey;
 
-    if (keyboard == NULL || out == NULL || rt_vkeyboard_key(index, &vkey) < 0)
+    if ((keyboard == NULL) || (out == NULL) || (rt_vkeyboard_key(index, &vkey) < 0))
     {
         return press;
     }
@@ -249,18 +249,18 @@ RtKeyPress rt_vkeyboard_press(RtVKeyboard *keyboard, int index, unsigned mods, u
 bool rt_vkeyboard_has_lamp(int index)
 {
     RtVKey vkey;
-    return rt_vkeyboard_key(index, &vkey) > 0 &&
-           (rt_keys_info(vkey.key)->flags & RT_KEY_LOCK) != 0u;
+    return (rt_vkeyboard_key(index, &vkey) > 0) &&
+           ((rt_keys_info(vkey.key)->flags & RT_KEY_LOCK) != 0u);
 }
 
 bool rt_vkeyboard_is_on(const RtVKeyboard *keyboard, int index)
 {
     RtVKey vkey;
-    if (keyboard == NULL || rt_vkeyboard_key(index, &vkey) < 0)
+    if ((keyboard == NULL) || (rt_vkeyboard_key(index, &vkey) < 0))
     {
         return false;
     }
-    if (keyboard->held == index + 1)
+    if (keyboard->held == (index + 1))
     {
         return true;
     }

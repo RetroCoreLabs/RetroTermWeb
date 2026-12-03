@@ -58,8 +58,8 @@ static bool read_area(RtTerm *t, uint8_t final, Area *area)
     area->left = base.left + rt_param(t, 1, 1) - 1;
     area->bottom = (t->p.count > 2) ? base.top + rt_param(t, 2, 1) - 1 : base.bottom;
     area->right = (t->p.count > 3) ? base.left + rt_param(t, 3, 1) - 1 : base.right;
-    if (area->bottom < area->top || area->right < area->left || area->bottom > base.bottom ||
-        area->right > base.right)
+    if ((area->bottom < area->top) || (area->right < area->left) || (area->bottom > base.bottom) ||
+        (area->right > base.right))
     {
         rt_report_sequence(t, "CSI rectangle", final);
         return false;
@@ -187,7 +187,7 @@ static void restore_rectangle(RtTerm *t, uint8_t final)
         rt_report_sequence(t, "CSI", final);
         return;
     }
-    for (int row = t->rect_area.top; t->has_rect && row <= t->rect_area.bottom; row++)
+    for (int row = t->rect_area.top; t->has_rect && (row <= t->rect_area.bottom); row++)
     {
         for (int col = t->rect_area.left; col <= t->rect_area.right; col++)
         {
@@ -199,7 +199,7 @@ static void restore_rectangle(RtTerm *t, uint8_t final)
     {
         rt_send(t, t->has_rect ? "\x1b[8v" : "\x1b[9v");
     }
-    if (kind == 0 || kind == 2)
+    if ((kind == 0) || (kind == 2))
     {
         t->has_rect = false;
     }
@@ -224,7 +224,7 @@ static void area_lines(RtTerm *t, uint8_t final)
     int line = area.top + rt_param(t, 1, 1) - 1;
     bool insert = (final == 'p');
 
-    if (line > area.bottom || count > area.bottom - area.top + 1)
+    if ((line > area.bottom) || (count > (area.bottom - area.top + 1)))
     {
         rt_report_sequence(t, "CSI count", final);
         return;
@@ -245,7 +245,7 @@ static void area_lines(RtTerm *t, uint8_t final)
         int to = down ? area.bottom - i : area.top + i;
         int source = down ? to - count : to + count;
 
-        move_area_row(t, area, to, (source < area.top || source > area.bottom) ? -1 : source);
+        move_area_row(t, area, to, ((source < area.top) || (source > area.bottom)) ? -1 : source);
     }
 }
 
@@ -255,7 +255,7 @@ static void extent_chars(RtTerm *t, uint8_t final)
     int count = rt_param(t, 0, 1);
     int end = rt_param(t, 1, t->cols) - 1;
 
-    if (end < t->col || end >= t->cols || count > end - t->col + 1)
+    if ((end < t->col) || (end >= t->cols) || (count > (end - t->col + 1)))
     {
         rt_report_sequence(t, "CSI count", final);
     }

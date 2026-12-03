@@ -11,7 +11,7 @@
 /* A 132 column screen starts clear, VT420 DECCOLM. */
 static void set_columns(RtTerm *t, bool wide)
 {
-    if (wide && RT_MAX_COLS < 132)
+    if (wide && (RT_MAX_COLS < 132))
     {
         rt_report_mode(t, 3, wide);
         return;
@@ -142,12 +142,12 @@ static int extended_color(RtTerm *t, int at, RtColor *color)
 {
     const Parser *p = &t->p;
 
-    if (at + 2 < p->count && p->params[at + 1] == 5)
+    if (((at + 2) < p->count) && (p->params[at + 1] == 5))
     {
         *color = 1u | (((uint32_t)p->params[at + 2] & 0xFFu) << 8u);
         return 2;
     }
-    if (at + 4 < p->count && p->params[at + 1] == 2)
+    if (((at + 4) < p->count) && (p->params[at + 1] == 2))
     {
         *color = 2u | (((uint32_t)p->params[at + 2] & 0xFFu) << 8u) |
                  (((uint32_t)p->params[at + 3] & 0xFFu) << 16u) |
@@ -165,19 +165,19 @@ static RtColor indexed(int index)
 
 static bool sgr_color(RtTerm *t, int value)
 {
-    if (value >= 30 && value <= 37)
+    if ((value >= 30) && (value <= 37))
     {
         t->fg = indexed(value - 30);
     }
-    else if (value >= 40 && value <= 47)
+    else if ((value >= 40) && (value <= 47))
     {
         t->bg = indexed(value - 40);
     }
-    else if (value >= 90 && value <= 97)
+    else if ((value >= 90) && (value <= 97))
     {
         t->fg = indexed(value - 90 + 8);
     }
-    else if (value >= 100 && value <= 107)
+    else if ((value >= 100) && (value <= 107))
     {
         t->bg = indexed(value - 100 + 8);
     }
@@ -215,12 +215,12 @@ static bool sgr_attribute(RtTerm *t, int value)
         t->attrs &= (uint16_t)~(RT_ATTR_BOLD | RT_ATTR_DIM);
         return true;
     }
-    if (value >= 1 && value <= 9 && k_set[value] != 0u)
+    if ((value >= 1) && (value <= 9) && (k_set[value] != 0u))
     {
         t->attrs |= k_set[value];
         return true;
     }
-    if (value >= 23 && value <= 29 && k_set[value - 20] != 0u)
+    if ((value >= 23) && (value <= 29) && (k_set[value - 20] != 0u))
     {
         t->attrs &= (uint16_t)~k_set[value - 20];
         return true;
@@ -239,7 +239,7 @@ void rt_vt_sgr(RtTerm *t)
     {
         int value = t->p.params[i];
 
-        if (value == 38 || value == 48)
+        if ((value == 38) || (value == 48))
         {
             i += extended_color(t, i, (value == 38) ? &t->fg : &t->bg);
         }

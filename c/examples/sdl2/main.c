@@ -48,7 +48,7 @@ static bool open_window(App *app)
 {
     const RtSurface *screen = &app->host.screen_surface;
     const RtSurface *keys = &app->host.keyboard_surface;
-    const int width = screen->width > keys->width ? screen->width : keys->width;
+    const int width = (screen->width > keys->width) ? screen->width : keys->width;
     const int height = screen->height + keys->height;
 
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
@@ -57,8 +57,8 @@ static bool open_window(App *app)
     }
     app->window = SDL_CreateWindow("RetroTerm", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                    width, height, SDL_WINDOW_RESIZABLE);
-    app->renderer = app->window != NULL ? SDL_CreateRenderer(app->window, -1, 0) : NULL;
-    if (app->renderer == NULL || SDL_RenderSetLogicalSize(app->renderer, width, height) != 0)
+    app->renderer = (app->window != NULL) ? SDL_CreateRenderer(app->window, -1, 0) : NULL;
+    if ((app->renderer == NULL) || (SDL_RenderSetLogicalSize(app->renderer, width, height) != 0))
     {
         return false;
     }
@@ -68,15 +68,15 @@ static bool open_window(App *app)
         app->keyboard = make_texture(app->renderer, keys);
     }
     SDL_StartTextInput();
-    return app->screen != NULL && (keys->pixels == NULL || app->keyboard != NULL);
+    return (app->screen != NULL) && ((keys->pixels == NULL) || (app->keyboard != NULL));
 }
 
 static unsigned mods_of(unsigned mod)
 {
-    return ((mod & KMOD_SHIFT) != 0 ? RT_MOD_SHIFT : 0u) |
-           ((mod & KMOD_CTRL) != 0 ? RT_MOD_CTRL : 0u) |
-           ((mod & KMOD_LALT) != 0 ? RT_MOD_ALT : 0u) |
-           ((mod & KMOD_CAPS) != 0 ? RT_MOD_CAPS : 0u);
+    return (((mod & KMOD_SHIFT) != 0) ? RT_MOD_SHIFT : 0u) |
+           (((mod & KMOD_CTRL) != 0) ? RT_MOD_CTRL : 0u) |
+           (((mod & KMOD_LALT) != 0) ? RT_MOD_ALT : 0u) |
+           (((mod & KMOD_CAPS) != 0) ? RT_MOD_CAPS : 0u);
 }
 
 /* The logical size makes SDL give the mouse in pixels of the picture. */
@@ -125,13 +125,13 @@ static bool draw(App *app, uint32_t now_ms)
 
     host_draw(&app->host, now_ms, &new_screen, &new_keys);
     return (!new_screen ||
-            SDL_UpdateTexture(app->screen, NULL, screen->pixels, (int)screen->stride) == 0) &&
+            (SDL_UpdateTexture(app->screen, NULL, screen->pixels, (int)screen->stride) == 0)) &&
            (!new_keys ||
-            SDL_UpdateTexture(app->keyboard, NULL, keys->pixels, (int)keys->stride) == 0) &&
-           SDL_RenderClear(app->renderer) == 0 &&
-           SDL_RenderCopy(app->renderer, app->screen, NULL, &screen_at) == 0 &&
-           (app->keyboard == NULL ||
-            SDL_RenderCopy(app->renderer, app->keyboard, NULL, &keys_at) == 0);
+            (SDL_UpdateTexture(app->keyboard, NULL, keys->pixels, (int)keys->stride) == 0)) &&
+           (SDL_RenderClear(app->renderer) == 0) &&
+           (SDL_RenderCopy(app->renderer, app->screen, NULL, &screen_at) == 0) &&
+           ((app->keyboard == NULL) ||
+            (SDL_RenderCopy(app->renderer, app->keyboard, NULL, &keys_at) == 0));
 }
 
 /* Write a part of the window as it was drawn. */
@@ -141,8 +141,8 @@ static bool shoot(App *app, const char *path, SDL_Rect part)
         SDL_CreateRGBSurfaceWithFormat(0, part.w, part.h, 32, SDL_PIXELFORMAT_ARGB8888);
     bool ok = false;
 
-    if (argb != NULL && SDL_RenderReadPixels(app->renderer, &part, SDL_PIXELFORMAT_ARGB8888,
-                                             argb->pixels, argb->pitch) == 0)
+    if ((argb != NULL) && (SDL_RenderReadPixels(app->renderer, &part, SDL_PIXELFORMAT_ARGB8888,
+                                             argb->pixels, argb->pitch) == 0))
     {
         const RtSurface surface = {argb->pixels, argb->w, argb->h, (size_t)argb->pitch,
                                    RT_PIXEL_ARGB32};
@@ -161,7 +161,7 @@ static bool shoot_all(App *app)
 
     rt_render_size(&app->host.screen, &app->host.look, &screen_at.w, &screen_at.h);
     return draw(app, 0u) && shoot(app, app->shot_screen, screen_at) &&
-           (app->shot_keyboard == NULL || keys->pixels == NULL ||
+           ((app->shot_keyboard == NULL) || (keys->pixels == NULL) ||
             shoot(app, app->shot_keyboard, keys_at));
 }
 
@@ -183,7 +183,7 @@ static bool run(App *app)
         ok = draw(app, SDL_GetTicks());
         SDL_RenderPresent(app->renderer);
     }
-    return ok && (app->shot_screen == NULL || shoot_all(app));
+    return ok && ((app->shot_screen == NULL) || shoot_all(app));
 }
 
 int main(int argc, char **argv)
@@ -194,15 +194,15 @@ int main(int argc, char **argv)
 
     for (int i = 1; i < argc; i += 2)
     {
-        if (i + 1 < argc && strcmp(argv[i], "-m") == 0)
+        if (((i + 1) < argc) && (strcmp(argv[i], "-m") == 0))
         {
-            model = strcmp(argv[i + 1], "vt100") == 0 ? RT_MODEL_VT100 : RT_MODEL_TDV2200;
+            model = (strcmp(argv[i + 1], "vt100") == 0) ? RT_MODEL_VT100 : RT_MODEL_TDV2200;
         }
-        else if (i + 1 < argc && strcmp(argv[i], "-c") == 0)
+        else if (((i + 1) < argc) && (strcmp(argv[i], "-c") == 0))
         {
             command = argv[i + 1];
         }
-        else if (i + 1 < argc && strcmp(argv[i], "--shot") == 0)
+        else if (((i + 1) < argc) && (strcmp(argv[i], "--shot") == 0))
         {
             app.shot_screen = argv[i + 1];
             app.shot_keyboard = argv[i + 2]; /* NULL after the last one */
@@ -215,7 +215,7 @@ int main(int argc, char **argv)
             return 2;
         }
     }
-    const bool ok = host_open(&app.host, model, command) == 0 && open_window(&app) && run(&app);
+    const bool ok = (host_open(&app.host, model, command) == 0) && open_window(&app) && run(&app);
 
     if (!ok)
     {

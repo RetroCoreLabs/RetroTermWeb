@@ -99,7 +99,7 @@ static void draw_disc(const Panel *p, int x, int y, int radius, uint32_t color)
     {
         int half = 0;
 
-        while (((half + 1) * (half + 1)) + (dy * dy) <= radius * radius)
+        while ((((half + 1) * (half + 1)) + (dy * dy)) <= (radius * radius))
         {
             half++;
         }
@@ -111,8 +111,8 @@ static void draw_disc(const Panel *p, int x, int y, int radius, uint32_t color)
 static uint32_t next_char(const char **text)
 {
     const uint8_t *at = (const uint8_t *)*text;
-    const int length = at[0] < 0x80u ? 1 : (at[0] < 0xE0u ? 2 : 3);
-    uint32_t c = (length == 1) ? at[0] : (at[0] & (length == 2 ? 0x1Fu : 0x0Fu));
+    const int length = (at[0] < 0x80u) ? 1 : ((at[0] < 0xE0u) ? 2 : 3);
+    uint32_t c = (length == 1) ? at[0] : (at[0] & ((length == 2) ? 0x1Fu : 0x0Fu));
 
     for (int i = 1; i < length; i++)
     {
@@ -142,13 +142,13 @@ static void draw_label(Panel *p, const char *text, RtRect area, uint32_t color)
     int count = 0;
     bool whole = true;
 
-    while (*text != '\0' && count < LABEL_MAX)
+    while ((*text != '\0') && (count < LABEL_MAX))
     {
         glyphs[count] = label_glyph(next_char(&text));
-        whole = whole && glyphs[count] != NULL;
+        whole = whole && (glyphs[count] != NULL);
         count++;
     }
-    if (count * advance > area.w)
+    if ((count * advance) > area.w)
     {
         whole = false;
         count = area.w / advance;
@@ -204,13 +204,13 @@ static bool is_case_pair(const char *primary, const char *shifted)
     const uint32_t a = next_char(&primary);
     const uint32_t b = next_char(&shifted);
 
-    return *primary == '\0' && *shifted == '\0' && b == a + 0x20u &&
-           ((a >= 'A' && a <= 'Z') || (a >= 0xC0u && a <= 0xDEu));
+    return (*primary == '\0') && (*shifted == '\0') && (b == (a + 0x20u)) &&
+           (((a >= 'A') && (a <= 'Z')) || ((a >= 0xC0u) && (a <= 0xDEu)));
 }
 
 static bool has_text(const char *text)
 {
-    return text != NULL && text[0] != '\0' && strcmp(text, " ") != 0;
+    return (text != NULL) && (text[0] != '\0') && (strcmp(text, " ") != 0);
 }
 
 /* The lines of a key top: shifted over primary in the middle, the alternative at the bottom. */
@@ -293,8 +293,8 @@ static void draw_lamps(Panel *p, const RtLampState *lamps, uint32_t now_ms)
     for (int i = 0; rt_vkeyboard_lamp(i, &x, &y, &label) > 0; i++)
     {
         const RtLampState state = (lamps != NULL) ? lamps[i] : RT_LAMP_OFF;
-        const bool lit = state == RT_LAMP_ON ||
-                         (state == RT_LAMP_BLINK && ((now_ms / LAMP_MS) & 1u) == 0u);
+        const bool lit = (state == RT_LAMP_ON) ||
+                         ((state == RT_LAMP_BLINK) && (((now_ms / LAMP_MS) & 1u) == 0u));
         const int width = (int)strlen(label) * RT_FONT_WIDTH * p->text_scale;
         const RtRect text = {to_pixels(p, x + LAMP_TEXT),
                              to_pixels(p, y) - ((RT_TDV_HEIGHT * p->text_scale) / 2), width,
@@ -319,8 +319,8 @@ int rt_vk_render(const RtVKeyboard *keyboard, const RtLampState *lamps, int perc
     Panel p = {.surface = surface, .percent = percent, .text_scale = percent / 100};
     RtVKey vkey;
 
-    if (keyboard == NULL || surface == NULL || percent < RT_VK_PERCENT_MIN ||
-        percent > RT_VK_PERCENT_MAX || (unsigned)keyboard->language >= RT_LANG_COUNT)
+    if ((keyboard == NULL) || (surface == NULL) || (percent < RT_VK_PERCENT_MIN) ||
+        (percent > RT_VK_PERCENT_MAX) || ((unsigned)keyboard->language >= RT_LANG_COUNT))
     {
         return RT_RENDER_E_ARGUMENT;
     }
@@ -344,7 +344,7 @@ int rt_vk_render(const RtVKeyboard *keyboard, const RtLampState *lamps, int perc
 
 int rt_vk_render_at(int percent, int x, int y)
 {
-    if (percent < RT_VK_PERCENT_MIN || percent > RT_VK_PERCENT_MAX || x < 0 || y < 0)
+    if ((percent < RT_VK_PERCENT_MIN) || (percent > RT_VK_PERCENT_MAX) || (x < 0) || (y < 0))
     {
         return RT_KEYS_E_UNKNOWN;
     }

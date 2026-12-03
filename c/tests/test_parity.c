@@ -48,7 +48,7 @@ static void append(Text *out, const char *format, ...)
     va_start(args, format);
     written = vsnprintf(&out->text[out->used], sizeof out->text - out->used, format, args);
     va_end(args);
-    if (written < 0 || (size_t)written >= sizeof out->text - out->used)
+    if ((written < 0) || ((size_t)written >= (sizeof out->text - out->used)))
     {
         printf("text too long\n");
         exit(2);
@@ -61,7 +61,7 @@ static void on_send(void *ctx, const uint8_t *data, size_t length)
     Host *host = ctx;
     size_t used = strlen(host->sent);
 
-    for (size_t i = 0; i < length && used + 3u < sizeof host->sent; i++)
+    for (size_t i = 0; (i < length) && ((used + 3u) < sizeof host->sent); i++)
     {
         used += (size_t)snprintf(&host->sent[used], sizeof host->sent - used, "%02x", data[i]);
     }
@@ -98,7 +98,7 @@ static void dump_row(Text *out, const RtTerm *t, int row)
 
         (void)snprintf(pen, sizeof pen, "%x,%u,%u,%u", cell->attrs, (unsigned)cell->fg,
                        (unsigned)cell->bg, font);
-        if (code == 0x20u && strcmp(pen, "0,0,0,0") == 0)
+        if ((code == 0x20u) && (strcmp(pen, "0,0,0,0") == 0))
         {
             previous[0] = '\0';
             continue;
@@ -178,9 +178,9 @@ static int load_known(const char *path)
     {
         return -1;
     }
-    while (s_known_count < KNOWN_MAX && fgets(line, sizeof line, file) != NULL)
+    while ((s_known_count < KNOWN_MAX) && (fgets(line, sizeof line, file) != NULL))
     {
-        if (line[0] != '#' && sscanf(line, "%63s", s_known[s_known_count]) == 1)
+        if ((line[0] != '#') && (sscanf(line, "%63s", s_known[s_known_count]) == 1))
         {
             s_known_count++;
         }
@@ -205,7 +205,7 @@ static void read_expected(FILE *file, char *line, size_t size, Text *want)
 {
     want->used = 0u;
     want->text[0] = '\0';
-    while (fgets(line, (int)size, file) != NULL && strcmp(line, "end\n") != 0)
+    while ((fgets(line, (int)size, file) != NULL) && (strcmp(line, "end\n") != 0))
     {
         append(want, "%s", line);
     }
@@ -224,7 +224,7 @@ int main(int argc, char **argv)
     int failed = 0;
     FILE *file = (argc > 2) ? fopen(argv[1], "r") : NULL;
 
-    if (file == NULL || load_known(argv[2]) != 0)
+    if ((file == NULL) || (load_known(argv[2]) != 0))
     {
         printf("usage: test_parity cases.txt known-differences.txt [-v]\n");
         return 2;
@@ -252,12 +252,12 @@ int main(int argc, char **argv)
         }
         failed++;
         printf("FAILED %s: %s\n", id, same ? "listed as a difference, but equal" : "differs");
-        if (!same && argc > 3)
+        if (!same && (argc > 3))
         {
             printf("--- %s\n%s--- C\n%s", s_unicode ? "C#" : "TypeScript", want.text, got.text);
         }
     }
     printf("%d cases run, %d equal to %s, %d listed as different, %d failed\n", cases,
            cases - differ, s_unicode ? "C#" : "TypeScript", s_known_count, failed);
-    return (fclose(file) == 0 && failed == 0 && cases > 0) ? 0 : 1;
+    return ((fclose(file) == 0) && (failed == 0) && (cases > 0)) ? 0 : 1;
 }

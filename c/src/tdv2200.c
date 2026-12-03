@@ -27,7 +27,7 @@ static void line_feed(RtTerm *t)
             rt_roll_up(t, t->top, t->bottom);
         }
     }
-    else if (t->row < t->rows - 1)
+    else if (t->row < (t->rows - 1))
     {
         rt_move_to(t, t->row + 1, t->col);
     }
@@ -41,7 +41,7 @@ static void cursor_right(RtTerm *t)
         rt_move_to(t, t->row, t->col + 1);
         return;
     }
-    bool at_end = (t->row == t->bottom) || (t->row == t->rows - 1);
+    bool at_end = (t->row == t->bottom) || (t->row == (t->rows - 1));
 
     if (!t->sw.end_wrap || (t->sw.page_mode && at_end))
     {
@@ -58,7 +58,7 @@ static void cursor_left(RtTerm *t)
     {
         rt_move_to(t, t->row, t->col - 1);
     }
-    else if (t->sw.begin_wrap && t->row > 0)
+    else if (t->sw.begin_wrap && (t->row > 0))
     {
         rt_move_to(t, t->row - 1, t->cols - 1);
     }
@@ -197,7 +197,7 @@ void rt_tdv_dle_byte(RtTerm *t, uint8_t byte)
     {
         t->dle_line = byte;
     }
-    else if (t->dle_line < t->rows && byte < t->cols)
+    else if ((t->dle_line < t->rows) && (byte < t->cols))
     {
         rt_move_to(t, t->dle_line, byte);
     }
@@ -234,14 +234,14 @@ static void choose_font(RtTerm *t, RtCell *cell)
     {
         set = t->sets[t->single_shift];
     }
-    if (t->single_shift != 0 && cell->codepoint == 0x20u)
+    if ((t->single_shift != 0) && (cell->codepoint == 0x20u))
     {
         set = 0; /* 2215 8.5: a space from the second or third set is a space */
         cell->alt_set = 0u;
     }
     t->single_shift = 0;
     cell->font = k_set_font[set];
-    if (cell->font == 0u && cell->alt_set == 0u && t->sw.national != RT_NATIONAL_ASCII)
+    if ((cell->font == 0u) && (cell->alt_set == 0u) && (t->sw.national != RT_NATIONAL_ASCII))
     {
         cell->font = (uint8_t)(4 + (int)t->sw.national);
     }
@@ -250,15 +250,15 @@ static void choose_font(RtTerm *t, RtCell *cell)
 /* SS3 takes 30 to 4F only, SS2 and NDSS 21 to 7E, 2215 8.5 and ND-1200 5.54. */
 static bool shift_accepts(const RtTerm *t, uint32_t codepoint)
 {
-    if (t->single_shift == 0 || codepoint == 0x20u)
+    if ((t->single_shift == 0) || (codepoint == 0x20u))
     {
         return true;
     }
     if (t->single_shift == 3)
     {
-        return codepoint >= 0x30u && codepoint <= 0x4Fu;
+        return (codepoint >= 0x30u) && (codepoint <= 0x4Fu);
     }
-    return codepoint >= 0x21u && codepoint <= 0x7Eu;
+    return (codepoint >= 0x21u) && (codepoint <= 0x7Eu);
 }
 
 /* Rendition of a written character; a wide line shows none (2215 7.8.5). */
@@ -283,7 +283,7 @@ void rt_tdv_print(RtTerm *t, uint32_t codepoint)
 {
     RtCell cell = {.codepoint = codepoint};
 
-    if (t->sw.grm == RT_GRM_ATTR && t->so_active && codepoint >= 0x20u && codepoint <= 0x7Eu)
+    if ((t->sw.grm == RT_GRM_ATTR) && t->so_active && (codepoint >= 0x20u) && (codepoint <= 0x7Eu))
     {
         write_attribute(t, codepoint);
         return;
@@ -294,7 +294,7 @@ void rt_tdv_print(RtTerm *t, uint32_t codepoint)
         return; /* the manuals: no action */
     }
     choose_font(t, &cell);
-    if (t->insert && t->col < t->cols - 1)
+    if (t->insert && (t->col < (t->cols - 1)))
     {
         rt_insert_cells(t, t->row, t->col, 1, t->cols - 1);
     }
@@ -324,7 +324,7 @@ void rt_tdv_set_grm(RtTerm *t, RtGrm grm)
 void rt_tdv_set_extended(RtTerm *t, bool on)
 {
     t->sw.extended = on;
-    if (!on && t->sw.grm == RT_GRM_SGR)
+    if (!on && (t->sw.grm == RT_GRM_SGR))
     {
         rt_tdv_set_grm(t, RT_GRM_ATTR);
     }
@@ -333,7 +333,7 @@ void rt_tdv_set_extended(RtTerm *t, bool on)
 /* ESC ( n and ESC ) n, sets 0 to 9 as TS. */
 static void designate(RtTerm *t, int slot, uint8_t final)
 {
-    if (final >= '0' && final <= '9')
+    if ((final >= '0') && (final <= '9'))
     {
         t->sets[slot] = final - '0';
     }
@@ -365,15 +365,15 @@ static void escape_intermediate(RtTerm *t, uint8_t final)
 {
     uint8_t lead = t->p.inter[0];
 
-    if (t->p.inter_count == 1 && lead == '%')
+    if ((t->p.inter_count == 1) && (lead == '%'))
     {
         national_set(t, final);
     }
-    else if (t->p.inter_count == 1 && lead >= '(' && lead <= '+')
+    else if ((t->p.inter_count == 1) && (lead >= '(') && (lead <= '+'))
     {
         designate(t, lead - '(', final);
     }
-    else if (t->p.inter_count == 1 && lead == '#' && final == '6' && t->sw.grm == RT_GRM_SGR)
+    else if ((t->p.inter_count == 1) && (lead == '#') && (final == '6') && (t->sw.grm == RT_GRM_SGR))
     {
         rt_blank(t, t->row, 39, t->cols - 1); /* 2215 7.8: what is right of 39 is lost */
         for (int col = 0; col < 39; col++)
@@ -382,7 +382,7 @@ static void escape_intermediate(RtTerm *t, uint8_t final)
         }
         rt_vt_escape(t, final);
     }
-    else if (t->p.inter_count == 1 && lead == '#' && final == '5')
+    else if ((t->p.inter_count == 1) && (lead == '#') && (final == '5'))
     {
         rt_vt_escape(t, final);
     }
@@ -395,11 +395,11 @@ static void escape_intermediate(RtTerm *t, uint8_t final)
 /* The number of an NDSS code, ND-1200 5.54, or 0. ESC 7 and ESC 8 are NDSC and NDRC. */
 static int ndss_number(uint8_t final)
 {
-    if (final >= '1' && final <= '6')
+    if ((final >= '1') && (final <= '6'))
     {
         return final - '0';
     }
-    if (final >= '9' && final <= ';')
+    if ((final >= '9') && (final <= ';'))
     {
         return final - '9' + 7;
     }
@@ -450,17 +450,17 @@ static bool lamp_sequence(RtTerm *t, uint8_t final)
 {
     static const RtLampState k_states[3] = {RT_LAMP_OFF, RT_LAMP_ON, RT_LAMP_BLINK};
 
-    if (final < 'A' || final > 'C')
+    if ((final < 'A') || (final > 'C'))
     {
         return false;
     }
-    for (int i = 0; i == 0 || i < t->p.count; i++)
+    for (int i = 0; (i == 0) || (i < t->p.count); i++)
     {
         int lamp = rt_param(t, i, 0);
 
         for (int n = 0; n < RT_LAMPS; n++)
         {
-            if (lamp == 0 || lamp == n + 1)
+            if ((lamp == 0) || (lamp == (n + 1)))
             {
                 rt_set_lamp(t, n, k_states[final - 'A']);
             }
@@ -491,7 +491,7 @@ static void firmware_lamps(RtTerm *t, uint8_t final)
         }
         for (int n = 0; n < RT_LAMPS; n++)
         {
-            if (lamp == n + 1 || (lamp == 0 && final == 'R'))
+            if ((lamp == (n + 1)) || ((lamp == 0) && (final == 'R')))
             {
                 rt_set_lamp(t, n, state);
             }
@@ -503,7 +503,7 @@ static void back_tab(RtTerm *t)
 {
     int col = t->col - 1;
 
-    while (col > 0 && !t->tabs[col])
+    while ((col > 0) && !t->tabs[col])
     {
         col--;
     }
@@ -514,12 +514,12 @@ static void marked_sequence(RtTerm *t, uint8_t final)
 {
     const Parser *p = &t->p;
 
-    if (p->inter_count == 0 && p->marker == '?' && lamp_sequence(t, final))
+    if ((p->inter_count == 0) && (p->marker == '?') && lamp_sequence(t, final))
     {
         return;
     }
-    if (p->inter_count == 0 && (final == 'h' || final == 'l') &&
-        (p->marker == '?' || p->marker == '>'))
+    if ((p->inter_count == 0) && ((final == 'h') || (final == 'l')) &&
+        ((p->marker == '?') || (p->marker == '>')))
     {
         for (int i = 0; i < p->count; i++)
         {
@@ -533,7 +533,7 @@ static void marked_sequence(RtTerm *t, uint8_t final)
             }
         }
     }
-    else if (p->inter_count == 0 && p->marker == '>' && final == 'c')
+    else if ((p->inter_count == 0) && (p->marker == '>') && (final == 'c'))
     {
         rt_send(t, "\x1b[>220;0;0c"); /* TS and the C# emulator */
     }

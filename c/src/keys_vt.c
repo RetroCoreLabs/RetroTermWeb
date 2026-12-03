@@ -66,7 +66,7 @@ static const VtRow s_vt[] =
 /* Last character of a keypad key under DECKPAM (VT420 tables 3-4 and 3-5); 0 for other keys. */
 static char keypad_mark(int host)
 {
-    if (host >= RT_HOST_PAD_0 && host <= RT_HOST_PAD_0 + 9)
+    if ((host >= RT_HOST_PAD_0) && (host <= (RT_HOST_PAD_0 + 9)))
     {
         return (char)('p' + (host - RT_HOST_PAD_0));
     }
@@ -94,16 +94,16 @@ static char keypad_mark(int host)
 /* xterm modifier number: 1 + SHIFT + 2 ALT + 4 CTRL; 0 without any of them. */
 static unsigned modifier_number(unsigned mods)
 {
-    const unsigned number = ((mods & RT_MOD_SHIFT) != 0u ? 1u : 0u) +
-                            ((mods & RT_MOD_ALT) != 0u ? 2u : 0u) +
-                            ((mods & RT_MOD_CTRL) != 0u ? 4u : 0u);
-    return number == 0u ? 0u : number + 1u;
+    const unsigned number = (((mods & RT_MOD_SHIFT) != 0u) ? 1u : 0u) +
+                            (((mods & RT_MOD_ALT) != 0u) ? 2u : 0u) +
+                            (((mods & RT_MOD_CTRL) != 0u) ? 4u : 0u);
+    return (number == 0u) ? 0u : number + 1u;
 }
 
 static bool is_text(int host)
 {
-    return host == RT_HOST_SPACE || (host >= '0' && host <= '9') ||
-           (host >= 'A' && host <= 'Z') || (host >= 186 && host <= 226);
+    return (host == RT_HOST_SPACE) || ((host >= '0') && (host <= '9')) ||
+           ((host >= 'A') && (host <= 'Z')) || ((host >= 186) && (host <= 226));
 }
 
 static int row_code(const VtRow *row, unsigned mods, const RtKeyModes *modes, uint8_t *out,
@@ -112,17 +112,17 @@ static int row_code(const VtRow *row, unsigned mods, const RtKeyModes *modes, ui
     const unsigned number = modifier_number(mods);
     const char digit = (char)('0' + number);
 
-    if (row->form == MOD_LETTER && number != 0u)
+    if ((row->form == MOD_LETTER) && (number != 0u))
     {
         const char text[] = {'\033', '[', '1', ';', digit, row->mark, '\0'};
         return rt_keys_put(text, out, cap);
     }
-    if (row->form == MOD_TILDE && number != 0u)
+    if ((row->form == MOD_TILDE) && (number != 0u))
     {
         const char text[] = {'\033', '[', row->mark, ';', digit, '~', '\0'};
         return rt_keys_put(text, out, cap);
     }
-    if (modes->app_cursor && row->host >= RT_HOST_LEFT && row->host <= RT_HOST_DOWN)
+    if (modes->app_cursor && (row->host >= RT_HOST_LEFT) && (row->host <= RT_HOST_DOWN))
     {
         const char text[] = {'\033', 'O', row->mark, '\0'};
         return rt_keys_put(text, out, cap);
@@ -132,17 +132,17 @@ static int row_code(const VtRow *row, unsigned mods, const RtKeyModes *modes, ui
 
 int rt_keys_vt100_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t *out, size_t cap)
 {
-    if (modes == NULL || out == NULL)
+    if ((modes == NULL) || (out == NULL))
     {
         return RT_KEYS_E_ARGUMENT;
     }
     const char mark = keypad_mark(host);
-    if (mark != 0 && modes->app_keypad && modifier_number(mods) == 0u)
+    if ((mark != 0) && modes->app_keypad && (modifier_number(mods) == 0u))
     {
         const char text[] = {'\033', 'O', mark, '\0'};
         return rt_keys_put(text, out, cap);
     }
-    if (host == RT_HOST_PAD_ENTER && modifier_number(mods) == 0u)
+    if ((host == RT_HOST_PAD_ENTER) && (modifier_number(mods) == 0u))
     {
         host = RT_HOST_RETURN; /* VT420 table 3-4: as Return in Numeric mode */
     }
@@ -152,12 +152,12 @@ int rt_keys_vt100_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t
     {
         return control;
     }
-    for (size_t i = 0; i < sizeof s_vt / sizeof s_vt[0]; i++)
+    for (size_t i = 0; i < (sizeof s_vt / sizeof s_vt[0]); i++)
     {
         if (s_vt[i].host == host)
         {
             return row_code(&s_vt[i], mods, modes, out, cap);
         }
     }
-    return (mark != 0 || is_text(host)) ? RT_KEYS_E_TEXT : RT_KEYS_E_UNKNOWN;
+    return ((mark != 0) || is_text(host)) ? RT_KEYS_E_TEXT : RT_KEYS_E_UNKNOWN;
 }

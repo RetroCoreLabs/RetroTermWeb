@@ -26,7 +26,7 @@ static void on_send(void *ctx, const uint8_t *data, size_t length)
     struct Recorder *r = ctx;
     size_t used = strlen(r->sent);
 
-    if (used + length < sizeof r->sent)
+    if ((used + length) < sizeof r->sent)
     {
         memcpy(&r->sent[used], data, length);
         r->sent[used + length] = '\0';
@@ -139,9 +139,9 @@ void check_row(const Fixture *f, int row, const char *want, int line)
     {
         uint32_t cp = rt_term_row(f->t, row)[col].codepoint;
 
-        text[col] = (char)((cp >= 0x20u && cp < 0x7Fu) ? cp : '?');
+        text[col] = (char)(((cp >= 0x20u) && (cp < 0x7Fu)) ? cp : '?');
     }
-    while (cols > 0 && text[cols - 1] == ' ')
+    while ((cols > 0) && (text[cols - 1] == ' '))
     {
         cols--;
     }
@@ -167,7 +167,7 @@ int run_tests(const TestCase *tests, size_t count, const char *filter)
     {
         int before = s_failures;
 
-        if (filter != NULL && strstr(tests[i].name, filter) == NULL)
+        if ((filter != NULL) && (strstr(tests[i].name, filter) == NULL))
         {
             continue;
         }
@@ -180,5 +180,5 @@ int run_tests(const TestCase *tests, size_t count, const char *filter)
         }
     }
     printf("%d tests run, %d failed, %d checks\n", run, failed, s_checks);
-    return (failed == 0 && run > 0) ? 0 : 1;
+    return ((failed == 0) && (run > 0)) ? 0 : 1;
 }

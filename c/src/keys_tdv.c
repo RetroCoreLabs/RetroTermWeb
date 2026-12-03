@@ -32,11 +32,11 @@ RtKeyLocal rt_keys_local(int key, unsigned mods)
     }
     if ((info->flags & RT_KEY_MODIFIER) != 0u)
     {
-        return info->row == 'D' ? RT_LOCAL_CTRL : RT_LOCAL_SHIFT;
+        return (info->row == 'D') ? RT_LOCAL_CTRL : RT_LOCAL_SHIFT;
     }
     if ((info->flags & RT_KEY_LOCK) != 0u)
     {
-        return info->row == 'E' ? RT_LOCAL_CAPS : RT_LOCAL_LOCK;
+        return (info->row == 'E') ? RT_LOCAL_CAPS : RT_LOCAL_LOCK;
     }
     if (strcmp(info->grid, "G14") == 0)
     {
@@ -46,7 +46,7 @@ RtKeyLocal rt_keys_local(int key, unsigned mods)
     {
         return RT_LOCAL_NONE;
     }
-    for (size_t i = 0; i < sizeof s_ctrl_local / sizeof s_ctrl_local[0]; i++)
+    for (size_t i = 0; i < (sizeof s_ctrl_local / sizeof s_ctrl_local[0]); i++)
     {
         if (strcmp(info->grid, s_ctrl_local[i].grid) == 0)
         {
@@ -59,11 +59,11 @@ RtKeyLocal rt_keys_local(int key, unsigned mods)
 int rt_keys_push_number(int key, unsigned mods)
 {
     const RtKeyInfo *info = rt_keys_info(key);
-    if (info == NULL || (info->flags & RT_KEY_PUSH) == 0u)
+    if ((info == NULL) || ((info->flags & RT_KEY_PUSH) == 0u))
     {
         return RT_KEYS_E_UNKNOWN;
     }
-    return info->column + ((mods & RT_MOD_SHIFT) != 0u ? 8 : 0);
+    return info->column + (((mods & RT_MOD_SHIFT) != 0u) ? 8 : 0);
 }
 
 /* The code of a function key; NULL when it has none. */
@@ -71,10 +71,10 @@ static const char *function_code(const RtKeyDef *def, unsigned mods, const RtKey
 {
     if (!modes->extended)
     {
-        return def->simple != NULL || (def->info.flags & RT_KEY_FIXED) == 0u ? def->simple
+        return ((def->simple != NULL) || ((def->info.flags & RT_KEY_FIXED) == 0u)) ? def->simple
                                                                               : def->ext_normal;
     }
-    if (modes->app_keypad && def->pad_function != NULL)
+    if (modes->app_keypad && (def->pad_function != NULL))
     {
         return def->pad_function;
     }
@@ -82,11 +82,11 @@ static const char *function_code(const RtKeyDef *def, unsigned mods, const RtKey
     {
         return def->ext_normal;
     }
-    if ((mods & RT_MOD_CTRL) != 0u && def->ext_ctrl != NULL)
+    if (((mods & RT_MOD_CTRL) != 0u) && (def->ext_ctrl != NULL))
     {
         return def->ext_ctrl;
     }
-    if ((mods & RT_MOD_SHIFT) != 0u && def->ext_shift != NULL)
+    if (((mods & RT_MOD_SHIFT) != 0u) && (def->ext_shift != NULL))
     {
         return def->ext_shift;
     }
@@ -95,7 +95,7 @@ static const char *function_code(const RtKeyDef *def, unsigned mods, const RtKey
 
 int rt_keys_tdv_code(int key, unsigned mods, const RtKeyModes *modes, uint8_t *out, size_t cap)
 {
-    if (modes == NULL || out == NULL)
+    if ((modes == NULL) || (out == NULL))
     {
         return RT_KEYS_E_ARGUMENT;
     }
@@ -105,19 +105,19 @@ int rt_keys_tdv_code(int key, unsigned mods, const RtKeyModes *modes, uint8_t *o
     }
     const RtKeyDef *def = &g_rt_key_defs[key];
     const unsigned flags = def->info.flags;
-    const bool pad_function = modes->extended && modes->app_keypad && def->pad_function != NULL;
+    const bool pad_function = modes->extended && modes->app_keypad && (def->pad_function != NULL);
 
     if (rt_keys_local(key, 0u) != RT_LOCAL_NONE)
     {
         return RT_KEYS_E_LOCAL;
     }
-    if ((flags & RT_KEY_TYPEWRITER) != 0u || ((flags & RT_KEY_PAD) != 0u && !pad_function))
+    if (((flags & RT_KEY_TYPEWRITER) != 0u) || (((flags & RT_KEY_PAD) != 0u) && !pad_function))
     {
         return RT_KEYS_E_TEXT;
     }
     /* E13 counts as a typewriter key here, TDV2200KeyVisualRegistry.cs. */
-    if ((mods & RT_MOD_LOCK) != 0u && def->info.color != RT_KEY_WHITE &&
-        (flags & (RT_KEY_FIXED | RT_KEY_PUSH)) == 0u && strcmp(def->info.grid, "E13") != 0)
+    if (((mods & RT_MOD_LOCK) != 0u) && (def->info.color != RT_KEY_WHITE) &&
+        ((flags & (RT_KEY_FIXED | RT_KEY_PUSH)) == 0u) && (strcmp(def->info.grid, "E13") != 0))
     {
         return RT_KEYS_E_LOCKED;
     }
@@ -132,16 +132,16 @@ int rt_keys_tdv_code(int key, unsigned mods, const RtKeyModes *modes, uint8_t *o
  * for a typed character are ASCII or two byte UTF-8. */
 static uint32_t label_char(const char *text)
 {
-    if (text == NULL || text[0] == '\0')
+    if ((text == NULL) || (text[0] == '\0'))
     {
         return 0u;
     }
     const uint8_t first = (uint8_t)text[0];
     if (first < 0x80u)
     {
-        return text[1] == '\0' ? first : 0u;
+        return (text[1] == '\0') ? first : 0u;
     }
-    if ((first & 0xE0u) == 0xC0u && text[1] != '\0' && text[2] == '\0')
+    if (((first & 0xE0u) == 0xC0u) && (text[1] != '\0') && (text[2] == '\0'))
     {
         return ((uint32_t)(first & 0x1Fu) << 6u) | ((uint8_t)text[1] & 0x3Fu);
     }
@@ -150,17 +150,17 @@ static uint32_t label_char(const char *text)
 
 static bool is_capital(uint32_t c)
 {
-    return (c >= 'A' && c <= 'Z') || (c >= 0xC0u && c <= 0xDEu && c != 0xD7u);
+    return ((c >= 'A') && (c <= 'Z')) || ((c >= 0xC0u) && (c <= 0xDEu) && (c != 0xD7u));
 }
 
 static bool is_small(uint32_t c)
 {
-    return (c >= 'a' && c <= 'z') || (c >= 0xE0u && c <= 0xFEu && c != 0xF7u);
+    return ((c >= 'a') && (c <= 'z')) || ((c >= 0xE0u) && (c <= 0xFEu) && (c != 0xF7u));
 }
 
 static bool is_letter(uint32_t c)
 {
-    return is_capital(c) || is_small(c) || c == 0xDFu || c == 0xFFu;
+    return is_capital(c) || is_small(c) || (c == 0xDFu) || (c == 0xFFu);
 }
 
 /* The character a typewriter key or a key of the numeric pad gives; 0 for none. */
@@ -176,11 +176,11 @@ static uint32_t typed_char(int key, unsigned mods, RtLanguage language)
     {
         return 0u;
     }
-    if (text != NULL || is_pad)
+    if ((text != NULL) || is_pad)
     {
-        return label_char(text != NULL ? text : label.primary);
+        return label_char((text != NULL) ? text : label.primary);
     }
-    const bool use_shifted = shift && label.shifted != NULL && label.shifted[0] != '\0';
+    const bool use_shifted = shift && (label.shifted != NULL) && (label.shifted[0] != '\0');
     uint32_t typed = label_char(use_shifted ? label.shifted : label.primary);
 
     if (capital && is_small(typed))
@@ -212,12 +212,12 @@ int rt_keys_tdv_press(int key, unsigned mods, const RtKeyModes *modes, uint8_t *
     {
         return RT_KEYS_E_NO_CODE;
     }
-    if ((mods & RT_MOD_CTRL) != 0u && is_letter(typed) && typed >= 0x80u)
+    if (((mods & RT_MOD_CTRL) != 0u) && is_letter(typed) && (typed >= 0x80u))
     {
         return RT_KEYS_E_NOTHING;
     }
     /* CTRL makes a control code of A to Z and of the space bar only. */
-    const bool control = is_letter(typed) || g_rt_key_defs[key].info.host == RT_HOST_SPACE;
+    const bool control = is_letter(typed) || (g_rt_key_defs[key].info.host == RT_HOST_SPACE);
 
     return rt_keys_char(typed, control ? mods : 0u, modes->language, RT_ENCODING_8BIT, out, cap);
 }
@@ -230,7 +230,7 @@ static RtKeyPress alt_press(int host, unsigned mods, const RtKeyModes *modes, ui
     RtKeyPress press = {.bytes = RT_KEYS_E_UNKNOWN, .key = RT_KEYS_E_UNKNOWN, .mods = mods};
     RtKeyModes extended = *modes;
 
-    if (held != RT_MOD_ALT && held != (RT_MOD_ALT | RT_MOD_SHIFT))
+    if ((held != RT_MOD_ALT) && (held != (RT_MOD_ALT | RT_MOD_SHIFT)))
     {
         return press;
     }
@@ -256,7 +256,7 @@ RtKeyPress rt_keys_tdv_host(int host, unsigned mods, const RtKeyModes *modes, ui
     const unsigned held = mods & (RT_MOD_SHIFT | RT_MOD_CTRL | RT_MOD_ALT | RT_MOD_META);
     RtKeyPress press = {.bytes = RT_KEYS_E_ARGUMENT, .key = RT_KEYS_E_UNKNOWN, .mods = mods};
 
-    if (modes == NULL || out == NULL)
+    if ((modes == NULL) || (out == NULL))
     {
         return press;
     }
@@ -278,13 +278,13 @@ RtKeyPress rt_keys_tdv_host(int host, unsigned mods, const RtKeyModes *modes, ui
     {
         press.key = RT_KEYS_E_UNKNOWN;
         /* A PC has a Backspace key, a TDV 2200 has not. */
-        press.bytes = host == RT_HOST_BACKSPACE ? rt_keys_put("\b", out, cap) : RT_KEYS_E_UNKNOWN;
+        press.bytes = (host == RT_HOST_BACKSPACE) ? rt_keys_put("\b", out, cap) : RT_KEYS_E_UNKNOWN;
         return press;
     }
     RtKeyModes used = *modes;
 
     used.app_keypad = false;
-    used.extended = modes->extended || held != 0u || g_rt_key_defs[press.key].simple == NULL;
+    used.extended = modes->extended || (held != 0u) || (g_rt_key_defs[press.key].simple == NULL);
     press.bytes = rt_keys_tdv_code(press.key, mods, &used, out, cap);
     if (press.bytes == RT_KEYS_E_LOCAL)
     {

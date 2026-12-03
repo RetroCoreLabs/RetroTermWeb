@@ -46,12 +46,12 @@ void rt_touch_all(RtTerm *t)
 
 static bool is_same_state(const RtState *a, const RtState *b)
 {
-    return a->row == b->row && a->col == b->col && a->cursor_visible == b->cursor_visible &&
-           a->cursor_style == b->cursor_style && a->reverse_screen == b->reverse_screen &&
-           a->video_on == b->video_on && a->app_cursor == b->app_cursor &&
-           a->app_keypad == b->app_keypad && a->new_line == b->new_line &&
-           a->extended == b->extended && a->auto_repeat == b->auto_repeat &&
-           a->smooth_scroll == b->smooth_scroll && a->grm == b->grm && a->national == b->national;
+    return (a->row == b->row) && (a->col == b->col) && (a->cursor_visible == b->cursor_visible) &&
+           (a->cursor_style == b->cursor_style) && (a->reverse_screen == b->reverse_screen) &&
+           (a->video_on == b->video_on) && (a->app_cursor == b->app_cursor) &&
+           (a->app_keypad == b->app_keypad) && (a->new_line == b->new_line) &&
+           (a->extended == b->extended) && (a->auto_repeat == b->auto_repeat) &&
+           (a->smooth_scroll == b->smooth_scroll) && (a->grm == b->grm) && (a->national == b->national);
 }
 
 /* Count a change of the cursor or of a mode since the last call. */
@@ -93,7 +93,7 @@ void rt_roll_up(RtTerm *t, int top, int bottom)
     RtCell(*screen)[RT_MAX_COLS] = t->screens[t->screen];
     RtLineSize *sizes = t->sizes[t->screen];
 
-    if (top == 0 && t->screen == 0 && t->cb.line_off != NULL)
+    if ((top == 0) && (t->screen == 0) && (t->cb.line_off != NULL))
     {
         t->cb.line_off(t->cb.ctx, screen[0], t->cols);
     }
@@ -185,7 +185,7 @@ void rt_tab_forward(RtTerm *t)
 {
     int col = t->col + 1;
 
-    while (col < t->cols && !t->tabs[col])
+    while ((col < t->cols) && !t->tabs[col])
     {
         col++;
     }
@@ -236,7 +236,7 @@ void rt_text_add(char *text, size_t size, const char *more)
 {
     size_t used = strlen(text);
 
-    while (*more != '\0' && used + 1u < size)
+    while ((*more != '\0') && ((used + 1u) < size))
     {
         text[used] = *more;
         used++;
@@ -280,7 +280,7 @@ void rt_report_sequence(RtTerm *t, const char *lead, uint8_t final)
     {
         text_char(name, sizeof name, t->p.marker);
     }
-    for (int i = 0; i < t->p.count && strlen(name) < 64u; i++)
+    for (int i = 0; (i < t->p.count) && (strlen(name) < 64u); i++)
     {
         rt_text_add(name, sizeof name, (i > 0) ? ";" : "");
         rt_text_number(name, sizeof name, t->p.params[i]);
@@ -321,7 +321,7 @@ RtTerm *rt_term_init(void *memory, size_t size, RtModel model, const RtSwitches 
 {
     RtTerm *t = memory;
 
-    if (memory == NULL || size < sizeof *t || ((uintptr_t)memory % alignof(RtTerm)) != 0u)
+    if ((memory == NULL) || (size < sizeof *t) || (((uintptr_t)memory % alignof(RtTerm)) != 0u))
     {
         return NULL;
     }
@@ -415,7 +415,7 @@ void rt_term_feed(RtTerm *term, const uint8_t *data, size_t length)
     {
         rt_parse(term, data[i]);
     }
-    if (term->fields_dirty && term->model == RT_MODEL_TDV2200 && term->sw.grm == RT_GRM_ATTR)
+    if (term->fields_dirty && (term->model == RT_MODEL_TDV2200) && (term->sw.grm == RT_GRM_ATTR))
     {
         rt_tdv_refresh_fields(term);
     }
@@ -440,7 +440,7 @@ int rt_term_cols(const RtTerm *term)
 
 const RtCell *rt_term_row(const RtTerm *term, int row)
 {
-    if (row < 0 || row >= term->rows)
+    if ((row < 0) || (row >= term->rows))
     {
         return NULL;
     }
@@ -449,7 +449,7 @@ const RtCell *rt_term_row(const RtTerm *term, int row)
 
 RtLineSize rt_term_line_size(const RtTerm *term, int row)
 {
-    if (row < 0 || row >= term->rows)
+    if ((row < 0) || (row >= term->rows))
     {
         return RT_LINE_SINGLE;
     }
@@ -463,7 +463,7 @@ uint32_t rt_term_version(const RtTerm *term)
 
 uint32_t rt_term_row_version(const RtTerm *term, int row)
 {
-    return (row >= 0 && row < term->rows) ? term->row_version[row] : 0u;
+    return ((row >= 0) && (row < term->rows)) ? term->row_version[row] : 0u;
 }
 
 void rt_term_state(const RtTerm *term, RtState *state)
@@ -486,7 +486,7 @@ void rt_term_state(const RtTerm *term, RtState *state)
 
 RtLampState rt_term_lamp(const RtTerm *term, int lamp)
 {
-    if (lamp < 0 || lamp >= RT_LAMPS)
+    if ((lamp < 0) || (lamp >= RT_LAMPS))
     {
         return RT_LAMP_OFF;
     }
@@ -499,7 +499,7 @@ void rt_term_clear_key(RtTerm *term)
     {
         return;
     }
-    for (int lamp = 0; term->tdv.cll != 2 && lamp < 3; lamp++)
+    for (int lamp = 0; (term->tdv.cll != 2) && (lamp < 3); lamp++)
     {
         rt_set_lamp(term, lamp, RT_LAMP_OFF); /* with CLL on SYN only the SYN code does this */
     }
@@ -510,7 +510,7 @@ void rt_term_clear_key(RtTerm *term)
 const uint8_t *rt_term_push_key(const RtTerm *term, int key, size_t *length)
 {
     *length = 0u;
-    if (key < 1 || key > RT_PUSH_KEYS || term->push_length[key - 1] == 0u)
+    if ((key < 1) || (key > RT_PUSH_KEYS) || (term->push_length[key - 1] == 0u))
     {
         return NULL;
     }
@@ -532,15 +532,15 @@ uint32_t rt_national_unicode(RtNational set, uint32_t code)
         {0xC4u, 0xD6u, 0xDCu, 0xE4u, 0xF6u, 0xFCu, 0xDFu}, /* German */
     };
 
-    if (set < RT_NATIONAL_NORWEGIAN || set > RT_NATIONAL_GERMAN)
+    if ((set < RT_NATIONAL_NORWEGIAN) || (set > RT_NATIONAL_GERMAN))
     {
         return code;
     }
-    if (code >= 0x5Bu && code <= 0x5Du)
+    if ((code >= 0x5Bu) && (code <= 0x5Du))
     {
         return k_national[set - RT_NATIONAL_NORWEGIAN][code - 0x5Bu];
     }
-    if (code >= 0x7Bu && code <= 0x7Eu)
+    if ((code >= 0x7Bu) && (code <= 0x7Eu))
     {
         return k_national[set - RT_NATIONAL_NORWEGIAN][3u + (code - 0x7Bu)];
     }
@@ -549,15 +549,15 @@ uint32_t rt_national_unicode(RtNational set, uint32_t code)
 
 uint32_t rt_cell_unicode(const RtCell *cell)
 {
-    if (cell->alt_set != 0u || cell->font == 4u)
+    if ((cell->alt_set != 0u) || (cell->font == 4u))
     {
         return 0u;
     }
-    if (cell->font == 2u || cell->font == 3u)
+    if ((cell->font == 2u) || (cell->font == 3u))
     {
         return rt_tdv_set_unicode(cell->font, cell->codepoint);
     }
-    if (cell->font >= 5u && cell->font <= 7u)
+    if ((cell->font >= 5u) && (cell->font <= 7u))
     {
         return rt_national_unicode((RtNational)(cell->font - 4), cell->codepoint);
     }

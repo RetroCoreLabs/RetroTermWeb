@@ -74,7 +74,7 @@ static void test_key(void)
     {
         for (int x = 0; x < 8; x++)
         {
-            CHECK_INT(s_pixels[a.y + 23 + y][a.x + 26 + x], k_a[y][x] == '#' ? BLACK : WHITE);
+            CHECK_INT(s_pixels[a.y + 23 + y][a.x + 26 + x], (k_a[y][x] == '#') ? BLACK : WHITE);
         }
     }
     PIXEL(1578, 459, PANEL);
@@ -123,7 +123,7 @@ static void test_on(void)
                 const int at = rt_vkeyboard_at(x, y);
 
                 changed++;
-                other += (at != left && at != right) ? 1 : 0;
+                other += ((at != left) && (at != right)) ? 1 : 0;
             }
         }
     }
@@ -214,5 +214,5 @@ int main(int argc, char **argv)
         {"sizes", test_sizes},
     };
 
-    return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], argc > 1 ? argv[1] : NULL);
+    return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);
 }

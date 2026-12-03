@@ -22,7 +22,7 @@ void rt_tdv_message_byte(RtTerm *t, uint8_t byte)
 {
     int col = (int)t->p.text_length;
 
-    if (byte < 0x20u || byte > 0x7Eu)
+    if ((byte < 0x20u) || (byte > 0x7Eu))
     {
         return;
     }

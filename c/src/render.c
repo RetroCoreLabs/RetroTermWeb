@@ -25,7 +25,7 @@ typedef struct
 
 static int glyph_height(RtModel model)
 {
-    return model == RT_MODEL_VT100 ? RT_VT_HEIGHT : RT_TDV_HEIGHT;
+    return (model == RT_MODEL_VT100) ? RT_VT_HEIGHT : RT_TDV_HEIGHT;
 }
 
 RtLook rt_render_look(RtModel model)
@@ -108,7 +108,7 @@ static uint32_t foreground_of(const Frame *f, const RtCell *cell)
     {
         return shade(color, false);
     }
-    return (cell->attrs & RT_ATTR_BOLD) != 0u ? shade(color, true) : color;
+    return ((cell->attrs & RT_ATTR_BOLD) != 0u) ? shade(color, true) : color;
 }
 
 static bool is_reversed(const Frame *f, const RtCell *cell)
@@ -118,7 +118,7 @@ static bool is_reversed(const Frame *f, const RtCell *cell)
 
 static bool is_before(int row_a, int col_a, int row_b, int col_b)
 {
-    return row_a < row_b || (row_a == row_b && col_a < col_b);
+    return (row_a < row_b) || ((row_a == row_b) && (col_a < col_b));
 }
 
 static bool is_selected(const RtSelection *s, int row, int col)
@@ -129,10 +129,10 @@ static bool is_selected(const RtSelection *s, int row, int col)
     }
     if (s->block)
     {
-        const bool in_rows = (s->row0 <= s->row1) ? row >= s->row0 && row <= s->row1
-                                                  : row >= s->row1 && row <= s->row0;
-        const bool in_cols = (s->col0 <= s->col1) ? col >= s->col0 && col <= s->col1
-                                                  : col >= s->col1 && col <= s->col0;
+        const bool in_rows = (s->row0 <= s->row1) ? (row >= s->row0) && (row <= s->row1)
+                                                  : (row >= s->row1) && (row <= s->row0);
+        const bool in_cols = (s->col0 <= s->col1) ? (col >= s->col0) && (col <= s->col1)
+                                                  : (col >= s->col1) && (col <= s->col0);
 
         return in_rows && in_cols;
     }
@@ -177,10 +177,10 @@ static void draw_box(const Frame *f, RtRect r, uint32_t color)
 static void draw_character(const Frame *f, int row, int col, const RtCell *cell, uint32_t color)
 {
     const RtLineSize size = f->screen->sizes[row];
-    const bool tall = (size == RT_LINE_TALL_TOP || size == RT_LINE_TALL_BOTTOM);
+    const bool tall = ((size == RT_LINE_TALL_TOP) || (size == RT_LINE_TALL_BOTTOM));
     const RtRect cell_area = cell_rect(f, row, col);
     const RtRect clip = (size == RT_LINE_SINGLE) ? row_rect(f, row) : cell_area;
-    const int top = cell_area.y - (size == RT_LINE_TALL_BOTTOM ? f->cell_h : 0);
+    const int top = cell_area.y - ((size == RT_LINE_TALL_BOTTOM) ? f->cell_h : 0);
     RtGlyphDraw glyph = {.rows = rt_font_glyph(f->screen->model, cell),
                          .height = glyph_height(f->screen->model),
                          .scale_x = cell_area.w / RT_FONT_WIDTH,
@@ -233,9 +233,9 @@ static void draw_cursor(const Frame *f)
 
 static bool is_visible(const Frame *f, const RtCell *cell)
 {
-    return cell->codepoint != 0u && cell->codepoint != 0x20u &&
-           (cell->attrs & RT_ATTR_HIDDEN) == 0u &&
-           ((cell->attrs & RT_ATTR_BLINK) == 0u || f->painter->blink_on);
+    return (cell->codepoint != 0u) && (cell->codepoint != 0x20u) &&
+           ((cell->attrs & RT_ATTR_HIDDEN) == 0u) &&
+           (((cell->attrs & RT_ATTR_BLINK) == 0u) || f->painter->blink_on);
 }
 
 /* Backgrounds first: the second glyph of a bold character may reach into the next cell. */
@@ -277,7 +277,7 @@ static void draw_row(const Frame *f, int row)
                                ? cell_color(f->look, cell->bg, f->look->background)
                                : foreground_of(f, cell));
         }
-        if (f->painter->cursor_row == row && f->painter->cursor_col == col)
+        if ((f->painter->cursor_row == row) && (f->painter->cursor_col == col))
         {
             draw_cursor(f);
         }
@@ -298,7 +298,7 @@ static bool row_blinks(const RtScreen *s, int row)
 
 static bool cursor_blinks(const RtScreen *s)
 {
-    return s->state.cursor_visible && s->state.cursor_style >= RT_CURSOR_BLINK_BLOCK;
+    return s->state.cursor_visible && (s->state.cursor_style >= RT_CURSOR_BLINK_BLOCK);
 }
 
 /* What the surface will show, but for the rows and the count of missing characters. */
@@ -307,7 +307,7 @@ static RtPainter next_state(const Frame *f, const RtPainter *old, uint32_t now_m
     const RtState *state = &f->screen->state;
     RtPainter p = *old;
     const bool shown = state->video_on && state->cursor_visible &&
-                       (!cursor_blinks(f->screen) || ((now_ms / CURSOR_MS) & 1u) == 0u);
+                       (!cursor_blinks(f->screen) || (((now_ms / CURSOR_MS) & 1u) == 0u));
 
     p.valid = true;
     p.surface = *f->surface;
@@ -327,22 +327,22 @@ static RtPainter next_state(const Frame *f, const RtPainter *old, uint32_t now_m
 
 static bool same_surface(const RtSurface *a, const RtSurface *b)
 {
-    return a->pixels == b->pixels && a->width == b->width && a->height == b->height &&
-           a->stride == b->stride && a->format == b->format;
+    return (a->pixels == b->pixels) && (a->width == b->width) && (a->height == b->height) &&
+           (a->stride == b->stride) && (a->format == b->format);
 }
 
 static bool same_look(const RtLook *a, const RtLook *b)
 {
-    return a->foreground == b->foreground && a->background == b->background &&
-           a->cursor == b->cursor && a->selection == b->selection && a->scale_x == b->scale_x &&
-           a->scale_y == b->scale_y &&
-           memcmp(a->palette, b->palette, sizeof a->palette) == 0;
+    return (a->foreground == b->foreground) && (a->background == b->background) &&
+           (a->cursor == b->cursor) && (a->selection == b->selection) && (a->scale_x == b->scale_x) &&
+           (a->scale_y == b->scale_y) &&
+           (memcmp(a->palette, b->palette, sizeof a->palette) == 0);
 }
 
 static bool everything_changed(const RtPainter *a, const RtPainter *b)
 {
-    return !a->valid || a->model != b->model || a->rows != b->rows || a->cols != b->cols ||
-           a->reverse != b->reverse || a->video != b->video ||
+    return !a->valid || (a->model != b->model) || (a->rows != b->rows) || (a->cols != b->cols) ||
+           (a->reverse != b->reverse) || (a->video != b->video) ||
            !same_surface(&a->surface, &b->surface) || !same_look(&a->look, &b->look);
 }
 
@@ -361,24 +361,24 @@ static bool selection_changed(const Frame *f, const RtPainter *old, int row)
 static bool row_changed(const Frame *f, const RtPainter *old, int row)
 {
     const RtPainter *p = f->painter;
-    const bool cursor_same = old->cursor_row == p->cursor_row &&
-                             old->cursor_col == p->cursor_col &&
-                             old->cursor_style == p->cursor_style;
+    const bool cursor_same = (old->cursor_row == p->cursor_row) &&
+                             (old->cursor_col == p->cursor_col) &&
+                             (old->cursor_style == p->cursor_style);
 
-    return old->row_version[row] != f->screen->row_version[row] ||
-           (!cursor_same && (row == old->cursor_row || row == p->cursor_row)) ||
-           (old->blink_on != p->blink_on && row_blinks(f->screen, row)) ||
+    return (old->row_version[row] != f->screen->row_version[row]) ||
+           (!cursor_same && ((row == old->cursor_row) || (row == p->cursor_row))) ||
+           ((old->blink_on != p->blink_on) && row_blinks(f->screen, row)) ||
            ((old->selection.on || f->selection->on) && selection_changed(f, old, row));
 }
 
 /* Add a row to the parts drawn. Returns their number. */
 static int add_rect(RtRect *rects, int max_rects, int count, RtRect r)
 {
-    if (rects == NULL || max_rects <= 0)
+    if ((rects == NULL) || (max_rects <= 0))
     {
         return (count == 0) ? 1 : count;
     }
-    if (count > 0 && (rects[count - 1].y + rects[count - 1].h == r.y || count == max_rects))
+    if ((count > 0) && (((rects[count - 1].y + rects[count - 1].h) == r.y) || (count == max_rects)))
     {
         rects[count - 1].h = r.y + r.h - rects[count - 1].y;
         return count;
@@ -389,8 +389,8 @@ static int add_rect(RtRect *rects, int max_rects, int count, RtRect r)
 
 static bool is_look_valid(const RtLook *look)
 {
-    return look->scale_x >= 1 && look->scale_x <= RT_SCALE_MAX && look->scale_y >= 1 &&
-           look->scale_y <= RT_SCALE_MAX;
+    return (look->scale_x >= 1) && (look->scale_x <= RT_SCALE_MAX) && (look->scale_y >= 1) &&
+           (look->scale_y <= RT_SCALE_MAX);
 }
 
 int rt_render_paint(RtPainter *painter, const RtScreen *screen, const RtLook *look,
@@ -402,7 +402,7 @@ int rt_render_paint(RtPainter *painter, const RtScreen *screen, const RtLook *lo
     int height = 0;
     int count = 0;
 
-    if (painter == NULL || screen == NULL || look == NULL || surface == NULL ||
+    if ((painter == NULL) || (screen == NULL) || (look == NULL) || (surface == NULL) ||
         !is_look_valid(look))
     {
         return RT_RENDER_E_ARGUMENT;
@@ -467,12 +467,12 @@ bool rt_render_cell_at(const RtScreen *screen, const RtLook *look, int x, int y,
     int height = 0;
 
     rt_render_size(screen, look, &width, &height);
-    if (x < 0 || y < 0 || x >= width || y >= height)
+    if ((x < 0) || (y < 0) || (x >= width) || (y >= height))
     {
         return false;
     }
     *row = y / (glyph_height(screen->model) * look->scale_y);
     *col = x / (RT_FONT_WIDTH * look->scale_x *
-                (screen->sizes[*row] == RT_LINE_SINGLE ? 1 : 2));
+                ((screen->sizes[*row] == RT_LINE_SINGLE) ? 1 : 2));
     return true;
 }

@@ -37,7 +37,7 @@ int pty_open(Pty *pty, const char *command, const char *term, int rows, int cols
         }
         else
         {
-            (void)execlp(shell != NULL ? shell : "/bin/sh", "sh", (char *)NULL);
+            (void)execlp((shell != NULL) ? shell : "/bin/sh", "sh", (char *)NULL);
         }
         _exit(127);
     }
@@ -57,7 +57,7 @@ int pty_read(const Pty *pty, uint8_t *data, size_t length)
     {
         return (int)got;
     }
-    return (got < 0 && (errno == EAGAIN || errno == EINTR)) ? 0 : -1;
+    return ((got < 0) && ((errno == EAGAIN) || (errno == EINTR))) ? 0 : -1;
 }
 
 int pty_write(const Pty *pty, const uint8_t *data, size_t length)
@@ -72,11 +72,11 @@ int pty_write(const Pty *pty, const uint8_t *data, size_t length)
             data += put;
             length -= (size_t)put;
         }
-        else if (put < 0 && errno == EAGAIN)
+        else if ((put < 0) && (errno == EAGAIN))
         {
             (void)poll(&wait, 1, 100); /* write is tried again in any case */
         }
-        else if (put < 0 && errno != EINTR)
+        else if ((put < 0) && (errno != EINTR))
         {
             return -1;
         }
@@ -88,7 +88,7 @@ void pty_close(Pty *pty)
 {
     (void)close(pty->fd); /* the command gets a hangup; nothing to do about a failure */
     (void)kill(pty->child, SIGHUP);
-    while (waitpid(pty->child, NULL, 0) < 0 && errno == EINTR)
+    while ((waitpid(pty->child, NULL, 0) < 0) && (errno == EINTR))
     {
         /* again */
     }

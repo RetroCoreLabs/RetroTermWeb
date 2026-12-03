@@ -155,7 +155,7 @@ bool rt_tdv_sgr_bits(const RtTerm *t, int from, uint16_t *attrs)
     {
         bits |= sgr_bit(t->p.params[i]);
     }
-    for (size_t i = 0; i < sizeof k_accepted / sizeof k_accepted[0]; i++)
+    for (size_t i = 0; i < (sizeof k_accepted / sizeof k_accepted[0]); i++)
     {
         if (k_accepted[i] == bits)
         {
@@ -186,7 +186,7 @@ void rt_tdv_sgr(RtTerm *t)
             t->tdv.neutral = true;
             return;
         }
-        if (value == 0 || sgr_bit(value) != 0u)
+        if ((value == 0) || (sgr_bit(value) != 0u))
         {
             known = true;
         }

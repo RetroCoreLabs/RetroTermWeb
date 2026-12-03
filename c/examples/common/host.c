@@ -18,7 +18,7 @@
 
 static void send_bytes(Host *host, const uint8_t *data, size_t length)
 {
-    if (length > 0 && pty_write(&host->pty, data, length) != 0)
+    if ((length > 0) && (pty_write(&host->pty, data, length) != 0))
     {
         host->ended = true;
     }
@@ -65,7 +65,7 @@ int host_open(Host *host, RtModel model, const char *command)
         rt_vk_render_size(HOST_KEYBOARD_PERCENT, &width, &height);
         host->keyboard_surface = make_surface(width, height);
     }
-    if (host->screen_surface.pixels == NULL || (!is_vt && host->keyboard_surface.pixels == NULL))
+    if ((host->screen_surface.pixels == NULL) || (!is_vt && (host->keyboard_surface.pixels == NULL)))
     {
         return -1;
     }
@@ -100,7 +100,7 @@ void host_read(Host *host)
 
         if (got <= 0)
         {
-            host->ended = host->ended || got < 0;
+            host->ended = host->ended || (got < 0);
             return;
         }
         rt_term_feed(host->term, buffer, (size_t)got);
@@ -110,7 +110,7 @@ void host_read(Host *host)
 void host_draw(Host *host, uint32_t now_ms, bool *screen, bool *keys)
 {
     const bool blink_on = ((now_ms / BLINK_MS) & 1u) == 0u;
-    const bool blinked = host->keyboard_blinks && blink_on != host->blink_on;
+    const bool blinked = host->keyboard_blinks && (blink_on != host->blink_on);
     RtLampState lamps[RT_LAMPS];
 
     memcpy(lamps, host->screen.lamps, sizeof lamps);
@@ -118,9 +118,9 @@ void host_draw(Host *host, uint32_t now_ms, bool *screen, bool *keys)
     *screen = rt_render_paint(&host->painter, &host->screen, &host->look, &host->selection,
                               now_ms, &host->screen_surface, NULL, 0) > 0;
     *keys = false;
-    if (host->keyboard_surface.pixels != NULL &&
+    if ((host->keyboard_surface.pixels != NULL) &&
         (host->keyboard_dirty || blinked ||
-         memcmp(lamps, host->screen.lamps, sizeof lamps) != 0))
+         (memcmp(lamps, host->screen.lamps, sizeof lamps) != 0)))
     {
         *keys = rt_vk_render(&host->keyboard, host->screen.lamps, HOST_KEYBOARD_PERCENT, now_ms,
                              &host->keyboard_surface) >= 0;
@@ -130,7 +130,7 @@ void host_draw(Host *host, uint32_t now_ms, bool *screen, bool *keys)
         for (int i = 0; i < RT_LAMPS; i++)
         {
             host->keyboard_blinks =
-                host->keyboard_blinks || host->screen.lamps[i] == RT_LAMP_BLINK;
+                host->keyboard_blinks || (host->screen.lamps[i] == RT_LAMP_BLINK);
         }
     }
 }
@@ -153,7 +153,7 @@ static void carry_out(Host *host, const RtKeyPress *press, const uint8_t *bytes)
             send_bytes(host, text, length);
         }
     }
-    else if (press->bytes == RT_KEYS_E_LOCAL && press->local == RT_LOCAL_CLEAR)
+    else if ((press->bytes == RT_KEYS_E_LOCAL) && (press->local == RT_LOCAL_CLEAR))
     {
         rt_term_clear_key(host->term);
     }
@@ -189,15 +189,15 @@ void host_key(Host *host, int key, unsigned mods)
 static uint32_t next_char(const char **text)
 {
     const uint8_t *at = (const uint8_t *)*text;
-    const int more = at[0] < 0xC0u ? 0 : (at[0] < 0xE0u ? 1 : (at[0] < 0xF0u ? 2 : 3));
-    uint32_t c = more == 0 ? at[0] : at[0] & (0x3Fu >> (unsigned)more);
+    const int more = (at[0] < 0xC0u) ? 0 : ((at[0] < 0xE0u) ? 1 : ((at[0] < 0xF0u) ? 2 : 3));
+    uint32_t c = (more == 0) ? at[0] : at[0] & (0x3Fu >> (unsigned)more);
 
-    for (int i = 1; i <= more && at[i] != 0u; i++)
+    for (int i = 1; (i <= more) && (at[i] != 0u); i++)
     {
         c = (c << 6u) | (at[i] & 0x3Fu);
         (*text)++;
     }
-    *text += c != 0u ? 1 : 0;
+    *text += (c != 0u) ? 1 : 0;
     return c;
 }
 
@@ -205,7 +205,7 @@ void host_text(Host *host, const char *text)
 {
     uint8_t bytes[RT_KEYS_MAX];
 
-    for (uint32_t c = next_char(&text); c != 0u && !host->swallow_text; c = next_char(&text))
+    for (uint32_t c = next_char(&text); (c != 0u) && !host->swallow_text; c = next_char(&text))
     {
         const int length = rt_keys_char(c, 0u, host->keyboard.language,
                                         rt_keys_encoding(host->model), bytes, sizeof bytes);
@@ -240,12 +240,12 @@ void host_mouse(Host *host, int x, int y, bool down, bool move)
 
     if (!down)
     {
-        host->keyboard_dirty = host->keyboard_dirty || host->keyboard.held != 0;
+        host->keyboard_dirty = host->keyboard_dirty || (host->keyboard.held != 0);
         host->keyboard.held = 0;
         host->selecting = false;
         return;
     }
-    if (!move && y >= host->screen_surface.height && host->keyboard_surface.pixels != NULL)
+    if (!move && (y >= host->screen_surface.height) && (host->keyboard_surface.pixels != NULL))
     {
         press_drawn_key(host, x, y - host->screen_surface.height);
         return;
@@ -277,11 +277,11 @@ int host_write_ppm(const char *path, const RtSurface *surface)
         return -1;
     }
     ok = fprintf(f, "P6\n%d %d\n255\n", surface->width, surface->height) > 0;
-    for (int y = 0; ok && y < surface->height; y++)
+    for (int y = 0; ok && (y < surface->height); y++)
     {
         const uint8_t *row = (const uint8_t *)surface->pixels + ((size_t)y * surface->stride);
 
-        for (int x = 0; ok && x < surface->width; x++)
+        for (int x = 0; ok && (x < surface->width); x++)
         {
             uint32_t pixel = 0;
 

@@ -68,18 +68,18 @@ static bool check_answer(int length, const uint8_t *out, Want want, const char *
                          const char *what, const char *detail, int a, int b)
 {
     char text[(2 * RT_KEYS_MAX) + 1];
-    const bool is_code = length > 0 && length <= RT_KEYS_MAX;
+    const bool is_code = (length > 0) && (length <= RT_KEYS_MAX);
 
     to_hex(out, is_code ? length : 0, text);
     if (want.code != NULL)
     {
-        check(is_code && strcmp(text, want.code) == 0, what, detail, a, b);
+        check(is_code && (strcmp(text, want.code) == 0), what, detail, a, b);
     }
     else
     {
         check(length == want.error, what, detail, a, b);
     }
-    return is_code ? (ts != NULL && strcmp(ts, text) == 0) : ts == NULL;
+    return is_code ? ((ts != NULL) && (strcmp(ts, text) == 0)) : ts == NULL;
 }
 
 static const GridCase *grid_case(const char *grid)
@@ -99,7 +99,7 @@ static Want want_grid(const GridCase *row, int bits)
 {
     const bool white = row->color == 0;
 
-    if ((row->flags & 3) != 0 || strcmp(row->grid, "G14") == 0)
+    if (((row->flags & 3) != 0) || (strcmp(row->grid, "G14") == 0))
     {
         return want_error(RT_KEYS_E_LOCAL);
     }
@@ -173,7 +173,7 @@ static const char *universal_control(int vk, int mods)
 {
     static char text[3];
 
-    if (vk == 54 && (mods & 2) != 0)
+    if ((vk == 54) && ((mods & 2) != 0))
     {
         return "1e";
     }
@@ -181,12 +181,12 @@ static const char *universal_control(int vk, int mods)
     {
         return NULL;
     }
-    if (vk >= 'A' && vk <= 'Z')
+    if ((vk >= 'A') && (vk <= 'Z'))
     {
         (void)snprintf(text, sizeof text, "%02x", vk - '@'); /* two digits */
         return text;
     }
-    return vk == 32 || vk == 8 ? "00" : vk == 226 ? "1c" : vk == 221 ? "1d" : NULL;
+    return ((vk == 32) || (vk == 8)) ? "00" : (vk == 226) ? "1c" : (vk == 221) ? "1d" : NULL;
 }
 
 /* TDV2200KeyboardMapper.MapKey. */
@@ -195,7 +195,7 @@ static Want want_tdv_host(int vk, int mods, int modes)
     const bool alt = (mods & 4) != 0;
     const char *grid = alt ? alt_target(vk, (mods & 1) != 0) : s_vk_grid[vk];
 
-    if ((mods == 4 || mods == 5) && grid != NULL)
+    if (((mods == 4) || (mods == 5)) && (grid != NULL))
     {
         return want_grid(grid_case(grid), (mods & 1) | 8);
     }
@@ -203,18 +203,18 @@ static Want want_tdv_host(int vk, int mods, int modes)
     {
         return want_code(universal_control(vk, mods));
     }
-    if (!alt && (vk == 32 || vk == 226))
+    if (!alt && ((vk == 32) || (vk == 226)))
     {
         return want_error(RT_KEYS_E_TEXT); /* the space bar and B0 */
     }
-    if (alt || grid == NULL)
+    if (alt || (grid == NULL))
     {
-        return vk == 8 ? want_code("08") : want_error(RT_KEYS_E_UNKNOWN);
+        return (vk == 8) ? want_code("08") : want_error(RT_KEYS_E_UNKNOWN);
     }
     const GridCase *row = grid_case(grid);
     const bool has_simple = row->codes[0] != NULL;
 
-    return want_grid(row, (mods & 3) | (((modes & 1) != 0 || mods != 0 || !has_simple) ? 8 : 0));
+    return want_grid(row, (mods & 3) | ((((modes & 1) != 0) || (mods != 0) || !has_simple) ? 8 : 0));
 }
 
 static void test_tdv_host(void)
@@ -224,14 +224,14 @@ static void test_tdv_host(void)
     int differ = 0;
     uint8_t out[RT_KEYS_MAX];
 
-    for (int n = 0; n < 256 * 64; n++)
+    for (int n = 0; n < (256 * 64); n++)
     {
         const int vk = n / 64;
         const int mods = (n / 4) % 16;
         const int bits = n % 4;
-        const HostCase *row = &s_tdv_cases[next < ROWS(s_tdv_cases) ? next : 0];
+        const HostCase *row = &s_tdv_cases[(next < ROWS(s_tdv_cases)) ? next : 0];
         const char *ts = NULL;
-        if (row->vk == vk && row->mods == mods && row->modes == bits)
+        if ((row->vk == vk) && (row->mods == mods) && (row->modes == bits))
         {
             ts = row->code;
             next++;
@@ -260,21 +260,21 @@ static void test_vt_host(void)
     int differ = 0;
     uint8_t out[RT_KEYS_MAX];
 
-    for (int n = 0; n < 256 * 32; n++)
+    for (int n = 0; n < (256 * 32); n++)
     {
         const int vk = n / 32;
         const int mods = (n / 2) % 16;
-        const HostCase *row = &s_vt_cases[next < ROWS(s_vt_cases) ? next : 0];
+        const HostCase *row = &s_vt_cases[(next < ROWS(s_vt_cases)) ? next : 0];
         const RtKeyModes modes = {.app_cursor = (n % 2) != 0, .language = RT_LANG_USASCII};
         const char *ts = NULL;
-        if (row->vk == vk && row->mods == mods && row->modes == n % 2)
+        if ((row->vk == vk) && (row->mods == mods) && (row->modes == (n % 2)))
         {
             ts = row->code;
             next++;
         }
         const int length = rt_keys_vt100_host(vk, (unsigned)mods, &modes, out, sizeof out);
-        Want want = ts != NULL ? want_code(ts) : want_error(length);
-        const char *const f13 = vk >= 124 && vk <= 131 ? codes_f13[vk - 124] : NULL;
+        Want want = (ts != NULL) ? want_code(ts) : want_error(length);
+        const char *const f13 = ((vk >= 124) && (vk <= 131)) ? codes_f13[vk - 124] : NULL;
         if (f13 != NULL)
         {
             want = want_code(f13);
@@ -283,7 +283,7 @@ static void test_vt_host(void)
         {
             want = want_code(universal_control(vk, mods));
         }
-        check(want.code != NULL || length == RT_KEYS_E_UNKNOWN || length == RT_KEYS_E_TEXT,
+        check((want.code != NULL) || (length == RT_KEYS_E_UNKNOWN) || (length == RT_KEYS_E_TEXT),
               "vt host", "error", vk, length);
         differ += check_answer(length, out, want, ts, "vt host", "", vk, mods) ? 0 : 1;
     }
@@ -298,20 +298,20 @@ static void test_lookups(void)
     {
         const char *grid = s_vk_grid[vk];
         const RtKeyInfo *info = rt_keys_info(rt_keys_find_host(vk));
-        check(grid == NULL ? info == NULL : info != NULL && strcmp(info->grid, grid) == 0,
+        check((grid == NULL) ? info == NULL : (info != NULL) && (strcmp(info->grid, grid) == 0),
               "find host", "", vk, 0);
     }
     for (int i = 0; i < ROWS(s_name_cases); i++)
     {
         const RtKeyInfo *info = rt_keys_info(rt_keys_find_name(s_name_cases[i].name));
-        check(info != NULL && strcmp(info->grid, s_name_cases[i].grid) == 0, "find name",
+        check((info != NULL) && (strcmp(info->grid, s_name_cases[i].grid) == 0), "find name",
               s_name_cases[i].name, 0, 0);
     }
     for (int vk = 0; vk < 512; vk++)
     {
         const char *grid = alt_target(vk / 2, (vk & 1) != 0);
         const RtKeyInfo *info = rt_keys_info(rt_keys_find_alt(vk / 2, (vk & 1) != 0));
-        check(grid == NULL ? info == NULL : info != NULL && strcmp(info->grid, grid) == 0,
+        check((grid == NULL) ? info == NULL : (info != NULL) && (strcmp(info->grid, grid) == 0),
               "find alt", "", vk / 2, vk & 1);
     }
     for (int i = 0; i < RT_LANG_COUNT; i++)
@@ -325,7 +325,7 @@ static void test_lookups(void)
 
 static bool same_text(const char *a, const char *b)
 {
-    return (a == NULL || b == NULL) ? a == b : strcmp(a, b) == 0;
+    return ((a == NULL) || (b == NULL)) ? a == b : strcmp(a, b) == 0;
 }
 
 static void test_labels(void)
@@ -334,14 +334,14 @@ static void test_labels(void)
     for (int i = 0; i < ROWS(s_label_cases); i++)
     {
         const LabelCase *row = &s_label_cases[i];
-        const bool more = i + 1 < ROWS(s_label_cases) && s_label_cases[i + 1].language != 0;
+        const bool more = ((i + 1) < ROWS(s_label_cases)) && (s_label_cases[i + 1].language != 0);
         const int end = more ? s_label_cases[i + 1].language : RT_LANG_COUNT;
         for (int language = row->language; language < end; language++)
         {
             const RtKeyLabel want = row->label;
             RtKeyLabel label = {NULL, NULL, NULL};
             const int key = rt_keys_find_grid(row->grid);
-            check(rt_keys_label(key, (RtLanguage)language, &label) == 1 &&
+            check((rt_keys_label(key, (RtLanguage)language, &label) == 1) &&
                       same_text(label.primary, want.primary) &&
                       same_text(label.shifted, want.shifted) &&
                       same_text(label.alternative, want.alternative),
@@ -350,7 +350,7 @@ static void test_labels(void)
         }
     }
     printf("labels: %d\n", cases);
-    check(cases == ROWS(s_grid_cases) * RT_LANG_COUNT, "label", "count", cases, 0);
+    check(cases == (ROWS(s_grid_cases) * RT_LANG_COUNT), "label", "count", cases, 0);
 }
 
 /* The code of a character outside ASCII: GetISO646ForLanguage in TDVCharacterSets.cs, the
@@ -371,9 +371,9 @@ static int national_code(int language, uint32_t codepoint)
     static const uint8_t *const sets[] = {no, no, sv, de, NULL, fr, no, NULL, en, de, fi, NULL};
     const uint8_t *set = sets[language];
 
-    for (int i = 0; set != NULL && i < 11; i++)
+    for (int i = 0; (set != NULL) && (i < 11); i++)
     {
-        if (set[i] != 0u && set[i] == codepoint)
+        if ((set[i] != 0u) && (set[i] == codepoint))
         {
             return codes[i];
         }
@@ -389,20 +389,20 @@ static void test_chars(void)
         for (uint32_t codepoint = 0u; codepoint < 0x180u; codepoint++)
         {
             const int code =
-                codepoint < 0x80u ? (int)codepoint : national_code(language, codepoint);
-            const int byte = codepoint < 0x100u ? (int)codepoint : '?';
-            const bool single = code >= 0 || codepoint < 0xA0u; /* C1 controls are one byte */
+                (codepoint < 0x80u) ? (int)codepoint : national_code(language, codepoint);
+            const int byte = (codepoint < 0x100u) ? (int)codepoint : '?';
+            const bool single = (code >= 0) || (codepoint < 0xA0u); /* C1 controls are one byte */
 
-            check(rt_keys_char(codepoint, 0u, (RtLanguage)language, RT_ENCODING_8BIT, out,
-                               sizeof out) == 1 &&
-                      out[0] == (code >= 0 ? code : byte),
+            check((rt_keys_char(codepoint, 0u, (RtLanguage)language, RT_ENCODING_8BIT, out,
+                               sizeof out) == 1) &&
+                      (out[0] == ((code >= 0) ? code : byte)),
                   "char", "8 bit", language, (int)codepoint);
             const int length = rt_keys_char(codepoint, 0u, (RtLanguage)language, RT_ENCODING_UTF8,
                                             out, sizeof out);
 
-            check(single ? length == 1 && out[0] == (code >= 0 ? code : byte)
-                         : length == 2 && out[0] == (0xC0u | (codepoint >> 6u)) &&
-                               out[1] == (0x80u | (codepoint & 0x3Fu)),
+            check(single ? (length == 1) && (out[0] == ((code >= 0) ? code : byte))
+                         : (length == 2) && (out[0] == (0xC0u | (codepoint >> 6u))) &&
+                               (out[1] == (0x80u | (codepoint & 0x3Fu))),
                   "char", "UTF-8", language, (int)codepoint);
         }
     }
@@ -415,7 +415,7 @@ static void check_char(uint32_t codepoint, RtEncoding encoding, const char *want
     const int length =
         rt_keys_char(codepoint, 0u, RT_LANG_NORWEGIAN, encoding, out, sizeof out);
 
-    to_hex(out, length > 0 ? length : 0, text);
+    to_hex(out, (length > 0) ? length : 0, text);
     check(strcmp(text, want) == 0, "char", want, (int)codepoint, length);
 }
 
@@ -467,7 +467,7 @@ static const char *eight_bit(const char *code, char byte[3])
 static Want want_press(const PressCase *row, int bits, char byte[3])
 {
     const GridCase *grid = grid_case(row->grid);
-    const bool text_key = grid->color == 0 && (grid->flags & ~16) == 0;
+    const bool text_key = (grid->color == 0) && ((grid->flags & ~16) == 0);
 
     if (!text_key)
     {
@@ -479,11 +479,11 @@ static Want want_press(const PressCase *row, int bits, char byte[3])
     {
         return want_error(RT_KEYS_E_NO_CODE); /* VirtualKeyboardPanel.axaml.cs; TS sends its label */
     }
-    if (code == NULL && (bits & 2) != 0 && row->codes[bits & ~2] != NULL)
+    if ((code == NULL) && ((bits & 2) != 0) && (row->codes[bits & ~2] != NULL))
     {
         return want_error(RT_KEYS_E_NOTHING); /* a letter outside A to Z */
     }
-    return code == NULL ? want_error(RT_KEYS_E_NO_CODE) : want_code(eight_bit(code, byte));
+    return (code == NULL) ? want_error(RT_KEYS_E_NO_CODE) : want_code(eight_bit(code, byte));
 }
 
 static int vkey_index(const char *grid)
@@ -518,9 +518,9 @@ static void press_row(const PressCase *row, int language, int *differ)
                                 language, bits)
                        ? 0
                        : 1;
-        check(!keyboard.shift && !keyboard.ctrl && keyboard.caps == ((bits & 4) != 0), "press",
+        check(!keyboard.shift && !keyboard.ctrl && (keyboard.caps == ((bits & 4) != 0)), "press",
               "state after", language, bits);
-        check(press.mods == mods && strcmp(rt_keys_info(press.key)->grid, row->grid) == 0, "press",
+        check((press.mods == mods) && (strcmp(rt_keys_info(press.key)->grid, row->grid) == 0), "press",
               "modifiers and key", language, bits);
     }
 }
@@ -532,7 +532,7 @@ static void test_presses(void)
     for (int i = 0; i < ROWS(s_press_cases); i++)
     {
         const PressCase *row = &s_press_cases[i];
-        const bool more = i + 1 < ROWS(s_press_cases) && s_press_cases[i + 1].language != 0;
+        const bool more = ((i + 1) < ROWS(s_press_cases)) && (s_press_cases[i + 1].language != 0);
         const int end = more ? s_press_cases[i + 1].language : RT_LANG_COUNT;
         for (int language = row->language; language < end; language++)
         {
@@ -556,22 +556,22 @@ static void test_layout(void)
     {
         const PlaceCase *row = &s_places[i];
         const int index = vkey_index(row->grid);
-        check(rt_vkeyboard_key(index, &a) == 1 && a.x == row->x && a.y == row->y &&
-                  a.width == row->width && a.height == row->height,
+        check((rt_vkeyboard_key(index, &a) == 1) && (a.x == row->x) && (a.y == row->y) &&
+                  (a.width == row->width) && (a.height == row->height),
               "layout", row->grid, a.x, a.y);
-        check(rt_vkeyboard_at(a.x, a.y) == index &&
-                  rt_vkeyboard_at(a.x + a.width - 1, a.y + a.height - 1) == index,
+        check((rt_vkeyboard_at(a.x, a.y) == index) &&
+                  (rt_vkeyboard_at(a.x + a.width - 1, a.y + a.height - 1) == index),
               "at", row->grid, 0, 0);
         for (int j = 0; j < index; j++)
         {
             (void)rt_vkeyboard_key(j, &b); /* j is below the count */
-            check(a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height ||
-                      b.y >= a.y + a.height,
+            check((a.x >= (b.x + b.width)) || (b.x >= (a.x + a.width)) || (a.y >= (b.y + b.height)) ||
+                      (b.y >= (a.y + a.height)),
                   "overlap", row->grid, index, j);
         }
     }
     rt_vkeyboard_size(&width, &height);
-    check(width == 1579 && height == 460, "size", "full", width, height);
+    check((width == 1579) && (height == 460), "size", "full", width, height);
     check(rt_vkeyboard_at(1065, 5) == RT_KEYS_E_UNKNOWN, "at", "gap", 0, 0);
 }
 
@@ -585,16 +585,16 @@ static void test_lamps(void)
 
     for (int lamp = 0; lamp < RT_LAMPS; lamp++)
     {
-        check(rt_vkeyboard_lamp(lamp, &x, &y, &label) == 1 && strcmp(label, names[lamp]) == 0,
+        check((rt_vkeyboard_lamp(lamp, &x, &y, &label) == 1) && (strcmp(label, names[lamp]) == 0),
               "lamp", names[lamp], x, y);
         /* No key within the lamp or its label, and the lamps are apart. */
-        check(rt_vkeyboard_at(x - 20, y) == RT_KEYS_E_UNKNOWN &&
-                  rt_vkeyboard_at(x + 80, y) == RT_KEYS_E_UNKNOWN && x >= before + 100,
+        check((rt_vkeyboard_at(x - 20, y) == RT_KEYS_E_UNKNOWN) &&
+                  (rt_vkeyboard_at(x + 80, y) == RT_KEYS_E_UNKNOWN) && (x >= (before + 100)),
               "lamp place", names[lamp], x, y);
         before = x;
     }
-    check(rt_vkeyboard_lamp(RT_LAMPS, &x, &y, &label) == RT_KEYS_E_ARGUMENT &&
-              rt_vkeyboard_lamp(-1, &x, &y, &label) == RT_KEYS_E_ARGUMENT,
+    check((rt_vkeyboard_lamp(RT_LAMPS, &x, &y, &label) == RT_KEYS_E_ARGUMENT) &&
+              (rt_vkeyboard_lamp(-1, &x, &y, &label) == RT_KEYS_E_ARGUMENT),
           "lamp", "none", 0, 0);
 }
 
@@ -606,24 +606,24 @@ static void test_answers(void)
     uint8_t out[RT_KEYS_MAX];
     RtKeyPress press = rt_vkeyboard_press(&keyboard, vkey_index("G8"), 0u, out, sizeof out);
 
-    check(press.bytes == RT_KEYS_E_PUSH && press.push == 16 && press.mods == RT_MOD_SHIFT &&
-              press.local == RT_LOCAL_NONE,
+    check((press.bytes == RT_KEYS_E_PUSH) && (press.push == 16) && (press.mods == RT_MOD_SHIFT) &&
+              (press.local == RT_LOCAL_NONE),
           "answer", "P16", press.push, 0);
     press = rt_vkeyboard_press(&keyboard, vkey_index("G14"), RT_MOD_CTRL, out, sizeof out);
-    check(press.bytes == RT_KEYS_E_LOCAL && press.local == RT_LOCAL_ONLINE &&
-              press.mods == RT_MOD_CTRL && press.push == 0,
+    check((press.bytes == RT_KEYS_E_LOCAL) && (press.local == RT_LOCAL_ONLINE) &&
+              (press.mods == RT_MOD_CTRL) && (press.push == 0),
           "answer", "LOCAL", press.bytes, 0);
     press = rt_vkeyboard_press(&keyboard, vkey_index("B99"), 0u, out, sizeof out);
-    check(press.bytes == RT_KEYS_E_LOCAL && press.local == RT_LOCAL_SHIFT, "answer", "SHIFT",
+    check((press.bytes == RT_KEYS_E_LOCAL) && (press.local == RT_LOCAL_SHIFT), "answer", "SHIFT",
           press.bytes, 0);
     press = rt_keys_tdv_host('2', RT_MOD_ALT, &off, out, sizeof out);
-    check(press.bytes == RT_KEYS_E_PUSH && press.push == 2, "answer", "ALT 2", press.push, 0);
+    check((press.bytes == RT_KEYS_E_PUSH) && (press.push == 2), "answer", "ALT 2", press.push, 0);
     press = rt_keys_tdv_host(RT_HOST_F1 + 1, RT_MOD_ALT | RT_MOD_SHIFT, &off, out, sizeof out);
-    check(press.bytes == RT_KEYS_E_PUSH && press.push == 10 &&
-              press.mods == (RT_MOD_ALT | RT_MOD_SHIFT),
+    check((press.bytes == RT_KEYS_E_PUSH) && (press.push == 10) &&
+              (press.mods == (RT_MOD_ALT | RT_MOD_SHIFT)),
           "answer", "ALT SHIFT F2", press.push, 0);
     press = rt_keys_tdv_host('H', RT_MOD_ALT, &off, out, sizeof out);
-    check(press.bytes == 5 && press.key == rt_keys_find_grid("G53"), "answer", "ALT H",
+    check((press.bytes == 5) && (press.key == rt_keys_find_grid("G53")), "answer", "ALT H",
           press.bytes, press.key);
     press = rt_keys_tdv_host('H', RT_MOD_ALT, NULL, out, sizeof out);
     check(press.bytes == RT_KEYS_E_ARGUMENT, "answer", "NULL", press.bytes, 0);
@@ -768,8 +768,8 @@ static void test_errors(void)
     refuse("C11", RT_MOD_CTRL, false, RT_KEYS_E_NOTHING);
     refuse("D54", 0u, false, RT_KEYS_E_NO_CODE);
     refuse("Z9", 0u, false, RT_KEYS_E_UNKNOWN);
-    check(rt_keys_tdv_code(rt_keys_find_grid("G53"), 0u, &modes, out, 4u) == RT_KEYS_E_SPACE &&
-              out[0] == 0xAAu,
+    check((rt_keys_tdv_code(rt_keys_find_grid("G53"), 0u, &modes, out, 4u) == RT_KEYS_E_SPACE) &&
+              (out[0] == 0xAAu),
           "error", "space", 0, 0);
     check(rt_keys_tdv_code(0, 0u, NULL, out, 4u) == RT_KEYS_E_ARGUMENT, "error", "NULL", 0, 0);
     check(rt_keys_tdv_code(-1, 0u, &modes, out, 4u) == RT_KEYS_E_UNKNOWN, "error", "key", 0, 0);
@@ -799,21 +799,21 @@ static void test_keyboard_state(void)
     RtVKeyboard keyboard = {.language = RT_LANG_NORWEGIAN};
     uint8_t out[RT_KEYS_MAX];
 
-    check(click(&keyboard, "B99", out) == RT_KEYS_E_LOCAL && keyboard.shift, "state", "shift", 0,
+    check((click(&keyboard, "B99", out) == RT_KEYS_E_LOCAL) && keyboard.shift, "state", "shift", 0,
           0);
     check(rt_vkeyboard_is_on(&keyboard, vkey_index("B11")), "state", "both shifts", 0, 0);
     check(rt_keys_push_number(rt_keys_find_grid("G8"), rt_vkeyboard_mods(&keyboard)) == 16,
           "state", "P16", 0, 0);
-    check(click(&keyboard, "C1", out) == 1 && out[0] == 'A', "state", "A", out[0], 0);
-    check(click(&keyboard, "C1", out) == 1 && out[0] == 'a', "state", "a", out[0], 0);
-    check(click(&keyboard, "C0", out) == RT_KEYS_E_LOCAL && keyboard.lock, "state", "lock", 0, 0);
+    check((click(&keyboard, "C1", out) == 1) && (out[0] == 'A'), "state", "A", out[0], 0);
+    check((click(&keyboard, "C1", out) == 1) && (out[0] == 'a'), "state", "a", out[0], 0);
+    check((click(&keyboard, "C0", out) == RT_KEYS_E_LOCAL) && keyboard.lock, "state", "lock", 0, 0);
     check(rt_vkeyboard_has_lamp(vkey_index("C0")) && rt_vkeyboard_has_lamp(vkey_index("E0")) &&
               !rt_vkeyboard_has_lamp(vkey_index("B99")),
           "state", "lamps", 0, 0);
     check(rt_vkeyboard_is_on(&keyboard, vkey_index("C0")) &&
               !rt_vkeyboard_is_on(&keyboard, vkey_index("E0")),
           "state", "lit", 0, 0);
-    check(click(&keyboard, "E1", out) == 1 && out[0] == '1', "state", "locked 1", out[0], 0);
+    check((click(&keyboard, "E1", out) == 1) && (out[0] == '1'), "state", "locked 1", out[0], 0);
     keyboard.held = vkey_index("C1") + 1;
     check(rt_vkeyboard_is_on(&keyboard, vkey_index("C1")) &&
               !rt_vkeyboard_is_on(&keyboard, vkey_index("C2")),
@@ -821,10 +821,10 @@ static void test_keyboard_state(void)
     keyboard.held = 0;
     check(!rt_vkeyboard_is_on(&keyboard, vkey_index("C1")), "state", "not held", 0, 0);
     check(click(&keyboard, "G53", out) == RT_KEYS_E_LOCKED, "state", "locked G53", 0, 0);
-    check(click(&keyboard, "C0", out) == RT_KEYS_E_LOCAL && !keyboard.lock, "state", "unlock", 0,
+    check((click(&keyboard, "C0", out) == RT_KEYS_E_LOCAL) && !keyboard.lock, "state", "unlock", 0,
           0);
     check(click(&keyboard, "D0", out) == RT_KEYS_E_LOCAL, "state", "ctrl", 0, 0);
-    check(click(&keyboard, "C1", out) == 1 && out[0] == 1u, "state", "ctrl A", out[0], 0);
+    check((click(&keyboard, "C1", out) == 1) && (out[0] == 1u), "state", "ctrl A", out[0], 0);
     check(click(&keyboard, "G2", out) == RT_KEYS_E_PUSH, "state", "push", 0, 0);
     check(rt_vkeyboard_press(&keyboard, 999, 0u, out, sizeof out).bytes == RT_KEYS_E_ARGUMENT,
           "state", "index", 0, 0);
@@ -838,7 +838,7 @@ static void test_modes(void)
     state.app_keypad = true;
     const RtKeyModes modes = rt_keys_modes(&state, RT_LANG_SWISS);
     check(modes.extended && modes.app_keypad && !modes.app_cursor && !modes.new_line &&
-              modes.language == RT_LANG_SWISS,
+              (modes.language == RT_LANG_SWISS),
           "modes", "", 0, 0);
 }
 
@@ -860,5 +860,5 @@ int main(void)
     test_keyboard_state();
     test_modes();
     printf("%d checks, %d failures\n", g_checks, g_failures);
-    return g_failures == 0 ? 0 : 1;
+    return (g_failures == 0) ? 0 : 1;
 }

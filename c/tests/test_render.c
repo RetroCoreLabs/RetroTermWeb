@@ -194,7 +194,7 @@ static void test_scale_glyph(void)
     {
         for (int x = 0; x < 16; x++)
         {
-            CHECK_INT(pixels[y][x], k_twice[y][x] == '#' ? FG : BG);
+            CHECK_INT(pixels[y][x], (k_twice[y][x] == '#') ? FG : BG);
         }
     }
     close_fixture(&p.f);
@@ -453,7 +453,7 @@ static void test_columns(void)
     open_picture(&p, RT_MODEL_VT100);
     show(&p, "\x1b[?3h\x1b[1;132HA");
     rt_render_size(&p.screen, &p.look, &width, &height);
-    CHECK_INT(width, RT_MAX_COLS >= 132 ? 1056 : 640);
+    CHECK_INT(width, (RT_MAX_COLS >= 132) ? 1056 : 640);
     CHECK_INT(height, 240);
     if (RT_MAX_COLS >= 132)
     {
@@ -550,5 +550,5 @@ int main(int argc, char **argv)
         {"cell_at", test_cell_at},
     };
 
-    return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], argc > 1 ? argv[1] : NULL);
+    return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);
 }

@@ -14,7 +14,7 @@
 
 int rt_param(const RtTerm *t, int index, int fallback)
 {
-    if (index >= t->p.count || t->p.params[index] == 0)
+    if ((index >= t->p.count) || (t->p.params[index] == 0))
     {
         return fallback;
     }
@@ -95,11 +95,11 @@ static void start_utf8(RtTerm *t, uint8_t byte)
 
 static void ground(RtTerm *t, uint8_t byte)
 {
-    if (byte >= 0x20u && byte <= 0x7Eu)
+    if ((byte >= 0x20u) && (byte <= 0x7Eu))
     {
         print(t, byte);
     }
-    else if (byte == 0x9Bu && t->sw.extended)
+    else if ((byte == 0x9Bu) && t->sw.extended)
     {
         clear_sequence(&t->p);
         t->p.state = PS_CSI;
@@ -176,19 +176,19 @@ static void dispatch_osc(RtTerm *t)
     int number = 0;
 
     p->text[p->text_length] = 0u;
-    while (at < p->text_length && p->text[at] >= '0' && p->text[at] <= '9' && number < 1000)
+    while ((at < p->text_length) && (p->text[at] >= '0') && (p->text[at] <= '9') && (number < 1000))
     {
         number = (number * 10) + (p->text[at] - '0');
         at++;
     }
-    if (p->text[at] == ';' && at > 0u && (number == 0 || number == 2))
+    if ((p->text[at] == ';') && (at > 0u) && ((number == 0) || (number == 2)))
     {
         if (t->cb.title != NULL)
         {
             t->cb.title(t->cb.ctx, (const char *)&p->text[at + 1u]);
         }
     }
-    else if (!(p->text[at] == ';' && number == 1)) /* icon name: nothing to show it in, as TS */
+    else if (!((p->text[at] == ';') && (number == 1))) /* icon name: nothing to show it in, as TS */
     {
         rt_report(t, "OSC");
     }
@@ -199,7 +199,7 @@ static void load_push_key(RtTerm *t)
 {
     Parser *p = &t->p;
 
-    if (p->text_length < 3u || p->push_high >= 0 || p->push_key < 1)
+    if ((p->text_length < 3u) || (p->push_high >= 0) || (p->push_key < 1))
     {
         rt_report(t, "DCS P incomplete");
         return;
@@ -218,7 +218,7 @@ static void lamp_byte(RtTerm *t, uint8_t byte)
 {
     Parser *p = &t->p;
 
-    if (p->text_length >= 3u || (p->text_length == 1u && (byte < '1' || byte > '4')))
+    if ((p->text_length >= 3u) || ((p->text_length == 1u) && ((byte < '1') || (byte > '4'))))
     {
         p->state = PS_GROUND;
         rt_report(t, "DCS L error");
@@ -239,7 +239,7 @@ static void load_lamp(RtTerm *t)
         rt_report(t, "DCS L incomplete");
         return;
     }
-    if (p->text[2] >= '0' && p->text[2] <= '2')
+    if ((p->text[2] >= '0') && (p->text[2] <= '2'))
     {
         rt_set_lamp(t, p->text[1] - '1', k_states[p->text[2] - '0']);
     }
@@ -254,7 +254,7 @@ static void dispatch_string(RtTerm *t, ParseState state)
     {
         dispatch_osc(t);
     }
-    else if (state == PS_STRING && is_tdv(t) && p->string_kind == '^')
+    else if ((state == PS_STRING) && is_tdv(t) && (p->string_kind == '^'))
     {
         t->message_shown = true;
     }
@@ -262,11 +262,11 @@ static void dispatch_string(RtTerm *t, ParseState state)
     {
         rt_report(t, (p->string_kind == '^') ? "PM" : (p->string_kind == 'X') ? "SOS" : "APC");
     }
-    else if (is_tdv(t) && p->text_length > 0u && p->text[0] == 'P')
+    else if (is_tdv(t) && (p->text_length > 0u) && (p->text[0] == 'P'))
     {
         load_push_key(t);
     }
-    else if (is_tdv(t) && p->text_length > 0u && p->text[0] == 'L')
+    else if (is_tdv(t) && (p->text_length > 0u) && (p->text[0] == 'L'))
     {
         load_lamp(t);
     }
@@ -276,22 +276,22 @@ static void dispatch_string(RtTerm *t, ParseState state)
     }
     else
     {
-        name[4] = (char)((p->text[0] >= 0x20u && p->text[0] <= 0x7Eu) ? p->text[0] : '?');
+        name[4] = (char)(((p->text[0] >= 0x20u) && (p->text[0] <= 0x7Eu)) ? p->text[0] : '?');
         rt_report(t, name);
     }
 }
 
 static int hex_value(uint8_t byte)
 {
-    if (byte >= '0' && byte <= '9')
+    if ((byte >= '0') && (byte <= '9'))
     {
         return byte - '0';
     }
-    if (byte >= 'A' && byte <= 'F')
+    if ((byte >= 'A') && (byte <= 'F'))
     {
         return byte - 'A' + 10;
     }
-    if (byte >= 'a' && byte <= 'f')
+    if ((byte >= 'a') && (byte <= 'f'))
     {
         return byte - 'a' + 10;
     }
@@ -314,7 +314,7 @@ static bool push_byte(Parser *p, uint8_t byte)
 
     if (p->text_length < 3u)
     {
-        if (value < 0 || value > 9)
+        if ((value < 0) || (value > 9))
         {
             return false;
         }
@@ -323,7 +323,7 @@ static bool push_byte(Parser *p, uint8_t byte)
         if (p->text_length == 3u)
         {
             p->push_key = ((p->text[1] - '0') * 10) + (p->text[2] - '0');
-            return p->push_key >= 1 && p->push_key <= RT_PUSH_KEYS;
+            return (p->push_key >= 1) && (p->push_key <= RT_PUSH_KEYS);
         }
         return true;
     }
@@ -334,7 +334,7 @@ static bool push_byte(Parser *p, uint8_t byte)
     if (p->push_high < 0)
     {
         p->push_high = value;
-        return p->text_length - 3u < push_capacity(p->push_key);
+        return (p->text_length - 3u) < push_capacity(p->push_key);
     }
     p->text[p->text_length] = (uint8_t)((p->push_high << 4u) | value);
     p->text_length++;
@@ -346,12 +346,12 @@ static void string_byte(RtTerm *t, uint8_t byte)
 {
     Parser *p = &t->p;
 
-    if (p->state == PS_DCS && is_tdv(t) && p->text_length > 0u && p->text[0] == 'L')
+    if ((p->state == PS_DCS) && is_tdv(t) && (p->text_length > 0u) && (p->text[0] == 'L'))
     {
         lamp_byte(t, byte);
         return;
     }
-    if (byte == 0x9Cu || (byte == 0x07u && p->state == PS_OSC))
+    if ((byte == 0x9Cu) || ((byte == 0x07u) && (p->state == PS_OSC)))
     {
         ParseState state = p->state;
 
@@ -359,7 +359,7 @@ static void string_byte(RtTerm *t, uint8_t byte)
         dispatch_string(t, state);
         return;
     }
-    if (p->state == PS_DCS && is_tdv(t) && p->text_length > 0u && p->text[0] == 'P')
+    if ((p->state == PS_DCS) && is_tdv(t) && (p->text_length > 0u) && (p->text[0] == 'P'))
     {
         if (!push_byte(p, byte))
         {
@@ -368,12 +368,12 @@ static void string_byte(RtTerm *t, uint8_t byte)
         }
         return;
     }
-    if (p->state == PS_STRING && is_tdv(t) && p->string_kind == '^')
+    if ((p->state == PS_STRING) && is_tdv(t) && (p->string_kind == '^'))
     {
         rt_tdv_message_byte(t, byte);
         return;
     }
-    if (p->text_length + 1u < RT_STRING_MAX)
+    if ((p->text_length + 1u) < RT_STRING_MAX)
     {
         p->text[p->text_length] = byte;
         p->text_length++;
@@ -397,7 +397,7 @@ static void escape_byte(RtTerm *t, uint8_t byte)
     }
     if (from != PS_GROUND)
     {
-        if (from == PS_STRING && is_tdv(t) && p->string_kind == '^')
+        if ((from == PS_STRING) && is_tdv(t) && (p->string_kind == '^'))
         {
             rt_tdv_message_end(t);
         }
@@ -416,20 +416,20 @@ static void escape_byte(RtTerm *t, uint8_t byte)
     {
         start_string(t, byte, PS_DCS);
     }
-    else if (byte == '_' || byte == '^' || byte == 'X')
+    else if ((byte == '_') || (byte == '^') || (byte == 'X'))
     {
         start_string(t, byte, PS_STRING);
-        if (byte == '^' && is_tdv(t))
+        if ((byte == '^') && is_tdv(t))
         {
             rt_tdv_message_start(t);
         }
     }
-    else if (byte >= 0x20u && byte <= 0x2Fu)
+    else if ((byte >= 0x20u) && (byte <= 0x2Fu))
     {
         add_intermediate(p, byte);
         p->state = PS_ESC_INTER;
     }
-    else if (byte >= 0x30u && byte <= 0x7Eu)
+    else if ((byte >= 0x30u) && (byte <= 0x7Eu))
     {
         dispatch_escape(t, byte);
     }
@@ -445,11 +445,11 @@ static void escape_byte(RtTerm *t, uint8_t byte)
 
 static void escape_inter_byte(RtTerm *t, uint8_t byte)
 {
-    if (byte >= 0x20u && byte <= 0x2Fu)
+    if ((byte >= 0x20u) && (byte <= 0x2Fu))
     {
         add_intermediate(&t->p, byte);
     }
-    else if (byte >= 0x30u && byte <= 0x7Eu)
+    else if ((byte >= 0x30u) && (byte <= 0x7Eu))
     {
         dispatch_escape(t, byte);
     }
@@ -474,7 +474,7 @@ static void add_digit(RtTerm *t, uint8_t byte)
     }
     int value = (p->params[p->count - 1] * 10) + (byte - '0');
 
-    if (is_tdv(t) && p->marker == 0u && value > TDV_PARAM_MAX)
+    if (is_tdv(t) && (p->marker == 0u) && (value > TDV_PARAM_MAX))
     {
         p->state = PS_CSI_IGNORE;
         return;
@@ -511,7 +511,7 @@ static void csi_control(RtTerm *t, uint8_t byte)
         rt_report(t, "CSI broken by a control code");
         return;
     }
-    if (byte == 0x18u || byte == 0x1Au)
+    if ((byte == 0x18u) || (byte == 0x1Au))
     {
         t->p.state = PS_GROUND;
         return;
@@ -529,31 +529,31 @@ static void csi_byte(RtTerm *t, uint8_t byte)
     }
     else if (p->state == PS_CSI_IGNORE)
     {
-        if (byte >= 0x40u && byte <= 0x7Eu)
+        if ((byte >= 0x40u) && (byte <= 0x7Eu))
         {
             p->state = PS_GROUND;
             rt_report_sequence(t, "CSI limit", byte);
         }
     }
-    else if (byte >= 0x40u && byte <= 0x7Eu)
+    else if ((byte >= 0x40u) && (byte <= 0x7Eu))
     {
         dispatch_csi(t, byte);
     }
-    else if (byte >= 0x20u && byte <= 0x2Fu)
+    else if ((byte >= 0x20u) && (byte <= 0x2Fu))
     {
         add_intermediate(p, byte);
         p->state = PS_CSI_INTER;
     }
-    else if (p->state == PS_CSI && byte >= '0' && byte <= '9')
+    else if ((p->state == PS_CSI) && (byte >= '0') && (byte <= '9'))
     {
         add_digit(t, byte);
     }
-    else if (p->state == PS_CSI && byte == ';')
+    else if ((p->state == PS_CSI) && (byte == ';'))
     {
         add_separator(t);
     }
-    else if (p->state == PS_CSI && byte >= 0x3Cu && byte <= 0x3Fu && p->count == 0 &&
-             p->marker == 0u)
+    else if ((p->state == PS_CSI) && (byte >= 0x3Cu) && (byte <= 0x3Fu) && (p->count == 0) &&
+             (p->marker == 0u))
     {
         p->marker = byte;
     }
@@ -572,7 +572,7 @@ static void start_escape(RtTerm *t)
         /* 2215 3.1: only ESC Q counts; the ESC of anything else is ignored. */
         p->string_state = PS_GROUND;
     }
-    else if (p->state == PS_OSC || p->state == PS_DCS || p->state == PS_STRING)
+    else if ((p->state == PS_OSC) || (p->state == PS_DCS) || (p->state == PS_STRING))
     {
         p->string_state = p->state;
     }
@@ -624,7 +624,7 @@ void rt_parse(RtTerm *t, uint8_t byte)
         rt_tdv_dle_byte(t, byte);
         return;
     }
-    if (byte == 0x1Bu && is_tdv(t) && t->sw.grm == RT_GRM_ATTR && t->so_active)
+    if ((byte == 0x1Bu) && is_tdv(t) && (t->sw.grm == RT_GRM_ATTR) && t->so_active)
     {
         return; /* 2215 4.2.3: ESC between SO and SI is ignored */
     }

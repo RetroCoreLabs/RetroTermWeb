@@ -32,7 +32,7 @@ static size_t find(const uint16_t *table, size_t size, uint32_t value)
 {
     for (size_t i = 0; i < size; i++)
     {
-        if (table[i] != 0u && table[i] == value)
+        if ((table[i] != 0u) && (table[i] == value))
         {
             return i;
         }
@@ -46,9 +46,9 @@ const uint8_t *rt_font_tdv_unicode(uint32_t codepoint)
     {
         return g_rt_font_tdv2200[codepoint];
     }
-    if (codepoint == 0xD6u || codepoint == 0xDFu)
+    if ((codepoint == 0xD6u) || (codepoint == 0xDFu))
     {
-        return g_rt_font_tdv2200[codepoint == 0xD6u ? O_UMLAUT : SHARP_S];
+        return g_rt_font_tdv2200[(codepoint == 0xD6u) ? O_UMLAUT : SHARP_S];
     }
     size_t at = find(k_letters, ROWS(k_letters), codepoint);
 
@@ -69,14 +69,14 @@ const uint8_t *rt_font_tdv_unicode(uint32_t codepoint)
 /* The ROM position of a line drawing character is its place in DEC's set, 5F to 7E. */
 static const uint8_t *vt100_glyph(uint32_t codepoint)
 {
-    for (uint32_t i = 0u; codepoint >= SET_SIZE && i < 32u; i++)
+    for (uint32_t i = 0u; (codepoint >= SET_SIZE) && (i < 32u); i++)
     {
         if (rt_vt_line_drawing(0x5Fu + i) == codepoint)
         {
             return g_rt_font_vt100[i];
         }
     }
-    return codepoint < SET_SIZE ? g_rt_font_vt100[codepoint] : NULL;
+    return (codepoint < SET_SIZE) ? g_rt_font_vt100[codepoint] : NULL;
 }
 
 const uint8_t *rt_font_glyph(RtModel model, const RtCell *cell)
@@ -85,11 +85,11 @@ const uint8_t *rt_font_glyph(RtModel model, const RtCell *cell)
     {
         return vt100_glyph(cell->codepoint);
     }
-    if (cell->font >= 2u && cell->font <= 4u && cell->codepoint < SET_SIZE)
+    if ((cell->font >= 2u) && (cell->font <= 4u) && (cell->codepoint < SET_SIZE))
     {
         return g_rt_font_tdv2200[((cell->font - 1u) * SET_SIZE) + cell->codepoint];
     }
-    if (cell->font >= 5u && cell->font <= 7u)
+    if ((cell->font >= 5u) && (cell->font <= 7u))
     {
         return rt_font_tdv_unicode(
             rt_national_unicode((RtNational)(cell->font - 4), cell->codepoint));

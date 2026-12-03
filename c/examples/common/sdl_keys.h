@@ -44,23 +44,23 @@ static int sdl_host_key(int scancode)
         {SDL_SCANCODE_KP_ENTER, RT_HOST_PAD_ENTER},
     };
 
-    if (scancode >= SDL_SCANCODE_A && scancode <= SDL_SCANCODE_Z)
+    if ((scancode >= SDL_SCANCODE_A) && (scancode <= SDL_SCANCODE_Z))
     {
         return 'A' + (scancode - SDL_SCANCODE_A);
     }
-    if (scancode >= SDL_SCANCODE_1 && scancode <= SDL_SCANCODE_9)
+    if ((scancode >= SDL_SCANCODE_1) && (scancode <= SDL_SCANCODE_9))
     {
         return '1' + (scancode - SDL_SCANCODE_1);
     }
-    if (scancode >= SDL_SCANCODE_F1 && scancode <= SDL_SCANCODE_F12)
+    if ((scancode >= SDL_SCANCODE_F1) && (scancode <= SDL_SCANCODE_F12))
     {
         return RT_HOST_F1 + (scancode - SDL_SCANCODE_F1);
     }
-    if (scancode >= SDL_SCANCODE_KP_1 && scancode <= SDL_SCANCODE_KP_9)
+    if ((scancode >= SDL_SCANCODE_KP_1) && (scancode <= SDL_SCANCODE_KP_9))
     {
         return RT_HOST_PAD_0 + 1 + (scancode - SDL_SCANCODE_KP_1);
     }
-    for (unsigned i = 0; i < sizeof k_keys / sizeof k_keys[0]; i++)
+    for (unsigned i = 0; i < (sizeof k_keys / sizeof k_keys[0]); i++)
     {
         if (k_keys[i].scancode == scancode)
         {

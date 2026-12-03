@@ -110,7 +110,7 @@ const char *rt_keys_error_name(int error)
     case RT_KEYS_E_NO_CODE:
         return "character has no 7-bit code";
     default:
-        return error > 0 ? "no error" : "unknown error";
+        return (error > 0) ? "no error" : "unknown error";
     }
 }
 
@@ -121,7 +121,7 @@ int rt_keys_count(void)
 
 const RtKeyInfo *rt_keys_info(int key)
 {
-    return (key >= 0 && key < rt_keys_count()) ? &g_rt_key_defs[key].info : NULL;
+    return ((key >= 0) && (key < rt_keys_count())) ? &g_rt_key_defs[key].info : NULL;
 }
 
 int rt_keys_find_grid(const char *grid)
@@ -142,12 +142,12 @@ int rt_keys_find_grid(const char *grid)
 
 static char lower(char c)
 {
-    return (c >= 'A' && c <= 'Z') ? (char)(c + ('a' - 'A')) : c;
+    return ((c >= 'A') && (c <= 'Z')) ? (char)(c + ('a' - 'A')) : c;
 }
 
 static bool same_name(const char *a, const char *b)
 {
-    while (*a != '\0' && lower(*a) == lower(*b))
+    while ((*a != '\0') && (lower(*a) == lower(*b)))
     {
         a++;
         b++;
@@ -185,7 +185,7 @@ int rt_keys_find_host(int host)
     {
         return rt_keys_find_grid("B54");
     }
-    for (int i = 0; host > 0 && i < rt_keys_count(); i++)
+    for (int i = 0; (host > 0) && (i < rt_keys_count()); i++)
     {
         if (g_rt_key_defs[i].info.host == host)
         {
@@ -198,11 +198,11 @@ int rt_keys_find_host(int host)
 int rt_keys_find_alt(int host, bool shift)
 {
     int push = 0;
-    if (host >= RT_HOST_F1 && host < RT_HOST_F1 + 8)
+    if ((host >= RT_HOST_F1) && (host < (RT_HOST_F1 + 8)))
     {
         push = host - RT_HOST_F1 + 1;
     }
-    else if (!shift && host >= '1' && host <= '8')
+    else if (!shift && (host >= '1') && (host <= '8'))
     {
         push = host - '0';
     }
@@ -211,7 +211,7 @@ int rt_keys_find_alt(int host, bool shift)
         const char grid[3] = {'G', (char)('0' + push), '\0'};
         return rt_keys_find_grid(grid);
     }
-    for (size_t i = 0; !shift && i < ROWS(s_alt); i++)
+    for (size_t i = 0; !shift && (i < ROWS(s_alt)); i++)
     {
         if (s_alt[i].host == host)
         {
@@ -223,20 +223,20 @@ int rt_keys_find_alt(int host, bool shift)
 
 const char *rt_keys_language_code(RtLanguage language)
 {
-    return (unsigned)language < RT_LANG_COUNT ? s_codes[language] : NULL;
+    return ((unsigned)language < RT_LANG_COUNT) ? s_codes[language] : NULL;
 }
 
 int rt_keys_label(int key, RtLanguage language, RtKeyLabel *label)
 {
     const RtKeyInfo *info = rt_keys_info(key);
-    if (info == NULL || label == NULL || (unsigned)language >= RT_LANG_COUNT)
+    if ((info == NULL) || (label == NULL) || ((unsigned)language >= RT_LANG_COUNT))
     {
         return RT_KEYS_E_ARGUMENT;
     }
     for (size_t i = 0; i < g_rt_label_row_count; i++)
     {
         const RtLabelRow *row = &g_rt_label_rows[i];
-        if ((row->languages & (1u << language)) != 0u && strcmp(row->grid, info->grid) == 0)
+        if (((row->languages & (1u << language)) != 0u) && (strcmp(row->grid, info->grid) == 0))
         {
             *label = row->label;
             return 1;
@@ -252,12 +252,12 @@ static int control_code(int code)
     {
         return 0;
     }
-    return (code >= 0x40 && code <= 0x7E) ? (code & 0x1F) : -1;
+    return ((code >= 0x40) && (code <= 0x7E)) ? (code & 0x1F) : -1;
 }
 
 RtEncoding rt_keys_encoding(RtModel model)
 {
-    return model == RT_MODEL_VT100 ? RT_ENCODING_UTF8 : RT_ENCODING_8BIT;
+    return (model == RT_MODEL_VT100) ? RT_ENCODING_UTF8 : RT_ENCODING_8BIT;
 }
 
 /* The 7-bit code of a character, or -1. */
@@ -269,8 +269,8 @@ static int national_code(uint32_t codepoint, RtLanguage language)
     }
     for (size_t i = 0; i < ROWS(s_national); i++)
     {
-        if (s_national[i].codepoint == codepoint &&
-            (s_national[i].languages & (1u << language)) != 0u)
+        if ((s_national[i].codepoint == codepoint) &&
+            ((s_national[i].languages & (1u << language)) != 0u))
         {
             return s_national[i].code;
         }
@@ -281,7 +281,7 @@ static int national_code(uint32_t codepoint, RtLanguage language)
 /* EncodeForTransport in TerminalProfile.cs. Returns the length, 1 to 4. */
 static size_t encode(uint32_t c, RtEncoding encoding, uint8_t bytes[4])
 {
-    if (c < 0xA0u || (encoding == RT_ENCODING_8BIT && c <= 0xFFu))
+    if ((c < 0xA0u) || ((encoding == RT_ENCODING_8BIT) && (c <= 0xFFu)))
     {
         bytes[0] = (uint8_t)c;
         return 1u;
@@ -290,9 +290,9 @@ static size_t encode(uint32_t c, RtEncoding encoding, uint8_t bytes[4])
     {
         bytes[0] = (uint8_t)'?';
         bytes[1] = (uint8_t)'?';
-        return c > 0xFFFFu ? 2u : 1u;
+        return (c > 0xFFFFu) ? 2u : 1u;
     }
-    const size_t length = c < 0x800u ? 2u : (c < 0x10000u ? 3u : 4u);
+    const size_t length = (c < 0x800u) ? 2u : ((c < 0x10000u) ? 3u : 4u);
     static const uint8_t k_lead[5] = {0u, 0u, 0xC0u, 0xE0u, 0xF0u};
 
     for (size_t i = length - 1u; i > 0u; i--)
@@ -310,8 +310,8 @@ int rt_keys_char(uint32_t codepoint, unsigned mods, RtLanguage language, RtEncod
     uint8_t bytes[4];
     size_t length = 1u;
 
-    if (out == NULL || (unsigned)language >= RT_LANG_COUNT || codepoint > 0x10FFFFu ||
-        (codepoint >= 0xD800u && codepoint <= 0xDFFFu))
+    if ((out == NULL) || ((unsigned)language >= RT_LANG_COUNT) || (codepoint > 0x10FFFFu) ||
+        ((codepoint >= 0xD800u) && (codepoint <= 0xDFFFu)))
     {
         return RT_KEYS_E_ARGUMENT;
     }
@@ -345,7 +345,7 @@ int rt_keys_char(uint32_t codepoint, unsigned mods, RtLanguage language, RtEncod
 static int host_control(int host, unsigned mods)
 {
     mods &= RT_MOD_SHIFT | RT_MOD_CTRL | RT_MOD_ALT | RT_MOD_META;
-    if (host == '6' && (mods & RT_MOD_CTRL) != 0u)
+    if ((host == '6') && ((mods & RT_MOD_CTRL) != 0u))
     {
         return 0x1E; /* with other modifiers too */
     }
@@ -353,7 +353,7 @@ static int host_control(int host, unsigned mods)
     {
         return -1;
     }
-    if (host >= 'A' && host <= 'Z')
+    if ((host >= 'A') && (host <= 'Z'))
     {
         return host - '@';
     }

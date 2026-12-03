@@ -54,7 +54,7 @@ static void erase_span(RtTerm *t, int from, int to)
     {
         RtCell *cell = rt_cell_at(t, at / t->cols, at % t->cols);
 
-        if (attribute_mode(t) && cell->field != 0u)
+        if (attribute_mode(t) && (cell->field != 0u))
         {
             return;
         }
@@ -69,7 +69,7 @@ static void erase_display(RtTerm *t, int mode)
     int here = (t->row * t->cols) + t->col;
     int last = (t->rows * t->cols) - 1;
     int from_row = (mode == 0) ? t->row + ((t->col > 0) ? 1 : 0) : 0;
-    int to_row = (mode == 1) ? t->row - ((t->col < t->cols - 1) ? 1 : 0) : t->rows - 1;
+    int to_row = (mode == 1) ? t->row - ((t->col < (t->cols - 1)) ? 1 : 0) : t->rows - 1;
 
     if (mode > 2)
     {
@@ -100,7 +100,7 @@ static void erase_line(RtTerm *t, int mode)
 /* Last column a shift reaches: the end of the line or the place before an attribute. */
 static int shift_end(const RtTerm *t)
 {
-    for (int col = t->col; attribute_mode(t) && col < t->cols; col++)
+    for (int col = t->col; attribute_mode(t) && (col < t->cols); col++)
     {
         if (t->screens[t->screen][t->row][col].field != 0u)
         {
@@ -146,18 +146,18 @@ static void edit_lines(RtTerm *t, uint8_t final)
     int first = t->top;
     int last = t->bottom;
 
-    if (t->row < t->top || t->row > t->bottom || (attribute_mode(t) && has_field(t, t->row)))
+    if ((t->row < t->top) || (t->row > t->bottom) || (attribute_mode(t) && has_field(t, t->row)))
     {
         return;
     }
-    for (int row = t->row + 1; attribute_mode(t) && row <= last; row++)
+    for (int row = t->row + 1; attribute_mode(t) && (row <= last); row++)
     {
         if (has_field(t, row))
         {
             last = row - 1;
         }
     }
-    for (int row = t->row - 1; attribute_mode(t) && row >= first; row--)
+    for (int row = t->row - 1; attribute_mode(t) && (row >= first); row--)
     {
         if (has_field(t, row))
         {
@@ -176,7 +176,7 @@ static void edit_lines(RtTerm *t, uint8_t final)
     void (*line_off)(void *, const RtCell *, int) = t->cb.line_off;
 
     t->cb.line_off = NULL; /* the lines are lost, not rolled off the page */
-    for (int i = 0; i < count && i <= last - first; i++)
+    for (int i = 0; (i < count) && (i <= (last - first)); i++)
     {
         if (up)
         {

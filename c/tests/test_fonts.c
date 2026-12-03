@@ -21,11 +21,11 @@ static void check_rows(const uint8_t *got, const char *const *want, int rows, in
     char text[9] = "";
 
     check_true(got != NULL, line, "there is a glyph");
-    for (int row = 0; got != NULL && row < rows; row++)
+    for (int row = 0; (got != NULL) && (row < rows); row++)
     {
         for (int col = 0; col < 8; col++)
         {
-            text[col] = ((got[row] >> (7 - col)) & 1) != 0 ? '#' : '.';
+            text[col] = (((got[row] >> (7 - col)) & 1) != 0) ? '#' : '.';
         }
         check_str(text, want[row], line);
     }
@@ -116,5 +116,5 @@ int main(int argc, char **argv)
         {"vt100", test_vt100},
     };
 
-    return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], argc > 1 ? argv[1] : NULL);
+    return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);
 }
