@@ -508,7 +508,9 @@ static void test_clear_screen(void)
     RtState state;
     char text[64];
 
-    rt_term_feed(term, (const uint8_t *)"\x1b[?1hAB\r\nCD", 15u);
+    static const char k_bytes[] = "\x1b[?1hAB\r\nCD";
+
+    rt_term_feed(term, (const uint8_t *)k_bytes, sizeof k_bytes - 1u); /* 13 bytes, not 15 */
     rt_term_clear_screen(term);
     memset(&s_screen, 0, sizeof s_screen);
     (void)rt_term_copy(term, &s_screen);
