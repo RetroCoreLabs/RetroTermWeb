@@ -218,7 +218,8 @@ To do, in the order Ronny chose on 4 December 2026 (font and size first):
 5. [x] **Colours.** Done: 9098c73, d17ded1 (library, menu, settings), d1321af (ndtermx). In the library: the phosphor set (green, amber, white on black, the green of
        the C# RetroTerm) and own colours as hex; a menu page and the settings file in ndtermx;
        shared with sintranx.
-6. [ ] **TrueType on the screen (was phase 8).** `--font FILE.ttf` and a menu choice; drawn at
+6. [x] **TrueType on the screen (was phase 8).** Done: 6e9d7d2 (library), 8a58165 (setting,
+       option, menu row), and the ndtermx commit after them. `--font FILE.ttf` and a menu choice; drawn at
        the size of the window; cells without a Unicode character still from the ROM font.
 7. [ ] `--shot` writes the picture; compared with `rt_dump` of the same bytes.
 8. [ ] By hand (Ronny): the TestServer of RetroTerm and SINTRAN on nd100x, keys HJELP, SLUTT,
