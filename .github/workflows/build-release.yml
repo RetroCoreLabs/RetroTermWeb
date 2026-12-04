@@ -43,12 +43,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive # external/SDL_ttf and its FreeType, for ndtermx
+          submodules: recursive # external/SDL_ttf with its FreeType (ndtermx), external/libssh2 (SSH)
 
       - name: Install build tools and SDL 2
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends build-essential cmake libsdl2-dev
+          sudo apt-get install -y --no-install-recommends build-essential cmake libsdl2-dev libssl-dev
 
       - name: Build
         run: |
@@ -82,7 +82,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive # external/SDL_ttf and its FreeType, for ndtermx
+          submodules: recursive # external/SDL_ttf with its FreeType (ndtermx), external/libssh2 (SSH)
 
       - name: Set up MSYS2 MINGW64
         uses: msys2/setup-msys2@v2
@@ -144,14 +144,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive # external/SDL_ttf and its FreeType, for ndtermx
+          submodules: recursive # external/SDL_ttf with its FreeType (ndtermx), external/libssh2 (SSH)
 
       - name: Install SDL 2
-        run: brew install sdl2
+        run: brew install sdl2 openssl@3
 
       - name: Build
         run: |
-          cmake -S c -B c/build-release -DCMAKE_BUILD_TYPE=Release
+          # OpenSSL for SSH (libssh2): Homebrew's, which CMake does not find by itself, linked
+          # statically (FindOpenSSL: OPENSSL_USE_STATIC_LIBS) so the program runs on a Mac
+          # without Homebrew.
+          cmake -S c -B c/build-release -DCMAKE_BUILD_TYPE=Release \
+            -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)" -DOPENSSL_USE_STATIC_LIBS=TRUE
           cmake --build c/build-release -j4
 
       - name: Test
@@ -184,7 +188,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive # external/SDL_ttf and its FreeType, for ndtermx
+          submodules: recursive # external/SDL_ttf with its FreeType (ndtermx), external/libssh2 (SSH)
 
       - name: Build and test on FreeBSD
         if: matrix.os == 'freebsd'
