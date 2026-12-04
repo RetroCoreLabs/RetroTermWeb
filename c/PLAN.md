@@ -206,9 +206,11 @@ To do, in the order Ronny chose on 4 December 2026 (font and size first):
        - colours of the C# brush sets (normal / pressed): white 245,245,240 / 200,200,195,
          orange 230,195,120 / 190,155,80, brown 170,130,85 / 130,90,50.
        - Test: a PC key lights the expected TDV keys, and the timer puts them back.
-4. [ ] **VT100 drawn keyboard.** The C# RetroTerm has none (searched 4 December 2026: only
-       `TDV2200KeyVisualRegistry`), and neither has this repository. The layout must come from
-       a source Ronny gives (decision open, see below); keys send through `rt_keys_vt100_host`.
+4. [ ] **The TDV keyboard also in VT100 mode** (Ronny, 4 December 2026: no VT100 keyboard for
+       now). It shows where the special characters are when the PC keyboard has another
+       layout: a key that types a character types it on the VT100 (as `session_text`); a key
+       with no VT100 meaning (HJELP, PUSH keys) sends nothing. The C# RetroTerm has no VT100
+       keyboard either (searched 4 December 2026: only `TDV2200KeyVisualRegistry`).
 5. [ ] **Colours.** In the library: the phosphor set (green, amber, white on black, the green of
        the C# RetroTerm) and own colours as hex; a menu page and the settings file in ndtermx;
        shared with sintranx.
@@ -225,7 +227,8 @@ To do, in the order Ronny chose on 4 December 2026 (font and size first):
       terminal_waitfor, terminal_disconnect
 - [ ] terminal_readscreen gives per row the line size and runs of attributes, the cursor, the
       lamps; a TDV picture without Unicode as its character set and code
-- [ ] Open: over stdio (`ndterm --mcp`) or HTTP on 127.0.0.1 (decision open)
+- [ ] Over HTTP on 127.0.0.1 while the window is drawn, as the C# RetroTerm (port 5715), so
+      Ronny can watch what the AI does (Ronny, 4 December 2026; this replaces stdio)
 
 ## Phase 6 - SSH
 
