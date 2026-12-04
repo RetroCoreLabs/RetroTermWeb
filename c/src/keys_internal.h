@@ -63,4 +63,11 @@ int rt_keys_host_control(int host, unsigned mods, uint8_t *out, size_t cap);
 
 int rt_keys_put(const char *text, uint8_t *out, size_t cap);
 
+/* Names compared without regard to case, ASCII only: the C library has no such call, and
+ * strcasecmp is POSIX, which this library does not use. */
+bool rt_keys_same_name(const char *a, const char *b);
+
+/* true when text starts with start, without regard to case. */
+bool rt_keys_starts_with(const char *text, const char *start);
+
 #endif

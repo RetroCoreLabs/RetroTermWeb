@@ -149,7 +149,7 @@ static char lower(char c)
     return ((c >= 'A') && (c <= 'Z')) ? (char)(c + ('a' - 'A')) : c;
 }
 
-static bool same_name(const char *a, const char *b)
+bool rt_keys_same_name(const char *a, const char *b)
 {
     while ((*a != '\0') && (lower(*a) == lower(*b)))
     {
@@ -157,6 +157,16 @@ static bool same_name(const char *a, const char *b)
         b++;
     }
     return lower(*a) == lower(*b);
+}
+
+bool rt_keys_starts_with(const char *text, const char *start)
+{
+    while ((*start != '\0') && (lower(*text) == lower(*start)))
+    {
+        text++;
+        start++;
+    }
+    return *start == '\0';
 }
 
 int rt_keys_find_name(const char *name)
@@ -168,14 +178,14 @@ int rt_keys_find_name(const char *name)
     /* The other names come first: "tab" is A49 although the key top of F47 says TAB. */
     for (size_t i = 0; i < g_rt_key_alias_count; i++)
     {
-        if (same_name(g_rt_key_aliases[i].name, name))
+        if (rt_keys_same_name(g_rt_key_aliases[i].name, name))
         {
             return rt_keys_find_grid(g_rt_key_aliases[i].grid);
         }
     }
     for (int i = 0; i < rt_keys_count(); i++)
     {
-        if (same_name(g_rt_key_defs[i].info.name, name))
+        if (rt_keys_same_name(g_rt_key_defs[i].info.name, name))
         {
             return i;
         }

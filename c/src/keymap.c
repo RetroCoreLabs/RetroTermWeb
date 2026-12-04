@@ -11,7 +11,8 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <strings.h>
+
+#include "keys_internal.h"
 
 #define PUSH_KEYS 8 /* Alt+1 to Alt+8 and Alt+F1 to Alt+F8 of the library: PUSH keys 1 to 8 */
 
@@ -79,7 +80,7 @@ static int slot_of_name(const char *name)
 {
     for (int i = 0; i < RT_KEYMAP_SLOTS; i++)
     {
-        if (strcasecmp(k_slots[i].name, name) == 0)
+        if (rt_keys_same_name(k_slots[i].name, name))
         {
             return i;
         }
@@ -107,13 +108,13 @@ int rt_keymap_take(RtKeymap *map, const char *name, const char *value)
     {
         return RT_KEYS_E_ARGUMENT;
     }
-    const int slot = (strncasecmp(name, "alt.", 4u) == 0) ? slot_of_name(&name[4]) : -1;
+    const int slot = rt_keys_starts_with(name, "alt.") ? slot_of_name(&name[4]) : -1;
 
     if (slot < 0)
     {
         return RT_KEYS_E_UNKNOWN;
     }
-    if (strcasecmp(value, "none") == 0)
+    if (rt_keys_same_name(value, "none"))
     {
         map->alt[slot] = RT_KEYMAP_NONE;
         return 0;
