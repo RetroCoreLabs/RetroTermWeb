@@ -1,5 +1,5 @@
 /*
- * keymenu.c - the menu that Ctrl+] opens in rt_shell.
+ * keymenu.c - the menu that Ctrl+] opens in ndterm.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors

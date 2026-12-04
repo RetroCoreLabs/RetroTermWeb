@@ -76,7 +76,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
 endif()
 
 # The connections: telnet and serial ports, later SSH.
-# The programs rt_shell and (later) rt_sdl need rtnet, so they go with it.
+# The programs ndterm and (later) ndtermx need rtnet, so they go with it.
 if(UNIX)
     add_subdirectory(net)
     add_subdirectory(apps)

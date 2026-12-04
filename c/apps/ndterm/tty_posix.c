@@ -1,5 +1,5 @@
 /*
- * tty_posix.c - the window of rt_shell on Linux and macOS: termios, poll and SIGWINCH.
+ * tty_posix.c - the window of ndterm on Linux and macOS: termios, poll and SIGWINCH.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors

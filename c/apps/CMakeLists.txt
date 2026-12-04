@@ -1,4 +1,4 @@
-# The programs on the terminal library and rtnet: rt_shell now, rt_sdl in a later step.
+# The programs on the terminal library and rtnet: ndterm now, ndtermx in a later step.
 
 # Version of package.json in the repository root; commit and date of this CMake run.
 file(READ "${PROJECT_SOURCE_DIR}/../package.json" RT_PACKAGE_JSON)
@@ -18,13 +18,13 @@ add_library(app_common STATIC common/options.c common/session.c)
 target_include_directories(app_common PUBLIC common "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(app_common PUBLIC retroterm rtnet PRIVATE rt_warnings)
 
-# The parts of rt_shell without an operating system, so that the tests use them too.
-add_library(shell_parts STATIC rt_shell/ansi_out.c rt_shell/keys_in.c rt_shell/keymenu.c)
-target_include_directories(shell_parts PUBLIC rt_shell)
+# The parts of ndterm without an operating system, so that the tests use them too.
+add_library(shell_parts STATIC ndterm/ansi_out.c ndterm/keys_in.c ndterm/keymenu.c)
+target_include_directories(shell_parts PUBLIC ndterm)
 target_link_libraries(shell_parts PUBLIC retroterm PRIVATE rt_warnings)
 
-add_executable(rt_shell rt_shell/main.c rt_shell/tty_posix.c)
-target_link_libraries(rt_shell PRIVATE app_common shell_parts rt_warnings)
+add_executable(ndterm ndterm/main.c ndterm/tty_posix.c)
+target_link_libraries(ndterm PRIVATE app_common shell_parts rt_warnings)
 
 # Tests only when this folder is the project itself, as in c/CMakeLists.txt.
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)

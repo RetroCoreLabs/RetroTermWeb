@@ -4,8 +4,8 @@ All paths are relative to the repository root.
 
 Goal: two C programs that test the library in `c/` and are useful on their own.
 
-- `rt_shell` runs inside a normal shell window and draws with ANSI codes and Unicode.
-- `rt_sdl` opens an SDL 2 window of 80 x 25 drawn with the TDV ROM font, with a status bar and
+- `ndterm` runs inside a normal shell window and draws with ANSI codes and Unicode.
+- `ndtermx` opens an SDL 2 window of 80 x 25 drawn with the TDV ROM font, with a status bar and
   a connect box.
 
 Both connect by telnet, serial port and SSH, take the same command line, and send the special
@@ -14,7 +14,7 @@ TDV keys (HJELP, SLUTT and the others) with ALT. Linux under WSL first, then Win
 Command line of both:
 
 ```
-rt_shell|rt_sdl [-m tdv2200|vt100] [-l no|sv|de|us...] [URL | host[:port]] [--telnet|--ssh|--serial]
+ndterm|ndtermx [-m tdv2200|vt100] [-l no|sv|de|us...] [URL | host[:port]] [--telnet|--ssh|--serial]
 ```
 
 Rules for all new C code: the house C standard (ASCII only, braces on their own line, 100
@@ -129,12 +129,12 @@ Not touched: the generated files and the ROM font data, apart from the name of a
 - [x] README: what was seen of the serial ports of WSL 2 (`/dev/ttyS0` to `S7` are
       `PORT_UNKNOWN`, root only); usbipd is installed, not tried
 
-## Phase 4 - `rt_shell`
+## Phase 4 - `ndterm`
 
 - [x] `c/apps/common/`: `session.c` (terminal + connection + keys, written new on `rt_conn.h`;
       `c/examples/common/host.c` still has its own key code for a local command),
       `options.c` (command line), `version.h.in` (version of `package.json`, commit, date)
-- [x] `c/apps/rt_shell/ansi_out.c`: changed rows only, cursor address, attributes, colours,
+- [x] `c/apps/ndterm/ansi_out.c`: changed rows only, cursor address, attributes, colours,
       line sizes, characters as UTF-8; U+FFFD where a TDV picture has no Unicode character,
       control characters of the screen as their pictures U+2400 to U+2421
 - [x] `tty_posix.c`: raw mode, second screen on start, all restored on exit, SIGTERM and SIGHUP
@@ -152,15 +152,15 @@ Not touched: the generated files and the ROM font data, apart from the name of a
       key detection menu; against SINTRAN on nd100x. Not run: the program has only been built
       and its parts tested
 
-## Phase 5 - `rt_sdl`
+## Phase 5 - `ndtermx`
 
-- [ ] `c/apps/rt_sdl/main.c` grown from `c/examples/sdl2/main.c`: 80 x 25, ROM font,
+- [ ] `c/apps/ndtermx/main.c` grown from `c/examples/sdl2/main.c`: 80 x 25, ROM font,
       resizable, the picture follows the window
 - [ ] `statusbar.c`: program name and build version, address, state, bytes sent and received,
       lamps, Disconnect and Keyboard buttons
 - [ ] `connectbox.c`: kind (telnet, serial, later SSH), host, port or device and speed
 - [ ] Drawn TDV keyboard shown and hidden with F12 or the status bar button
-- [ ] ALT keys the same as in `rt_shell`; copy of a selection with `rt_screen_text`
+- [ ] ALT keys the same as in `ndterm`; copy of a selection with `rt_screen_text`
 - [ ] `--shot` writes the picture; compared with `rt_dump` of the same bytes
 - [ ] By hand: the same two hosts as phase 4
 
@@ -170,16 +170,16 @@ Not touched: the generated files and the ROM font data, apart from the name of a
 - [ ] `c/net/src/ssh.c`: password and key file; the host key is kept in a file and asked about
       on first contact
 - [ ] CMake option `RT_SSH=OFF` builds without it
-- [ ] The question about the host key in the status line of `rt_shell` and in a box in `rt_sdl`
+- [ ] The question about the host key in the status line of `ndterm` and in a box in `ndtermx`
 
 ## Phase 7 - Windows and Mac
 
-- [ ] `c/net/src/tcp_win.c`, `serial_win.c`; `c/apps/rt_shell/tty_win.c` (console mode, UTF-8)
+- [ ] `c/net/src/tcp_win.c`, `serial_win.c`; `c/apps/ndterm/tty_win.c` (console mode, UTF-8)
 - [ ] `make c-win`: build with mingw from WSL
-- [ ] `rt_sdl` on Windows (needs the SDL 2 package for mingw)
+- [ ] `ndtermx` on Windows (needs the SDL 2 package for mingw)
 - [ ] Mac: code kept to POSIX; not tested until it is built on a Mac
 
-## Phase 8 - TrueType in `rt_sdl` (option)
+## Phase 8 - TrueType in `ndtermx` (option)
 
 - [ ] `--font FILE.ttf` through SDL2_ttf, drawn at the size of the window; cells without a
       Unicode character still come from the ROM font

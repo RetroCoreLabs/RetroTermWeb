@@ -18,7 +18,7 @@
  *   CTRL and a letter    01 to 1A; 00 is CTRL and the space bar
  *   Backspace            7F and 08
  *
- * Ctrl+] (1D) is not a key: it opens the menu of rt_shell. A lone ESC can not be told from the
+ * Ctrl+] (1D) is not a key: it opens the menu of ndterm. A lone ESC can not be told from the
  * start of a sequence until the next bytes come or do not: keys_in_flush gives it as the ESC key
  * when no more came in a short time.
  */

@@ -1,5 +1,5 @@
 /*
- * main.c - rt_shell: a TDV 2200 or VT100 terminal inside a terminal window of the operating
+ * main.c - ndterm: a TDV 2200 or VT100 terminal inside a terminal window of the operating
  * system, connected by telnet or a serial port.
  *
  * SPDX-License-Identifier: MIT
@@ -23,7 +23,7 @@
 #include "tty.h"
 #include "version.h"
 
-#define PROGRAM     "rt_shell"
+#define PROGRAM     "ndterm"
 #define EVENTS_MAX  64
 #define WAIT_MS     500 /* longest sleep; the status line counts are drawn this often at least */
 #define ESC_WAIT_MS 50  /* a lone ESC is the ESC key when nothing follows in this time */

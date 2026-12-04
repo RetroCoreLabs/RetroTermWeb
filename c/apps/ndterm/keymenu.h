@@ -1,5 +1,5 @@
 /*
- * keymenu.h - the menu that Ctrl+] opens in rt_shell: TDV keys by name, break, quit.
+ * keymenu.h - the menu that Ctrl+] opens in ndterm: TDV keys by name, break, quit.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors

@@ -1,5 +1,5 @@
 /*
- * tty.h - the window of the operating system that rt_shell runs in.
+ * tty.h - the window of the operating system that ndterm runs in.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors

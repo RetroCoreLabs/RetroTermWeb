@@ -1,5 +1,5 @@
 /*
- * options.c - the command line of rt_shell and rt_sdl.
+ * options.c - the command line of ndterm and ndtermx.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
