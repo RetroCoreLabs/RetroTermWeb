@@ -154,52 +154,95 @@ Not touched: the generated files and the ROM font data, apart from the name of a
       key detection menu; against SINTRAN on nd100x. Not run: the program has only been built
       and its parts tested
 
+## How every step is finished (Ronny, 4 December 2026: "finish all phases with high quality")
+
+A step is done only when all of these hold; a step that fails one is not reported as done.
+
+- Release build (`make`) and debug build (`make debug`): 0 warnings each. The release build
+  finds warnings the debug build does not (4 were found that way on 4 December 2026).
+- `make c-test`: all tests pass; every new feature has its own test. A drawn result is tested
+  on its pixels or its geometry, not only by "it ran".
+- `make c-sanitize` at the end of each phase.
+- clang-format clean; the house C standard; ASCII only; the source of each fact in a comment
+  (manual section, the C# file and routine, or a measurement).
+- A feature copied from RetroTerm is copied from its code, read first, and the C# file is named
+  in the comment. Nothing is drawn or named from memory.
+- Ronny runs the programs; Claude says exactly what to look at.
+
 ## Phase 5 - `ndtermx`
 
-- [x] `c/apps/ndtermx/main.c` grown from `c/examples/sdl2/main.c`: 80 x 25, ROM font,
-      resizable, the picture follows the window and keeps its shape
-- [x] Status bar (in `main.c`, drawn by a small VT100 of the library): the status line of
-      `common/app.c` and the buttons Menu, Keyboard, Disconnect and Quit
-- [x] Connect box: the F12 menu of `common/menu.c`, the same as `ndterm` (connect page, Hosts)
-- [x] Drawn TDV keyboard shown and hidden with F11 or the Keyboard button (F12 is the menu)
-- [x] ALT keys the same as in `ndterm` (`common/app.c`); copy of a selection with
-      `rt_screen_text` to the clipboard
-- [ ] `--shot` writes the picture; compared with `rt_dump` of the same bytes (not done yet)
-- [ ] By hand: the same two hosts as phase 4
+Done:
 
-## Phase 5b - AI access to ndterm (after ndtermx; Ronny, 4 December 2026)
+- [x] `c/apps/ndtermx/main.c`: 80 x 25, ROM font, resizable, the picture keeps its shape
+- [x] Status bar: status line of `common/app.c` that fits the width (parts drop out whole),
+      separators drawn as lines, round tx and rx lamps; buttons Menu, Keyboard, Disconnect, Quit
+- [x] F12 menu shared with `ndterm`; Clear screen; Config keys (ALT keys, Home ... F11, Shift+F1
+      ... F11); hosts; statistics; window icon
+- [x] Drawn TDV keyboard with F11; drawn again when the language or a lamp changes
+- [x] EXP, APP, BUSY and MSG only on the drawn keyboard (Ronny, 4 December 2026)
 
-- [ ] MCP tools with the names and arguments of the C# RetroTerm MCP server, only those ndterm
-      can carry out: terminal_connect, terminal_send, terminal_sendkey, terminal_readscreen,
+To do, in the order Ronny chose on 4 December 2026 (font and size first):
+
+1. [ ] **TrueType on the keyboard (SDL2_ttf).** The library keeps `rt_vk_render` (ROM font) for
+       the examples and sintranx. ndtermx draws the key faces itself from the geometry of
+       `rt_vkeyboard_key` and `rt_vkeyboard_lamp`, the text with SDL2_ttf, so a label is never
+       cut: the size is chosen per key so the longest label fits its key.
+       - SDL2_ttf 2.0.18 is here with a static library (`libSDL2_ttf.a`), so ndtermx stays one
+         file; in CI from apt, MSYS2 (`mingw-w64-x86_64-SDL2_ttf`), Homebrew (`sdl2_ttf`) and the
+         BSD packages.
+       - The font is a free font file copied into the repository with its licence (DejaVu Sans,
+         licence allows it) and built into the program, so nothing is looked up at run time.
+       - Test: every label of every language fits its key at the smallest size.
+2. [ ] **Keyboard that can be resized.** The keyboard follows the width of the window at any
+       size, not only whole steps; the screen above keeps its shape. A minimum size where the
+       smallest label is still readable, measured.
+3. [ ] **Pressed keys shown, as RetroTerm.** Copied from `MirrorKeyEvent` in
+       `RetroTerm.Desktop/Controls/VirtualKeyboardPanel.axaml.cs` (read 4 December 2026):
+       - a key of the PC lights every TDV key it reaches: by the key bindings (here `rt_keymap`:
+         ALT slots and plain slots) and by the direct match of the PC key (here
+         `rt_keys_find_host`); SHIFT and CTRL alone light the TDV SHIFT and CTRL;
+       - lit until the key is let go; a timer of 2000 ms puts all lit keys back in case the
+         key-up was lost (Alt+Tab), as `EnsureMirrorReleaseTimer`;
+       - colours of the C# brush sets (normal / pressed): white 245,245,240 / 200,200,195,
+         orange 230,195,120 / 190,155,80, brown 170,130,85 / 130,90,50.
+       - Test: a PC key lights the expected TDV keys, and the timer puts them back.
+4. [ ] **VT100 drawn keyboard.** The C# RetroTerm has none (searched 4 December 2026: only
+       `TDV2200KeyVisualRegistry`), and neither has this repository. The layout must come from
+       a source Ronny gives (decision open, see below); keys send through `rt_keys_vt100_host`.
+5. [ ] **Colours.** In the library: the phosphor set (green, amber, white on black, the green of
+       the C# RetroTerm) and own colours as hex; a menu page and the settings file in ndtermx;
+       shared with sintranx.
+6. [ ] **TrueType on the screen (was phase 8).** `--font FILE.ttf` and a menu choice; drawn at
+       the size of the window; cells without a Unicode character still from the ROM font.
+7. [ ] `--shot` writes the picture; compared with `rt_dump` of the same bytes.
+8. [ ] By hand (Ronny): the TestServer of RetroTerm and SINTRAN on nd100x, keys HJELP, SLUTT,
+       PUSH keys.
+
+## Phase 5b - AI access to ndterm
+
+- [ ] MCP tools with the names and arguments of the C# RetroTerm MCP server that ndterm can
+      carry out: terminal_connect, terminal_send, terminal_sendkey, terminal_readscreen,
       terminal_waitfor, terminal_disconnect
-- [ ] terminal_readscreen gives more than text: per row the line size and runs of attributes
-      (protected, field, reverse, low, blink, underline), the cursor, the lamps; a TDV picture
-      without Unicode as its character set and code
-- [ ] Open: MCP over stdio (ndterm --mcp, no drawing) or over HTTP on 127.0.0.1 while the window
-      is drawn. Ronny asked what it gives over a telnet client: an AI with expect sees escape
-      codes, not the screen; worth it only for AI testing of TDV screen programs on Linux
-      without a window
+- [ ] terminal_readscreen gives per row the line size and runs of attributes, the cursor, the
+      lamps; a TDV picture without Unicode as its character set and code
+- [ ] Open: over stdio (`ndterm --mcp`) or HTTP on 127.0.0.1 (decision open)
 
 ## Phase 6 - SSH
 
 - [ ] git submodule `external/libssh2`, built by CMake with its tests and examples off
-- [ ] `c/net/src/ssh.c`: password and key file; the host key is kept in a file and asked about
-      on first contact
-- [ ] CMake option `RT_SSH=OFF` builds without it
-- [ ] The question about the host key in the status line of `ndterm` and in a box in `ndtermx`
+- [ ] `c/net/src/ssh.c`: password and key file; the host key kept in a file and asked about on
+      first contact: in the status line of `ndterm`, in a box in `ndtermx`
+- [ ] CMake option `RT_SSH=OFF` builds without it; the CI builds it on every system
 
-## Phase 7 - Windows and Mac
+## Phase 7 - Windows, Mac and the BSDs (built in GitHub, no cross build; Ronny)
 
-- [ ] `c/net/src/tcp_win.c`, `serial_win.c`; `c/apps/ndterm/tty_win.c` (console mode, UTF-8)
-- [ ] `make c-win`: build with mingw from WSL
-- [ ] `ndtermx` on Windows (needs the SDL 2 package for mingw)
-- [ ] Mac: code kept to POSIX; not tested until it is built on a Mac
-
-## Phase 8 - TrueType in `ndtermx` (option)
-
-- [ ] `--font FILE.ttf` through SDL2_ttf, drawn at the size of the window; cells without a
-      Unicode character still come from the ROM font
-- [ ] Built only where SDL2_ttf is found
+- [x] Windows code: `c/net/src/tcp_win.c`, `serial_win.c`, `c/apps/ndterm/tty_win.c` (cc9639f)
+- [x] `.github/workflows/build-release.yml`: Linux x64 and arm64, Windows x64 (MSYS2), macOS,
+      FreeBSD, NetBSD, OpenBSD; artifacts; a release from a tag v*
+- [x] SDL built into ndtermx, one file per system (2260974)
+- [ ] First run after Ronny pushes: fix every failure until all seven builds are green. The
+      Windows code has never been compiled; the BSD package names are not checked.
+- [ ] By hand on Windows (Ronny): ndterm in Windows Terminal, ndtermx, a COM port
 
 ## Known and not planned
 
