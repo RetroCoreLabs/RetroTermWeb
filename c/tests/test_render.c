@@ -131,6 +131,59 @@ static const char *const k_twice[6] = { /* the first two rows of A at 2 x 3 */
 static const char *const k_block[2] = {"########", "########"};
 // clang-format on
 
+/* A font of the host that draws a solid block for 'A', says it lacks 'B', and counts calls. */
+static int s_font_calls;
+
+static int block_font(void *context, const RtSurface *surface, RtRect area, RtRect clip,
+                      uint32_t codepoint, bool bold, uint32_t color)
+{
+    (void)context;
+    (void)clip;
+    (void)bold;
+    s_font_calls++;
+    if (codepoint != 'A')
+    {
+        return -1;
+    }
+    for (int y = area.y; y < (area.y + area.h); y++)
+    {
+        for (int x = area.x; x < (area.x + area.w); x++)
+        {
+            ((uint32_t *)surface->pixels)[(y * MAX_W) + x] = color;
+        }
+    }
+    return 0;
+}
+
+/* The host's font draws what it has; the ROM font the rest; underline stays the library's. */
+static void test_cell_font(void)
+{
+    Picture p;
+    const RtCellFont font = {block_font, NULL};
+    static const char *const k_solid[2] = {"########", "########"};
+
+    open_picture(&p, RT_MODEL_TDV2200);
+    put(&p.f, "AB\x1b[?25l");
+    (void)rt_term_copy(p.f.t, &p.screen);
+    const RtPaint job = {.font = &font};
+
+    s_font_calls = 0;
+    CHECK(rt_render_paint(&p.painter, &p.screen, &p.look, &p.surface, &job) > 0);
+    CHECK_INT(s_font_calls, 2); /* A and B; blanks are not asked for */
+    ART(0, 0, k_solid, FG, BG); /* A: the host's block */
+    int ink = 0;
+
+    for (int y = 0; y < 14; y++)
+    {
+        for (int x = 8; x < 16; x++)
+        {
+            ink += (s_pixels[y][x] == FG) ? 1 : 0;
+        }
+    }
+    CHECK((ink > 0) && (ink < (8 * 14))); /* B: the ROM glyph, not a block */
+    close_fixture(&p.f);
+}
+
 static void test_plain(void)
 {
     Picture p;
@@ -545,16 +598,27 @@ static void test_cell_at(void)
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
-        {"plain", test_plain},         {"bytes", test_bytes},
-        {"scale", test_scale},         {"scale_glyph", test_scale_glyph},
-        {"inverse", test_inverse},     {"underline", test_underline},
-        {"bold", test_bold},           {"low", test_low},
-        {"colors", test_colors},       {"blink", test_blink},
-        {"cursor", test_cursor},       {"wide", test_wide},
-        {"tall", test_tall},           {"tall_tdv", test_tall_tdv},
-        {"selection", test_selection}, {"dirty", test_dirty},
-        {"columns", test_columns},     {"missing", test_missing},
-        {"video", test_video},         {"errors", test_errors},
+        {"cell_font", test_cell_font},
+        {"plain", test_plain},
+        {"bytes", test_bytes},
+        {"scale", test_scale},
+        {"scale_glyph", test_scale_glyph},
+        {"inverse", test_inverse},
+        {"underline", test_underline},
+        {"bold", test_bold},
+        {"low", test_low},
+        {"colors", test_colors},
+        {"blink", test_blink},
+        {"cursor", test_cursor},
+        {"wide", test_wide},
+        {"tall", test_tall},
+        {"tall_tdv", test_tall_tdv},
+        {"selection", test_selection},
+        {"dirty", test_dirty},
+        {"columns", test_columns},
+        {"missing", test_missing},
+        {"video", test_video},
+        {"errors", test_errors},
         {"cell_at", test_cell_at},
     };
 

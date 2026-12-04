@@ -18,7 +18,8 @@ typedef struct
     const RtLook *look;
     const RtSelection *selection;
     const RtSurface *surface;
-    RtPainter *painter; /* as it will be after the frame */
+    RtPainter *painter;     /* as it will be after the frame */
+    const RtCellFont *font; /* the host's font, or NULL */
     int cell_w;
     int cell_h;
 } Frame;
@@ -195,7 +196,20 @@ static void draw_character(const Frame *f, int row, int col, const RtCell *cell,
                          .scale_y = f->look->scale_y * (tall ? 2 : 1)};
     const RtRect line = {cell_area.x, top + ((glyph.height - 2) * glyph.scale_y), cell_area.w,
                          glyph.scale_y};
+    const uint32_t unicode = rt_cell_unicode(cell);
+    const RtRect area = {cell_area.x, top, cell_area.w, f->cell_h * (tall ? 2 : 1)};
 
+    /* The host's font first; the ROM font for a character it lacks or one Unicode has not. */
+    if ((f->font != NULL) && (unicode != 0u) &&
+        (f->font->draw(f->font->context, f->surface, area, clip, unicode,
+                       (cell->attrs & RT_ATTR_BOLD) != 0u, color) >= 0))
+    {
+        if ((cell->attrs & RT_ATTR_UNDERLINE) != 0u)
+        {
+            rt_draw_fill(f->surface, line, clip, color);
+        }
+        return;
+    }
     if (glyph.rows == NULL)
     {
         f->painter->missing++;
@@ -424,6 +438,7 @@ int rt_render_paint(RtPainter *painter, const RtScreen *screen, const RtLook *lo
                      .selection = (job->selection != NULL) ? job->selection : &k_none,
                      .surface = surface,
                      .painter = painter,
+                     .font = ((job->font != NULL) && (job->font->draw != NULL)) ? job->font : NULL,
                      .cell_w = RT_FONT_WIDTH * look->scale_x,
                      .cell_h = glyph_height(screen->model) * look->scale_y};
 

@@ -115,6 +115,24 @@ RtLook rt_render_look(RtModel model);
 void rt_render_size(const RtScreen *screen, const RtLook *look, int *width, int *height);
 
 /**
+ * A font of the host for the characters of the screen (ndtermx: TrueType). The library still
+ * draws the backgrounds, underline and the cursor, and draws a character in its ROM font when the
+ * host's font lacks it, or the cell has no Unicode character (rt_cell_unicode gives 0). A host
+ * that changes its font zeroes its RtPainter, so that every row is drawn again.
+ */
+typedef struct
+{
+    /**
+     * Draw one character centred in the cell area, nothing outside clip; bold when asked. A
+     * line of double width or height gives a larger area. Returns 0 when drawn, a negative number
+     * when the font lacks the character.
+     */
+    int (*draw)(void *context, const RtSurface *surface, RtRect area, RtRect clip,
+                uint32_t codepoint, bool bold, uint32_t color);
+    void *context; /**< given to draw */
+} RtCellFont;
+
+/**
  * What changes from one call of rt_render_paint to the next. All zero is a draw without marked
  * text, at time 0, that does not tell which parts it drew.
  */
@@ -125,6 +143,7 @@ typedef struct
     RtRect *rects;                /**< filled with the parts drawn, or NULL */
     int max_rects;                /**< room in rects. With too little room the last one covers
                                        the rest; RT_MAX_ROWS is always enough */
+    const RtCellFont *font;       /**< the host's font for the characters, or NULL for ROM */
 } RtPaint;
 
 /**
