@@ -1,0 +1,244 @@
+# Builds and tests ndterm and ndtermx (the C programs in c/apps) on every system they are meant
+# for, uploads them as artifacts, and makes a GitHub release from a tag v*.
+#
+# Built after the workflows of nd100x (.github/workflows/build-release.yml) and the TIKI-100
+# emulator (.github/workflows/release.yml): Linux x64 and arm64 on GitHub's own runners,
+# Windows x64 in MSYS2 MINGW64 with SDL2.dll copied next to the programs, macOS with SDL2 from
+# Homebrew. The BSDs have no GitHub runner; each runs in a virtual machine (the vmactions
+# actions) on a Linux runner.
+#
+# The C tests that compare files made from TypeScript need Node; they are left out here, by
+# c/tests/CMakeLists.txt itself, and run in ci.yml.
+
+name: Build & Release
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+# A pull request's older run is stopped; a tag build never is: that run makes the release.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux:
+    name: Build linux-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools and SDL 2
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends build-essential cmake libsdl2-dev
+
+      - name: Build
+        run: |
+          cmake -S c -B c/build-release -DCMAKE_BUILD_TYPE=Release
+          cmake --build c/build-release -j4
+
+      - name: Test
+        run: cd c/build-release && ctest --output-on-failure </dev/null
+
+      - name: Stage the programs
+        run: |
+          set -e
+          STAGE="dist/ndterm-linux-${{ matrix.arch }}"
+          mkdir -p "$STAGE"
+          cp c/build-release/apps/ndterm c/build-release/apps/ndtermx "$STAGE/"
+          cp c/README.md "$STAGE/"
+
+      # The folder is uploaded, not a zip: upload-artifact zips it once by itself.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ndterm-linux-${{ matrix.arch }}
+          path: dist/ndterm-linux-${{ matrix.arch }}/
+          if-no-files-found: error
+
+  build-windows:
+    name: Build windows-x64
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up MSYS2 MINGW64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            base-devel
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-SDL2
+
+      - name: Show the tools
+        run: |
+          gcc --version | head -1
+          cmake --version | head -1
+
+      - name: Build
+        run: |
+          cmake -S c -B c/build-release -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build c/build-release
+
+      - name: Test
+        run: cd c/build-release && ctest --output-on-failure </dev/null
+
+      - name: Stage the programs
+        run: |
+          set -e
+          STAGE="dist/ndterm-windows-x64"
+          mkdir -p "$STAGE"
+          cp c/build-release/apps/ndterm.exe c/build-release/apps/ndtermx.exe "$STAGE/"
+          cp /mingw64/bin/SDL2.dll "$STAGE/"
+          cp c/README.md "$STAGE/"
+
+      # As nd100x: every DLL the programs need must be in the folder or be part of Windows.
+      - name: Check the DLLs
+        run: |
+          set -e
+          STAGE="dist/ndterm-windows-x64"
+          for exe in "$STAGE"/*.exe; do
+            for dll in $(objdump -p "$exe" | sed -n 's/^\s*DLL Name: //p'); do
+              if [ ! -f "$STAGE/$dll" ] && [ ! -f "/c/Windows/System32/$dll" ]; then
+                echo "$exe needs $dll, which is neither in the folder nor in Windows"
+                exit 1
+              fi
+            done
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ndterm-windows-x64
+          path: dist/ndterm-windows-x64/
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macos-arm64
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install SDL 2
+        run: brew install sdl2
+
+      - name: Build
+        run: |
+          cmake -S c -B c/build-release -DCMAKE_BUILD_TYPE=Release
+          cmake --build c/build-release -j4
+
+      - name: Test
+        run: cd c/build-release && ctest --output-on-failure </dev/null
+
+      - name: Stage the programs
+        run: |
+          set -e
+          STAGE="dist/ndterm-macos-arm64"
+          mkdir -p "$STAGE"
+          cp c/build-release/apps/ndterm c/build-release/apps/ndtermx "$STAGE/"
+          cp c/README.md "$STAGE/"
+          tar -C dist -czf dist/ndterm-macos-arm64.tar.gz ndterm-macos-arm64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ndterm-macos-arm64
+          path: dist/ndterm-macos-arm64.tar.gz
+          if-no-files-found: error
+
+  # Build and test only: programs built in a virtual machine are not published. The package
+  # names of each BSD are as their package lists give them; the first run shows if one is wrong.
+  build-bsd:
+    name: Build ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [freebsd, netbsd, openbsd]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and test on FreeBSD
+        if: matrix.os == 'freebsd'
+        uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          prepare: pkg install -y cmake sdl2
+          run: |
+            set -e
+            cmake -S c -B c/build-release -DCMAKE_BUILD_TYPE=Release
+            cmake --build c/build-release -j2
+            cd c/build-release && ctest --output-on-failure </dev/null
+
+      - name: Build and test on NetBSD
+        if: matrix.os == 'netbsd'
+        uses: vmactions/netbsd-vm@v1
+        with:
+          usesh: true
+          prepare: /usr/sbin/pkg_add cmake SDL2
+          run: |
+            set -e
+            cmake -S c -B c/build-release -DCMAKE_BUILD_TYPE=Release
+            cmake --build c/build-release -j2
+            cd c/build-release && ctest --output-on-failure </dev/null
+
+      - name: Build and test on OpenBSD
+        if: matrix.os == 'openbsd'
+        uses: vmactions/openbsd-vm@v1
+        with:
+          usesh: true
+          prepare: pkg_add cmake sdl2
+          run: |
+            set -e
+            cmake -S c -B c/build-release -DCMAKE_BUILD_TYPE=Release
+            cmake --build c/build-release -j2
+            cd c/build-release && ctest --output-on-failure </dev/null
+
+  release:
+    name: Publish the GitHub release
+    needs: [build-linux, build-windows, build-macos, build-bsd]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      # download-artifact unpacks each artifact into dist/NAME/; the folders of Linux and
+      # Windows are zipped again so that each release file unpacks into one folder.
+      - name: Zip the folders
+        run: |
+          set -e
+          cd dist
+          for name in ndterm-linux-x64 ndterm-linux-arm64 ndterm-windows-x64; do
+            zip -r "$name.zip" "$name"
+          done
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.zip
+            dist/ndterm-macos-arm64/*.tar.gz
+          generate_release_notes: true
