@@ -8,12 +8,14 @@ add_library(rtnet STATIC
 if(WIN32)
     target_sources(rtnet PRIVATE
         src/line_win.c
+        src/listen_win.c
         src/serial_win.c
         src/tcp_win.c)
     target_link_libraries(rtnet PUBLIC ws2_32)
 else()
     target_sources(rtnet PRIVATE
         src/line_posix.c
+        src/listen_posix.c
         src/serial_posix.c
         src/tcp_posix.c)
 endif()
