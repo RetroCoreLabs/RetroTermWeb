@@ -198,7 +198,8 @@ To do, in the order Ronny chose on 4 December 2026 (font and size first):
        smallest 48 percent (757 pixels), measured as the smallest where every label fits. The keyboard follows the width of the window at any
        size, not only whole steps; the screen above keeps its shape. A minimum size where the
        smallest label is still readable, measured.
-3. [ ] **Pressed keys shown, as RetroTerm.** Copied from `MirrorKeyEvent` in
+3. [x] **Pressed keys shown, as RetroTerm.** Done: 14674d9 (library, test), and the ndtermx
+       commit after it. Ronny to check by hand. Copied from `MirrorKeyEvent` in
        `RetroTerm.Desktop/Controls/VirtualKeyboardPanel.axaml.cs` (read 4 December 2026):
        - a key of the PC lights every TDV key it reaches: by the key bindings (here `rt_keymap`:
          ALT slots and plain slots) and by the direct match of the PC key (here
