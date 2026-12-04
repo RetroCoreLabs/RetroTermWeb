@@ -288,7 +288,8 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
         send_text(menu, item, text, cap);
         break;
     case MENU_PAGE_ALT:
-        key_text(menu, rt_keymap_alt(&menu->settings.keys, slot[item].host, false), key, sizeof key);
+        key_text(menu, rt_keymap_alt(&menu->settings.keys, slot[item].host, false), key,
+                 sizeof key);
         (void)snprintf(text, cap, "Alt+%-10s %s%s", slot[item].name, key,
                        (menu->settings.keys.alt[item] != RT_KEYMAP_DEFAULT) ? "  (changed)" : "");
         break;

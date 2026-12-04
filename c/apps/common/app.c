@@ -354,11 +354,28 @@ bool app_lamps_lit(const App *app)
     return (app != NULL) && (lamp_lit(app, app->sent_ms) || lamp_lit(app, app->received_ms));
 }
 
-void app_status(const App *app, const RtLampState lamps[RT_LAMPS], char *text, size_t cap)
+/* Add " NAME" to the status line; with leds, a blank cell for the lamp first. */
+static void add_lamp(char *text, size_t cap, AppLeds *leds, const char *name, RtLampState state)
+{
+    const size_t used = strlen(text);
+
+    if ((leds != NULL) && (leds->count < APP_LEDS_MAX) && ((used + 3u) < cap))
+    {
+        /* blank, the cell of the lamp, blank, name */
+        leds->col[leds->count] = (int)used + 1;
+        leds->state[leds->count] = state;
+        leds->count++;
+        (void)snprintf(&text[used], cap - used, "   %s", name);
+        return;
+    }
+    (void)snprintf(&text[used], cap - used, " %s", name);
+}
+
+void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds, char *text,
+                size_t cap)
 {
     static const char *const k_tdv_lamps[RT_LAMPS] = {"EXP", "APP", "BUSY", "MSG"};
     static const char *const k_vt_lamps[RT_LAMPS] = {"L1", "L2", "L3", "L4"};
-    char lit[32] = "";
     RtConnStatus status;
 
     if ((app == NULL) || (lamps == NULL) || (text == NULL) || (cap == 0u))
@@ -366,23 +383,39 @@ void app_status(const App *app, const RtLampState lamps[RT_LAMPS], char *text, s
         return;
     }
     const bool vt100 = (app->session.settings.model == RT_MODEL_VT100);
+    const bool sent = lamp_lit(app, app->sent_ms);
+    const bool received = lamp_lit(app, app->received_ms);
+    bool any = false;
 
+    session_status(&app->session, &status);
+    (void)snprintf(
+        text, cap, " %s %s | %s | %s %s |", app->program, APP_VERSION, vt100 ? "VT100" : "TDV 2200",
+        session_connected(&app->session) ? "[connected]" : "[disconnected]", status.text);
+    if (leds != NULL)
+    {
+        leds->count = 0;
+        add_lamp(text, cap, leds, "tx", sent ? RT_LAMP_ON : RT_LAMP_OFF);
+        add_lamp(text, cap, leds, "rx", received ? RT_LAMP_ON : RT_LAMP_OFF);
+    }
+    else
+    {
+        const size_t used = strlen(text);
+
+        (void)snprintf(&text[used], cap - used, " tx (%c) rx (%c)", sent ? 'x' : ' ',
+                       received ? 'x' : ' ');
+    }
+    (void)snprintf(&text[strlen(text)], cap - strlen(text), " |");
+    /* The lamps of the keyboard: all of them as lamps in a window; in text only those lit, and
+       no part at all when none is (it was "| - |", which said nothing). */
     for (int i = 0; i < RT_LAMPS; i++)
     {
-        if (lamps[i] != RT_LAMP_OFF)
+        if ((leds != NULL) || (lamps[i] != RT_LAMP_OFF))
         {
-            const size_t used = strlen(lit);
-
-            (void)snprintf(&lit[used], sizeof lit - used, " %s",
-                           vt100 ? k_vt_lamps[i] : k_tdv_lamps[i]);
+            add_lamp(text, cap, leds, vt100 ? k_vt_lamps[i] : k_tdv_lamps[i], lamps[i]);
+            any = true;
         }
     }
-    session_status(&app->session, &status);
-    (void)snprintf(text, cap, " %s %s | %s | %s %s | tx (%c) rx (%c) |%s | F12 menu", app->program,
-                   APP_VERSION, vt100 ? "VT100" : "TDV 2200",
-                   session_connected(&app->session) ? "[connected]" : "[disconnected]", status.text,
-                   lamp_lit(app, app->sent_ms) ? 'x' : ' ',
-                   lamp_lit(app, app->received_ms) ? 'x' : ' ', (lit[0] != '\0') ? lit : " -");
+    (void)snprintf(&text[strlen(text)], cap - strlen(text), "%s F12 menu", any ? " |" : "");
 }
 
 /* "1h 02m 03s" */

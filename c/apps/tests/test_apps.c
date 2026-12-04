@@ -14,7 +14,10 @@
 #include <string.h>
 #include <unistd.h>
 
+#include <stdlib.h>
+
 #include "ansi_out.h"
+#include "app.h"
 #include "menu.h"
 #include "settings.h"
 #include "keys_in.h"
@@ -391,6 +394,39 @@ static void test_menu_quit_stats(void)
     CHECK(!menu.open);
 }
 
+/* The status line: lamps as blank cells for a window, only lit lamps in text, no "| - |". */
+static void test_status(void)
+{
+    static App app;
+    AppOptions options;
+    AppLeds leds;
+    char text[APP_STATUS_MAX + 1u];
+    char error[160];
+    const RtLampState none[RT_LAMPS] = {RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_OFF};
+    const RtLampState msg[RT_LAMPS] = {RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_BLINK};
+
+    /* Settings of a folder in the build folder, never those of the user. */
+    CHECK_INT(setenv("XDG_CONFIG_HOME", "test-config", 1), 0);
+    CHECK_INT(parse("", &options, error, sizeof error), 0);
+    CHECK_INT(app_start(&app, "test_apps", &options, error, sizeof error), 0);
+    app_status(&app, none, NULL, text, sizeof text);
+    CHECK(strstr(text, "| - |") == NULL);
+    CHECK(strstr(text, "tx ( ) rx ( ) | F12 menu") != NULL);
+    app_status(&app, msg, NULL, text, sizeof text);
+    CHECK(strstr(text, "rx ( ) | MSG | F12 menu") != NULL);
+    app_status(&app, none, &leds, text, sizeof text);
+    CHECK_INT(leds.count, 6);
+    CHECK(strstr(text, "   tx   rx |   EXP   APP   BUSY   MSG | F12 menu") != NULL);
+    for (int i = 0; i < leds.count; i++)
+    {
+        CHECK(text[leds.col[i]] == ' '); /* the cell the window draws the lamp in */
+        CHECK(text[leds.col[i] + 1] == ' ');
+    }
+    app_status(&app, msg, &leds, text, sizeof text);
+    CHECK_INT(leds.state[5], RT_LAMP_BLINK);
+    app_stop(&app);
+}
+
 /* Clear screen empties the screen, puts the cursor home and keeps the modes. */
 static void test_clear_screen(void)
 {
@@ -504,7 +540,7 @@ static void test_settings(void)
     CHECK_INT(rt_keymap_alt(&settings.keys, RT_HOST_F1, true), rt_keys_find_alt(RT_HOST_F1, true));
     settings.model = RT_MODEL_VT100;
     settings.language = RT_LANG_NORWEGIAN;
-    settings.keys.alt[0] = RT_KEYMAP_NONE;          /* Alt+H */
+    settings.keys.alt[0] = RT_KEYMAP_NONE;             /* Alt+H */
     settings.keys.alt[1] = rt_keys_find_name("HJELP"); /* Alt+S */
     (void)snprintf(settings.last, sizeof settings.last, "nd100 2323");
     settings.host_count = 1;
@@ -554,7 +590,7 @@ int main(int argc, char **argv)
         {"keys_in", test_keys_in},           {"menu", test_menu},
         {"settings", test_settings},         {"settings_keep", test_settings_keep},
         {"menu_hosts", test_menu_hosts},     {"menu_quit_stats", test_menu_quit_stats},
-        {"clear_screen", test_clear_screen},
+        {"clear_screen", test_clear_screen}, {"status", test_status},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

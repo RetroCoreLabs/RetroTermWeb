@@ -39,6 +39,9 @@
 #define BAR_BYTES    1024u
 #define COPY_BYTES   16384u
 #define KEY_KEYBOARD (RT_HOST_F1 + 10) /* F11 */
+#define LED_ON       0xFF40FF40u       /* lamp lit: bright green, 0xAARRGGBB as the surfaces */
+#define LED_OFF      0xFF1C3C1Cu       /* lamp out: dark green */
+#define LED_CELL_W   8                 /* width of a cell of the TDV font, in pixels at scale 1 */
 
 /* The buttons of the second row of the status bar, with their columns, from 0. */
 typedef enum
@@ -522,15 +525,54 @@ static void handle(Window *w, const SDL_Event *event)
 
 /* The status bar: the status line, which wraps onto the second row when long, and the buttons
    on the second row. */
-static void paint_bar(Window *w)
+/* A round lamp in one cell of the status line: green and bright when on, dark when off; a
+ * blinking lamp is on in the first half of each second. */
+static void draw_led(Layer *layer, int col, RtLampState state, uint32_t now_ms)
+{
+    const bool on =
+        (state == RT_LAMP_ON) || ((state == RT_LAMP_BLINK) && ((now_ms % 1000u) < 500u));
+    const uint32_t colour = on ? LED_ON : LED_OFF;
+    const int cell_w = LED_CELL_W * layer->look.scale_x;
+    const int cell_h = layer->surface.height / layer->screen.rows;
+    const int cx = (col * cell_w) + (cell_w / 2);
+    const int cy = cell_h / 2;
+    const int r = ((cell_w < cell_h) ? cell_w : cell_h) / 2 - 1;
+
+    for (int y = cy - r; y <= (cy + r); y++)
+    {
+        uint32_t *row =
+            (uint32_t *)((uint8_t *)layer->surface.pixels + ((size_t)y * layer->surface.stride));
+
+        for (int x = cx - r; x <= (cx + r); x++)
+        {
+            const int dx = x - cx;
+            const int dy = y - cy;
+
+            if (((dx * dx) + (dy * dy)) <= (r * r) && (x >= 0) && (x < layer->surface.width))
+            {
+                row[x] = colour;
+            }
+        }
+    }
+}
+
+static void paint_bar(Window *w, uint32_t now_ms)
 {
     char status[APP_STATUS_MAX + 1u];
     char text[BAR_BYTES];
+    AppLeds leds;
 
-    app_status(&w->app, w->screen.lamps, status, sizeof status);
+    app_status(&w->app, w->screen.lamps, &leds, status, sizeof status);
     (void)snprintf(text, sizeof text, "\x1b[1;1H\x1b[7m%-80.80s\x1b[2;1H\x1b[0m%s", status,
                    BUTTONS_TEXT);
     paint_layer(&w->bar, text, strlen(text));
+    for (int i = 0; i < leds.count; i++)
+    {
+        if (leds.col[i] < w->bar.screen.cols)
+        {
+            draw_led(&w->bar, leds.col[i], leds.state[i], now_ms);
+        }
+    }
 }
 
 static void paint_menu(Window *w)
@@ -564,7 +606,7 @@ static bool update(Window *w, uint32_t now_ms)
     {
         ok = SDL_UpdateTexture(w->texture, NULL, w->surface.pixels, (int)w->surface.stride) == 0;
     }
-    paint_bar(w);
+    paint_bar(w, now_ms);
     ok = ok && (SDL_UpdateTexture(w->bar.texture, NULL, w->bar.surface.pixels,
                                   (int)w->bar.surface.stride) == 0);
     if (app->menu.open)

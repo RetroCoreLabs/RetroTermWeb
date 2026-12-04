@@ -87,7 +87,7 @@ static void draw(Shell *shell)
         app->model_changed = false;
     }
     (void)rt_term_copy(app->session.term, &s_screen);
-    app_status(app, s_screen.lamps, status, sizeof status);
+    app_status(app, s_screen.lamps, NULL, status, sizeof status);
     tty_size(&rows, &cols);
     /* The box covered rows of the screen: when it closes, or a page of another size comes,
        all are written again under it. */

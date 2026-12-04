@@ -91,14 +91,28 @@ void app_tick(App *app, uint64_t now_ms);
  */
 bool app_lamps_lit(const App *app);
 
+#define APP_LEDS_MAX (2 + RT_LAMPS) /**< tx, rx and the lamps of the keyboard */
+
+/** Where a window program draws lamps on the status line, and how each one stands. */
+typedef struct
+{
+    int count;
+    int col[APP_LEDS_MAX];           /**< column of the blank cell left for the lamp, from 0 */
+    RtLampState state[APP_LEDS_MAX]; /**< tx and rx are on while bytes go out or come in */
+} AppLeds;
+
 /**
  * @brief The status line.
  * @param app   The program.
  * @param lamps The lamps of the terminal, from its screen copy.
+ * @param leds  NULL for a text line (ndterm): "tx (x) rx ( )" and the names of the lamps that
+ *              are lit, none when none is. Otherwise a blank cell before "tx", "rx" and the
+ *              name of every lamp, for the window to draw a lamp in; leds gets where.
  * @param text  Gets the text, ASCII, ended with NUL.
  * @param cap   Room in text.
  */
-void app_status(const App *app, const RtLampState lamps[RT_LAMPS], char *text, size_t cap);
+void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds, char *text,
+                size_t cap);
 
 /**
  * @brief Bring the menu up to date before it is drawn: how things stand and the statistics.
