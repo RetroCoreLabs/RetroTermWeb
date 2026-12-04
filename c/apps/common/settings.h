@@ -11,6 +11,7 @@
  *   language = no              a code of rt_keys_language_code
  *   alt.H = HJELP              ALT and H sends HJELP; any name rt_keys_find_name knows, or a
  *   alt.Q = none               key number such as G53; "none": ALT and Q sends no TDV key
+ *   last = localhost 2323      the address of the last connect, as words of the command line
  *
  * Only ALT keys that differ from the table of the library (rt_keys_find_alt) are written. The
  * command line wins over the file. The file is read and written here; where it lives is given
@@ -27,6 +28,7 @@
 #define SETTINGS_ALT_DEFAULT (-2) /**< the key of the library's table */
 #define SETTINGS_ALT_NONE    (-1) /**< no TDV key */
 #define SETTINGS_ALT_SLOTS   24   /**< keys of the host that can be given an ALT meaning */
+#define SETTINGS_LAST_MAX    120u /**< longest last address, without the NUL */
 
 /** One key of the host that ALT can be held with. */
 typedef struct
@@ -41,10 +43,12 @@ typedef struct
     RtModel model;
     RtLanguage language;
     int alt[SETTINGS_ALT_SLOTS]; /**< by slot: SETTINGS_ALT_DEFAULT, SETTINGS_ALT_NONE or a key */
+    char last[SETTINGS_LAST_MAX + 1u]; /**< address of the last connect; empty: none yet */
 } AppSettings;
 
 /**
- * @brief The settings of a first start: TDV 2200, US keyboard, the library's ALT keys.
+ * @brief The settings of a first start: TDV 2200, US keyboard, the library's ALT keys, no last
+ *        address.
  * @param settings Set.
  */
 void settings_defaults(AppSettings *settings);

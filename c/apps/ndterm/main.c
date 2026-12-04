@@ -134,6 +134,9 @@ static void connect_typed(App *app)
         return;
     }
     menu_last(&app->menu, app->menu.line);
+    (void)snprintf(app->session.settings.last, sizeof app->session.settings.last, "%s",
+                   app->menu.line);
+    save_settings(app);
     app->menu.open = false;
 }
 
@@ -151,7 +154,14 @@ static void remember_address(App *app, const RtConnAddress *address)
     {
         (void)rt_conn_describe(address, text, sizeof text);
     }
+    /* An address too long for the connect page is not kept: cut, it would be another one. */
+    if (strlen(text) > SETTINGS_LAST_MAX)
+    {
+        return;
+    }
     menu_last(&app->menu, text);
+    memcpy(app->session.settings.last, text, strlen(text) + 1u);
+    save_settings(app);
 }
 
 /* Carry out what the menu gave back. */
@@ -370,6 +380,8 @@ int main(int argc, char **argv)
         session_destroy(&app.session);
         return 1;
     }
+    /* The connect page starts with the address of the last connect, also of an earlier run. */
+    menu_last(&app.menu, app.session.settings.last);
     if (options.has_address)
     {
         remember_address(&app, &options.address);

@@ -34,6 +34,7 @@ void settings_defaults(AppSettings *settings)
     }
     settings->model = RT_MODEL_TDV2200;
     settings->language = RT_LANG_USASCII;
+    settings->last[0] = '\0';
     for (int i = 0; i < SETTINGS_ALT_SLOTS; i++)
     {
         settings->alt[i] = SETTINGS_ALT_DEFAULT;
@@ -126,6 +127,12 @@ static bool take_line(AppSettings *settings, const char *name, const char *value
 
         settings->model = vt100 ? RT_MODEL_VT100 : RT_MODEL_TDV2200;
         return vt100 || (strcasecmp(value, "tdv2200") == 0);
+    }
+    if (strcmp(name, "last") == 0)
+    {
+        const int length = snprintf(settings->last, sizeof settings->last, "%s", value);
+
+        return (length >= 0) && ((size_t)length < sizeof settings->last);
     }
     if (strcmp(name, "language") == 0)
     {
@@ -231,6 +238,10 @@ int settings_save(const AppSettings *settings, const char *path)
     (void)fprintf(file, "# Settings of the terminal; written by its F12 menu.\n");
     (void)fprintf(file, "model = %s\n", (settings->model == RT_MODEL_VT100) ? "vt100" : "tdv2200");
     (void)fprintf(file, "language = %s\n", rt_keys_language_code(settings->language));
+    if (settings->last[0] != '\0')
+    {
+        (void)fprintf(file, "last = %s\n", settings->last);
+    }
     for (int i = 0; i < SETTINGS_ALT_SLOTS; i++)
     {
         const RtKeyInfo *info = rt_keys_info(settings->alt[i]);

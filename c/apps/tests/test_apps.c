@@ -348,6 +348,7 @@ static void test_settings(void)
     settings.language = RT_LANG_NORWEGIAN;
     settings.alt[0] = SETTINGS_ALT_NONE;          /* Alt+H */
     settings.alt[1] = rt_keys_find_name("HJELP"); /* Alt+S */
+    (void)snprintf(settings.last, sizeof settings.last, "nd100 2323");
     CHECK_INT(settings_alt_key(&settings, 'H', false), SETTINGS_ALT_NONE);
     CHECK_INT(settings_alt_key(&settings, 'S', false), rt_keys_find_name("HJELP"));
 
@@ -360,6 +361,7 @@ static void test_settings(void)
     CHECK_INT(read.alt[0], SETTINGS_ALT_NONE);
     CHECK_INT(read.alt[1], rt_keys_find_name("HJELP"));
     CHECK_INT(read.alt[2], SETTINGS_ALT_DEFAULT);
+    CHECK_STR(read.last, "nd100 2323");
 
     FILE *file = fopen(path, "a");
 
@@ -367,7 +369,7 @@ static void test_settings(void)
     (void)fprintf(file, "alt.Z9 = HJELP\nmodel = vt52\n");
     (void)fclose(file);
     CHECK_INT(settings_load(&read, path, error, sizeof error), -1);
-    CHECK(strstr(error, "line 6 can not be read") != NULL);
+    CHECK(strstr(error, "line 7 can not be read") != NULL);
     CHECK_INT(settings_load(&read, "no-such-folder/x.ini", error, sizeof error), 0);
     CHECK(remove(path) == 0);
     *strrchr(path, '/') = '\0';
