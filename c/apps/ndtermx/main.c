@@ -47,9 +47,12 @@
 #define LED_OFF      0xFF1C3C1Cu       /* lamp out: dark green */
 #define LED_RING     0xFF101010u       /* the ring round a lamp: near black */
 #define LED_CELL_W   8                 /* width of a cell of the TDV font, in pixels at scale 1 */
-#define KEYS_PERCENT_MIN                                                                           \
-    48 /* the smallest keyboard where every label of every language fits
-                               whole in DejaVu Sans, measured 4 December 2026 (test_key_font) */
+/* The smallest keyboard where every label of every language fits whole in DejaVu Sans, measured
+ * 4 December 2026 (test_key_font). PC keys held at once that light drawn keys, and the time after
+ * which all lit keys go back without a key-up (EnsureMirrorReleaseTimer of the C# RetroTerm). */
+#define KEYS_PERCENT_MIN 48
+#define LIT_MAX          16
+#define LIT_MS           2000u
 
 /* The buttons of the second row of the status bar, with their columns, from 0. */
 typedef enum
@@ -104,8 +107,17 @@ typedef struct
     bool ttf;          /* SDL_ttf started: labels in DejaVu Sans, else the ROM font */
     RtColours colours; /* the colours the screen was last drawn in */
     RtLampState keyboard_lamps[RT_LAMPS]; /* the lamps as last drawn on the keyboard */
-    bool swallow_text; /* the key was carried out: the text SDL gives for it is left out */
-    int width;         /* logical size of the window as last set */
+    /* Keys lit while a key of the PC is down (RetroTerm's MirrorKeyEvent): which PC key lit which
+       drawn key, so that its key-up puts back the same ones whatever is held then. */
+    struct
+    {
+        int host;
+        int index;
+    } lit[LIT_MAX];
+    int lit_count;
+    uint32_t lit_until; /* SDL_GetTicks when all go back; 0: no timer running */
+    bool swallow_text;  /* the key was carried out: the text SDL gives for it is left out */
+    int width;          /* logical size of the window as last set */
     int height;
 } Window;
 
@@ -552,8 +564,86 @@ static void mouse(Window *w, int x, int y, bool down, bool move)
     }
 }
 
+/* The PC key of an SDL key for lighting the drawn keyboard: the table of the examples, and
+ * SHIFT and CTRL alone, which that table leaves out because they type nothing. */
+static int mirror_host(SDL_Scancode scancode)
+{
+    switch (scancode)
+    {
+    case SDL_SCANCODE_LSHIFT:
+        return RT_HOST_LSHIFT;
+    case SDL_SCANCODE_RSHIFT:
+        return RT_HOST_RSHIFT;
+    case SDL_SCANCODE_LCTRL:
+    case SDL_SCANCODE_RCTRL:
+        return RT_HOST_LCTRL;
+    default:
+        return sdl_host_key((int)scancode);
+    }
+}
+
+/* A key of the PC went down: light the keys it reaches, and (re)start the timer. */
+static void light_keys(Window *w, const SDL_KeyboardEvent *key)
+{
+    const int host = mirror_host(key->keysym.scancode);
+    int found[2] = {0, 0};
+    const int count = (host != 0) ? rt_vkeyboard_mirror(&w->app.session.settings.keys, host,
+                                                        mods_of(key->keysym.mod), found, 2)
+                                  : 0;
+
+    for (int i = 0; (i < count) && (w->lit_count < LIT_MAX); i++)
+    {
+        rt_vkeyboard_light(&w->keyboard, found[i], true);
+        w->lit[w->lit_count].host = host;
+        w->lit[w->lit_count].index = found[i];
+        w->lit_count++;
+        w->keyboard_dirty = true;
+    }
+    if (count > 0)
+    {
+        w->lit_until = SDL_GetTicks() + LIT_MS;
+        w->lit_until += (w->lit_until == 0u) ? 1u : 0u; /* 0 means no timer */
+    }
+}
+
+/* A key of the PC came up: put back the keys it lit; a proper key-up stops the timer, as in
+ * RetroTerm. A key still held by another PC key stays lit. */
+static void unlight_keys(Window *w, const SDL_KeyboardEvent *key)
+{
+    const int host = mirror_host(key->keysym.scancode);
+    int kept = 0;
+
+    w->lit_until = 0u;
+    for (int i = 0; i < w->lit_count; i++)
+    {
+        if (w->lit[i].host != host)
+        {
+            w->lit[kept] = w->lit[i];
+            kept++;
+        }
+    }
+    w->lit_count = kept;
+    rt_vkeyboard_light_none(&w->keyboard);
+    for (int i = 0; i < w->lit_count; i++)
+    {
+        rt_vkeyboard_light(&w->keyboard, w->lit[i].index, true);
+    }
+    w->keyboard_dirty = true;
+}
+
 static void key_down(Window *w, const SDL_KeyboardEvent *key)
 {
+    if (key->repeat == 0)
+    {
+        light_keys(w, key);
+    }
+    else if (w->lit_count > 0)
+    {
+        /* A held key repeats: lit once, but each repeat starts the timer again, as each KeyDown
+           does in RetroTerm, so a key held long stays lit. */
+        w->lit_until = SDL_GetTicks() + LIT_MS;
+        w->lit_until += (w->lit_until == 0u) ? 1u : 0u;
+    }
     const int host = sdl_host_key((int)key->keysym.scancode);
     const KeyEvent event = {.kind = KEY_EVENT_KEY, .host = host, .mods = mods_of(key->keysym.mod)};
 
@@ -606,6 +696,9 @@ static void handle(Window *w, const SDL_Event *event)
         break;
     case SDL_KEYDOWN:
         key_down(w, &event->key);
+        break;
+    case SDL_KEYUP:
+        unlight_keys(w, &event->key);
         break;
     case SDL_TEXTINPUT:
         text_input(w, event->text.text);
@@ -799,6 +892,14 @@ static bool update(Window *w, uint32_t now_ms)
     w->keyboard_dirty = w->keyboard_dirty || blink ||
                         (w->keyboard.language != app->session.settings.language) ||
                         (memcmp(w->keyboard_lamps, w->screen.lamps, sizeof w->keyboard_lamps) != 0);
+    /* No key-up for LIT_MS after the last key went down (Alt+Tab took it): all lit keys back. */
+    if ((w->lit_until != 0u) && ((int32_t)(SDL_GetTicks() - w->lit_until) >= 0))
+    {
+        w->lit_until = 0u;
+        w->lit_count = 0;
+        rt_vkeyboard_light_none(&w->keyboard);
+        w->keyboard_dirty = true;
+    }
     if (w->keyboard_shown)
     {
         /* The width in pixels of the window that the keyboard gets: SDL scales the picture by
