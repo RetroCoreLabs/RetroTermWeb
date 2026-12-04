@@ -418,12 +418,13 @@ static void test_status(void)
 #endif
     CHECK_INT(parse("", &options, error, sizeof error), 0);
     CHECK_INT(app_start(&app, "test_apps", &options, error, sizeof error), 0);
-    app_status(&app, none, NULL, text, sizeof text);
+    app_status(&app, none, NULL, 200, text, sizeof text);
     CHECK(strstr(text, "| - |") == NULL);
-    CHECK(strstr(text, "tx ( ) rx ( ) | F12 menu") != NULL);
-    app_status(&app, msg, NULL, text, sizeof text);
+    CHECK(strstr(text, "| not connected | tx ( ) rx ( ) | F12 menu") != NULL);
+    CHECK(strstr(text, "disconnected") == NULL);
+    app_status(&app, msg, NULL, 200, text, sizeof text);
     CHECK(strstr(text, "rx ( ) | MSG | F12 menu") != NULL);
-    app_status(&app, none, &leds, text, sizeof text);
+    app_status(&app, none, &leds, 200, text, sizeof text);
     CHECK_INT(leds.count, 6);
     CHECK(strstr(text, "   tx   rx |   EXP   APP   BUSY   MSG | F12 menu") != NULL);
     for (int i = 0; i < leds.count; i++)
@@ -431,8 +432,16 @@ static void test_status(void)
         CHECK(text[leds.col[i]] == ' '); /* the cell the window draws the lamp in */
         CHECK(text[leds.col[i] + 1] == ' ');
     }
-    app_status(&app, msg, &leds, text, sizeof text);
+    app_status(&app, msg, &leds, 200, text, sizeof text);
     CHECK_INT(leds.state[5], RT_LAMP_BLINK);
+    /* Narrow: whole parts drop out, nothing is cut, and the line never passes the width. */
+    for (int width = 10; width <= 90; width++)
+    {
+        app_status(&app, none, &leds, width, text, sizeof text);
+        CHECK((int)strlen(text) <= width);
+        CHECK(strstr(text, "  EX") == NULL || strstr(text, "EXP") != NULL);
+        CHECK((strstr(text, "EXP") == NULL) || (strstr(text, "MSG") != NULL));
+    }
     app_stop(&app);
 }
 

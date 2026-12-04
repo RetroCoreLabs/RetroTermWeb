@@ -108,11 +108,14 @@ typedef struct
  * @param leds  NULL for a text line (ndterm): "tx (x) rx ( )" and the names of the lamps that
  *              are lit, none when none is. Otherwise a blank cell before "tx", "rx" and the
  *              name of every lamp, for the window to draw a lamp in; leds gets where.
+ * @param width Columns there is room for. Parts are separated by " |"; a part that does not fit
+ *              is left out whole, never cut. The connection part is the address, "not connected"
+ *              or "closed: ...".
  * @param text  Gets the text, ASCII, ended with NUL.
  * @param cap   Room in text.
  */
-void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds, char *text,
-                size_t cap);
+void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds, int width,
+                char *text, size_t cap);
 
 /**
  * @brief Bring the menu up to date before it is drawn: how things stand and the statistics.

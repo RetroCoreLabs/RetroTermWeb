@@ -87,8 +87,8 @@ static void draw(Shell *shell)
         app->model_changed = false;
     }
     (void)rt_term_copy(app->session.term, &s_screen);
-    app_status(app, s_screen.lamps, NULL, status, sizeof status);
     tty_size(&rows, &cols);
+    app_status(app, s_screen.lamps, NULL, cols, status, sizeof status);
     /* The box covered rows of the screen: when it closes, or a page of another size comes,
        all are written again under it. */
     const bool new_page = shell->menu_seen && app->menu.open && (app->menu.page != shell->page);

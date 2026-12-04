@@ -41,6 +41,7 @@
 #define KEY_KEYBOARD (RT_HOST_F1 + 10) /* F11 */
 #define LED_ON       0xFF40FF40u       /* lamp lit: bright green, 0xAARRGGBB as the surfaces */
 #define LED_OFF      0xFF1C3C1Cu       /* lamp out: dark green */
+#define LED_RING     0xFF101010u       /* the ring round a lamp: near black */
 #define LED_CELL_W   8                 /* width of a cell of the TDV font, in pixels at scale 1 */
 
 /* The buttons of the second row of the status bar, with their columns, from 0. */
@@ -587,10 +588,24 @@ static void handle(Window *w, const SDL_Event *event)
     }
 }
 
-/* The status bar: the status line, which wraps onto the second row when long, and the buttons
-   on the second row. */
-/* A round lamp in one cell of the status line: green and bright when on, dark when off; a
- * blinking lamp is on in the first half of each second. */
+/* Mix two colours 0xAARRGGBB: part of 16 parts of a, the rest of b. */
+static uint32_t mix(uint32_t a, uint32_t b, int part)
+{
+    uint32_t out = 0xFF000000u;
+
+    for (unsigned shift = 0u; shift < 24u; shift += 8u)
+    {
+        const int ca = (int)((a >> shift) & 0xFFu);
+        const int cb = (int)((b >> shift) & 0xFFu);
+
+        out |= (uint32_t)(((ca * part) + (cb * (16 - part))) / 16) << shift;
+    }
+    return out;
+}
+
+/* A round lamp in one cell of the status line: bright green when on, dark when off, with a
+ * dark ring round it and smooth edges (each pixel is cut in 4 x 4 points and mixed with what is
+ * under it by how many fall inside). A blinking lamp is on in the first half of each second. */
 static void draw_led(Layer *layer, int col, RtLampState state, uint32_t now_ms)
 {
     const bool on =
@@ -598,24 +613,59 @@ static void draw_led(Layer *layer, int col, RtLampState state, uint32_t now_ms)
     const uint32_t colour = on ? LED_ON : LED_OFF;
     const int cell_w = LED_CELL_W * layer->look.scale_x;
     const int cell_h = layer->surface.height / layer->screen.rows;
-    const int cx = (col * cell_w) + (cell_w / 2);
-    const int cy = cell_h / 2;
-    const int r = ((cell_w < cell_h) ? cell_w : cell_h) / 2 - 1;
+    const int size = ((cell_w < cell_h) ? cell_w : cell_h) - 2; /* across, in pixels */
+    const int r4 = size * 2;                                    /* radius in quarter pixels */
+    const int cx4 = ((col * cell_w) * 4) + (cell_w * 2);
+    const int cy4 = cell_h * 2;
 
-    for (int y = cy - r; y <= (cy + r); y++)
+    for (int y = (cy4 - r4) / 4; y <= ((cy4 + r4) / 4); y++)
     {
         uint32_t *row =
             (uint32_t *)((uint8_t *)layer->surface.pixels + ((size_t)y * layer->surface.stride));
 
-        for (int x = cx - r; x <= (cx + r); x++)
+        for (int x = (cx4 - r4) / 4; (y >= 0) && (y < cell_h) && (x <= ((cx4 + r4) / 4)); x++)
         {
-            const int dx = x - cx;
-            const int dy = y - cy;
+            int inside = 0;
+            int core = 0;
 
-            if (((dx * dx) + (dy * dy)) <= (r * r) && (x >= 0) && (x < layer->surface.width))
+            for (int sy = 0; sy < 4; sy++)
             {
-                row[x] = colour;
+                for (int sx = 0; sx < 4; sx++)
+                {
+                    const int dx = ((x * 4) + sx) - cx4;
+                    const int dy = ((y * 4) + sy) - cy4;
+                    const int d = (dx * dx) + (dy * dy);
+
+                    inside += (d <= (r4 * r4)) ? 1 : 0;
+                    core += (d <= ((r4 - 4) * (r4 - 4))) ? 1 : 0; /* one pixel in from the edge */
+                }
             }
+            if ((inside > 0) && (x >= 0) && (x < layer->surface.width))
+            {
+                const uint32_t lamp = mix(colour, LED_RING, core);
+
+                row[x] = mix(lamp, row[x], inside);
+            }
+        }
+    }
+}
+
+/* A line down the middle of a cell of the first row of the bar, in place of a "|" of the font:
+ * one pixel of the font wide, the full height of the row, in the colour of the text. */
+static void draw_bar_line(Layer *layer, int col, uint32_t colour)
+{
+    const int cell_w = LED_CELL_W * layer->look.scale_x;
+    const int cell_h = layer->surface.height / layer->screen.rows;
+    const int x0 = (col * cell_w) + ((cell_w - layer->look.scale_x) / 2);
+
+    for (int y = 0; y < cell_h; y++)
+    {
+        uint32_t *row =
+            (uint32_t *)((uint8_t *)layer->surface.pixels + ((size_t)y * layer->surface.stride));
+
+        for (int x = x0; (x < (x0 + layer->look.scale_x)) && (x < layer->surface.width); x++)
+        {
+            row[x] = colour;
         }
     }
 }
@@ -625,11 +675,28 @@ static void paint_bar(Window *w, uint32_t now_ms)
     char status[APP_STATUS_MAX + 1u];
     char text[BAR_BYTES];
     AppLeds leds;
+    int lines[APP_STATUS_MAX];
+    int line_count = 0;
 
-    app_status(&w->app, w->screen.lamps, &leds, status, sizeof status);
-    (void)snprintf(text, sizeof text, "\x1b[1;1H\x1b[7m%-80.80s\x1b[2;1H\x1b[0m%s", status,
-                   BUTTONS_TEXT);
+    /* As wide as the bar is: parts that do not fit drop out (app_status). */
+    app_status(&w->app, w->screen.lamps, &leds, w->bar.screen.cols, status, sizeof status);
+    for (int i = 0; status[i] != '\0'; i++)
+    {
+        if (status[i] == '|')
+        {
+            status[i] = ' '; /* drawn as a line below */
+            lines[line_count] = i;
+            line_count++;
+        }
+    }
+    (void)snprintf(text, sizeof text, "\x1b[1;1H\x1b[7m%-*s\x1b[2;1H\x1b[0m%s", w->bar.screen.cols,
+                   status, BUTTONS_TEXT);
     paint_layer(&w->bar, text, strlen(text));
+    for (int i = 0; i < line_count; i++)
+    {
+        /* the row is in reverse: its text has the colour of the background */
+        draw_bar_line(&w->bar, lines[i], w->bar.look.background);
+    }
     for (int i = 0; i < leds.count; i++)
     {
         if (leds.col[i] < w->bar.screen.cols)

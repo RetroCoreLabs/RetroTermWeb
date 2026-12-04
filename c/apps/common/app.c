@@ -354,28 +354,59 @@ bool app_lamps_lit(const App *app)
     return (app != NULL) && (lamp_lit(app, app->sent_ms) || lamp_lit(app, app->received_ms));
 }
 
-/* Add " NAME" to the status line; with leds, a blank cell for the lamp first. */
-static void add_lamp(char *text, size_t cap, AppLeds *leds, const char *name, RtLampState state)
+/* One part of the status line, put together before it is known whether it fits. */
+typedef struct
 {
-    const size_t used = strlen(text);
+    char text[APP_STATUS_MAX + 1u];
+    AppLeds leds; /* columns from the start of the part */
+} StatusPart;
 
-    if ((leds != NULL) && (leds->count < APP_LEDS_MAX) && ((used + 3u) < cap))
+/* Add " NAME" to a part; with lamps, three blanks with the lamp in the middle one first. */
+static void part_lamp(StatusPart *part, bool lamps, const char *name, RtLampState state)
+{
+    const size_t used = strlen(part->text);
+    const size_t room = sizeof part->text - used;
+
+    if (lamps && (part->leds.count < APP_LEDS_MAX))
     {
-        /* blank, the cell of the lamp, blank, name */
-        leds->col[leds->count] = (int)used + 1;
-        leds->state[leds->count] = state;
-        leds->count++;
-        (void)snprintf(&text[used], cap - used, "   %s", name);
+        part->leds.col[part->leds.count] = (int)used + 1;
+        part->leds.state[part->leds.count] = state;
+        part->leds.count++;
+        (void)snprintf(&part->text[used], room, "   %s", name);
         return;
     }
-    (void)snprintf(&text[used], cap - used, " %s", name);
+    (void)snprintf(&part->text[used], room, " %s", name);
 }
 
-void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds, char *text,
-                size_t cap)
+/* Put a part at the end of the line, with " |" before it unless it is the first, when the whole
+ * part fits in width columns; a part that does not fit is left out whole, never cut. */
+static void add_part(char *text, int width, AppLeds *leds, const StatusPart *part)
+{
+    const size_t used = strlen(text);
+    const char *bar = (used > 0u) ? " |" : "";
+    const size_t length = strlen(bar) + strlen(part->text);
+
+    if ((part->text[0] == '\0') || ((used + length) > (size_t)width) ||
+        ((used + length) > APP_STATUS_MAX))
+    {
+        return;
+    }
+    (void)snprintf(&text[used], (APP_STATUS_MAX + 1u) - used, "%s%s", bar, part->text);
+    for (int i = 0; (leds != NULL) && (i < part->leds.count) && (leds->count < APP_LEDS_MAX); i++)
+    {
+        leds->col[leds->count] = (int)(used + strlen(bar)) + part->leds.col[i];
+        leds->state[leds->count] = part->leds.state[i];
+        leds->count++;
+    }
+}
+
+void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds, int width,
+                char *text, size_t cap)
 {
     static const char *const k_tdv_lamps[RT_LAMPS] = {"EXP", "APP", "BUSY", "MSG"};
     static const char *const k_vt_lamps[RT_LAMPS] = {"L1", "L2", "L3", "L4"};
+    char line[APP_STATUS_MAX + 1u] = "";
+    StatusPart part;
     RtConnStatus status;
 
     if ((app == NULL) || (lamps == NULL) || (text == NULL) || (cap == 0u))
@@ -385,37 +416,48 @@ void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds
     const bool vt100 = (app->session.settings.model == RT_MODEL_VT100);
     const bool sent = lamp_lit(app, app->sent_ms);
     const bool received = lamp_lit(app, app->received_ms);
-    bool any = false;
 
-    session_status(&app->session, &status);
-    (void)snprintf(
-        text, cap, " %s %s | %s | %s %s |", app->program, APP_VERSION, vt100 ? "VT100" : "TDV 2200",
-        session_connected(&app->session) ? "[connected]" : "[disconnected]", status.text);
     if (leds != NULL)
     {
         leds->count = 0;
-        add_lamp(text, cap, leds, "tx", sent ? RT_LAMP_ON : RT_LAMP_OFF);
-        add_lamp(text, cap, leds, "rx", received ? RT_LAMP_ON : RT_LAMP_OFF);
+    }
+    session_status(&app->session, &status);
+    /* In order; when the window is narrow the parts that do not fit drop out whole. */
+    memset(&part, 0, sizeof part);
+    (void)snprintf(part.text, sizeof part.text, " %s %s", app->program, APP_VERSION);
+    add_part(line, width, leds, &part);
+    (void)snprintf(part.text, sizeof part.text, " %s", vt100 ? "VT100" : "TDV 2200");
+    add_part(line, width, leds, &part);
+    /* the address, "not connected" or "closed: ..." (session_status): one word for the state */
+    (void)snprintf(part.text, sizeof part.text, " %.150s", status.text);
+    add_part(line, width, leds, &part);
+    memset(&part, 0, sizeof part);
+    if (leds != NULL)
+    {
+        part_lamp(&part, true, "tx", sent ? RT_LAMP_ON : RT_LAMP_OFF);
+        part_lamp(&part, true, "rx", received ? RT_LAMP_ON : RT_LAMP_OFF);
     }
     else
     {
-        const size_t used = strlen(text);
-
-        (void)snprintf(&text[used], cap - used, " tx (%c) rx (%c)", sent ? 'x' : ' ',
+        (void)snprintf(part.text, sizeof part.text, " tx (%c) rx (%c)", sent ? 'x' : ' ',
                        received ? 'x' : ' ');
     }
-    (void)snprintf(&text[strlen(text)], cap - strlen(text), " |");
+    add_part(line, width, leds, &part);
     /* The lamps of the keyboard: all of them as lamps in a window; in text only those lit, and
-       no part at all when none is (it was "| - |", which said nothing). */
+       no part at all when none is. */
+    memset(&part, 0, sizeof part);
     for (int i = 0; i < RT_LAMPS; i++)
     {
         if ((leds != NULL) || (lamps[i] != RT_LAMP_OFF))
         {
-            add_lamp(text, cap, leds, vt100 ? k_vt_lamps[i] : k_tdv_lamps[i], lamps[i]);
-            any = true;
+            part_lamp(&part, leds != NULL, vt100 ? k_vt_lamps[i] : k_tdv_lamps[i], lamps[i]);
         }
     }
-    (void)snprintf(&text[strlen(text)], cap - strlen(text), "%s F12 menu", any ? " |" : "");
+    add_part(line, width, leds, &part);
+    memset(&part, 0, sizeof part);
+    (void)snprintf(part.text, sizeof part.text, " F12 menu");
+    add_part(line, width, leds, &part);
+    (void)snprintf(text, cap, "%s", line);
 }
 
 /* "1h 02m 03s" */
