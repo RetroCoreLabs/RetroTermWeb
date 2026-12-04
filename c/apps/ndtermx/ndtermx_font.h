@@ -1,6 +1,7 @@
 /*
- * ndtermx_font.h - the font of the key labels, DejaVu Sans, built into ndtermx as bytes by
- * c/apps/CMakeLists.txt from c/apps/ndtermx/fonts/DejaVuSans.ttf (licence beside it).
+ * ndtermx_font.h - the fonts built into ndtermx as bytes by c/apps/CMakeLists.txt from
+ * c/apps/ndtermx/fonts (licence beside them): DejaVu Sans for the key labels, DejaVu Sans Mono
+ * for the TrueType screen.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -13,5 +14,7 @@
 
 extern const uint8_t g_ndtermx_font[];   /**< the font file */
 extern const size_t g_ndtermx_font_size; /**< its size in bytes */
+extern const uint8_t g_ndtermx_mono[];   /**< DejaVu Sans Mono */
+extern const size_t g_ndtermx_mono_size; /**< its size in bytes */
 
 #endif

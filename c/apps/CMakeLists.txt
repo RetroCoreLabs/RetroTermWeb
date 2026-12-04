@@ -46,7 +46,7 @@ install(TARGETS ndterm RUNTIME DESTINATION bin COMPONENT programs)
 # examples, c/examples/common/sdl_keys.h.
 find_package(SDL2 QUIET CONFIG)
 if(SDL2_FOUND)
-    add_executable(ndtermx ndtermx/main.c ndtermx/key_font.c)
+    add_executable(ndtermx ndtermx/main.c ndtermx/key_font.c ndtermx/screen_font.c)
     target_include_directories(ndtermx PRIVATE ${PROJECT_SOURCE_DIR}/examples/common)
     # On Windows SDL renames main and gives the real one in SDL2main (SDL_main.h). It comes
     # before SDL2 itself: MinGW needs the order -lmingw32 -lSDL2main -lSDL2 (sdl2-config.cmake).
@@ -89,23 +89,29 @@ if(SDL2_FOUND)
     set(SDL2TTF_INSTALL OFF CACHE BOOL "" FORCE)
     add_subdirectory(${NDTERMX_TTF_DIR} ${CMAKE_BINARY_DIR}/external/SDL_ttf EXCLUDE_FROM_ALL)
     target_link_libraries(ndtermx PRIVATE SDL2_ttf::SDL2_ttf-static)
-    # The font of the key labels, DejaVu Sans (ndtermx/fonts, with its licence), built into the
-    # program as a byte table, so nothing is looked for on disk at run time. The table is
-    # written at configure time from the font file, and again when the file changes.
-    set(NDTERMX_FONT ${CMAKE_CURRENT_SOURCE_DIR}/ndtermx/fonts/DejaVuSans.ttf)
+    # The fonts, built into the program as byte tables so nothing is looked for on disk at run
+    # time: DejaVu Sans for the key labels and DejaVu Sans Mono for the TrueType screen
+    # (ndtermx/fonts, with their licence). Written at configure time, again when a file changes.
     set(NDTERMX_FONT_C ${CMAKE_CURRENT_BINARY_DIR}/ndtermx_font.c)
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${NDTERMX_FONT})
-    file(READ ${NDTERMX_FONT} font_hex HEX)
-    string(LENGTH "${font_hex}" font_hex_length)
-    math(EXPR font_bytes "${font_hex_length} / 2")
-    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," font_hex "${font_hex}")
-    string(REGEX REPLACE "(0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,)" "\\1\n"
-                         font_hex "${font_hex}")
     file(WRITE ${NDTERMX_FONT_C}
-         "/* ndtermx_font.c - DejaVu Sans as bytes; written by c/apps/CMakeLists.txt. */\n"
-         "#include \"ndtermx_font.h\"\n"
-         "const uint8_t g_ndtermx_font[] = {\n${font_hex}};\n"
-         "const size_t g_ndtermx_font_size = ${font_bytes}u;\n")
+         "/* ndtermx_font.c - the fonts as bytes; written by c/apps/CMakeLists.txt. */\n"
+         "#include \"ndtermx_font.h\"\n")
+    foreach(font_pair "DejaVuSans.ttf:g_ndtermx_font" "DejaVuSansMono.ttf:g_ndtermx_mono")
+        string(REPLACE ":" ";" font_pair "${font_pair}")
+        list(GET font_pair 0 font_file)
+        list(GET font_pair 1 font_name)
+        set(font_path ${CMAKE_CURRENT_SOURCE_DIR}/ndtermx/fonts/${font_file})
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${font_path})
+        file(READ ${font_path} font_hex HEX)
+        string(LENGTH "${font_hex}" font_hex_length)
+        math(EXPR font_bytes "${font_hex_length} / 2")
+        string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," font_hex "${font_hex}")
+        string(REGEX REPLACE "(0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,)"
+                             "\\1\n" font_hex "${font_hex}")
+        file(APPEND ${NDTERMX_FONT_C}
+             "const uint8_t ${font_name}[] = {\n${font_hex}};\n"
+             "const size_t ${font_name}_size = ${font_bytes}u;\n")
+    endforeach()
     target_sources(ndtermx PRIVATE ${NDTERMX_FONT_C})
     target_include_directories(ndtermx PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/ndtermx)
     target_link_libraries(ndtermx PRIVATE app_common rt_warnings)
@@ -125,7 +131,8 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     add_test(NAME mcp COMMAND test_mcp)
     # The labels of the drawn keyboard in the real font: only where ndtermx is built.
     if(TARGET ndtermx)
-        add_executable(test_key_font tests/test_key_font.c ndtermx/key_font.c ${NDTERMX_FONT_C})
+        add_executable(test_key_font tests/test_key_font.c ndtermx/key_font.c ndtermx/screen_font.c
+                                     ${NDTERMX_FONT_C})
         target_include_directories(test_key_font PRIVATE ndtermx)
         target_link_libraries(test_key_font PRIVATE SDL2_ttf::SDL2_ttf-static retroterm
                               test_support rt_warnings)

@@ -29,6 +29,7 @@
 
 #include "app.h"
 #include "key_font.h"
+#include "screen_font.h"
 #include "retroterm/rt_colours.h"
 #include "retroterm/rt_render.h"
 #include "retroterm/rt_vk_render.h"
@@ -107,6 +108,9 @@ typedef struct
     bool keyboard_dirty;
     bool ttf;          /* SDL_ttf started: labels in DejaVu Sans, else the ROM font */
     RtColours colours; /* the colours the screen was last drawn in */
+    char font[SETTINGS_LAST_MAX + 1u]; /* the screen font in use: settings "font" */
+    bool screen_ttf;                   /* the screen is drawn in TrueType (screen_font.c) */
+    int screen_k; /* the screen is drawn this many times larger than the picture */
     RtLampState keyboard_lamps[RT_LAMPS]; /* the lamps as last drawn on the keyboard */
     /* Keys lit while a key of the PC is down (RetroTerm's MirrorKeyEvent): which PC key lit which
        drawn key, so that its key-up puts back the same ones whatever is held then. */
@@ -356,6 +360,7 @@ static bool open_window(Window *w)
         return false;
     }
     w->texture = make_texture(w->renderer, &w->surface);
+    w->screen_k = 1;
     if ((w->texture == NULL) || !make_layer(w->renderer, &w->bar) ||
         !make_layer(w->renderer, &w->overlay) ||
         (SDL_SetTextureBlendMode(w->overlay.texture, SDL_BLENDMODE_BLEND) != 0))
@@ -390,6 +395,7 @@ static void close_window(Window *w)
     }
     free(w->surface.pixels);
     free(w->keyboard_surface.pixels);
+    screen_font_close();
     key_font_close();
     SDL_Quit();
 }
@@ -892,11 +898,75 @@ static void paint_menu(Window *w)
 }
 
 /* Bring the pixels up to date. Returns false on a failure of SDL. */
+/* The width in pixels of the window that the picture gets: SDL scales the picture by the
+ * smaller of the two ratios of window to picture (SDL_RenderSetLogicalSize). 0 when not known. */
+static int pixels_wide(const Window *w)
+{
+    const Layout l = layout_of(w);
+    int out_w = 0;
+    int out_h = 0;
+
+    if ((SDL_GetRendererOutputSize(w->renderer, &out_w, &out_h) != 0) || (l.width <= 0) ||
+        (l.height <= 0))
+    {
+        return 0;
+    }
+    return ((out_w * l.height) <= (out_h * l.width)) ? out_w : ((out_h * l.width) / l.height);
+}
+
+/* The surface and texture of the screen for a scale: room for 132 columns of a VT100 (8 x 20
+ * cells) and 25 rows of a TDV (8 x 14), k times larger. False without memory or texture. */
+static bool size_screen(Window *w, int k)
+{
+    if (w->texture != NULL)
+    {
+        SDL_DestroyTexture(w->texture);
+        w->texture = NULL;
+    }
+    free(w->surface.pixels);
+    w->surface = make_surface(RT_MAX_COLS * 8 * k, 25 * 20 * k);
+    w->texture = (w->surface.pixels != NULL) ? make_texture(w->renderer, &w->surface) : NULL;
+    if (w->texture != NULL)
+    {
+        /* Larger than the window by part of a pixel at most: mixed, not dropped. */
+        (void)SDL_SetTextureScaleMode(w->texture,
+                                      (k > 1) ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+    }
+    w->screen_k = k;
+    memset(&w->painter, 0, sizeof w->painter);
+    return w->texture != NULL;
+}
+
+/* The screen font of the settings (rom, truetype or a file) and the scale it is drawn at: with
+ * TrueType the screen is drawn as many whole times larger as the window has room for, so the
+ * letters are drawn at the pixels they are seen at; the ROM font stays at scale 1, for SDL to
+ * make larger without blur. False when the surface can not be made. */
+static bool use_screen_font(Window *w)
+{
+    const char *font = w->app.session.settings.font;
+
+    if (strcmp(w->font, font) != 0)
+    {
+        w->screen_ttf = (screen_font_choose(font) == 1); /* a bad file: the ROM font */
+        (void)snprintf(w->font, sizeof w->font, "%s", font);
+        memset(&w->painter, 0, sizeof w->painter);
+    }
+    const Layout l = layout_of(w);
+    const int wide = pixels_wide(w);
+    int k = (w->screen_ttf && (l.screen_w > 0) && (wide > 0)) ? (wide / l.screen_w) : 1;
+
+    k = (k < 1) ? 1 : ((k > 4) ? 4 : k); /* 4: a 132 column screen on a window of 4224 pixels */
+    return (k == w->screen_k) || size_screen(w, k);
+}
+
 static bool update(Window *w, uint32_t now_ms)
 {
     App *app = &w->app;
-    const RtPaint job = {.selection = &w->selection, .now_ms = now_ms};
-    bool ok = true;
+    const RtCellFont cell_font = {screen_font_draw, NULL};
+    bool ok = use_screen_font(w);
+    const RtPaint job = {
+        .selection = &w->selection, .now_ms = now_ms, .font = w->screen_ttf ? &cell_font : NULL};
+    RtLook look = w->look;
 
     if (app->model_changed ||
         (memcmp(&w->colours, &app->session.settings.colours, sizeof w->colours) != 0))
@@ -909,7 +979,9 @@ static bool update(Window *w, uint32_t now_ms)
         app->model_changed = false;
     }
     (void)rt_term_copy(app->session.term, &w->screen);
-    if (rt_render_paint(&w->painter, &w->screen, &w->look, &w->surface, &job) > 0)
+    look.scale_x *= w->screen_k;
+    look.scale_y *= w->screen_k;
+    if (ok && (rt_render_paint(&w->painter, &w->screen, &look, &w->surface, &job) > 0))
     {
         ok = SDL_UpdateTexture(w->texture, NULL, w->surface.pixels, (int)w->surface.stride) == 0;
     }
@@ -941,21 +1013,9 @@ static bool update(Window *w, uint32_t now_ms)
         rt_vkeyboard_light_none(&w->keyboard);
         w->keyboard_dirty = true;
     }
-    if (w->keyboard_shown)
+    if (w->keyboard_shown && (pixels_wide(w) > 0))
     {
-        /* The width in pixels of the window that the keyboard gets: SDL scales the picture by
-           the smaller of the two ratios of window to picture (SDL_RenderSetLogicalSize). */
-        const Layout l = layout_of(w);
-        int out_w = 0;
-        int out_h = 0;
-
-        if ((SDL_GetRendererOutputSize(w->renderer, &out_w, &out_h) == 0) && (l.width > 0) &&
-            (l.height > 0))
-        {
-            const bool by_width = ((out_w * l.height) <= (out_h * l.width));
-
-            size_keyboard(w, by_width ? out_w : ((out_h * l.width) / l.height));
-        }
+        size_keyboard(w, pixels_wide(w));
     }
     if (w->keyboard_shown && w->keyboard_dirty)
     {
@@ -978,7 +1038,8 @@ static bool update(Window *w, uint32_t now_ms)
 static bool present(Window *w)
 {
     const Layout l = layout_of(w);
-    const SDL_Rect screen_part = {0, 0, l.screen_w, l.screen_h};
+    const SDL_Rect screen_part = {0, 0, l.screen_w * w->screen_k, l.screen_h * w->screen_k};
+    const SDL_Rect screen_at = {0, 0, l.screen_w, l.screen_h};
     const SDL_Rect bar_part = {
         0, 0, (l.width < w->bar.surface.width) ? l.width : w->bar.surface.width, l.bar_h};
     const SDL_Rect overlay_at = {(l.screen_w - w->overlay.surface.width) / 2,
@@ -998,7 +1059,7 @@ static bool present(Window *w)
         w->height = l.height;
     }
     return (SDL_RenderClear(w->renderer) == 0) &&
-           (SDL_RenderCopy(w->renderer, w->texture, &screen_part, &screen_part) == 0) &&
+           (SDL_RenderCopy(w->renderer, w->texture, &screen_part, &screen_at) == 0) &&
            (!w->app.menu.open ||
             (SDL_RenderCopy(w->renderer, w->overlay.texture, NULL, &overlay_at) == 0)) &&
            (SDL_RenderCopy(w->renderer, w->bar.texture, &bar_part, &bar_at) == 0) &&
