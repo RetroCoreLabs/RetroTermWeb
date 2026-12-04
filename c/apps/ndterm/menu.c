@@ -16,7 +16,7 @@
 #define BOX_WIDTH  76 /* columns of the box with its frame, when the window is wide enough */
 #define TEXT_MAX   160u
 #define PAGE_STEP  10 /* items moved by Page Up and Page Down */
-#define MAIN_ITEMS 8
+#define MAIN_ITEMS 9
 #define HOST_ITEMS 6
 #define PICK_EXTRA 2 /* the first items of the ALT pick page: the library's key, and none */
 #define ESC_TEXT   "\x1b"
@@ -48,6 +48,7 @@ enum
     ITEM_SEND,
     ITEM_BREAK,
     ITEM_ALT,
+    ITEM_STATS,
     ITEM_QUIT
 };
 
@@ -97,6 +98,23 @@ void menu_last(Menu *menu, const char *text)
     }
 }
 
+void menu_stats_clear(Menu *menu)
+{
+    if (menu != NULL)
+    {
+        menu->stat_count = 0;
+    }
+}
+
+void menu_stat(Menu *menu, const char *text)
+{
+    if ((menu != NULL) && (text != NULL) && (menu->stat_count < MENU_STATS_MAX))
+    {
+        (void)snprintf(menu->stats[menu->stat_count], sizeof menu->stats[0], "%s", text);
+        menu->stat_count++;
+    }
+}
+
 void menu_message(Menu *menu, const char *text)
 {
     if ((menu != NULL) && (text != NULL))
@@ -128,6 +146,10 @@ static int item_count(const Menu *menu)
         return menu->settings.host_count + 1;
     case MENU_PAGE_HOST:
         return HOST_ITEMS;
+    case MENU_PAGE_STATS:
+        return menu->stat_count;
+    case MENU_PAGE_QUIT:
+        return 2;
     case MENU_PAGE_CONNECT:
     default:
         return 0;
@@ -249,6 +271,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
     case ITEM_ALT:
         (void)snprintf(text, cap, "Config keys ...");
         break;
+    case ITEM_STATS:
+        (void)snprintf(text, cap, "Statistics ...");
+        break;
     case ITEM_QUIT:
     default:
         (void)snprintf(text, cap, "Quit ndterm");
@@ -349,6 +374,13 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
     case MENU_PAGE_HOST:
         host_item(menu, item, text, cap);
         break;
+    case MENU_PAGE_STATS:
+        (void)snprintf(text, cap, "%s", menu->stats[item]);
+        break;
+    case MENU_PAGE_QUIT:
+        (void)snprintf(text, cap, "%s",
+                       (item == 0) ? "No, go back (N)" : "Yes, disconnect and quit (Y)");
+        break;
     case MENU_PAGE_CONNECT:
     default:
         text[0] = '\0';
@@ -358,17 +390,20 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
 
 static const char *page_title(MenuPage page)
 {
-    static const char *const k_titles[] = {"ndterm",
-                                           "Connect",
-                                           "Emulation",
-                                           "Keyboard language",
-                                           "Send a TDV key",
-                                           "Config keys",
-                                           "Alt key: pick a TDV key",
-                                           "Hosts",
-                                           "Host"};
+    /* One per MenuPage, in its order. */
+    static const char *const k_titles[MENU_PAGE_QUIT + 1] = {"ndterm",
+                                                             "Connect",
+                                                             "Emulation",
+                                                             "Keyboard language",
+                                                             "Send a TDV key",
+                                                             "Config keys",
+                                                             "Alt key: pick a TDV key",
+                                                             "Hosts",
+                                                             "Host",
+                                                             "Statistics",
+                                                             "Disconnect and quit?"};
 
-    return k_titles[((unsigned)page <= (unsigned)MENU_PAGE_HOST) ? (unsigned)page : 0u];
+    return k_titles[((unsigned)page <= (unsigned)MENU_PAGE_QUIT) ? (unsigned)page : 0u];
 }
 
 /* Go to a page with an item chosen. */
@@ -409,8 +444,16 @@ static MenuAction take_main(Menu *menu)
     case ITEM_ALT:
         go(menu, MENU_PAGE_ALT, 0);
         return MENU_NONE;
+    case ITEM_STATS:
+        go(menu, MENU_PAGE_STATS, 0);
+        return MENU_NONE;
     case ITEM_QUIT:
     default:
+        if (menu->connected)
+        {
+            go(menu, MENU_PAGE_QUIT, 0); /* ask first: the connection would be lost */
+            return MENU_NONE;
+        }
         menu->open = false;
         return MENU_QUIT;
     }
@@ -554,6 +597,16 @@ static MenuAction take(Menu *menu)
         return MENU_NONE;
     case MENU_PAGE_HOST:
         return take_host(menu);
+    case MENU_PAGE_STATS:
+        return MENU_NONE;
+    case MENU_PAGE_QUIT:
+        if (menu->selected == 0)
+        {
+            go(menu, MENU_PAGE_MAIN, ITEM_QUIT);
+            return MENU_NONE;
+        }
+        menu->open = false;
+        return MENU_QUIT;
     case MENU_PAGE_ALT_PICK:
     default:
         menu->key = (menu->selected == 0)   ? SETTINGS_ALT_DEFAULT
@@ -567,8 +620,15 @@ static MenuAction take(Menu *menu)
 /* Esc: one page back; from the first page the menu closes. */
 static MenuAction back(Menu *menu)
 {
-    static const int k_return_to[] = {
-        0, ITEM_CONNECT, ITEM_MODEL, ITEM_LANGUAGE, ITEM_SEND, ITEM_ALT, 0, ITEM_HOSTS, 0};
+    /* One entry per MenuPage, in its order: the item of the first page to go back to. The
+       ALT pick page and the page of one host go back elsewhere, below. */
+    static const int k_return_to[MENU_PAGE_QUIT + 1] = {
+        [MENU_PAGE_MAIN] = 0,           [MENU_PAGE_CONNECT] = ITEM_CONNECT,
+        [MENU_PAGE_MODEL] = ITEM_MODEL, [MENU_PAGE_LANGUAGE] = ITEM_LANGUAGE,
+        [MENU_PAGE_SEND] = ITEM_SEND,   [MENU_PAGE_ALT] = ITEM_ALT,
+        [MENU_PAGE_ALT_PICK] = 0,       [MENU_PAGE_HOSTS] = ITEM_HOSTS,
+        [MENU_PAGE_HOST] = 0,           [MENU_PAGE_STATS] = ITEM_STATS,
+        [MENU_PAGE_QUIT] = ITEM_QUIT};
 
     if (menu->page == MENU_PAGE_MAIN)
     {
@@ -672,6 +732,16 @@ MenuAction menu_event(Menu *menu, const KeyEvent *event)
     if (is_key && (event->host == RT_HOST_ESCAPE))
     {
         return back(menu);
+    }
+    if ((menu->page == MENU_PAGE_QUIT) && (event->kind == KEY_EVENT_TEXT))
+    {
+        const uint32_t answer = event->codepoint | 0x20u; /* lower case */
+
+        if ((answer == 'y') || (answer == 'n'))
+        {
+            menu->selected = (answer == 'y') ? 1 : 0;
+            return take(menu);
+        }
     }
     if (is_key && (event->host == RT_HOST_RETURN))
     {

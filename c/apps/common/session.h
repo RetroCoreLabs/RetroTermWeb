@@ -23,6 +23,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <time.h>
 
 #include "retroterm/rt_term.h"
 #include "rtnet/rt_conn.h"
@@ -37,6 +38,14 @@ typedef struct
     RtConnAddress address; /**< of the last connect, for the status line */
     uint32_t bells;        /**< BEL received; the program rings and may set it back to 0 */
     bool lost;             /**< the host closed the connection or it failed */
+    /* Counts for the statistics; the bytes of the open connection are in its RtConnStatus. */
+    uint64_t sent_before;     /**< data bytes sent on connections that are closed now */
+    uint64_t received_before; /**< data bytes received on connections that are closed now */
+    uint32_t connects;        /**< connections opened */
+    uint32_t keys;            /**< keys and characters that sent bytes */
+    uint32_t breaks;          /**< breaks sent */
+    time_t started;           /**< when session_create ran */
+    time_t connected;         /**< when the open connection was made; 0 without one */
 } Session;
 
 /**

@@ -23,6 +23,8 @@
 
 #define MENU_LINE_MAX    120u /**< longest typed address, without the NUL */
 #define MENU_MESSAGE_MAX 80u  /**< longest message, without the NUL */
+#define MENU_STATS_MAX   16   /**< rows of the statistics page */
+#define MENU_STAT_LEN    72u  /**< longest row of it, without the NUL */
 
 /** The pages of the menu. */
 typedef enum
@@ -35,7 +37,9 @@ typedef enum
     MENU_PAGE_ALT,      /**< the keys that can be held with ALT, and what each sends */
     MENU_PAGE_ALT_PICK, /**< the TDV key for one of them */
     MENU_PAGE_HOSTS,    /**< the hosts of the settings, and "Add a host" */
-    MENU_PAGE_HOST      /**< one host: connect, its name, address, model, language, delete */
+    MENU_PAGE_HOST,     /**< one host: connect, its name, address, model, language, delete */
+    MENU_PAGE_STATS,    /**< rows given by the program with menu_stat */
+    MENU_PAGE_QUIT      /**< "Disconnect and quit?" while connected; Y or N */
 } MenuPage;
 
 /** What the program does after an event. */
@@ -73,6 +77,8 @@ typedef struct
     int key;
     int slot;    /**< ALT slot, or host number on the host pages */
     int editing; /**< on the host page: the row whose text is typed in line; 0: none */
+    char stats[MENU_STATS_MAX][MENU_STAT_LEN + 1u];
+    int stat_count;
 } Menu;
 
 /**
@@ -97,6 +103,20 @@ void menu_sync(Menu *menu, const AppSettings *settings, bool connected);
  * @param text The address, for example "localhost 2323".
  */
 void menu_last(Menu *menu, const char *text);
+
+/**
+ * @brief Start the rows of the statistics page again; call it, then menu_stat for each row,
+ *        before menu_draw.
+ * @param menu The menu.
+ */
+void menu_stats_clear(Menu *menu);
+
+/**
+ * @brief Add a row to the statistics page; rows past MENU_STATS_MAX are left out.
+ * @param menu The menu.
+ * @param text The row.
+ */
+void menu_stat(Menu *menu, const char *text);
 
 /**
  * @brief Show a message at the foot of the box, for example why a connect failed.

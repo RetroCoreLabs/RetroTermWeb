@@ -7,7 +7,8 @@
  *
  * The screen of the emulated terminal is drawn with ANSI codes and UTF-8 (ansi_out.c), with a
  * status line on the row below it. Keys come as the bytes the window sends (keys_in.c); ESC and
- * a letter is ALT and that letter, so Alt+H is HJELP. F12 opens the menu (menu.c); what is
+ * a letter is ALT and that letter, so Alt+H is HJELP. Ctrl+F12 closes the connection and ends
+ * the program at once. F12 opens the menu (menu.c); what is
  * chosen there is kept in the settings file (settings.c). When the host closes the connection
  * the program stays, with the last screen, until F12 connects again or quits.
  */
@@ -34,6 +35,7 @@
 #define PATH_MAX_BYTES 512
 #define MENU_BYTES     32768u
 #define KEY_MENU       (RT_HOST_F1 + 11) /* F12 */
+#define LAMP_MS        250 /* the tx and rx lamps stay lit this long after the last byte */
 
 /* What the program is doing; one of it, used by its one thread. */
 typedef struct
@@ -46,6 +48,10 @@ typedef struct
     bool redraw;    /* the menu changed: draw the box again */
     bool menu_seen; /* the box was on the screen at the last draw */
     MenuPage page;  /* page of the box at the last draw */
+    uint64_t sent;  /* bytes sent and received when last looked at, for the lamps */
+    uint64_t received;
+    uint64_t sent_ms; /* tty_now_ms when bytes last went out and came in */
+    uint64_t received_ms;
 } App;
 
 /* Large: kept out of the stack. */
@@ -70,6 +76,82 @@ static uint32_t typed_char(const KeyEvent *event)
     return 0u;
 }
 
+/* "tx (x)" while bytes went out in the last LAMP_MS, "tx ( )" otherwise. */
+static bool lamp_lit(uint64_t last_ms)
+{
+    return (last_ms != 0u) && ((tty_now_ms() - last_ms) < (uint64_t)LAMP_MS);
+}
+
+/* Look whether bytes moved since the last look; the time is kept for the lamps. */
+static void watch_lamps(App *app)
+{
+    RtConnStatus status;
+    const uint64_t now = tty_now_ms();
+
+    session_status(&app->session, &status);
+    if (status.sent != app->sent)
+    {
+        app->sent_ms = now;
+    }
+    if (status.received != app->received)
+    {
+        app->received_ms = now;
+    }
+    app->sent = status.sent;
+    app->received = status.received;
+}
+
+/* "1h 02m 03s" */
+static void duration_text(time_t seconds, char *text, size_t cap)
+{
+    const long s = (long)seconds;
+
+    (void)snprintf(text, cap, "%ldh %02ldm %02lds", s / 3600L, (s / 60L) % 60L, s % 60L);
+}
+
+/* The rows of the statistics page, made new each time the menu is drawn. */
+static void fill_stats(App *app)
+{
+    const Session *session = &app->session;
+    const time_t now = time(NULL);
+    char row[MENU_STAT_LEN + 1u];
+    char up[32];
+    RtConnStatus status;
+
+    session_status(session, &status);
+    menu_stats_clear(&app->menu);
+    /* A long address is cut on this row: it is for reading only. */
+    (void)snprintf(row, sizeof row, "%-22s : %.47s", "Address", status.text);
+    menu_stat(&app->menu, row);
+    (void)snprintf(row, sizeof row, "%-22s : %s", "Terminal type told",
+                   options_terminal_type(session->settings.model));
+    menu_stat(&app->menu, row);
+    duration_text((session->connected != 0) ? (now - session->connected) : 0, up, sizeof up);
+    (void)snprintf(row, sizeof row, "%-22s : %s", "Connected for",
+                   (session->connected != 0) ? up : "-");
+    menu_stat(&app->menu, row);
+    duration_text(now - session->started, up, sizeof up);
+    (void)snprintf(row, sizeof row, "%-22s : %s", "ndterm running for", up);
+    menu_stat(&app->menu, row);
+    (void)snprintf(row, sizeof row, "%-22s : %llu sent, %llu received", "This connection",
+                   (unsigned long long)status.sent, (unsigned long long)status.received);
+    menu_stat(&app->menu, row);
+    (void)snprintf(row, sizeof row, "%-22s : %llu sent, %llu received", "All connections",
+                   (unsigned long long)(session->sent_before + status.sent),
+                   (unsigned long long)(session->received_before + status.received));
+    menu_stat(&app->menu, row);
+    (void)snprintf(row, sizeof row, "%-22s : %u", "Connections opened", session->connects);
+    menu_stat(&app->menu, row);
+    (void)snprintf(row, sizeof row, "%-22s : %u", "Keys sent", session->keys);
+    menu_stat(&app->menu, row);
+    (void)snprintf(row, sizeof row, "%-22s : %u", "Breaks sent", session->breaks);
+    menu_stat(&app->menu, row);
+    /* Counted by the terminal since it was made (or since the emulation was switched). */
+    (void)snprintf(row, sizeof row, "%-22s : %u", "Sequences not carried out",
+                   rt_term_unhandled(session->term));
+    menu_stat(&app->menu, row);
+}
+
 static void status_text(const App *app, char *text, size_t cap)
 {
     static const char *const k_tdv_lamps[RT_LAMPS] = {"EXP", "APP", "BUSY", "MSG"};
@@ -89,9 +171,9 @@ static void status_text(const App *app, char *text, size_t cap)
         }
     }
     session_status(&app->session, &status);
-    (void)snprintf(text, cap, " %s %s | %s | %s | tx %llu rx %llu |%s | F12 menu", PROGRAM,
+    (void)snprintf(text, cap, " %s %s | %s | %s | tx (%c) rx (%c) |%s | F12 menu", PROGRAM,
                    APP_VERSION, vt100 ? "VT100" : "TDV 2200", status.text,
-                   (unsigned long long)status.sent, (unsigned long long)status.received,
+                   lamp_lit(app->sent_ms) ? 'x' : ' ', lamp_lit(app->received_ms) ? 'x' : ' ',
                    (lamps[0] != '\0') ? lamps : " -");
 }
 
@@ -247,7 +329,11 @@ static void handle_event(App *app, const KeyEvent *event)
 {
     const bool f12 = (event->kind == KEY_EVENT_KEY) && (event->host == KEY_MENU);
 
-    if (app->menu.open)
+    if (f12 && ((event->mods & RT_MOD_CTRL) != 0u))
+    {
+        app->quit = true; /* Ctrl+F12: disconnect and end at once, also from the menu */
+    }
+    else if (app->menu.open)
     {
         menu_sync(&app->menu, &app->session.settings, session_connected(&app->session));
         menu_action(app, menu_event(&app->menu, event));
@@ -309,6 +395,7 @@ static void draw(App *app)
     int cols = 0;
 
     (void)rt_term_copy(app->session.term, &s_screen);
+    watch_lamps(app);
     status_text(app, status, sizeof status);
     tty_size(&rows, &cols);
     /* The box covered rows of the screen: when it closes, all are written again. */
@@ -329,10 +416,14 @@ static void draw(App *app)
         (void)tty_write("\a", 1u); /* a window without a bell ignores it */
     }
     (void)tty_write(s_frame, length); /* a window that takes nothing more ends with the read */
-    if (app->menu.open && ((length > 0u) || app->redraw || new_page))
+    /* The statistics change by the second: that page is drawn on each pass. */
+    const bool stats = (app->menu.page == MENU_PAGE_STATS);
+
+    if (app->menu.open && ((length > 0u) || app->redraw || new_page || stats))
     {
         /* The box goes over what was just written, and the cursor stays hidden under it. */
         menu_sync(&app->menu, &app->session.settings, session_connected(&app->session));
+        fill_stats(app);
         const int area = (s_screen.rows < rows) ? s_screen.rows : rows;
 
         (void)tty_write(s_menu, menu_draw(&app->menu, area, cols, s_menu, sizeof s_menu));
@@ -347,8 +438,11 @@ static void run(App *app)
     while (!app->quit)
     {
         draw(app);
-        tty_wait(rt_conn_handle(app->session.conn),
-                 keys_in_waiting(&app->keys) ? ESC_WAIT_MS : WAIT_MS);
+        /* A lit lamp must go out on time, and a lone ESC be taken: then the wait is short. */
+        const bool lit = lamp_lit(app->sent_ms) || lamp_lit(app->received_ms);
+        const bool short_wait = keys_in_waiting(&app->keys) || lit;
+
+        tty_wait(rt_conn_handle(app->session.conn), short_wait ? ESC_WAIT_MS : WAIT_MS);
         (void)session_pump(&app->session); /* a lost connection shows on the status line */
         if (!read_keys(app))
         {

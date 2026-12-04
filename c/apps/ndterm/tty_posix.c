@@ -13,6 +13,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <termios.h>
+#include <time.h>
 #include <unistd.h>
 
 /* Second screen, keypad keys as xterm sends them without modes (DECCKM off), and on leaving:
@@ -124,6 +125,14 @@ int tty_read(uint8_t *data, size_t cap)
     }
     /* With VMIN 0 an empty read is "nothing typed"; a closed window gives an error. */
     return ((got == 0) || (errno == EINTR) || (errno == EAGAIN)) ? 0 : -1;
+}
+
+uint64_t tty_now_ms(void)
+{
+    struct timespec now = {0};
+
+    (void)clock_gettime(CLOCK_MONOTONIC, &now); /* POSIX; cannot fail with this clock */
+    return ((uint64_t)now.tv_sec * 1000u) + ((uint64_t)now.tv_nsec / 1000000u);
 }
 
 void tty_wait(int other, int timeout_ms)

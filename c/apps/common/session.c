@@ -51,6 +51,7 @@ int session_create(Session *session, const AppSettings *settings)
     }
     memset(session, 0, sizeof *session);
     session->settings = *settings;
+    session->started = time(NULL);
     session->term = make_term(session, settings->model);
     return (session->term != NULL) ? 0 : -1;
 }
@@ -72,7 +73,13 @@ int session_connect(Session *session, const RtConnAddress *address, char *error,
 
     session->address = *address;
     session->conn = rt_conn_open(address, &options, error, cap);
-    return (session->conn != NULL) ? 0 : -1;
+    if (session->conn == NULL)
+    {
+        return -1;
+    }
+    session->connects++;
+    session->connected = time(NULL);
+    return 0;
 }
 
 void session_disconnect(Session *session)
@@ -81,8 +88,14 @@ void session_disconnect(Session *session)
     {
         return;
     }
+    RtConnStatus status;
+
+    rt_conn_status(session->conn, &status); /* all zero without a connection */
+    session->sent_before += status.sent;
+    session->received_before += status.received;
     rt_conn_close(session->conn);
     session->conn = NULL;
+    session->connected = 0;
     session->lost = false;
 }
 
@@ -145,12 +158,14 @@ static void carry_out(Session *session, const RtKeyPress *press, const uint8_t *
     if (press->bytes > 0)
     {
         send_bytes(session, bytes, (size_t)press->bytes);
+        session->keys++;
     }
     else if (press->push > 0)
     {
         const uint8_t *text = rt_term_push_key(session->term, press->push, &length);
 
         send_bytes(session, text, (text != NULL) ? length : 0u);
+        session->keys++;
     }
     else if ((press->bytes == RT_KEYS_E_LOCAL) && (press->local == RT_LOCAL_CLEAR))
     {
@@ -250,6 +265,7 @@ void session_text(Session *session, uint32_t codepoint, unsigned mods)
     if (length > 0)
     {
         send_bytes(session, bytes, (size_t)length);
+        session->keys++;
     }
 }
 
@@ -283,7 +299,12 @@ void session_press(Session *session, int key, unsigned mods)
 
 void session_break(Session *session)
 {
-    if (session_connected(session) && (rt_conn_break(session->conn) != 0))
+    if (!session_connected(session))
+    {
+        return;
+    }
+    session->breaks++;
+    if (rt_conn_break(session->conn) != 0)
     {
         session->lost = true;
     }

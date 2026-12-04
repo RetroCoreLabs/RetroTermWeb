@@ -294,6 +294,7 @@ static void test_menu(void)
     menu_open(&menu, MENU_PAGE_MAIN);
     CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_ALT);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
@@ -341,6 +342,42 @@ static void menu_type(Menu *menu, const char *text)
     {
         (void)menu_char(menu, *c);
     }
+}
+
+static void test_menu_quit_stats(void)
+{
+    static char box[32768];
+    Menu menu = {0};
+    AppSettings settings;
+
+    settings_defaults(&settings);
+    menu_sync(&menu, &settings, false);
+    menu_open(&menu, MENU_PAGE_MAIN);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_QUIT); /* not connected: no question */
+
+    menu_sync(&menu, &settings, true);
+    menu_open(&menu, MENU_PAGE_MAIN);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_QUIT);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE); /* No is chosen first */
+    CHECK_INT(menu.page, MENU_PAGE_MAIN);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu_char(&menu, 'Y'), MENU_QUIT);
+
+    menu_open(&menu, MENU_PAGE_MAIN);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_STATS);
+    menu_stats_clear(&menu);
+    menu_stat(&menu, "Keys sent : 12");
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Keys sent : 12") != NULL);
+    CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_MAIN);
+    CHECK_INT(menu.selected, 7); /* back on Statistics */
 }
 
 static void test_menu_hosts(void)
@@ -458,10 +495,15 @@ static void test_settings(void)
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
-        {"options", test_options},           {"ansi_text", test_ansi_text},
-        {"ansi_changes", test_ansi_changes}, {"ansi_char", test_ansi_char},
-        {"keys_in", test_keys_in},           {"menu", test_menu},
-        {"settings", test_settings},         {"menu_hosts", test_menu_hosts},
+        {"options", test_options},
+        {"ansi_text", test_ansi_text},
+        {"ansi_changes", test_ansi_changes},
+        {"ansi_char", test_ansi_char},
+        {"keys_in", test_keys_in},
+        {"menu", test_menu},
+        {"settings", test_settings},
+        {"menu_hosts", test_menu_hosts},
+        {"menu_quit_stats", test_menu_quit_stats},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

@@ -55,6 +55,12 @@ int tty_write(const char *data, size_t length);
 int tty_read(uint8_t *data, size_t cap);
 
 /**
+ * @brief A clock in milliseconds that only goes forward, for the tx and rx lamps.
+ * @return Milliseconds from a start that is not said.
+ */
+uint64_t tty_now_ms(void);
+
+/**
  * @brief Wait until something was typed, bytes came on a descriptor, or the time is up.
  * @param other      A descriptor to wait on too, or -1.
  * @param timeout_ms Longest wait.
