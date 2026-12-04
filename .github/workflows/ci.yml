@@ -40,6 +40,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive # external/SDL_ttf, needed where SDL 2 is found (ndtermx)
 
       - name: Use Node.js 22
         uses: actions/setup-node@v4

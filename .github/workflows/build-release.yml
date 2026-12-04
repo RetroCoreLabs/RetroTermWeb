@@ -42,6 +42,8 @@ jobs:
             runner: ubuntu-22.04-arm
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive # external/SDL_ttf and its FreeType, for ndtermx
 
       - name: Install build tools and SDL 2
         run: |
@@ -79,6 +81,8 @@ jobs:
         shell: msys2 {0}
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive # external/SDL_ttf and its FreeType, for ndtermx
 
       - name: Set up MSYS2 MINGW64
         uses: msys2/setup-msys2@v2
@@ -139,6 +143,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive # external/SDL_ttf and its FreeType, for ndtermx
 
       - name: Install SDL 2
         run: brew install sdl2
@@ -177,6 +183,8 @@ jobs:
         os: [freebsd, netbsd, openbsd]
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive # external/SDL_ttf and its FreeType, for ndtermx
 
       - name: Build and test on FreeBSD
         if: matrix.os == 'freebsd'
