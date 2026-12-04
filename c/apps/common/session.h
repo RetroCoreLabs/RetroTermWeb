@@ -1,13 +1,19 @@
 /*
- * session.h - a terminal connected to a host: what both programs do, without the window.
+ * session.h - a terminal and its connection to a host: what both programs do, without the
+ * window.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  *
- * Bytes from the host go into the terminal; keys and typed characters go out as the terminal's
- * keyboard sends them; the terminal's own answers go back to the host. Of the things a TDV does
- * itself when a key is pressed (RtKeyLocal), CLEAR and BREAK are carried out here; SHIFT, CTRL,
- * CAPS and LOCK are the window's business, and LOCAL, the printer and the menu are not done.
+ * The terminal lives from session_create to session_destroy; the connection may come and go
+ * in between. Bytes from the host go into the terminal; keys and typed characters go out as the
+ * terminal's keyboard sends them; the terminal's own answers go back to the host. Of the things
+ * a TDV does itself when a key is pressed (RtKeyLocal), CLEAR and BREAK are carried out here;
+ * SHIFT, CTRL, CAPS and LOCK are the window's business, and LOCAL, the printer and the menu of
+ * the TDV are not done.
+ *
+ * ALT and a key of the host sends the TDV key that the settings give (settings_alt_key), in
+ * Extended Control Mode as the library does for its own ALT table (alt_press in keys_tdv.c).
  *
  * One Session is used by one thread.
  */
@@ -18,35 +24,67 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "options.h"
 #include "retroterm/rt_term.h"
 #include "rtnet/rt_conn.h"
+#include "settings.h"
 
 /** A terminal and its connection. */
 typedef struct
 {
     RtTerm *term;
-    RtConn *conn;
-    RtModel model;
-    RtLanguage language;
-    uint32_t bells; /**< BEL received; the program rings and may set it back to 0 */
-    bool lost;      /**< the connection is closed or failed; nothing more goes out */
+    RtConn *conn;          /**< NULL while not connected */
+    AppSettings settings;  /**< model, language and ALT keys in use */
+    RtConnAddress address; /**< of the last connect, for the status line */
+    uint32_t bells;        /**< BEL received; the program rings and may set it back to 0 */
+    bool lost;             /**< the host closed the connection or it failed */
 } Session;
 
 /**
- * @brief Make the terminal and connect it to the address of the options.
- * @param session Set.
- * @param options Model, language and address; has_address must be true.
+ * @brief Make the terminal, not connected.
+ * @param session  Set.
+ * @param settings Model, language and ALT keys.
+ * @return 0, or -1 without memory or for a NULL pointer.
+ */
+int session_create(Session *session, const AppSettings *settings);
+
+/**
+ * @brief Connect; a connection that is open is closed first.
+ * @param session The session.
+ * @param address Where to.
  * @param error   Gets a line of text for the user when -1 is returned; may be NULL.
  * @param cap     Room in error.
  * @return 0 or -1.
  */
-int session_open(Session *session, const AppOptions *options, char *error, size_t cap);
+int session_connect(Session *session, const RtConnAddress *address, char *error, size_t cap);
+
+/**
+ * @brief Close the connection; the terminal and its screen stay.
+ * @param session The session.
+ */
+void session_disconnect(Session *session);
+
+/**
+ * @brief Tell if a connection is open and working.
+ * @param session The session.
+ * @return true when connected.
+ */
+bool session_connected(const Session *session);
+
+/**
+ * @brief Use another terminal model. The terminal is made again, so its screen is cleared. A
+ *        telnet host was told the terminal type at the connect; it learns the new one only at
+ *        the next connect.
+ * @param session The session.
+ * @param model   The model.
+ * @return 0, or -1 without memory (the old terminal is then kept).
+ */
+int session_set_model(Session *session, RtModel model);
 
 /**
  * @brief Take what has come from the host into the terminal. Never waits.
  * @param session The session.
- * @return 1 when bytes came, 0 when none came, -1 when the connection is lost.
+ * @return 1 when bytes came, 0 when none came or not connected, -1 when the connection was lost
+ *         now.
  */
 int session_pump(Session *session);
 
@@ -84,17 +122,9 @@ void session_press(Session *session, int key, unsigned mods);
 void session_break(Session *session);
 
 /**
- * @brief Tell the host a new window size, where the connection can.
- * @param session The session.
- * @param cols    Columns.
- * @param rows    Rows.
- */
-void session_resize(Session *session, int cols, int rows);
-
-/**
  * @brief How the connection is doing.
  * @param session The session.
- * @param status  Set; all zero for a NULL session.
+ * @param status  Set; text is "not connected" without a connection.
  */
 void session_status(const Session *session, RtConnStatus *status);
 
@@ -102,6 +132,6 @@ void session_status(const Session *session, RtConnStatus *status);
  * @brief Close the connection and free the terminal.
  * @param session The session, or NULL.
  */
-void session_close(Session *session);
+void session_destroy(Session *session);
 
 #endif

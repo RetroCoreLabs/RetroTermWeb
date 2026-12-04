@@ -14,14 +14,14 @@ string(TIMESTAMP RT_APP_DATE "%Y-%m-%d")
 configure_file(common/version.h.in "${CMAKE_CURRENT_BINARY_DIR}/version.h" @ONLY)
 
 # Shared by both programs.
-add_library(app_common STATIC common/options.c common/session.c)
+add_library(app_common STATIC common/options.c common/session.c common/settings.c)
 target_include_directories(app_common PUBLIC common "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(app_common PUBLIC retroterm rtnet PRIVATE rt_warnings)
 
 # The parts of ndterm without an operating system, so that the tests use them too.
-add_library(shell_parts STATIC ndterm/ansi_out.c ndterm/keys_in.c ndterm/keymenu.c)
+add_library(shell_parts STATIC ndterm/ansi_out.c ndterm/keys_in.c ndterm/menu.c ndterm/writer.c)
 target_include_directories(shell_parts PUBLIC ndterm)
-target_link_libraries(shell_parts PUBLIC retroterm PRIVATE rt_warnings)
+target_link_libraries(shell_parts PUBLIC retroterm app_common PRIVATE rt_warnings)
 
 add_executable(ndterm ndterm/main.c ndterm/tty_posix.c)
 target_link_libraries(ndterm PRIVATE app_common shell_parts rt_warnings)

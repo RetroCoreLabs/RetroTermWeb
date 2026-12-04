@@ -1,5 +1,5 @@
 /*
- * session.c - a terminal connected to a host.
+ * session.c - a terminal and its connection to a host.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "options.h"
 #include "retroterm/rt_keys.h"
 
 #define READ_CHUNK 4096u
@@ -16,7 +17,8 @@
 
 static void send_bytes(Session *session, const uint8_t *data, size_t length)
 {
-    if (!session->lost && (length > 0u) && (rt_conn_write(session->conn, data, length) != 0))
+    if (session_connected(session) && (length > 0u) &&
+        (rt_conn_write(session->conn, data, length) != 0))
     {
         session->lost = true;
     }
@@ -33,43 +35,77 @@ static void on_bell(void *ctx)
     ((Session *)ctx)->bells++;
 }
 
-static void set_error(char *error, size_t cap, const char *text)
+/* A terminal of the model of the settings, with the callbacks of this session. */
+static RtTerm *make_term(Session *session, RtModel model)
 {
-    if ((error != NULL) && (cap > 0u))
-    {
-        (void)snprintf(error, cap, "%s", text);
-    }
+    const RtCallbacks callbacks = {.ctx = session, .send = on_send, .bell = on_bell};
+
+    return rt_term_create(model, NULL, &callbacks);
 }
 
-int session_open(Session *session, const AppOptions *options, char *error, size_t cap)
+int session_create(Session *session, const AppSettings *settings)
 {
-    if ((session == NULL) || (options == NULL) || !options->has_address)
+    if ((session == NULL) || (settings == NULL))
     {
-        set_error(error, cap, "no address given");
         return -1;
     }
     memset(session, 0, sizeof *session);
-    session->model = options->model;
-    session->language = options->language;
-    const RtCallbacks callbacks = {.ctx = session, .send = on_send, .bell = on_bell};
+    session->settings = *settings;
+    session->term = make_term(session, settings->model);
+    return (session->term != NULL) ? 0 : -1;
+}
 
-    session->term = rt_term_create(options->model, NULL, &callbacks);
-    if (session->term == NULL)
+int session_connect(Session *session, const RtConnAddress *address, char *error, size_t cap)
+{
+    if ((session == NULL) || (address == NULL) || (session->term == NULL))
     {
-        set_error(error, cap, "out of memory");
+        if ((error != NULL) && (cap > 0u))
+        {
+            (void)snprintf(error, cap, "no address given");
+        }
         return -1;
     }
-    const RtConnOptions conn_options = {.terminal_type = options_terminal_type(options->model),
-                                        .cols = rt_term_cols(session->term),
-                                        .rows = rt_term_rows(session->term)};
+    session_disconnect(session);
+    const RtConnOptions options = {.terminal_type = options_terminal_type(session->settings.model),
+                                   .cols = rt_term_cols(session->term),
+                                   .rows = rt_term_rows(session->term)};
 
-    session->conn = rt_conn_open(&options->address, &conn_options, error, cap);
-    if (session->conn == NULL)
+    session->address = *address;
+    session->conn = rt_conn_open(address, &options, error, cap);
+    return (session->conn != NULL) ? 0 : -1;
+}
+
+void session_disconnect(Session *session)
+{
+    if (session == NULL)
     {
-        rt_term_destroy(session->term);
-        session->term = NULL;
+        return;
+    }
+    rt_conn_close(session->conn);
+    session->conn = NULL;
+    session->lost = false;
+}
+
+bool session_connected(const Session *session)
+{
+    return (session != NULL) && (session->conn != NULL) && !session->lost;
+}
+
+int session_set_model(Session *session, RtModel model)
+{
+    if (session == NULL)
+    {
         return -1;
     }
+    RtTerm *term = make_term(session, model);
+
+    if (term == NULL)
+    {
+        return -1;
+    }
+    rt_term_destroy(session->term);
+    session->term = term;
+    session->settings.model = model;
     return 0;
 }
 
@@ -78,9 +114,9 @@ int session_pump(Session *session)
     uint8_t buffer[READ_CHUNK];
     int came = 0;
 
-    if ((session == NULL) || session->lost)
+    if (!session_connected(session))
     {
-        return -1;
+        return 0;
     }
     for (int i = 0; i < READS_MAX; i++)
     {
@@ -135,7 +171,39 @@ static RtKeyModes modes_of(const Session *session)
     RtState state;
 
     rt_term_state(session->term, &state);
-    return rt_keys_modes(&state, session->language);
+    return rt_keys_modes(&state, session->settings.language);
+}
+
+/* ALT, or ALT and SHIFT, with a key of the host on a TDV: the key of the settings. */
+static bool alt_key(Session *session, int host, unsigned mods)
+{
+    const unsigned held = mods & (RT_MOD_SHIFT | RT_MOD_CTRL | RT_MOD_ALT | RT_MOD_META);
+    uint8_t bytes[RT_KEYS_MAX];
+
+    if ((session->settings.model != RT_MODEL_TDV2200) ||
+        ((held != RT_MOD_ALT) && (held != (RT_MOD_ALT | RT_MOD_SHIFT))))
+    {
+        return false;
+    }
+    const int key = settings_alt_key(&session->settings, host, (mods & RT_MOD_SHIFT) != 0u);
+
+    if (key < 0)
+    {
+        return false;
+    }
+    RtKeyModes modes = modes_of(session);
+    RtKeyPress press = {.key = key, .mods = mods};
+
+    /* As alt_press in keys_tdv.c: the code of Extended Control Mode, no application keypad. */
+    modes.extended = true;
+    modes.app_keypad = false;
+    press.bytes = rt_keys_tdv_code(key, mods, &modes, bytes, sizeof bytes);
+    if (press.bytes == RT_KEYS_E_PUSH)
+    {
+        press.push = rt_keys_push_number(key, mods);
+    }
+    carry_out(session, &press, bytes);
+    return true;
 }
 
 bool session_key(Session *session, int host, unsigned mods)
@@ -143,19 +211,21 @@ bool session_key(Session *session, int host, unsigned mods)
     uint8_t bytes[RT_KEYS_MAX];
     RtKeyPress press = {.bytes = RT_KEYS_E_UNKNOWN};
 
-    if ((session == NULL) || (session->term == NULL))
+    if ((session == NULL) || (session->term == NULL) || alt_key(session, host, mods))
     {
         return false;
     }
     const RtKeyModes modes = modes_of(session);
 
-    if (session->model == RT_MODEL_VT100)
+    if (session->settings.model == RT_MODEL_VT100)
     {
         press.bytes = rt_keys_vt100_host(host, mods, &modes, bytes, sizeof bytes);
     }
     else
     {
-        press = rt_keys_tdv_host(host, mods, &modes, bytes, sizeof bytes);
+        /* ALT with a key that has no TDV key in the settings: the library's answer, which
+           types the character or sends nothing. */
+        press = rt_keys_tdv_host(host, mods & ~(unsigned)RT_MOD_ALT, &modes, bytes, sizeof bytes);
     }
     if (press.bytes == RT_KEYS_E_TEXT)
     {
@@ -173,8 +243,9 @@ void session_text(Session *session, uint32_t codepoint, unsigned mods)
     {
         return;
     }
-    const int length = rt_keys_char(codepoint, mods, session->language,
-                                    rt_keys_encoding(session->model), bytes, sizeof bytes);
+    const RtLanguage language = session->settings.language;
+    const int length = rt_keys_char(codepoint, mods, language,
+                                    rt_keys_encoding(session->settings.model), bytes, sizeof bytes);
 
     if (length > 0)
     {
@@ -186,7 +257,8 @@ void session_press(Session *session, int key, unsigned mods)
 {
     uint8_t bytes[RT_KEYS_MAX];
 
-    if ((session == NULL) || (session->term == NULL) || (session->model != RT_MODEL_TDV2200))
+    if ((session == NULL) || (session->term == NULL) ||
+        (session->settings.model != RT_MODEL_TDV2200))
     {
         return;
     }
@@ -211,16 +283,7 @@ void session_press(Session *session, int key, unsigned mods)
 
 void session_break(Session *session)
 {
-    if ((session != NULL) && !session->lost && (rt_conn_break(session->conn) != 0))
-    {
-        session->lost = true;
-    }
-}
-
-void session_resize(Session *session, int cols, int rows)
-{
-    if ((session != NULL) && !session->lost &&
-        (rt_conn_resize(session->conn, cols, rows) == RT_CONN_E_IO))
+    if (session_connected(session) && (rt_conn_break(session->conn) != 0))
     {
         session->lost = true;
     }
@@ -233,9 +296,24 @@ void session_status(const Session *session, RtConnStatus *status)
         return;
     }
     rt_conn_status((session != NULL) ? session->conn : NULL, status);
+    if ((session == NULL) || (session->conn == NULL))
+    {
+        (void)snprintf(status->text, sizeof status->text, "not connected");
+    }
+    else if (session->lost)
+    {
+        char text[sizeof status->text];
+
+        memcpy(text, status->text, sizeof text); /* snprintf must not read what it writes */
+        (void)snprintf(status->text, sizeof status->text, "closed: %.140s", text);
+    }
+    else
+    {
+        /* the text of the connection */
+    }
 }
 
-void session_close(Session *session)
+void session_destroy(Session *session)
 {
     if (session == NULL)
     {

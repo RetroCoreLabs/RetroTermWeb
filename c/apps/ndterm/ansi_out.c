@@ -9,86 +9,12 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "writer.h"
+
 #define REPLACEMENT   0xFFFDu
 #define PICTURE_FIRST 0x2400u /* SYMBOL FOR NULL; the pictures of 01 to 1F follow */
 #define PICTURE_DEL   0x2421u
 #define PEN_MAX       64u
-
-/* Bytes that go into a buffer of fixed size; a write that does not fit leaves it unchanged. */
-typedef struct
-{
-    char *buf;
-    size_t cap;
-    size_t used;
-    bool full;
-} Writer;
-
-static void put_bytes(Writer *w, const char *bytes, size_t length)
-{
-    if (w->full || (length > (w->cap - w->used)))
-    {
-        w->full = true;
-        return;
-    }
-    memcpy(&w->buf[w->used], bytes, length);
-    w->used += length;
-}
-
-static void put_text(Writer *w, const char *text)
-{
-    put_bytes(w, text, strlen(text));
-}
-
-static void put_number(Writer *w, int value)
-{
-    char text[16];
-    const int length = snprintf(text, sizeof text, "%d", value);
-
-    put_bytes(w, text, (size_t)length);
-}
-
-static void put_utf8(Writer *w, uint32_t c)
-{
-    char bytes[4];
-    size_t length = 1u;
-
-    if (c < 0x80u)
-    {
-        bytes[0] = (char)c;
-    }
-    else if (c < 0x800u)
-    {
-        bytes[0] = (char)(0xC0u | (c >> 6u));
-        bytes[1] = (char)(0x80u | (c & 0x3Fu));
-        length = 2u;
-    }
-    else if (c < 0x10000u)
-    {
-        bytes[0] = (char)(0xE0u | (c >> 12u));
-        bytes[1] = (char)(0x80u | ((c >> 6u) & 0x3Fu));
-        bytes[2] = (char)(0x80u | (c & 0x3Fu));
-        length = 3u;
-    }
-    else
-    {
-        bytes[0] = (char)(0xF0u | (c >> 18u));
-        bytes[1] = (char)(0x80u | ((c >> 12u) & 0x3Fu));
-        bytes[2] = (char)(0x80u | ((c >> 6u) & 0x3Fu));
-        bytes[3] = (char)(0x80u | (c & 0x3Fu));
-        length = 4u;
-    }
-    put_bytes(w, bytes, length);
-}
-
-/* CUP; row and col from 0. */
-static void put_cursor(Writer *w, int row, int col)
-{
-    put_text(w, "\x1b[");
-    put_number(w, row + 1);
-    put_text(w, ";");
-    put_number(w, col + 1);
-    put_text(w, "H");
-}
 
 uint32_t ansi_out_char(const RtCell *cell)
 {
@@ -125,31 +51,31 @@ static void put_color(Writer *w, RtColor color, int base)
 
     if ((kind == 1u) && (index < 8))
     {
-        put_text(w, ";");
-        put_number(w, base + index);
+        writer_text(w, ";");
+        writer_number(w, base + index);
     }
     else if ((kind == 1u) && (index < 16))
     {
-        put_text(w, ";");
-        put_number(w, base + 60 + index - 8); /* 90 to 97, 100 to 107 */
+        writer_text(w, ";");
+        writer_number(w, base + 60 + index - 8); /* 90 to 97, 100 to 107 */
     }
     else if (kind == 1u)
     {
-        put_text(w, ";");
-        put_number(w, base + 8);
-        put_text(w, ";5;");
-        put_number(w, index);
+        writer_text(w, ";");
+        writer_number(w, base + 8);
+        writer_text(w, ";5;");
+        writer_number(w, index);
     }
     else if (kind == 2u)
     {
-        put_text(w, ";");
-        put_number(w, base + 8);
-        put_text(w, ";2;");
-        put_number(w, index);
-        put_text(w, ";");
-        put_number(w, (int)((color >> 16u) & 0xFFu));
-        put_text(w, ";");
-        put_number(w, (int)(color >> 24u));
+        writer_text(w, ";");
+        writer_number(w, base + 8);
+        writer_text(w, ";2;");
+        writer_number(w, index);
+        writer_text(w, ";");
+        writer_number(w, (int)((color >> 16u) & 0xFFu));
+        writer_text(w, ";");
+        writer_number(w, (int)(color >> 24u));
     }
     else
     {
@@ -171,28 +97,28 @@ static void put_pen(Writer *w, const RtCell *cell, bool reverse_screen)
     };
     const bool reverse = ((cell->attrs & RT_ATTR_REVERSE) != 0u) != reverse_screen;
 
-    put_text(w, "\x1b[0");
+    writer_text(w, "\x1b[0");
     for (size_t i = 0u; i < (sizeof k_attrs / sizeof k_attrs[0]); i++)
     {
         if ((cell->attrs & k_attrs[i].attr) != 0u)
         {
-            put_text(w, k_attrs[i].sgr);
+            writer_text(w, k_attrs[i].sgr);
         }
     }
     if (reverse)
     {
-        put_text(w, ";7");
+        writer_text(w, ";7");
     }
     put_color(w, cell->fg, 30);
     put_color(w, cell->bg, 40);
-    put_text(w, "m");
+    writer_text(w, "m");
 }
 
 static void put_line_size(Writer *w, RtLineSize size)
 {
     static const char *const k_sizes[] = {"\x1b#5", "\x1b#6", "\x1b#3", "\x1b#4"};
 
-    put_text(w, k_sizes[((unsigned)size < 4u) ? (unsigned)size : 0u]);
+    writer_text(w, k_sizes[((unsigned)size < 4u) ? (unsigned)size : 0u]);
 }
 
 /* One row, from its first column, into its own writer. */
@@ -204,7 +130,7 @@ static void write_row(Writer *w, const RtScreen *screen, int row, int win_cols)
     const int cells = single ? screen->cols : (screen->cols / 2);
     const int shown = single ? win_cols : (win_cols / 2);
 
-    put_cursor(w, row, 0);
+    writer_cursor(w, row, 0);
     put_line_size(w, screen->sizes[row]);
     for (int col = 0; (col < cells) && (col < shown); col++)
     {
@@ -217,15 +143,15 @@ static void write_row(Writer *w, const RtScreen *screen, int row, int win_cols)
         next[p.used] = '\0';
         if (strcmp(next, pen) != 0)
         {
-            put_text(w, next);
+            writer_text(w, next);
             memcpy(pen, next, sizeof pen);
         }
-        put_utf8(w, ansi_out_char(cell));
+        writer_utf8(w, ansi_out_char(cell));
     }
-    put_text(w, "\x1b[0m");
+    writer_text(w, "\x1b[0m");
     if (cells < shown)
     {
-        put_text(w, "\x1b[K"); /* what an earlier, longer row left */
+        writer_text(w, "\x1b[K"); /* what an earlier, longer row left */
     }
 }
 
@@ -233,19 +159,19 @@ static void write_status(Writer *w, const char *status, int row, int win_cols)
 {
     int col = 0;
 
-    put_cursor(w, row, 0);
-    put_text(w, "\x1b#5\x1b[0;7m");
+    writer_cursor(w, row, 0);
+    writer_text(w, "\x1b#5\x1b[0;7m");
     for (; (status[col] != '\0') && (col < win_cols); col++)
     {
         const char c = status[col];
 
-        put_utf8(w, ((c >= 0x20) && (c <= 0x7E)) ? (uint32_t)c : (uint32_t)'?');
+        writer_utf8(w, ((c >= 0x20) && (c <= 0x7E)) ? (uint32_t)c : (uint32_t)'?');
     }
     for (; col < win_cols; col++)
     {
-        put_text(w, " ");
+        writer_text(w, " ");
     }
-    put_text(w, "\x1b[0m");
+    writer_text(w, "\x1b[0m");
 }
 
 /* DECSCUSR: 1 blinking block, 2 block, 3 blinking underline, 4 underline, 5 and 6 the bar. */
@@ -278,7 +204,7 @@ static bool write_rows(AnsiOut *out, Writer *w, const RtScreen *screen, int rows
         Writer r = {out->row_bytes, sizeof out->row_bytes, 0u, false};
 
         write_row(&r, screen, row, win_cols);
-        put_bytes(w, out->row_bytes, r.used);
+        writer_bytes(w, out->row_bytes, r.used);
         if (w->full)
         {
             return any;
@@ -306,14 +232,14 @@ static bool write_cursor(AnsiOut *out, Writer *w, const RtScreen *screen, int ro
     }
     if (style != out->cursor_style)
     {
-        put_text(w, "\x1b[");
-        put_number(w, cursor_shape(state->cursor_style));
-        put_text(w, " q");
+        writer_text(w, "\x1b[");
+        writer_number(w, cursor_shape(state->cursor_style));
+        writer_text(w, " q");
     }
     if (shown)
     {
-        put_cursor(w, row, col);
-        put_text(w, "\x1b[?25h");
+        writer_cursor(w, row, col);
+        writer_text(w, "\x1b[?25h");
     }
     out->cursor_row = row;
     out->cursor_col = col;
@@ -341,11 +267,11 @@ size_t ansi_out_frame(AnsiOut *out, const RtScreen *screen, const char *status, 
         out->cursor_row = -1;
         out->cursor_style = -1;
         memset(out->row_written, 0, sizeof out->row_written);
-        put_text(&w, "\x1b[?25l\x1b[0m\x1b[H\x1b[2J");
+        writer_text(&w, "\x1b[?25l\x1b[0m\x1b[H\x1b[2J");
     }
     const size_t start = w.used;
 
-    put_text(&w, "\x1b[?25l"); /* no cursor jumping about while rows are written */
+    writer_text(&w, "\x1b[?25l"); /* no cursor jumping about while rows are written */
     bool any = write_rows(out, &w, screen, rows, win_cols);
 
     out->valid = true;

@@ -18,8 +18,9 @@
  *   CTRL and a letter    01 to 1A; 00 is CTRL and the space bar
  *   Backspace            7F and 08
  *
- * Ctrl+] (1D) is not a key: it opens the menu of ndterm. A lone ESC can not be told from the
- * start of a sequence until the next bytes come or do not: keys_in_flush gives it as the ESC key
+ * 1C to 1F (Ctrl+\, Ctrl+], Ctrl+^, Ctrl+_) are given as typed characters and go to the host
+ * as they are. A lone ESC can not be told from the start of a sequence until the next bytes
+ * come or do not: keys_in_flush gives it as the ESC key
  * when no more came in a short time.
  */
 #ifndef KEYS_IN_H
@@ -35,9 +36,8 @@
 /** What came. */
 typedef enum
 {
-    KEY_EVENT_KEY,  /**< a key: host and mods */
-    KEY_EVENT_TEXT, /**< a typed character: codepoint and mods */
-    KEY_EVENT_MENU  /**< Ctrl+]: the menu of the program */
+    KEY_EVENT_KEY, /**< a key: host and mods */
+    KEY_EVENT_TEXT /**< a typed character: codepoint and mods */
 } KeyEventKind;
 
 /** One key or character. */

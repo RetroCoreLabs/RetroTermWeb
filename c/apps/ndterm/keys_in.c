@@ -12,7 +12,6 @@
 
 #define ESC        0x1Bu
 #define DEL        0x7Fu
-#define CTRL_MENU  0x1Du /* Ctrl+] */
 #define PARAMS_MAX 4
 #define NEED_MORE  0u /* what decode returns while a sequence is not complete */
 
@@ -182,12 +181,6 @@ static KeyEvent single(uint8_t byte)
     if ((byte == DEL) || (byte == '\b'))
     {
         return key_event(RT_HOST_BACKSPACE, 0u);
-    }
-    if (byte == CTRL_MENU)
-    {
-        const KeyEvent menu = {.kind = KEY_EVENT_MENU};
-
-        return menu;
     }
     if (byte == 0u)
     {

@@ -1,6 +1,6 @@
 /*
  * test_apps.c - the parts of the programs without an operating system: the command line, the
- * ANSI screen writer, the key decoder and the key menu.
+ * ANSI screen writer, the key decoder, the menu and the settings file.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -12,9 +12,11 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "ansi_out.h"
-#include "keymenu.h"
+#include "menu.h"
+#include "settings.h"
 #include "keys_in.h"
 #include "options.h"
 #include "retroterm/rt_keys.h"
@@ -161,7 +163,7 @@ static void test_ansi_char(void)
     CHECK_INT(ansi_out_char(NULL), 0x20);
 }
 
-/* Decode bytes and give the events as text: K:host:mods, T:codepoint:mods, M. */
+/* Decode bytes and give the events as text: K:host:mods, T:codepoint:mods. */
 static const char *decoded(const char *bytes, bool flush)
 {
     static char text[256];
@@ -183,13 +185,9 @@ static const char *decoded(const char *bytes, bool flush)
         {
             (void)snprintf(&text[used], sizeof text - used, "K%d:%u ", e->host, e->mods);
         }
-        else if (e->kind == KEY_EVENT_TEXT)
-        {
-            (void)snprintf(&text[used], sizeof text - used, "T%x:%u ", e->codepoint, e->mods);
-        }
         else
         {
-            (void)snprintf(&text[used], sizeof text - used, "M ");
+            (void)snprintf(&text[used], sizeof text - used, "T%x:%u ", e->codepoint, e->mods);
         }
     }
     return text;
@@ -205,7 +203,7 @@ static void test_keys_in(void)
     CHECK_STR(decoded("\x1b[3~\x1b[2;3~", false), "K46:0 K45:4 ");
     CHECK_STR(decoded("\x1bOP\x1b[24~", false), "K112:0 K123:0 ");
     CHECK_STR(decoded("\x1b[Z", false), "K9:1 ");
-    CHECK_STR(decoded("\x01\x1d", false), "K65:2 M ");
+    CHECK_STR(decoded("\x01\x1d", false), "K65:2 T1d:0 "); /* Ctrl+] goes to the host */
     CHECK_STR(decoded("\xc3\xa6", false), "Te6:0 ");
     CHECK_STR(decoded("\x1b", false), "");
     CHECK_STR(decoded("\x1b", true), "K27:0 ");
@@ -225,45 +223,142 @@ static void test_keys_in(void)
     CHECK(!keys_in_waiting(&in));
 }
 
-static KeymenuAction type_line(Keymenu *menu, const char *line)
+/* Press a key, or type a character, in the menu. */
+static MenuAction menu_key(Menu *menu, int host)
 {
-    KeyEvent event = {.kind = KEY_EVENT_TEXT};
-    KeymenuAction action = KEYMENU_NONE;
+    const KeyEvent event = {.kind = KEY_EVENT_KEY, .host = host};
 
-    keymenu_open(menu);
-    for (const char *c = line; *c != '\0'; c++)
-    {
-        event.codepoint = (uint8_t)*c;
-        (void)keymenu_event(menu, &event);
-    }
-    event.kind = KEY_EVENT_KEY;
-    event.host = RT_HOST_RETURN;
-    action = keymenu_event(menu, &event);
-    return action;
+    return menu_event(menu, &event);
 }
 
-static void test_keymenu(void)
+static MenuAction menu_char(Menu *menu, char c)
 {
-    Keymenu menu = {0};
-    char prompt[160];
+    const KeyEvent event = {.kind = KEY_EVENT_TEXT, .codepoint = (uint8_t)c};
 
-    CHECK_INT(type_line(&menu, "hjelp"), KEYMENU_PRESS);
-    CHECK_INT(menu.key, rt_keys_find_name("HJELP"));
-    CHECK_INT(menu.mods, 0);
-    CHECK(!menu.open);
-    CHECK_INT(type_line(&menu, "shift push1"), KEYMENU_PRESS);
-    CHECK_INT(menu.mods, RT_MOD_SHIFT);
-    CHECK_INT(type_line(&menu, "Break"), KEYMENU_BREAK);
-    CHECK_INT(type_line(&menu, "quit"), KEYMENU_QUIT);
-    CHECK_INT(type_line(&menu, ""), KEYMENU_CLOSE);
-    CHECK_INT(type_line(&menu, "nokey"), KEYMENU_NONE);
-    CHECK(menu.open);
-    keymenu_prompt(&menu, prompt, sizeof prompt);
-    CHECK(strstr(prompt, "unknown key: nokey") != NULL);
-    const KeyEvent escape = {.kind = KEY_EVENT_KEY, .host = RT_HOST_ESCAPE};
+    return menu_event(menu, &event);
+}
 
-    CHECK_INT(keymenu_event(&menu, &escape), KEYMENU_CLOSE);
+static void test_menu(void)
+{
+    static char box[32768];
+    Menu menu = {0};
+    AppSettings settings;
+
+    settings_defaults(&settings);
+    menu_sync(&menu, &settings, false);
+    menu_open(&menu, MENU_PAGE_MAIN);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Connect ...") != NULL);
+    CHECK(strstr(box, "Emulation: TDV 2200") != NULL);
+    menu_sync(&menu, &settings, true);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Disconnect") != NULL);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_DISCONNECT);
+
+    /* Emulation: second item, then VT100. */
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_MODEL);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_MODEL);
+    CHECK_INT(menu.model, RT_MODEL_VT100);
+    CHECK_INT(menu.page, MENU_PAGE_MAIN);
+
+    /* Language: N jumps to Norwegian. */
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu_char(&menu, 'n'), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_LANGUAGE);
+    CHECK_INT(menu.language, RT_LANG_NORWEGIAN);
+
+    /* Send a key: H jumps to the first key whose name starts with H. */
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_SEND);
+    CHECK_INT(menu_char(&menu, 'h'), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_PRESS);
+    CHECK_STR(rt_keys_info(menu.key)->name, "HJELP");
     CHECK(!menu.open);
+
+    /* Alt keys: Alt+H is the first; give it no TDV key. */
+    menu_open(&menu, MENU_PAGE_MAIN);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_ALT);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Alt+H          G53  HJELP") != NULL);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_ALT_PICK);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_ALT);
+    CHECK_INT(menu.slot, 0);
+    CHECK_INT(menu.key, SETTINGS_ALT_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_MAIN);
+    CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_CLOSE);
+    CHECK(!menu.open);
+    CHECK_INT(menu_draw(&menu, 25, 80, box, sizeof box), 0);
+
+    /* Connect page: a typed line. */
+    menu_open(&menu, MENU_PAGE_CONNECT);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE); /* nothing typed yet */
+    for (const char *c = "localhost 23x"; *c != '\0'; c++)
+    {
+        (void)menu_char(&menu, *c);
+    }
+    CHECK_INT(menu_key(&menu, RT_HOST_BACKSPACE), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_CONNECT);
+    CHECK_STR(menu.line, "localhost 23");
+    menu_message(&menu, "connect to localhost port 23: Connection refused");
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Connection refused") != NULL);
+    CHECK_INT(menu_key(&menu, RT_HOST_F1 + 11), MENU_CLOSE);
+    CHECK_STR(menu_language_name(RT_LANG_SWEDISH), "Swedish");
+}
+
+static void test_settings(void)
+{
+    AppSettings settings;
+    AppSettings read;
+    char path[256];
+    char error[300] = "";
+
+    settings_defaults(&settings);
+    CHECK_INT(settings_alt_key(&settings, 'H', false), rt_keys_find_name("HJELP"));
+    CHECK_INT(settings_alt_key(&settings, 'H', true), SETTINGS_ALT_NONE);
+    CHECK_INT(settings_alt_key(&settings, RT_HOST_F1, true), rt_keys_find_alt(RT_HOST_F1, true));
+    settings.model = RT_MODEL_VT100;
+    settings.language = RT_LANG_NORWEGIAN;
+    settings.alt[0] = SETTINGS_ALT_NONE;          /* Alt+H */
+    settings.alt[1] = rt_keys_find_name("HJELP"); /* Alt+S */
+    CHECK_INT(settings_alt_key(&settings, 'H', false), SETTINGS_ALT_NONE);
+    CHECK_INT(settings_alt_key(&settings, 'S', false), rt_keys_find_name("HJELP"));
+
+    (void)snprintf(path, sizeof path, "test-settings-%d/sub/ndterm.ini", (int)getpid());
+    CHECK_INT(settings_save(&settings, path), 0);
+    settings_defaults(&read);
+    CHECK_INT(settings_load(&read, path, error, sizeof error), 0);
+    CHECK_INT(read.model, RT_MODEL_VT100);
+    CHECK_INT(read.language, RT_LANG_NORWEGIAN);
+    CHECK_INT(read.alt[0], SETTINGS_ALT_NONE);
+    CHECK_INT(read.alt[1], rt_keys_find_name("HJELP"));
+    CHECK_INT(read.alt[2], SETTINGS_ALT_DEFAULT);
+
+    FILE *file = fopen(path, "a");
+
+    CHECK(file != NULL);
+    (void)fprintf(file, "alt.Z9 = HJELP\nmodel = vt52\n");
+    (void)fclose(file);
+    CHECK_INT(settings_load(&read, path, error, sizeof error), -1);
+    CHECK(strstr(error, "line 6 can not be read") != NULL);
+    CHECK_INT(settings_load(&read, "no-such-folder/x.ini", error, sizeof error), 0);
+    CHECK(remove(path) == 0);
+    *strrchr(path, '/') = '\0';
+    CHECK(rmdir(path) == 0); /* the folders settings_save made */
+    *strrchr(path, '/') = '\0';
+    CHECK(rmdir(path) == 0);
+    CHECK_INT(settings_path(NULL, path, sizeof path), -1);
 }
 
 int main(int argc, char **argv)
@@ -271,7 +366,8 @@ int main(int argc, char **argv)
     static const TestCase k_tests[] = {
         {"options", test_options},           {"ansi_text", test_ansi_text},
         {"ansi_changes", test_ansi_changes}, {"ansi_char", test_ansi_char},
-        {"keys_in", test_keys_in},           {"keymenu", test_keymenu},
+        {"keys_in", test_keys_in},           {"menu", test_menu},
+        {"settings", test_settings},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

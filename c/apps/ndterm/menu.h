@@ -1,0 +1,120 @@
+/*
+ * menu.h - the box that F12 opens in ndterm: connect and disconnect, the terminal model, the
+ * keyboard language, a TDV key or a break to send, and the ALT keys.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ *
+ * No operating system. The program tells the menu how things stand (menu_sync), gives it the
+ * key events while it is open, carries out the action that comes back, and writes the box that
+ * menu_draw gives over the screen. Up and Down choose, Return takes, Esc goes back one page and
+ * closes the menu from the first, F12 closes it from any page. In a list a letter jumps to the
+ * next item whose name starts with it. The text is English.
+ */
+#ifndef MENU_H
+#define MENU_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#include "keys_in.h"
+#include "rtnet/rt_conn.h"
+#include "settings.h"
+
+#define MENU_LINE_MAX    120u /**< longest typed address, without the NUL */
+#define MENU_MESSAGE_MAX 80u  /**< longest message, without the NUL */
+
+/** The pages of the menu. */
+typedef enum
+{
+    MENU_PAGE_MAIN,
+    MENU_PAGE_CONNECT,  /**< a line to type an address on */
+    MENU_PAGE_MODEL,    /**< TDV 2200 or VT100 */
+    MENU_PAGE_LANGUAGE, /**< keyboard languages */
+    MENU_PAGE_SEND,     /**< all keys of the TDV 2200 */
+    MENU_PAGE_ALT,      /**< the keys that can be held with ALT, and what each sends */
+    MENU_PAGE_ALT_PICK  /**< the TDV key for one of them */
+} MenuPage;
+
+/** What the program does after an event. */
+typedef enum
+{
+    MENU_NONE,         /**< nothing; draw the menu again */
+    MENU_CLOSE,        /**< the menu closed */
+    MENU_CONNECT,      /**< connect to the address in line (the words of the command line) */
+    MENU_DISCONNECT,   /**< close the connection */
+    MENU_SET_MODEL,    /**< use model */
+    MENU_SET_LANGUAGE, /**< use language */
+    MENU_PRESS,        /**< press key; the menu closed */
+    MENU_BREAK,        /**< send a break; the menu closed */
+    MENU_SET_ALT,      /**< ALT and the key of slot sends key (or SETTINGS_ALT_DEFAULT, _NONE) */
+    MENU_QUIT          /**< end the program */
+} MenuAction;
+
+/** The menu. Zero it before the first use. */
+typedef struct
+{
+    bool open;
+    MenuPage page;
+    int selected; /**< item of the page */
+    char line[MENU_LINE_MAX + 1u];
+    char message[MENU_MESSAGE_MAX + 1u]; /**< shown at the foot of the box until the next key */
+    /* How things stand, from menu_sync. */
+    AppSettings settings;
+    bool connected;
+    /* The values of the action that was given back. */
+    RtModel model;
+    RtLanguage language;
+    int key;
+    int slot;
+} Menu;
+
+/**
+ * @brief Open the menu on a page.
+ * @param menu The menu.
+ * @param page MENU_PAGE_MAIN, or MENU_PAGE_CONNECT at a start without an address.
+ */
+void menu_open(Menu *menu, MenuPage page);
+
+/**
+ * @brief Tell the menu how things stand; call it before menu_event and menu_draw.
+ * @param menu      The menu.
+ * @param settings  The settings in use.
+ * @param connected A connection is open.
+ */
+void menu_sync(Menu *menu, const AppSettings *settings, bool connected);
+
+/**
+ * @brief Show a message at the foot of the box, for example why a connect failed.
+ * @param menu The menu.
+ * @param text The message.
+ */
+void menu_message(Menu *menu, const char *text);
+
+/**
+ * @brief Take one key event while the menu is open.
+ * @param menu  The menu.
+ * @param event The event.
+ * @return What to do; the values of the action are in the menu.
+ */
+MenuAction menu_event(Menu *menu, const KeyEvent *event);
+
+/**
+ * @brief Write the box over a window of a size, as ANSI codes and UTF-8.
+ * @param menu The menu.
+ * @param rows Rows of the window.
+ * @param cols Columns of the window.
+ * @param buf  Gets the bytes.
+ * @param cap  Room in buf.
+ * @return Number of bytes; 0 when the menu is closed, or for a NULL pointer.
+ */
+size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap);
+
+/**
+ * @brief The English name of a keyboard language, for example "Norwegian".
+ * @param language The language.
+ * @return The name; "?" for a value out of range.
+ */
+const char *menu_language_name(RtLanguage language);
+
+#endif

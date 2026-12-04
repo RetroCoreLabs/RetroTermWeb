@@ -49,9 +49,11 @@ static int take_value(AppOptions *options, const char *flag, const char *value, 
             return -1;
         }
         options->model = (strcmp(value, "vt100") == 0) ? RT_MODEL_VT100 : RT_MODEL_TDV2200;
+        options->model_given = true;
         return 0;
     }
     options->language = language_of(value);
+    options->language_given = true;
     if (options->language == RT_LANG_COUNT)
     {
         set_error(error, cap, "-l takes no dk sv de us fr sds fao en ch fi is, not", value);

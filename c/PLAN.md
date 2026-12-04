@@ -140,12 +140,14 @@ Not touched: the generated files and the ROM font data, apart from the name of a
 - [x] `tty_posix.c`: raw mode, second screen on start, all restored on exit, SIGTERM and SIGHUP
 - [x] `keys_in.c`: ESC + letter is ALT + letter (Alt+H HJELP, Alt+S SLUTT, ...); a lone ESC is
       sent after 50 ms
-- [x] `keymenu.c`: Ctrl+] opens a line on the status row where a TDV key is typed by name
-      (`hjelp`, `shift push1`), or `break`, or `quit`. A list to pick from with the arrows was
-      the plan; typing the name was simpler and is what was built
+- [x] `menu.c`: F12 opens a box (Ronny, 4 December 2026; it replaced the Ctrl+] typing line):
+      connect / disconnect, TDV 2200 or VT100, keyboard language, send a TDV key, send break,
+      show and change the ALT keys, quit. English text. Choices kept in
+      `~/.config/ndterm/ndterm.ini` (`c/apps/common/settings.c`); the command line wins.
+      Ctrl+] now goes to the host
 - [x] Status line on row 26: program and version, address, bytes sent and received, lamps,
       key hint
-- [x] With no address: ask on a prompt line
+- [x] With no address: the menu opens on its connect page
 - [x] Test `c/apps/tests/test_apps.c`: the ANSI output fed into a VT100 terminal of the library
       gives the same text; command line, key decoder and key menu
 - [ ] By hand (Ronny): against the RetroTerm TestServer on port 2323, its TDV 2200 menu and its

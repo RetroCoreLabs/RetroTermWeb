@@ -33,6 +33,8 @@ typedef struct
 {
     RtModel model;         /**< RT_MODEL_TDV2200 without -m */
     RtLanguage language;   /**< keyboard layout and national characters */
+    bool model_given;      /**< -m was on the line: it wins over the settings file */
+    bool language_given;   /**< -l was on the line: it wins over the settings file */
     bool has_address;      /**< false: the program asks for one */
     RtConnAddress address; /**< valid when has_address */
     bool help;             /**< --help: print the usage and end */
