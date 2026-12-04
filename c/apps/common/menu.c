@@ -16,7 +16,7 @@
 #define BOX_WIDTH  76 /* columns of the box with its frame, when the window is wide enough */
 #define TEXT_MAX   160u
 #define PAGE_STEP  10 /* items moved by Page Up and Page Down */
-#define MAIN_ITEMS 9
+#define MAIN_ITEMS 10
 #define HOST_ITEMS 6
 #define PICK_EXTRA 2 /* the first items of the ALT pick page: the library's key, and none */
 #define ESC_TEXT   "\x1b"
@@ -47,6 +47,7 @@ enum
     ITEM_LANGUAGE,
     ITEM_SEND,
     ITEM_BREAK,
+    ITEM_CLEAR,
     ITEM_ALT,
     ITEM_STATS,
     ITEM_QUIT
@@ -268,6 +269,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
     case ITEM_BREAK:
         (void)snprintf(text, cap, "Send break");
         break;
+    case ITEM_CLEAR:
+        (void)snprintf(text, cap, "Clear screen");
+        break;
     case ITEM_ALT:
         (void)snprintf(text, cap, "Config keys ...");
         break;
@@ -441,6 +445,9 @@ static MenuAction take_main(Menu *menu)
     case ITEM_BREAK:
         menu->open = false;
         return MENU_BREAK;
+    case ITEM_CLEAR:
+        menu->open = false;
+        return MENU_CLEAR;
     case ITEM_ALT:
         go(menu, MENU_PAGE_ALT, 0);
         return MENU_NONE;

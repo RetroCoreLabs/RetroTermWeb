@@ -292,6 +292,14 @@ RtLampState rt_term_lamp(const RtTerm *term, int lamp);
 void rt_term_clear_key(RtTerm *term);
 
 /**
+ * @brief Clear the screen and put the cursor top left, for a menu choice of the program. The
+ *        modes, tabs and lamps stay, and nothing is sent to the host: the CLEAR command of the
+ *        C# emulator does the same (TerminalControlCommands.cs, ClearCommand).
+ * @param term Terminal, or NULL for nothing.
+ */
+void rt_term_clear_screen(RtTerm *term);
+
+/**
  * @brief Get what a PUSH key holds (2215 7.5).
  * @param term   Terminal.
  * @param key    Key from 1 to RT_PUSH_KEYS; 9 to 16 are keys 1 to 8 with SHIFT.

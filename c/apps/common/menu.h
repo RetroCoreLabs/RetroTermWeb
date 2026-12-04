@@ -53,6 +53,7 @@ typedef enum
     MENU_SET_LANGUAGE, /**< use language */
     MENU_PRESS,        /**< press key; the menu closed */
     MENU_BREAK,        /**< send a break; the menu closed */
+    MENU_CLEAR,        /**< clear the screen of the terminal; the menu closed */
     MENU_SET_ALT,      /**< ALT and the key of slot sends key (or SETTINGS_ALT_DEFAULT, _NONE) */
     MENU_SAVE_HOSTS,   /**< the hosts in settings changed: take them and keep them */
     MENU_CONNECT_HOST, /**< connect to host number slot, with its model and language */

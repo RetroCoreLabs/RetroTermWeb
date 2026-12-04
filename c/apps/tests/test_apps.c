@@ -377,7 +377,37 @@ static void test_menu_quit_stats(void)
     CHECK(strstr(box, "Keys sent : 12") != NULL);
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
-    CHECK_INT(menu.selected, 7); /* back on Statistics */
+    CHECK_INT(menu.selected, 8); /* back on Statistics */
+
+    /* Clear screen: two items above Config keys and Statistics. */
+    menu_open(&menu, MENU_PAGE_MAIN);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    for (int i = 0; i < 3; i++)
+    {
+        CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
+    }
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_CLEAR);
+    CHECK(!menu.open);
+}
+
+/* Clear screen empties the screen, puts the cursor home and keeps the modes. */
+static void test_clear_screen(void)
+{
+    RtTerm *term = rt_term_create(RT_MODEL_VT100, NULL, NULL);
+    RtState state;
+    char text[64];
+
+    rt_term_feed(term, (const uint8_t *)"\x1b[?1hAB\r\nCD", 15u);
+    rt_term_clear_screen(term);
+    memset(&s_screen, 0, sizeof s_screen);
+    (void)rt_term_copy(term, &s_screen);
+    (void)rt_screen_text(&s_screen, NULL, text, sizeof text);
+    CHECK(strspn(text, "\n") == strlen(text)); /* only empty rows */
+    rt_term_state(term, &state);
+    CHECK((state.row == 0) && (state.col == 0));
+    CHECK(state.app_cursor); /* DECCKM set by the host stays */
+    rt_term_clear_screen(NULL);
+    rt_term_destroy(term);
 }
 
 static void test_menu_hosts(void)
@@ -523,6 +553,7 @@ int main(int argc, char **argv)
         {"keys_in", test_keys_in},           {"menu", test_menu},
         {"settings", test_settings},         {"settings_keep", test_settings_keep},
         {"menu_hosts", test_menu_hosts},     {"menu_quit_stats", test_menu_quit_stats},
+        {"clear_screen", test_clear_screen},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

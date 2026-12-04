@@ -196,6 +196,9 @@ static void menu_action(App *app, MenuAction action)
     case MENU_BREAK:
         session_break(session);
         break;
+    case MENU_CLEAR:
+        rt_term_clear_screen(session->term);
+        break;
     case MENU_QUIT:
         app->quit = true;
         break;

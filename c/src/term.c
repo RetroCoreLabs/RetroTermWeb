@@ -526,6 +526,17 @@ void rt_term_clear_key(RtTerm *term)
     note_state(term);
 }
 
+void rt_term_clear_screen(RtTerm *term)
+{
+    if (term == NULL)
+    {
+        return;
+    }
+    rt_blank_rows(term, 0, term->rows - 1);
+    rt_vt_home(term);
+    note_state(term);
+}
+
 const uint8_t *rt_term_push_key(const RtTerm *term, int key, size_t *length)
 {
     if (length == NULL)
