@@ -297,6 +297,16 @@ void session_press(Session *session, int key, unsigned mods)
     carry_out(session, &press, bytes);
 }
 
+void session_send_press(Session *session, const RtKeyPress *press, const uint8_t *bytes)
+{
+    if ((session == NULL) || (session->term == NULL) || (press == NULL) ||
+        ((bytes == NULL) && (press->bytes > 0)))
+    {
+        return;
+    }
+    carry_out(session, press, bytes);
+}
+
 void session_break(Session *session)
 {
     if (!session_connected(session))

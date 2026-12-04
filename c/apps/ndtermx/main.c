@@ -1,0 +1,674 @@
+/*
+ * main.c - ndtermx: a TDV 2200 or VT100 terminal in a window of its own, with SDL 2, connected
+ * by telnet or a serial port. The command line is that of ndterm.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ *
+ * The window, from the top:
+ *
+ *   the screen     drawn by rt_render_paint with the fonts of the terminal (8 x 14 TDV ROM font)
+ *   the status bar two rows: the status line of app.c, and the buttons Menu, Keyboard,
+ *                  Disconnect and Quit
+ *   the keyboard   the TDV 2200 keyboard of rt_vk_render, shown and hidden with F11 or the
+ *                  Keyboard button; a TDV only (rt_vkeyboard.h has no VT100 keyboard)
+ *
+ * The window can be made any size; the picture is scaled to it, without blur, keeping its
+ * shape. F12 opens the menu of app.c, drawn over the screen. The menu box and the status bar
+ * are not drawn by code of their own: their ANSI text goes into small VT100 terminals of the
+ * library (the menu box is made by menu_draw, the same as in ndterm) and those are drawn by
+ * rt_render_paint too. Text marked with the mouse is copied to the clipboard.
+ */
+#include <SDL.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "app.h"
+#include "retroterm/rt_render.h"
+#include "retroterm/rt_vk_render.h"
+#include "sdl_keys.h"
+#include "version.h"
+
+#define PROGRAM      "ndtermx"
+#define WAIT_MS      10 /* longest wait for an event; the line is read this often */
+#define PIXEL_BYTES  4u
+#define BAR_ROWS     2  /* rows of the status bar */
+#define OVERLAY_ROWS 24 /* rows of the VT100 that the menu box is drawn on */
+#define MENU_BYTES   32768u
+#define BAR_BYTES    1024u
+#define COPY_BYTES   16384u
+#define KEY_KEYBOARD (RT_HOST_F1 + 10) /* F11 */
+
+/* The buttons of the second row of the status bar, with their columns, from 0. */
+typedef enum
+{
+    BUTTON_NONE,
+    BUTTON_MENU,
+    BUTTON_KEYBOARD,
+    BUTTON_DISCONNECT,
+    BUTTON_QUIT
+} Button;
+
+#define BUTTONS_TEXT " [ Menu F12 ]  [ Keyboard F11 ]  [ Disconnect ]  [ Quit Ctrl+F12 ]"
+
+/* A VT100 of the library that some text is written into and drawn from. */
+typedef struct
+{
+    RtTerm *term;
+    RtScreen screen;
+    RtPainter painter;
+    RtLook look;
+    RtSurface surface;
+    SDL_Texture *texture;
+} Layer;
+
+/* The program; one of it, used by its one thread. */
+typedef struct
+{
+    App app;
+    SDL_Window *window;
+    SDL_Renderer *renderer;
+    /* The terminal's screen. */
+    RtScreen screen;
+    RtPainter painter;
+    RtLook look;
+    RtSurface surface; /* room for the largest screen: 132 columns of a VT100 */
+    SDL_Texture *texture;
+    RtSelection selection;
+    bool selecting;
+    /* The status bar and the menu box. */
+    Layer bar;
+    Layer overlay;
+    /* The drawn keyboard. */
+    RtVKeyboard keyboard;
+    RtSurface keyboard_surface;
+    SDL_Texture *keyboard_texture;
+    int keyboard_percent;
+    bool keyboard_shown;
+    bool keyboard_dirty;
+    bool swallow_text; /* the key was carried out: the text SDL gives for it is left out */
+    int width;         /* logical size of the window as last set */
+    int height;
+} Window;
+
+/* Large: kept out of the stack. */
+static char s_bytes[MENU_BYTES];
+
+static RtSurface make_surface(int width, int height)
+{
+    RtSurface s = {NULL, width, height, (size_t)width * PIXEL_BYTES, RT_PIXEL_ARGB32};
+
+    s.pixels = calloc((size_t)width * (size_t)height, PIXEL_BYTES);
+    return s;
+}
+
+static SDL_Texture *make_texture(SDL_Renderer *renderer, const RtSurface *surface)
+{
+    SDL_Texture *texture =
+        SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
+                          surface->width, surface->height);
+
+    if (texture != NULL)
+    {
+        (void)SDL_SetTextureScaleMode(texture, SDL_ScaleModeNearest); /* only looks */
+    }
+    return texture;
+}
+
+/* A VT100 for text, drawn at a scale; false without memory or texture. */
+static bool make_layer(SDL_Renderer *renderer, Layer *layer, int scale_y)
+{
+    int width = 0;
+    int height = 0;
+
+    layer->term = rt_term_create(RT_MODEL_VT100, NULL, NULL);
+    if (layer->term == NULL)
+    {
+        return false;
+    }
+    layer->look = rt_render_look(RT_MODEL_VT100);
+    layer->look.scale_y = scale_y;
+    (void)rt_term_copy(layer->term, &layer->screen);
+    rt_render_size(&layer->screen, &layer->look, &width, &height);
+    layer->surface = make_surface(width, height);
+    layer->texture =
+        (layer->surface.pixels != NULL) ? make_texture(renderer, &layer->surface) : NULL;
+    return layer->texture != NULL;
+}
+
+static void free_layer(Layer *layer)
+{
+    if (layer->texture != NULL)
+    {
+        SDL_DestroyTexture(layer->texture);
+    }
+    free(layer->surface.pixels);
+    rt_term_destroy(layer->term);
+}
+
+/* Write ANSI text on a clean layer and draw it all. */
+static void paint_layer(Layer *layer, const char *text, size_t length)
+{
+    static const char k_clear[] = "\x1b[0m\x1b[H\x1b[2J\x1b[?25l";
+
+    rt_term_feed(layer->term, (const uint8_t *)k_clear, sizeof k_clear - 1u);
+    rt_term_feed(layer->term, (const uint8_t *)text, length);
+    (void)rt_term_copy(layer->term, &layer->screen);
+    memset(&layer->painter, 0, sizeof layer->painter); /* small: drawn whole each time */
+    (void)rt_render_paint(&layer->painter, &layer->screen, &layer->look, &layer->surface, NULL);
+}
+
+/* The menu layer shows only the box: every cell with the default background and no inverse is
+   made clear, so that the screen of the terminal shows through it. */
+static void clear_around_box(Layer *layer)
+{
+    const int cell_w = 8 * layer->look.scale_x;
+    const int cell_h = layer->surface.height / layer->screen.rows;
+
+    for (int row = 0; row < layer->screen.rows; row++)
+    {
+        for (int col = 0; col < layer->screen.cols; col++)
+        {
+            const RtCell *cell = &layer->screen.cells[row][col];
+
+            if ((cell->bg != 0u) || ((cell->attrs & RT_ATTR_REVERSE) != 0u))
+            {
+                continue;
+            }
+            for (int y = row * cell_h; y < ((row + 1) * cell_h); y++)
+            {
+                uint8_t *line =
+                    (uint8_t *)layer->surface.pixels + ((size_t)y * layer->surface.stride);
+                uint32_t *pixel =
+                    (uint32_t *)(void *)&line[(size_t)col * (size_t)cell_w * PIXEL_BYTES];
+
+                for (int x = 0; x < cell_w; x++)
+                {
+                    pixel[x] &= 0x00FFFFFFu; /* alpha 0 */
+                }
+            }
+        }
+    }
+}
+
+static void make_keyboard(Window *w)
+{
+    int width = 0;
+    int height = 0;
+
+    /* As wide as the TDV screen; rt_vk_render_size gives the size at 100 percent. */
+    rt_vk_render_size(100, &width, &height);
+    w->keyboard_percent = (width > 0) ? ((100 * w->surface.width) / width) : 100;
+    w->keyboard_percent =
+        (w->keyboard_percent < RT_VK_PERCENT_MIN) ? RT_VK_PERCENT_MIN : w->keyboard_percent;
+    rt_vk_render_size(w->keyboard_percent, &width, &height);
+    w->keyboard_surface = make_surface(width, height);
+    w->keyboard.language = w->app.session.settings.language;
+    w->keyboard_dirty = true;
+    if (w->keyboard_surface.pixels != NULL)
+    {
+        w->keyboard_texture = make_texture(w->renderer, &w->keyboard_surface);
+    }
+}
+
+static bool open_window(Window *w)
+{
+    int width = 0;
+    int height = 0;
+
+    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    {
+        return false;
+    }
+    w->look = rt_render_look(w->app.session.settings.model);
+    /* Room for 132 columns of a VT100 (8 x 20 cells) and for 25 rows of a TDV (8 x 14). */
+    w->surface = make_surface(RT_MAX_COLS * 8, 25 * 20);
+    w->window = SDL_CreateWindow(PROGRAM, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640 * 2,
+                                 (350 + (BAR_ROWS * 20)) * 2, SDL_WINDOW_RESIZABLE);
+    w->renderer = (w->window != NULL) ? SDL_CreateRenderer(w->window, -1, 0) : NULL;
+    if ((w->renderer == NULL) || (w->surface.pixels == NULL))
+    {
+        return false;
+    }
+    w->texture = make_texture(w->renderer, &w->surface);
+    if ((w->texture == NULL) || !make_layer(w->renderer, &w->bar, 2) ||
+        !make_layer(w->renderer, &w->overlay, 1) ||
+        (SDL_SetTextureBlendMode(w->overlay.texture, SDL_BLENDMODE_BLEND) != 0))
+    {
+        return false;
+    }
+    rt_render_size(&w->screen, &w->look, &width, &height);
+    make_keyboard(w);
+    SDL_StartTextInput();
+    return w->keyboard_texture != NULL;
+}
+
+static void close_window(Window *w)
+{
+    free_layer(&w->bar);
+    free_layer(&w->overlay);
+    if (w->keyboard_texture != NULL)
+    {
+        SDL_DestroyTexture(w->keyboard_texture);
+    }
+    if (w->texture != NULL)
+    {
+        SDL_DestroyTexture(w->texture);
+    }
+    if (w->renderer != NULL)
+    {
+        SDL_DestroyRenderer(w->renderer);
+    }
+    if (w->window != NULL)
+    {
+        SDL_DestroyWindow(w->window);
+    }
+    free(w->surface.pixels);
+    free(w->keyboard_surface.pixels);
+    SDL_Quit();
+}
+
+/* Sizes of the parts of the window, in logical pixels. */
+typedef struct
+{
+    int screen_w;
+    int screen_h;
+    int bar_h;
+    int keys_h;
+    int width;
+    int height;
+} Layout;
+
+static Layout layout_of(const Window *w)
+{
+    Layout l = {0};
+    const bool keys = w->keyboard_shown && (w->app.session.settings.model == RT_MODEL_TDV2200);
+
+    rt_render_size(&w->screen, &w->look, &l.screen_w, &l.screen_h);
+    l.bar_h = w->bar.surface.height / w->bar.screen.rows * BAR_ROWS;
+    l.keys_h = keys ? w->keyboard_surface.height : 0;
+    l.width = l.screen_w;
+    l.width = (keys && (w->keyboard_surface.width > l.width)) ? w->keyboard_surface.width : l.width;
+    /* The bar is not counted: it is cut to the width of the screen or the keyboard. */
+    l.height = l.screen_h + l.bar_h + l.keys_h;
+    return l;
+}
+
+static unsigned mods_of(unsigned mod)
+{
+    return (((mod & KMOD_SHIFT) != 0) ? RT_MOD_SHIFT : 0u) |
+           (((mod & KMOD_CTRL) != 0) ? RT_MOD_CTRL : 0u) |
+           (((mod & KMOD_ALT) != 0) ? RT_MOD_ALT : 0u) |
+           (((mod & KMOD_CAPS) != 0) ? RT_MOD_CAPS : 0u);
+}
+
+/* The button at a column of the second row of the status bar. */
+static Button button_at(int col)
+{
+    static const struct
+    {
+        const char *label;
+        Button button;
+    } k_buttons[] = {{"[ Menu", BUTTON_MENU},
+                     {"[ Keyboard", BUTTON_KEYBOARD},
+                     {"[ Disconnect", BUTTON_DISCONNECT},
+                     {"[ Quit", BUTTON_QUIT}};
+
+    for (size_t i = 0u; i < (sizeof k_buttons / sizeof k_buttons[0]); i++)
+    {
+        const char *start = strstr(BUTTONS_TEXT, k_buttons[i].label);
+        const char *end = (start != NULL) ? strchr(start, ']') : NULL;
+
+        if ((end != NULL) && (col >= (int)(start - BUTTONS_TEXT)) &&
+            (col <= (int)(end - BUTTONS_TEXT)))
+        {
+            return k_buttons[i].button;
+        }
+    }
+    return BUTTON_NONE;
+}
+
+static void toggle_keyboard(Window *w)
+{
+    w->keyboard_shown = !w->keyboard_shown;
+    w->keyboard_dirty = true;
+}
+
+static void press_button(Window *w, Button button)
+{
+    const KeyEvent f12 = {.kind = KEY_EVENT_KEY, .host = RT_HOST_F1 + 11};
+
+    switch (button)
+    {
+    case BUTTON_MENU:
+        (void)app_event(&w->app, &f12);
+        break;
+    case BUTTON_KEYBOARD:
+        toggle_keyboard(w);
+        break;
+    case BUTTON_DISCONNECT:
+        app_disconnect(&w->app);
+        break;
+    case BUTTON_QUIT:
+        app_ask_quit(&w->app);
+        break;
+    case BUTTON_NONE:
+    default:
+        break;
+    }
+}
+
+/* Copy the marked text to the clipboard, as UTF-8. */
+static void copy_selection(Window *w)
+{
+    static char text[COPY_BYTES];
+
+    if (!w->selection.on)
+    {
+        return;
+    }
+    (void)rt_screen_text(&w->screen, &w->selection, text, sizeof text);
+    (void)SDL_SetClipboardText(text); /* nothing to do when the clipboard does not take it */
+}
+
+/* The mouse: mark text on the screen, press a button of the bar or a key of the keyboard. The
+   logical size makes SDL give the mouse in pixels of the picture. */
+static void mouse(Window *w, int x, int y, bool down, bool move)
+{
+    const Layout l = layout_of(w);
+    int row = 0;
+    int col = 0;
+
+    if (!down)
+    {
+        w->keyboard_dirty = w->keyboard_dirty || (w->keyboard.held != 0);
+        w->keyboard.held = 0;
+        if (w->selecting)
+        {
+            copy_selection(w);
+        }
+        w->selecting = false;
+        return;
+    }
+    if (!move && (y >= (l.screen_h + (l.bar_h / 2))) && (y < (l.screen_h + l.bar_h)))
+    {
+        press_button(w, button_at(x / (8 * w->bar.look.scale_x)));
+        return;
+    }
+    if (!move && (l.keys_h > 0) && (y >= (l.screen_h + l.bar_h)))
+    {
+        uint8_t bytes[RT_KEYS_MAX];
+        const int index = rt_vk_render_at(w->keyboard_percent, x, y - l.screen_h - l.bar_h);
+
+        if (index >= 0)
+        {
+            const RtKeyPress press =
+                rt_vkeyboard_press(&w->keyboard, index, 0u, bytes, sizeof bytes);
+
+            w->keyboard.held = index + 1;
+            w->keyboard_dirty = true;
+            session_send_press(&w->app.session, &press, bytes);
+        }
+        return;
+    }
+    if (!rt_render_cell_at(&w->screen, &w->look, x, y, &row, &col))
+    {
+        return;
+    }
+    if (!move)
+    {
+        w->selection = (RtSelection){.row0 = row, .col0 = col, .row1 = row, .col1 = col};
+        w->selecting = true;
+    }
+    else if (w->selecting)
+    {
+        w->selection.on = true;
+        w->selection.row1 = row;
+        w->selection.col1 = col;
+    }
+    else
+    {
+        /* the mouse moved with the button down from outside the screen */
+    }
+}
+
+static void key_down(Window *w, const SDL_KeyboardEvent *key)
+{
+    const int host = sdl_host_key((int)key->keysym.scancode);
+    const KeyEvent event = {.kind = KEY_EVENT_KEY, .host = host, .mods = mods_of(key->keysym.mod)};
+
+    w->swallow_text = false;
+    if (host == 0)
+    {
+        return;
+    }
+    if ((host == KEY_KEYBOARD) && !w->app.menu.open)
+    {
+        toggle_keyboard(w);
+        w->swallow_text = true;
+        return;
+    }
+    w->swallow_text = app_event(&w->app, &event);
+}
+
+/* The next character of UTF-8 from SDL, which is valid; 0 at the end. */
+static uint32_t next_char(const char **text)
+{
+    const uint8_t *at = (const uint8_t *)*text;
+    const int more = (at[0] < 0xC0u) ? 0 : ((at[0] < 0xE0u) ? 1 : ((at[0] < 0xF0u) ? 2 : 3));
+    uint32_t c = (more == 0) ? at[0] : (at[0] & (0x3Fu >> (unsigned)more));
+
+    for (int i = 1; (i <= more) && (at[i] != 0u); i++)
+    {
+        c = (c << 6u) | (at[i] & 0x3Fu);
+        (*text)++;
+    }
+    *text += (c != 0u) ? 1 : 0;
+    return c;
+}
+
+static void text_input(Window *w, const char *text)
+{
+    for (uint32_t c = next_char(&text); (c != 0u) && !w->swallow_text; c = next_char(&text))
+    {
+        const KeyEvent event = {.kind = KEY_EVENT_TEXT, .codepoint = c};
+
+        (void)app_event(&w->app, &event);
+    }
+}
+
+static void handle(Window *w, const SDL_Event *event)
+{
+    switch (event->type)
+    {
+    case SDL_QUIT:
+        app_ask_quit(&w->app);
+        break;
+    case SDL_KEYDOWN:
+        key_down(w, &event->key);
+        break;
+    case SDL_TEXTINPUT:
+        text_input(w, event->text.text);
+        break;
+    case SDL_MOUSEBUTTONDOWN:
+    case SDL_MOUSEBUTTONUP:
+        if (event->button.button == SDL_BUTTON_LEFT)
+        {
+            mouse(w, event->button.x, event->button.y, event->type == SDL_MOUSEBUTTONDOWN, false);
+        }
+        break;
+    case SDL_MOUSEMOTION:
+        if ((event->motion.state & SDL_BUTTON_LMASK) != 0)
+        {
+            mouse(w, event->motion.x, event->motion.y, true, true);
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+/* The status bar: the status line, which wraps onto the second row when long, and the buttons
+   on the second row. */
+static void paint_bar(Window *w)
+{
+    char status[APP_STATUS_MAX + 1u];
+    char text[BAR_BYTES];
+
+    app_status(&w->app, w->screen.lamps, status, sizeof status);
+    (void)snprintf(text, sizeof text, "\x1b[1;1H\x1b[7m%-80.80s\x1b[2;1H\x1b[0m%s", status,
+                   BUTTONS_TEXT);
+    paint_layer(&w->bar, text, strlen(text));
+}
+
+static void paint_menu(Window *w)
+{
+    App *app = &w->app;
+
+    app_prepare_menu(app);
+    paint_layer(
+        &w->overlay, s_bytes,
+        menu_draw(&app->menu, OVERLAY_ROWS, w->overlay.screen.cols, s_bytes, sizeof s_bytes));
+    clear_around_box(&w->overlay);
+}
+
+/* Bring the pixels up to date. Returns false on a failure of SDL. */
+static bool update(Window *w, uint32_t now_ms)
+{
+    App *app = &w->app;
+    const RtPaint job = {.selection = &w->selection, .now_ms = now_ms};
+    bool ok = true;
+
+    if (app->model_changed)
+    {
+        memset(&w->screen, 0, sizeof w->screen); /* another terminal: copy and draw all again */
+        memset(&w->painter, 0, sizeof w->painter);
+        w->look = rt_render_look(app->session.settings.model);
+        w->selection.on = false;
+        app->model_changed = false;
+    }
+    (void)rt_term_copy(app->session.term, &w->screen);
+    if (rt_render_paint(&w->painter, &w->screen, &w->look, &w->surface, &job) > 0)
+    {
+        ok = SDL_UpdateTexture(w->texture, NULL, w->surface.pixels, (int)w->surface.stride) == 0;
+    }
+    paint_bar(w);
+    ok = ok && (SDL_UpdateTexture(w->bar.texture, NULL, w->bar.surface.pixels,
+                                  (int)w->bar.surface.stride) == 0);
+    if (app->menu.open)
+    {
+        paint_menu(w);
+        ok = ok && (SDL_UpdateTexture(w->overlay.texture, NULL, w->overlay.surface.pixels,
+                                      (int)w->overlay.surface.stride) == 0);
+    }
+    if (w->keyboard_shown && w->keyboard_dirty)
+    {
+        w->keyboard.language = app->session.settings.language;
+        ok = ok &&
+             (rt_vk_render(&w->keyboard, w->screen.lamps, w->keyboard_percent, now_ms,
+                           &w->keyboard_surface) >= 0) &&
+             (SDL_UpdateTexture(w->keyboard_texture, NULL, w->keyboard_surface.pixels,
+                                (int)w->keyboard_surface.stride) == 0);
+        w->keyboard_dirty = false;
+    }
+    app->menu_changed = false;
+    return ok;
+}
+
+/* Put the parts in the window. Returns false on a failure of SDL. */
+static bool present(Window *w)
+{
+    const Layout l = layout_of(w);
+    const SDL_Rect screen_part = {0, 0, l.screen_w, l.screen_h};
+    const SDL_Rect bar_part = {
+        0, 0, (l.width < w->bar.surface.width) ? l.width : w->bar.surface.width, l.bar_h};
+    const SDL_Rect overlay_at = {(l.screen_w - w->overlay.surface.width) / 2,
+                                 (l.screen_h - w->overlay.surface.height) / 2,
+                                 w->overlay.surface.width, w->overlay.surface.height};
+    const SDL_Rect bar_at = {0, l.screen_h, bar_part.w, l.bar_h};
+    const SDL_Rect keys_at = {0, l.screen_h + l.bar_h, w->keyboard_surface.width, l.keys_h};
+
+    if ((l.width != w->width) || (l.height != w->height))
+    {
+        /* The picture keeps its shape in a window of any size, scaled without blur. */
+        if (SDL_RenderSetLogicalSize(w->renderer, l.width, l.height) != 0)
+        {
+            return false;
+        }
+        w->width = l.width;
+        w->height = l.height;
+    }
+    return (SDL_RenderClear(w->renderer) == 0) &&
+           (SDL_RenderCopy(w->renderer, w->texture, &screen_part, &screen_part) == 0) &&
+           (!w->app.menu.open ||
+            (SDL_RenderCopy(w->renderer, w->overlay.texture, NULL, &overlay_at) == 0)) &&
+           (SDL_RenderCopy(w->renderer, w->bar.texture, &bar_part, &bar_at) == 0) &&
+           ((l.keys_h == 0) ||
+            (SDL_RenderCopy(w->renderer, w->keyboard_texture, NULL, &keys_at) == 0));
+}
+
+static bool run(Window *w)
+{
+    bool ok = true;
+    char title[RT_CONN_TEXT_MAX + 16u];
+    RtConnStatus status;
+
+    while (ok && !w->app.quit)
+    {
+        SDL_Event event;
+        bool got = SDL_WaitEventTimeout(&event, WAIT_MS) != 0;
+
+        while (got)
+        {
+            handle(w, &event);
+            got = SDL_PollEvent(&event) != 0;
+        }
+        app_tick(&w->app, SDL_GetTicks64());
+        session_status(&w->app.session, &status);
+        (void)snprintf(title, sizeof title, "%s - %s", PROGRAM, status.text);
+        SDL_SetWindowTitle(w->window, title);
+        ok = update(w, SDL_GetTicks()) && present(w);
+        SDL_RenderPresent(w->renderer);
+    }
+    return ok;
+}
+
+int main(int argc, char **argv)
+{
+    static Window w;
+    AppOptions options;
+    char error[APP_PATH_MAX + 64u];
+
+    if (options_parse(argc, argv, &options, error, sizeof error) != 0)
+    {
+        (void)fprintf(stderr, "%s: %s\nusage: %s %s\n", PROGRAM, error, PROGRAM, options_usage());
+        return 2;
+    }
+    if (options.help || options.version)
+    {
+        (void)printf(options.help ? "usage: %s %s\n" : "%s %s\n", PROGRAM,
+                     options.help ? options_usage()
+                                  : APP_VERSION " (" APP_COMMIT ", " APP_BUILD_DATE ")");
+        return 0;
+    }
+    w.app.text_from_window = true; /* SDL gives the typed text, in the layout of the PC */
+    if (app_start(&w.app, PROGRAM, &options, error, sizeof error) != 0)
+    {
+        (void)fprintf(stderr, "%s: %s\n", PROGRAM, error);
+        return 1;
+    }
+    if (error[0] != '\0')
+    {
+        (void)fprintf(stderr, "%s: %s; the line is left out\n", PROGRAM, error);
+    }
+    const bool ok = open_window(&w) && run(&w);
+
+    if (!ok)
+    {
+        (void)fprintf(stderr, "%s: SDL failed: %s\n", PROGRAM, SDL_GetError());
+    }
+    close_window(&w);
+    app_stop(&w.app);
+    return ok ? 0 : 1;
+}

@@ -25,6 +25,7 @@
 #include <stdint.h>
 #include <time.h>
 
+#include "retroterm/rt_keys.h"
 #include "retroterm/rt_term.h"
 #include "rtnet/rt_conn.h"
 #include "settings.h"
@@ -123,6 +124,15 @@ void session_text(Session *session, uint32_t codepoint, unsigned mods);
  * @param mods    RT_MOD_ bits, as pressed with it on the TDV keyboard.
  */
 void session_press(Session *session, int key, unsigned mods);
+
+/**
+ * @brief Carry out the answer to a key of the TDV keyboard drawn on the screen
+ *        (rt_vkeyboard_press): its bytes, the text of a PUSH key, CLEAR or BREAK.
+ * @param session The session.
+ * @param press   The answer.
+ * @param bytes   The bytes of the answer, press->bytes of them.
+ */
+void session_send_press(Session *session, const RtKeyPress *press, const uint8_t *bytes);
 
 /**
  * @brief Send the break of the BREAK key.

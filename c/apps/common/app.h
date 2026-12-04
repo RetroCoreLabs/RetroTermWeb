@@ -107,6 +107,20 @@ void app_status(const App *app, const RtLampState lamps[RT_LAMPS], char *text, s
 void app_prepare_menu(App *app);
 
 /**
+ * @brief Close the connection and go back to the default emulation and language: the
+ *        Disconnect of the menu, for a button of the window.
+ * @param app The program.
+ */
+void app_disconnect(App *app);
+
+/**
+ * @brief End the program, after asking in the menu while connected: the Quit of the menu, for a
+ *        button of the window.
+ * @param app The program.
+ */
+void app_ask_quit(App *app);
+
+/**
  * @brief Close the connection and free the terminal.
  * @param app The program, or NULL.
  */

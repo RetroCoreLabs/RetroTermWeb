@@ -1,4 +1,4 @@
-# The programs on the terminal library and rtnet: ndterm now, ndtermx in a later step.
+# The programs on the terminal library and rtnet: ndterm, and ndtermx where SDL 2 is found.
 
 # Version of package.json in the repository root; commit and date of this CMake run.
 file(READ "${PROJECT_SOURCE_DIR}/../package.json" RT_PACKAGE_JSON)
@@ -33,9 +33,20 @@ target_link_libraries(shell_parts PUBLIC retroterm app_common PRIVATE rt_warning
 add_executable(ndterm ndterm/main.c ndterm/tty_posix.c)
 target_link_libraries(ndterm PRIVATE app_common shell_parts rt_warnings)
 
-# "make install" in the repository root: the programs go to PREFIX/bin, nothing else. ndtermx
-# gets the same line when it is built.
+# "make install" in the repository root: the programs go to PREFIX/bin, nothing else.
 install(TARGETS ndterm RUNTIME DESTINATION bin COMPONENT programs)
+
+# ndtermx: only where SDL 2 is found; nothing is downloaded. The key table of SDL is that of the
+# examples, c/examples/common/sdl_keys.h.
+find_package(SDL2 QUIET CONFIG)
+if(SDL2_FOUND)
+    add_executable(ndtermx ndtermx/main.c)
+    target_include_directories(ndtermx PRIVATE ${PROJECT_SOURCE_DIR}/examples/common)
+    target_link_libraries(ndtermx PRIVATE app_common SDL2::SDL2 rt_warnings)
+    install(TARGETS ndtermx RUNTIME DESTINATION bin COMPONENT programs)
+else()
+    message(STATUS "ndtermx is not built: SDL 2 is not found")
+endif()
 
 # Tests only when this folder is the project itself, as in c/CMakeLists.txt.
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)

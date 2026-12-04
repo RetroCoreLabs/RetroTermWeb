@@ -454,6 +454,30 @@ void app_prepare_menu(App *app)
     fill_stats(app);
 }
 
+void app_disconnect(App *app)
+{
+    if (app != NULL)
+    {
+        menu_action(app, MENU_DISCONNECT);
+    }
+}
+
+void app_ask_quit(App *app)
+{
+    if (app == NULL)
+    {
+        return;
+    }
+    if (!session_connected(&app->session))
+    {
+        app->quit = true;
+        return;
+    }
+    menu_sync(&app->menu, &app->session.settings, true);
+    menu_open(&app->menu, MENU_PAGE_QUIT);
+    app->menu_changed = true;
+}
+
 void app_stop(App *app)
 {
     if (app != NULL)

@@ -156,14 +156,15 @@ Not touched: the generated files and the ROM font data, apart from the name of a
 
 ## Phase 5 - `ndtermx`
 
-- [ ] `c/apps/ndtermx/main.c` grown from `c/examples/sdl2/main.c`: 80 x 25, ROM font,
-      resizable, the picture follows the window
-- [ ] `statusbar.c`: program name and build version, address, state, bytes sent and received,
-      lamps, Disconnect and Keyboard buttons
-- [ ] `connectbox.c`: kind (telnet, serial, later SSH), host, port or device and speed
-- [ ] Drawn TDV keyboard shown and hidden with F12 or the status bar button
-- [ ] ALT keys the same as in `ndterm`; copy of a selection with `rt_screen_text`
-- [ ] `--shot` writes the picture; compared with `rt_dump` of the same bytes
+- [x] `c/apps/ndtermx/main.c` grown from `c/examples/sdl2/main.c`: 80 x 25, ROM font,
+      resizable, the picture follows the window and keeps its shape
+- [x] Status bar (in `main.c`, drawn by a small VT100 of the library): the status line of
+      `common/app.c` and the buttons Menu, Keyboard, Disconnect and Quit
+- [x] Connect box: the F12 menu of `common/menu.c`, the same as `ndterm` (connect page, Hosts)
+- [x] Drawn TDV keyboard shown and hidden with F11 or the Keyboard button (F12 is the menu)
+- [x] ALT keys the same as in `ndterm` (`common/app.c`); copy of a selection with
+      `rt_screen_text` to the clipboard
+- [ ] `--shot` writes the picture; compared with `rt_dump` of the same bytes (not done yet)
 - [ ] By hand: the same two hosts as phase 4
 
 ## Phase 5b - AI access to ndterm (after ndtermx; Ronny, 4 December 2026)
