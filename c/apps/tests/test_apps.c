@@ -249,7 +249,8 @@ static void test_menu(void)
     menu_open(&menu, MENU_PAGE_MAIN);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Connect ...") != NULL);
-    CHECK(strstr(box, "Emulation: TDV 2200") != NULL);
+    CHECK(strstr(box, "Emulation         : TDV 2200") != NULL);
+    CHECK(strstr(box, "Config keys ...") != NULL);
     menu_sync(&menu, &settings, true);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Disconnect") != NULL);
@@ -275,6 +276,14 @@ static void test_menu(void)
     CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_SEND);
+    CHECK_INT(menu_char(&menu, 'h'), MENU_NONE);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Alt+H") != NULL); /* the PC keys that send it */
+    CHECK_INT(menu_char(&menu, 's'), MENU_NONE);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "SLUTT") != NULL);
+    CHECK(strstr(box, "End Alt+S") != NULL);
+    CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
     CHECK_INT(menu_char(&menu, 'h'), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_PRESS);
     CHECK_STR(rt_keys_info(menu.key)->name, "HJELP");
@@ -310,6 +319,13 @@ static void test_menu(void)
     CHECK_INT(menu_key(&menu, RT_HOST_BACKSPACE), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_CONNECT);
     CHECK_STR(menu.line, "localhost 23");
+    menu_last(&menu, "nd100 2323");
+    menu_open(&menu, MENU_PAGE_MAIN);
+    menu_sync(&menu, &settings, false);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE); /* Connect ... */
+    CHECK_STR(menu.line, "nd100 2323");
+    menu_open(&menu, MENU_PAGE_CONNECT);
+    CHECK_STR(menu.line, "nd100 2323");
     menu_message(&menu, "connect to localhost port 23: Connection refused");
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Connection refused") != NULL);

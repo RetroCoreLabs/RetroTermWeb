@@ -45,6 +45,7 @@ typedef struct
     bool quit;
     bool redraw;    /* the menu changed: draw the box again */
     bool menu_seen; /* the box was on the screen at the last draw */
+    MenuPage page;  /* page of the box at the last draw */
 } App;
 
 /* Large: kept out of the stack. */
@@ -132,7 +133,25 @@ static void connect_typed(App *app)
         menu_message(&app->menu, error);
         return;
     }
+    menu_last(&app->menu, app->menu.line);
     app->menu.open = false;
+}
+
+/* The address of the command line as words for the connect page: "host port" as telnet takes
+ * it, the other kinds as rt_conn_describe writes them. */
+static void remember_address(App *app, const RtConnAddress *address)
+{
+    char text[RT_CONN_TEXT_MAX + 1u];
+
+    if (address->kind == RT_CONN_TELNET)
+    {
+        (void)snprintf(text, sizeof text, "%.100s %d", address->host, address->port);
+    }
+    else
+    {
+        (void)rt_conn_describe(address, text, sizeof text);
+    }
+    menu_last(&app->menu, text);
 }
 
 /* Carry out what the menu gave back. */
@@ -251,7 +270,11 @@ static void draw(App *app)
     status_text(app, status, sizeof status);
     tty_size(&rows, &cols);
     /* The box covered rows of the screen: when it closes, all are written again. */
-    if (tty_resized() || (app->menu_seen && !app->menu.open))
+    /* A page of another size leaves parts of the last box: the screen is written again
+       under the new one. */
+    const bool new_page = app->menu_seen && app->menu.open && (app->menu.page != app->page);
+
+    if (tty_resized() || (app->menu_seen && !app->menu.open) || new_page)
     {
         ansi_out_reset(&s_out);
     }
@@ -264,13 +287,16 @@ static void draw(App *app)
         (void)tty_write("\a", 1u); /* a window without a bell ignores it */
     }
     (void)tty_write(s_frame, length); /* a window that takes nothing more ends with the read */
-    if (app->menu.open && ((length > 0u) || app->redraw))
+    if (app->menu.open && ((length > 0u) || app->redraw || new_page))
     {
         /* The box goes over what was just written, and the cursor stays hidden under it. */
         menu_sync(&app->menu, &app->session.settings, session_connected(&app->session));
-        (void)tty_write(s_menu, menu_draw(&app->menu, rows, cols, s_menu, sizeof s_menu));
+        const int area = (s_screen.rows < rows) ? s_screen.rows : rows;
+
+        (void)tty_write(s_menu, menu_draw(&app->menu, area, cols, s_menu, sizeof s_menu));
     }
     app->menu_seen = app->menu.open;
+    app->page = app->menu.page;
     app->redraw = false;
 }
 
@@ -343,6 +369,10 @@ int main(int argc, char **argv)
         (void)fprintf(stderr, "%s: %s\n", PROGRAM, error);
         session_destroy(&app.session);
         return 1;
+    }
+    if (options.has_address)
+    {
+        remember_address(&app, &options.address);
     }
     if (tty_start() != 0)
     {

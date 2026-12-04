@@ -58,6 +58,7 @@ typedef struct
     MenuPage page;
     int selected; /**< item of the page */
     char line[MENU_LINE_MAX + 1u];
+    char last[MENU_LINE_MAX + 1u];       /**< the connect page starts with this; see menu_last */
     char message[MENU_MESSAGE_MAX + 1u]; /**< shown at the foot of the box until the next key */
     /* How things stand, from menu_sync. */
     AppSettings settings;
@@ -85,6 +86,14 @@ void menu_open(Menu *menu, MenuPage page);
 void menu_sync(Menu *menu, const AppSettings *settings, bool connected);
 
 /**
+ * @brief Give the address of the last connect, as words of the command line; the connect page
+ *        starts with it, to be taken with Return or changed.
+ * @param menu The menu.
+ * @param text The address, for example "localhost 2323".
+ */
+void menu_last(Menu *menu, const char *text);
+
+/**
  * @brief Show a message at the foot of the box, for example why a connect failed.
  * @param menu The menu.
  * @param text The message.
@@ -100,9 +109,10 @@ void menu_message(Menu *menu, const char *text);
 MenuAction menu_event(Menu *menu, const KeyEvent *event);
 
 /**
- * @brief Write the box over a window of a size, as ANSI codes and UTF-8.
+ * @brief Write the box over the screen of the terminal, as ANSI codes and UTF-8.
  * @param menu The menu.
- * @param rows Rows of the window.
+ * @param rows Rows the box may use from the top: those of the terminal's screen, so that the
+ *             status line below it stays in sight.
  * @param cols Columns of the window.
  * @param buf  Gets the bytes.
  * @param cap  Room in buf.
