@@ -4,10 +4,16 @@
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  *
- *   PROGRAM [-m tdv2200|vt100] [-l LANGUAGE] [ADDRESS] [--telnet|--ssh|--serial]
+ *   PROGRAM [-m tdv2200|vt100] [-l LANGUAGE] [--telnet|--ssh|--serial] [-p PORT]
+ *           [ADDRESS [PORT]]
  *   PROGRAM --help | --version
  *
- * ADDRESS is any form that rt_conn_parse reads (telnet://host:port, host:port,
+ * As the telnet and ssh commands take them: "ndterm localhost 2323" and
+ * "ndterm --ssh ronny@nd100 -p 2222". A port may be given after the address or with -p, not
+ * both, and not when the address has one already. For a serial port the number after the
+ * device is its speed: "ndterm --serial /dev/ttyUSB0 19200".
+ *
+ * ADDRESS is also any form that rt_conn_parse reads (telnet://host:port, host:port,
  * serial:/dev/ttyS0,9600,8N1, ssh://user@host). --telnet, --ssh and --serial give the kind of an
  * address that does not name one; telnet without them. LANGUAGE is one of the codes of
  * rt_keys_language_code (no dk sv de us fr sds fao en ch fi is); us without -l.
@@ -30,6 +36,7 @@ typedef struct
     RtConnAddress address; /**< valid when has_address */
     bool help;             /**< --help: print the usage and end */
     bool version;          /**< --version: print the version and end */
+    const char *port_text; /**< the value of -p as given, or NULL; read by options_parse */
 } AppOptions;
 
 /**

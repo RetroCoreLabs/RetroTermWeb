@@ -7,6 +7,7 @@
 #include "options.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static void set_error(char *error, size_t cap, const char *what, const char *word)
@@ -30,10 +31,16 @@ static RtLanguage language_of(const char *code)
     return (RtLanguage)language;
 }
 
-/* A flag that takes a value: -m and -l. Returns -1 on a bad value. */
+/* A flag that takes a value: -m and -l. -p is kept as text and read with the address.
+ * Returns -1 on a bad value. */
 static int take_value(AppOptions *options, const char *flag, const char *value, char *error,
                       size_t cap)
 {
+    if (strcmp(flag, "-p") == 0)
+    {
+        options->port_text = value;
+        return 0;
+    }
     if (strcmp(flag, "-m") == 0)
     {
         if ((strcmp(value, "tdv2200") != 0) && (strcmp(value, "vt100") != 0))
@@ -74,9 +81,40 @@ static bool kind_of(const char *word, RtConnKind *kind)
     return false;
 }
 
+/* The port after the address, or of -p: the TCP port, or the speed of a serial port. The
+ * address must not have had one of its own. Returns -1 when it can not be used. */
+static int apply_port(AppOptions *options, const char *address, const char *port, char *error,
+                      size_t cap)
+{
+    char *end = NULL;
+    const bool serial = (options->address.kind == RT_CONN_SERIAL);
+    const long value = strtol(port, &end, 10);
+
+    if ((end == port) || (*end != '\0') || (value < 1) || (value > (serial ? 4000000L : 65535L)))
+    {
+        set_error(error, cap, serial ? "not a speed" : "not a port", port);
+        return -1;
+    }
+    if (options->address.given)
+    {
+        set_error(error, cap, "the address has a port already", address);
+        return -1;
+    }
+    if (serial)
+    {
+        options->address.baud = (int)value;
+    }
+    else
+    {
+        options->address.port = (int)value;
+    }
+    return 0;
+}
+
 int options_parse(int argc, char *const argv[], AppOptions *options, char *error, size_t cap)
 {
     const char *address = NULL;
+    const char *port = NULL;
     RtConnKind kind = RT_CONN_TELNET;
 
     if ((argv == NULL) || (options == NULL))
@@ -90,7 +128,7 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
     {
         const char *word = argv[i];
 
-        if ((strcmp(word, "-m") == 0) || (strcmp(word, "-l") == 0))
+        if ((strcmp(word, "-m") == 0) || (strcmp(word, "-l") == 0) || (strcmp(word, "-p") == 0))
         {
             if ((i + 1) >= argc)
             {
@@ -115,9 +153,18 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
         {
             /* the kind is used below, when the address is read */
         }
-        else if ((word[0] == '-') || (address != NULL))
+        else if (word[0] == '-')
         {
-            set_error(error, cap, (word[0] == '-') ? "unknown option" : "a second address", word);
+            set_error(error, cap, "unknown option", word);
+            return -1;
+        }
+        else if ((address != NULL) && (port == NULL))
+        {
+            port = word; /* as telnet takes it: host port */
+        }
+        else if (address != NULL)
+        {
+            set_error(error, cap, "too many words", word);
             return -1;
         }
         else
@@ -125,13 +172,28 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
             address = word;
         }
     }
+    if ((port != NULL) && (options->port_text != NULL))
+    {
+        set_error(error, cap, "a port after the address and with -p", port);
+        return -1;
+    }
+    port = (port != NULL) ? port : options->port_text;
     if (address == NULL)
     {
+        if (port != NULL)
+        {
+            set_error(error, cap, "a port without an address", port);
+            return -1;
+        }
         return 0;
     }
     if (rt_conn_parse(address, kind, &options->address) != 0)
     {
         set_error(error, cap, "the address can not be read", address);
+        return -1;
+    }
+    if ((port != NULL) && (apply_port(options, address, port, error, cap) != 0))
+    {
         return -1;
     }
     options->has_address = true;
@@ -140,7 +202,8 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
 
 const char *options_usage(void)
 {
-    return "[-m tdv2200|vt100] [-l LANGUAGE] [ADDRESS] [--telnet|--ssh|--serial]";
+    return "[-m tdv2200|vt100] [-l LANGUAGE] [--telnet|--ssh|--serial] [-p PORT] "
+           "[ADDRESS [PORT]]";
 }
 
 const char *options_terminal_type(RtModel model)

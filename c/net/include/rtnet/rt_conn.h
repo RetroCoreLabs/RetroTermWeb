@@ -62,6 +62,7 @@ typedef struct
     int data_bits;                    /**< serial port: 5 to 8 */
     char parity;                      /**< serial port: 'N', 'E' or 'O' */
     int stop_bits;                    /**< serial port: 1 or 2 */
+    bool given;                       /**< the text had a port, or a speed for a serial port */
 } RtConnAddress;
 
 /** What the host is told about the terminal. */

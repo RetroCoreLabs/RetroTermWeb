@@ -95,6 +95,7 @@ static bool parse_serial(const char *text, RtConnAddress *address)
         return false;
     }
     address->baud = (int)number_in(rest, 1, BAUD_MAX);
+    address->given = true;
     return (address->baud > 0) &&
            ((baud[digits] == '\0') || parse_frame(&baud[digits + 1u], address));
 }
@@ -140,6 +141,7 @@ static bool parse_net(const char *text, RtConnAddress *address)
     if (port != NULL)
     {
         address->port = (int)number_in(port, 1, PORT_MAX);
+        address->given = true;
     }
     return (address->port > 0) && copy_part(address->host, sizeof address->host, host, host_length);
 }
