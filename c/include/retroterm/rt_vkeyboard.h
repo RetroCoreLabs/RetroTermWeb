@@ -8,8 +8,10 @@
  * two threads at once. Positions and sizes are those of TDV2200KeyVisualRegistry.cs of the C#
  * emulator, in whole units: a standard key is 60 by 60; x grows to the right, y downwards.
  *
- * This is the keyboard of a TDV 2200 and it always gives TDV codes. A window with a VT100 must not
- * offer it: there is no keyboard of a VT100 here yet.
+ * This is the keyboard of a TDV 2200 and rt_vkeyboard_press always gives TDV codes. A window with
+ * a VT100 may still show it, so that the special characters can be found when the PC keyboard
+ * has another layout (Ronny, 4 December 2026): rt_vkeyboard_char gives the character a key types,
+ * for the VT100 to send as text.
  *
  * A NULL pointer never crashes a function here: it gives RT_KEYS_E_ARGUMENT, no modifiers, or
  * false; rt_vkeyboard_size leaves out the size that has no place to go.
@@ -151,6 +153,19 @@ bool rt_vkeyboard_is_on(const RtVKeyboard *keyboard, int index);
  * @return Number of indices written.
  */
 int rt_vkeyboard_mirror(const RtKeymap *map, int host, unsigned mods, int *indices, int cap);
+
+/**
+ * @brief The character a key of the keyboard types, by its label in a language: for a VT100
+ *        that shows this keyboard. A letter key types its small letter, and its capital with
+ *        SHIFT or CAPS (not both); another key with two labels types its lower label, and its
+ *        upper one with SHIFT. A key whose label is a word (RETURN, HJELP) types none.
+ * @param key      TDV key.
+ * @param language Keyboard language of the labels.
+ * @param shift    SHIFT is held.
+ * @param caps     CAPS is on.
+ * @return The Unicode character, or 0 for none.
+ */
+uint32_t rt_vkeyboard_char(int key, RtLanguage language, bool shift, bool caps);
 
 /**
  * @brief Draw a key as pressed or not, for the keys rt_vkeyboard_mirror gives.

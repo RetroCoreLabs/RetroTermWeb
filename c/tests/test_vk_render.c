@@ -306,12 +306,32 @@ static void test_mirror(void)
     rt_vkeyboard_light(&keyboard, RT_VK_KEYS_MAX, true); /* left out, no crash */
 }
 
+/* The character a key types for a VT100 that shows this keyboard. */
+static void test_char(void)
+{
+    const RtLanguage no = RT_LANG_NORWEGIAN;
+
+    CHECK_INT(rt_vkeyboard_char(rt_keys_find_grid("C1"), no, false, false), 'a');
+    CHECK_INT(rt_vkeyboard_char(rt_keys_find_grid("C1"), no, true, false), 'A');
+    CHECK_INT(rt_vkeyboard_char(rt_keys_find_grid("C1"), no, false, true), 'A');
+    CHECK_INT(rt_vkeyboard_char(rt_keys_find_grid("C1"), no, true, true), 'a');
+    CHECK_INT(rt_vkeyboard_char(rt_keys_find_grid("C11"), no, false, false), 0xE6); /* ae */
+    CHECK_INT(rt_vkeyboard_char(rt_keys_find_grid("D11"), no, true, false), 0xC5);  /* AA */
+    CHECK_INT(rt_vkeyboard_char(rt_keys_find_grid("E2"), no, false, false), '2');
+    CHECK_INT(rt_vkeyboard_char(rt_keys_find_grid("E2"), no, true, false), '"');
+    CHECK_INT(rt_vkeyboard_char(rt_keys_find_grid("A5"), no, false, false), ' ');
+    CHECK_INT(rt_vkeyboard_char(rt_keys_find_grid("G53"), no, false, false), 0); /* HJELP */
+    CHECK_INT(rt_vkeyboard_char(rt_keys_find_grid("C13"), no, false, false), 0); /* RETURN */
+    CHECK_INT(rt_vkeyboard_char(-1, no, false, false), 0);
+}
+
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
         {"key", test_key},     {"colors", test_colors}, {"on", test_on},
         {"held", test_held},   {"lamps", test_lamps},   {"languages", test_languages},
         {"sizes", test_sizes}, {"font", test_font},     {"mirror", test_mirror},
+        {"char", test_char},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

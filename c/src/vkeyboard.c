@@ -374,3 +374,53 @@ void rt_vkeyboard_light_none(RtVKeyboard *keyboard)
         memset(keyboard->lit, 0, sizeof keyboard->lit);
     }
 }
+
+/* The one character of a label of UTF-8 (at most three bytes, as all labels here); 0 when the
+ * label is empty or longer than one character. */
+static uint32_t only_char(const char *text)
+{
+    if ((text == NULL) || (text[0] == '\0'))
+    {
+        return 0u;
+    }
+    const uint8_t *at = (const uint8_t *)text;
+    const int length = (at[0] < 0x80u) ? 1 : ((at[0] < 0xE0u) ? 2 : 3);
+    uint32_t c = (length == 1) ? at[0] : (at[0] & ((length == 2) ? 0x1Fu : 0x0Fu));
+
+    for (int i = 1; i < length; i++)
+    {
+        if (at[i] == 0u)
+        {
+            return 0u;
+        }
+        c = (c << 6u) | (at[i] & 0x3Fu);
+    }
+    return (at[length] == 0u) ? c : 0u;
+}
+
+uint32_t rt_vkeyboard_char(int key, RtLanguage language, bool shift, bool caps)
+{
+    RtKeyLabel label = {NULL, NULL, NULL};
+
+    if (rt_keys_label(key, language, &label) < 0)
+    {
+        return 0u;
+    }
+    const uint32_t upper = only_char(label.primary);
+    const uint32_t lower = only_char(label.shifted);
+
+    if (upper == 0u)
+    {
+        return 0u;
+    }
+    /* A letter: the capital is the first label, the small letter the second (rt_keys_label;
+       the same pair vk_render.c shows as the capital alone). */
+    const bool letter = (lower == (upper + 0x20u)) && (((upper >= 'A') && (upper <= 'Z')) ||
+                                                       ((upper >= 0xC0u) && (upper <= 0xDEu)));
+
+    if (letter)
+    {
+        return (shift != caps) ? upper : lower;
+    }
+    return (shift && (lower != 0u)) ? lower : upper;
+}
