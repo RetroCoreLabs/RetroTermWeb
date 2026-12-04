@@ -30,7 +30,11 @@ add_library(shell_parts STATIC ndterm/ansi_out.c)
 target_include_directories(shell_parts PUBLIC ndterm)
 target_link_libraries(shell_parts PUBLIC retroterm app_common PRIVATE rt_warnings)
 
-add_executable(ndterm ndterm/main.c ndterm/tty_posix.c)
+if(WIN32)
+    add_executable(ndterm ndterm/main.c ndterm/tty_win.c)
+else()
+    add_executable(ndterm ndterm/main.c ndterm/tty_posix.c)
+endif()
 target_link_libraries(ndterm PRIVATE app_common shell_parts rt_warnings)
 
 # "make install" in the repository root: the programs go to PREFIX/bin, nothing else.
@@ -43,6 +47,10 @@ if(SDL2_FOUND)
     add_executable(ndtermx ndtermx/main.c)
     target_include_directories(ndtermx PRIVATE ${PROJECT_SOURCE_DIR}/examples/common)
     target_link_libraries(ndtermx PRIVATE app_common SDL2::SDL2 rt_warnings)
+    # On Windows SDL renames main and gives the real one in SDL2main (SDL_main.h).
+    if(TARGET SDL2::SDL2main)
+        target_link_libraries(ndtermx PRIVATE SDL2::SDL2main)
+    endif()
     install(TARGETS ndtermx RUNTIME DESTINATION bin COMPONENT programs)
 else()
     message(STATUS "ndtermx is not built: SDL 2 is not found")

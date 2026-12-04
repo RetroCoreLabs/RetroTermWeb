@@ -76,14 +76,10 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     endif()
 endif()
 
-# The connections: telnet and serial ports, later SSH.
-# The programs ndterm and (later) ndtermx need rtnet, so they go with it.
-if(UNIX)
-    add_subdirectory(net)
-    add_subdirectory(apps)
-else()
-    message(STATUS "rtnet and the programs are not built: no TCP and serial code for this system yet")
-endif()
+# The connections (telnet and serial ports, later SSH) and the programs ndterm and ndtermx.
+# rtnet has lines for POSIX systems and for Windows (c/net/CMakeLists.txt).
+add_subdirectory(net)
+add_subdirectory(apps)
 
 # Writes pictures; check-picture.mjs compares them with the TypeScript renderer.
 option(RT_DUMP "Build rt_dump" ON)

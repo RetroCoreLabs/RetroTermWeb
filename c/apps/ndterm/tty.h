@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  *
- * tty_posix.c holds these for Linux and macOS; Windows gets its own file in a later step.
+ * tty_posix.c holds these for Linux, macOS and the BSDs; tty_win.c for the Windows console.
  */
 #ifndef TTY_H
 #define TTY_H

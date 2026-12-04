@@ -13,6 +13,9 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <direct.h> /* _mkdir */
+#endif
 
 #define LINE_MAX_BYTES 256
 
@@ -194,6 +197,16 @@ int settings_load(AppSettings *settings, const char *path, char *error, size_t c
 }
 
 /* Make every folder on the way to a file; those that are there already are left. */
+/* One folder; Windows has _mkdir without the mode of POSIX mkdir. */
+static int make_folder(const char *folder)
+{
+#ifdef _WIN32
+    return _mkdir(folder);
+#else
+    return mkdir(folder, 0755);
+#endif
+}
+
 static int make_folder_of(const char *path)
 {
     char folder[LINE_MAX_BYTES * 2];
@@ -207,7 +220,7 @@ static int make_folder_of(const char *path)
     for (char *slash = strchr(&folder[1], '/'); slash != NULL; slash = strchr(slash + 1, '/'))
     {
         *slash = '\0';
-        if ((mkdir(folder, 0755) != 0) && (errno != EEXIST))
+        if ((make_folder(folder) != 0) && (errno != EEXIST))
         {
             return -1;
         }
@@ -259,6 +272,7 @@ int settings_path(const char *program, char *path, size_t cap)
 {
     const char *config = getenv("XDG_CONFIG_HOME");
     const char *home = getenv("HOME");
+    const char *appdata = getenv("APPDATA"); /* Windows: the roaming settings folder */
     int length = -1;
 
     if ((program == NULL) || (path == NULL) || (cap == 0u))
@@ -272,6 +286,11 @@ int settings_path(const char *program, char *path, size_t cap)
     else if ((home != NULL) && (home[0] != '\0'))
     {
         length = snprintf(path, cap, "%s/.config/%s/%s.ini", home, program, program);
+    }
+    else if ((appdata != NULL) && (appdata[0] != '\0'))
+    {
+        /* Windows takes / in a path as well as \. */
+        length = snprintf(path, cap, "%s/%s/%s.ini", appdata, program, program);
     }
     else
     {

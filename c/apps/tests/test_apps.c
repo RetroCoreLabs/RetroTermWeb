@@ -12,7 +12,12 @@
 
 #include <stdio.h>
 #include <string.h>
+#ifdef _WIN32
+#include <process.h> /* _getpid */
+#define getpid _getpid
+#else
 #include <unistd.h>
+#endif
 
 #include <stdlib.h>
 
@@ -406,7 +411,11 @@ static void test_status(void)
     const RtLampState msg[RT_LAMPS] = {RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_OFF, RT_LAMP_BLINK};
 
     /* Settings of a folder in the build folder, never those of the user. */
+#ifdef _WIN32
+    CHECK_INT(_putenv_s("XDG_CONFIG_HOME", "test-config"), 0); /* Windows has no setenv */
+#else
     CHECK_INT(setenv("XDG_CONFIG_HOME", "test-config", 1), 0);
+#endif
     CHECK_INT(parse("", &options, error, sizeof error), 0);
     CHECK_INT(app_start(&app, "test_apps", &options, error, sizeof error), 0);
     app_status(&app, none, NULL, text, sizeof text);
