@@ -221,7 +221,8 @@ To do, in the order Ronny chose on 4 December 2026 (font and size first):
 6. [x] **TrueType on the screen (was phase 8).** Done: 6e9d7d2 (library), 8a58165 (setting,
        option, menu row), and the ndtermx commit after them. `--font FILE.ttf` and a menu choice; drawn at
        the size of the window; cells without a Unicode character still from the ROM font.
-7. [ ] `--shot` writes the picture; compared with `rt_dump` of the same bytes.
+7. [x] `--shot` writes the picture; compared with `rt_dump` of the same bytes. Done: 67faddd
+       (--feed, --shot), and the ndtermx commit after it; CTest "shot".
 8. [ ] By hand (Ronny): the TestServer of RetroTerm and SINTRAN on nd100x, keys HJELP, SLUTT,
        PUSH keys.
 
