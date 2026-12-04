@@ -16,7 +16,9 @@ configure_file(common/version.h.in "${CMAKE_CURRENT_BINARY_DIR}/version.h" @ONLY
 # Shared by both programs.
 add_library(app_common STATIC
     common/app.c
+    common/json.c
     common/keys_in.c
+    common/mcp.c
     common/menu.c
     common/options.c
     common/session.c
@@ -117,6 +119,10 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     add_executable(test_apps tests/test_apps.c)
     target_link_libraries(test_apps PRIVATE app_common shell_parts test_support rt_warnings)
     add_test(NAME apps COMMAND test_apps)
+    # The MCP server, also over TCP on 127.0.0.1 with a fake host made in the test.
+    add_executable(test_mcp tests/test_mcp.c)
+    target_link_libraries(test_mcp PRIVATE app_common test_support rt_warnings)
+    add_test(NAME mcp COMMAND test_mcp)
     # The labels of the drawn keyboard in the real font: only where ndtermx is built.
     if(TARGET ndtermx)
         add_executable(test_key_font tests/test_key_font.c ndtermx/key_font.c ${NDTERMX_FONT_C})

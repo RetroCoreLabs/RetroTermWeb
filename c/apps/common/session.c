@@ -269,6 +269,14 @@ bool session_key(Session *session, int host, unsigned mods)
     return false;
 }
 
+void session_send(Session *session, const uint8_t *data, size_t length)
+{
+    if ((session != NULL) && (data != NULL))
+    {
+        send_bytes(session, data, length);
+    }
+}
+
 void session_text(Session *session, uint32_t codepoint, unsigned mods)
 {
     uint8_t bytes[RT_KEYS_MAX];

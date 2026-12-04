@@ -141,6 +141,14 @@ void session_send_press(Session *session, const RtKeyPress *press, const uint8_t
 void session_break(Session *session);
 
 /**
+ * @brief Send bytes to the host as they are, not through the keyboard tables.
+ * @param session  The session; nothing is sent while not connected.
+ * @param data     Bytes.
+ * @param length   How many.
+ */
+void session_send(Session *session, const uint8_t *data, size_t length);
+
+/**
  * @brief How the connection is doing.
  * @param session The session.
  * @param status  Set; text is "not connected" without a connection.

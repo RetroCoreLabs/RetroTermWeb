@@ -31,7 +31,7 @@ static RtLanguage language_of(const char *code)
     return (RtLanguage)language;
 }
 
-/* A flag that takes a value: -m and -l. -p is kept as text and read with the address.
+/* A flag that takes a value: -m, -l and --mcp. -p is kept as text and read with the address.
  * Returns -1 on a bad value. */
 static int take_value(AppOptions *options, const char *flag, const char *value, char *error,
                       size_t cap)
@@ -39,6 +39,19 @@ static int take_value(AppOptions *options, const char *flag, const char *value, 
     if (strcmp(flag, "-p") == 0)
     {
         options->port_text = value;
+        return 0;
+    }
+    if (strcmp(flag, "--mcp") == 0)
+    {
+        char *rest = NULL;
+        const long port = strtol(value, &rest, 10);
+
+        if ((rest == value) || (*rest != '\0') || (port < 1) || (port > 65535))
+        {
+            set_error(error, cap, "--mcp takes a TCP port 1 to 65535, not", value);
+            return -1;
+        }
+        options->mcp_port = (int)port;
         return 0;
     }
     if (strcmp(flag, "-m") == 0)
@@ -130,7 +143,8 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
     {
         const char *word = argv[i];
 
-        if ((strcmp(word, "-m") == 0) || (strcmp(word, "-l") == 0) || (strcmp(word, "-p") == 0))
+        if ((strcmp(word, "-m") == 0) || (strcmp(word, "-l") == 0) || (strcmp(word, "-p") == 0) ||
+            (strcmp(word, "--mcp") == 0))
         {
             if ((i + 1) >= argc)
             {
@@ -212,7 +226,7 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
 const char *options_usage(void)
 {
     return "[-m tdv2200|vt100] [-l LANGUAGE] [--telnet|--ssh|--serial] [-p PORT] "
-           "[ADDRESS [PORT]]";
+           "[--mcp PORT] [ADDRESS [PORT]]";
 }
 
 const char *options_terminal_type(RtModel model)

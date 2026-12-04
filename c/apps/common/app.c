@@ -7,9 +7,11 @@
 #include "app.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
+#include "mcp.h"
 #include "retroterm/rt_keys.h"
 #include "version.h"
 
@@ -75,30 +77,47 @@ static void use_base(App *app)
     use_model(app, app->base_model, app->base_language);
 }
 
-/* Connect to the address in the menu's line: the words of the command line. */
-static void connect_line(App *app)
+/* An address from the words of the command line ("nd100 2323", "--serial /dev/ttyS0 9600"). */
+static int address_of_words(const char *line, RtConnAddress *address, char *error, size_t cap)
 {
     static char program[] = "program"; /* options_parse takes the words as main gets them */
     char copy[MENU_LINE_MAX + 8u];
     char *words[WORDS_MAX];
-    char error[RT_CONN_TEXT_MAX + 1u] = "";
     AppOptions options;
     int count = 1;
 
     words[0] = program;
-    (void)snprintf(copy, sizeof copy, "%s", app->menu.line);
+    (void)snprintf(copy, sizeof copy, "%s", line);
     for (char *word = strtok(copy, " "); (word != NULL) && (count < WORDS_MAX);
          word = strtok(NULL, " "))
     {
         words[count] = word;
         count++;
     }
-    if ((options_parse(count, words, &options, error, sizeof error) != 0) || !options.has_address)
+    if ((options_parse(count, words, &options, error, cap) != 0) || !options.has_address)
     {
-        menu_message(&app->menu, (error[0] != '\0') ? error : "no address");
+        if ((error != NULL) && (cap > 0u) && (error[0] == '\0'))
+        {
+            (void)snprintf(error, cap, "no address");
+        }
+        return -1;
+    }
+    *address = options.address;
+    return 0;
+}
+
+/* Connect to the address in the menu's line: the words of the command line. */
+static void connect_line(App *app)
+{
+    char error[RT_CONN_TEXT_MAX + 1u] = "";
+    RtConnAddress address;
+
+    if (address_of_words(app->menu.line, &address, error, sizeof error) != 0)
+    {
+        menu_message(&app->menu, error);
         return;
     }
-    if (session_connect(&app->session, &options.address, error, sizeof error) != 0)
+    if (session_connect(&app->session, &address, error, sizeof error) != 0)
     {
         menu_message(&app->menu, error);
         return;
@@ -147,6 +166,58 @@ static void remember_address(App *app, const RtConnAddress *address)
     menu_last(&app->menu, text);
     memcpy(app->session.settings.last, text, strlen(text) + 1u);
     save_settings(app);
+}
+
+int app_connect(App *app, const RtConnAddress *address, char *error, size_t cap)
+{
+    if ((app == NULL) || (address == NULL))
+    {
+        return -1;
+    }
+    session_disconnect(&app->session);
+    use_base(app); /* an address alone has no model of its own */
+    if (session_connect(&app->session, address, error, cap) != 0)
+    {
+        return -1;
+    }
+    remember_address(app, address);
+    return 0;
+}
+
+int app_connect_host(App *app, const char *name, char *error, size_t cap)
+{
+    RtConnAddress address;
+
+    if ((app == NULL) || (name == NULL))
+    {
+        return -1;
+    }
+    Session *session = &app->session;
+
+    for (int i = 0; i < session->settings.host_count; i++)
+    {
+        const SettingsHost *host = &session->settings.hosts[i];
+
+        if (strcmp(host->name, name) != 0)
+        {
+            continue;
+        }
+        if (address_of_words(host->address, &address, error, cap) != 0)
+        {
+            return -1;
+        }
+        session_disconnect(session);
+        use_model(app, host->model, host->language);
+        if (session_connect(session, &address, error, cap) != 0)
+        {
+            use_base(app);
+            return -1;
+        }
+        remember_address(app, &address);
+        return 0;
+    }
+    (void)snprintf(error, cap, "no host named %s in the hosts list", name);
+    return -1;
 }
 
 /* Carry out what the menu gave back. */
@@ -235,6 +306,29 @@ static void load_settings(App *app, const AppOptions *options, AppSettings *sett
     app->base_language = settings->language;
 }
 
+/* The MCP server of --mcp; a port that is taken ends the program, so the AI is not quietly
+   left talking to another program on that port. */
+static int start_mcp(App *app, const AppOptions *options, char *error, size_t cap)
+{
+    if (options->mcp_port == 0)
+    {
+        return 0;
+    }
+    app->mcp = malloc(sizeof *app->mcp);
+    if ((app->mcp == NULL) || (mcp_open(app->mcp, options->mcp_port, error, cap) != 0))
+    {
+        if (app->mcp == NULL)
+        {
+            set_error(error, cap, "out of memory");
+        }
+        free(app->mcp);
+        app->mcp = NULL;
+        session_destroy(&app->session);
+        return -1;
+    }
+    return 0;
+}
+
 int app_start(App *app, const char *program, const AppOptions *options, char *error, size_t cap)
 {
     AppSettings settings;
@@ -270,7 +364,7 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
         menu_open(&app->menu, MENU_PAGE_CONNECT);
     }
     app->menu_changed = true;
-    return 0;
+    return start_mcp(app, options, error, cap);
 }
 
 /* A key outside the menu: to the terminal. Returns true when the window's text for it is to be
@@ -341,6 +435,7 @@ void app_tick(App *app, uint64_t now_ms)
     }
     app->now_ms = now_ms;
     (void)session_pump(&app->session); /* a lost connection shows on the status line */
+    mcp_poll(app->mcp, app, now_ms);   /* after the pump: a wait sees the newest screen */
     session_status(&app->session, &status);
     if (status.sent != app->sent)
     {
@@ -518,6 +613,12 @@ static void fill_stats(App *app)
     /* Counted by the terminal since it was made (or since the emulation was switched). */
     (void)snprintf(value, sizeof value, "%u", rt_term_unhandled(session->term));
     stat_row(app, "Sequences not carried out", value);
+    if (app->mcp != NULL)
+    {
+        (void)snprintf(value, sizeof value, "127.0.0.1:%d/mcp, %u tools called", app->mcp->port,
+                       (unsigned)app->mcp_calls);
+        stat_row(app, "MCP server", value);
+    }
 }
 
 void app_prepare_menu(App *app)
@@ -558,6 +659,9 @@ void app_stop(App *app)
 {
     if (app != NULL)
     {
+        mcp_close(app->mcp);
+        free(app->mcp);
+        app->mcp = NULL;
         session_destroy(&app->session);
     }
 }

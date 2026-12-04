@@ -31,6 +31,8 @@
 #define APP_PATH_MAX   512u /**< longest path of the settings file, with the NUL */
 #define APP_STATUS_MAX 255u /**< longest status line, without the NUL */
 
+struct Mcp;
+
 /** The program between its window and its terminal. Zero it, then app_start. */
 typedef struct
 {
@@ -51,6 +53,8 @@ typedef struct
     uint64_t received;
     uint64_t sent_ms; /**< when bytes last went out and came in */
     uint64_t received_ms;
+    struct Mcp *mcp;    /**< the MCP server of --mcp, or NULL; mcp.h */
+    uint32_t mcp_calls; /**< MCP tools called, for the statistics */
 } App;
 
 /**
@@ -130,6 +134,27 @@ void app_prepare_menu(App *app);
  * @param app The program.
  */
 void app_disconnect(App *app);
+
+/**
+ * @brief Connect to an address, with the model and language that are not those of a host;
+ *        the address is kept as the last one, as from the connect page.
+ * @param app     The program.
+ * @param address Where.
+ * @param error   Gets why it failed.
+ * @param cap     Room in error.
+ * @return 0, or -1.
+ */
+int app_connect(App *app, const RtConnAddress *address, char *error, size_t cap);
+
+/**
+ * @brief Connect to a host of the hosts list by its name, with its model and language.
+ * @param app   The program.
+ * @param name  Name of the host, as in the list (case counts).
+ * @param error Gets why it failed.
+ * @param cap   Room in error.
+ * @return 0, or -1.
+ */
+int app_connect_host(App *app, const char *name, char *error, size_t cap);
 
 /**
  * @brief End the program, after asking in the menu while connected: the Quit of the menu, for a
