@@ -59,6 +59,10 @@ static void test_options(void)
     CHECK_STR(o.font, "truetype");
     CHECK_INT(o.mcp_port, 5716);
     CHECK_INT(parse("--mcp 70000", &o, error, sizeof error), -1);
+    CHECK_INT(parse("--feed in.bin --shot out.ppm", &o, error, sizeof error), 0);
+    CHECK_STR(o.feed, "in.bin");
+    CHECK_STR(o.shot, "out.ppm");
+    CHECK(!o.has_address);
 
     CHECK_INT(parse("", &o, error, sizeof error), 0);
     CHECK(!o.has_address && (o.model == RT_MODEL_TDV2200) && (o.language == RT_LANG_NORWEGIAN));
@@ -520,6 +524,38 @@ static void test_status(void)
     app_stop(&app);
 }
 
+/* --feed: the bytes of a file on the screen at start, no connection and no connect page. */
+static void test_feed(void)
+{
+    static App app;
+    AppOptions options;
+    char error[160];
+    char text[64];
+    FILE *file = fopen("test-feed.bin", "wb");
+
+    CHECK(file != NULL);
+    (void)fputs("FED\r\nSCREEN", file);
+    CHECK(fclose(file) == 0);
+#ifdef _WIN32
+    CHECK_INT(_putenv_s("XDG_CONFIG_HOME", "test-config"), 0);
+#else
+    CHECK_INT(setenv("XDG_CONFIG_HOME", "test-config", 1), 0);
+#endif
+    CHECK_INT(parse("--feed test-feed.bin", &options, error, sizeof error), 0);
+    CHECK_INT(app_start(&app, "test_apps", &options, error, sizeof error), 0);
+    CHECK(!app.menu.open);
+    CHECK(!session_connected(&app.session));
+    memset(&s_screen, 0, sizeof s_screen);
+    (void)rt_term_copy(app.session.term, &s_screen);
+    (void)rt_screen_text(&s_screen, NULL, text, sizeof text);
+    CHECK(strncmp(text, "FED\nSCREEN", 10u) == 0);
+    app_stop(&app);
+    CHECK(remove("test-feed.bin") == 0);
+    CHECK_INT(parse("--feed no-such-file.bin", &options, error, sizeof error), 0);
+    CHECK_INT(app_start(&app, "test_apps", &options, error, sizeof error), -1);
+    CHECK(strstr(error, "no-such-file.bin can not be read") != NULL);
+}
+
 /* Clear screen empties the screen, puts the cursor home and keeps the modes. */
 static void test_clear_screen(void)
 {
@@ -687,6 +723,7 @@ int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
         {"options", test_options},
+        {"feed", test_feed},
         {"ansi_text", test_ansi_text},
         {"ansi_changes", test_ansi_changes},
         {"ansi_char", test_ansi_char},

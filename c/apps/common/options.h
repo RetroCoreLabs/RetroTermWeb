@@ -41,6 +41,8 @@ typedef struct
     bool version;          /**< --version: print the version and end */
     const char *port_text; /**< the value of -p as given, or NULL; read by options_parse */
     const char *font;      /**< --font rom|truetype|FILE.ttf, or NULL: the settings file's */
+    const char *feed;      /**< --feed FILE: its bytes go into the terminal at start, or NULL */
+    const char *shot;      /**< --shot FILE.ppm: ndtermx writes one picture and ends, or NULL */
     int mcp_port;          /**< --mcp PORT: the MCP server listens on 127.0.0.1:PORT; 0: none */
 } AppOptions;
 

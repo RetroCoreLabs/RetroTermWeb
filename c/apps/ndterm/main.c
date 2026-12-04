@@ -163,6 +163,12 @@ int main(int argc, char **argv)
                                   : APP_VERSION " (" APP_COMMIT ", " APP_BUILD_DATE ")");
         return 0;
     }
+    if (options.shot != NULL)
+    {
+        /* A picture needs pixels: ndterm draws with characters in a shell window. */
+        (void)fprintf(stderr, "%s: --shot needs ndtermx\n", PROGRAM);
+        return 2;
+    }
     if (app_start(&shell.app, PROGRAM, &options, error, sizeof error) != 0)
     {
         (void)fprintf(stderr, "%s: %s\n", PROGRAM, error);

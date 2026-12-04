@@ -316,6 +316,35 @@ static void load_settings(App *app, const AppOptions *options, AppSettings *sett
     app->base_language = settings->language;
 }
 
+/* --feed: the bytes of a file into the terminal, as if a host had sent them. A file that can
+   not be read ends the program: a picture of an empty screen would look like a result. */
+static int feed_file(App *app, const char *path, char *error, size_t cap)
+{
+    uint8_t buf[4096];
+    size_t got = 0u;
+    FILE *file = fopen(path, "rb");
+
+    if (file == NULL)
+    {
+        (void)snprintf(error, cap, "--feed: %s can not be read", path);
+        return -1;
+    }
+    do
+    {
+        got = fread(buf, 1u, sizeof buf, file);
+        rt_term_feed(app->session.term, buf, got);
+    } while (got == sizeof buf);
+    const bool failed = (ferror(file) != 0);
+
+    (void)fclose(file); /* read only: nothing is lost if this fails */
+    if (failed)
+    {
+        (void)snprintf(error, cap, "--feed: reading %s failed", path);
+        return -1;
+    }
+    return 0;
+}
+
 /* The MCP server of --mcp; a port that is taken ends the program, so the AI is not quietly
    left talking to another program on that port. */
 static int start_mcp(App *app, const AppOptions *options, char *error, size_t cap)
@@ -363,15 +392,26 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
         session_destroy(&app->session);
         return -1;
     }
-    /* The connect page starts with the address of the last connect, also of an earlier run. */
+    if ((options->feed != NULL) && (feed_file(app, options->feed, error, cap) != 0))
+    {
+        session_disconnect(&app->session);
+        session_destroy(&app->session);
+        return -1;
+    }
+    /* The connect page starts with the address of the last connect, also of an earlier run. A
+       start with --feed shows the fed screen, not the connect page over it. */
     menu_last(&app->menu, app->session.settings.last);
     if (options->has_address)
     {
         remember_address(app, &options->address);
     }
-    else
+    else if (options->feed == NULL)
     {
         menu_open(&app->menu, MENU_PAGE_CONNECT);
+    }
+    else
+    {
+        /* the fed screen, no connection */
     }
     app->menu_changed = true;
     return start_mcp(app, options, error, cap);

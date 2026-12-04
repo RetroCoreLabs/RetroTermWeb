@@ -31,14 +31,24 @@ static RtLanguage language_of(const char *code)
     return (RtLanguage)language;
 }
 
-/* A flag that takes a value: -m, -l, --font and --mcp. -p is kept as text and read with the
- * address. Returns -1 on a bad value. */
+/* A flag that takes a value: -m, -l, --font, --feed, --shot and --mcp. -p is kept as text and
+ * read with the address. Returns -1 on a bad value. */
 static int take_value(AppOptions *options, const char *flag, const char *value, char *error,
                       size_t cap)
 {
     if (strcmp(flag, "-p") == 0)
     {
         options->port_text = value;
+        return 0;
+    }
+    if (strcmp(flag, "--feed") == 0)
+    {
+        options->feed = value; /* read by app_start */
+        return 0;
+    }
+    if (strcmp(flag, "--shot") == 0)
+    {
+        options->shot = value; /* written by ndtermx */
         return 0;
     }
     if (strcmp(flag, "--font") == 0)
@@ -149,7 +159,8 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
         const char *word = argv[i];
 
         if ((strcmp(word, "-m") == 0) || (strcmp(word, "-l") == 0) || (strcmp(word, "-p") == 0) ||
-            (strcmp(word, "--mcp") == 0) || (strcmp(word, "--font") == 0))
+            (strcmp(word, "--mcp") == 0) || (strcmp(word, "--font") == 0) ||
+            (strcmp(word, "--feed") == 0) || (strcmp(word, "--shot") == 0))
         {
             if ((i + 1) >= argc)
             {
@@ -231,7 +242,8 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
 const char *options_usage(void)
 {
     return "[-m tdv2200|vt100] [-l LANGUAGE] [--telnet|--ssh|--serial] [-p PORT] "
-           "[--font rom|truetype|FILE.ttf] [--mcp PORT] [ADDRESS [PORT]]";
+           "[--font rom|truetype|FILE.ttf] [--mcp PORT] [--feed FILE] [--shot FILE.ppm] "
+           "[ADDRESS [PORT]]";
 }
 
 const char *options_terminal_type(RtModel model)
