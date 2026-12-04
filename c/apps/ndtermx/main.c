@@ -94,6 +94,7 @@ typedef struct
     int keyboard_percent;
     bool keyboard_shown;
     bool keyboard_dirty;
+    RtLampState keyboard_lamps[RT_LAMPS]; /* the lamps as last drawn on the keyboard */
     bool swallow_text; /* the key was carried out: the text SDL gives for it is left out */
     int width;         /* logical size of the window as last set */
     int height;
@@ -746,9 +747,21 @@ static bool update(Window *w, uint32_t now_ms)
         ok = ok && (SDL_UpdateTexture(w->overlay.texture, NULL, w->overlay.surface.pixels,
                                       (int)w->overlay.surface.stride) == 0);
     }
+    /* The keys show the labels of the language and the lamps of the terminal: a change of
+       either, or a blinking lamp, draws the keyboard again. */
+    bool blink = false;
+
+    for (int i = 0; i < RT_LAMPS; i++)
+    {
+        blink = blink || (w->screen.lamps[i] == RT_LAMP_BLINK);
+    }
+    w->keyboard_dirty = w->keyboard_dirty || blink ||
+                        (w->keyboard.language != app->session.settings.language) ||
+                        (memcmp(w->keyboard_lamps, w->screen.lamps, sizeof w->keyboard_lamps) != 0);
     if (w->keyboard_shown && w->keyboard_dirty)
     {
         w->keyboard.language = app->session.settings.language;
+        memcpy(w->keyboard_lamps, w->screen.lamps, sizeof w->keyboard_lamps);
         ok = ok &&
              (rt_vk_render(&w->keyboard, w->screen.lamps, w->keyboard_percent, now_ms,
                            &w->keyboard_surface) >= 0) &&
