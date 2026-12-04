@@ -368,6 +368,15 @@ static int start_mcp(App *app, const AppOptions *options, char *error, size_t ca
     return 0;
 }
 
+void app_set_ask(App *app, RtConnAskFn ask, void *ctx)
+{
+    if (app != NULL)
+    {
+        app->ask = ask;
+        app->ask_ctx = ctx;
+    }
+}
+
 int app_start(App *app, const char *program, const AppOptions *options, char *error, size_t cap)
 {
     AppSettings settings;
@@ -385,6 +394,8 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
         set_error(error, cap, "out of memory");
         return -1;
     }
+    app->session.ask = app->ask;
+    app->session.ask_ctx = app->ask_ctx;
     /* An address on the command line that does not answer ends the program, as telnet does. */
     if (options->has_address &&
         (session_connect(&app->session, &options->address, error, cap) != 0))

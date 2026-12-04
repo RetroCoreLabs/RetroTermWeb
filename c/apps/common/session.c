@@ -69,7 +69,9 @@ int session_connect(Session *session, const RtConnAddress *address, char *error,
     session_disconnect(session);
     const RtConnOptions options = {.terminal_type = options_terminal_type(session->settings.model),
                                    .cols = rt_term_cols(session->term),
-                                   .rows = rt_term_rows(session->term)};
+                                   .rows = rt_term_rows(session->term),
+                                   .ask = session->ask,
+                                   .ask_ctx = session->ask_ctx};
 
     session->address = *address;
     session->conn = rt_conn_open(address, &options, error, cap);

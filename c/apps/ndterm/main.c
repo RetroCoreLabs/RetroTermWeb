@@ -124,6 +124,87 @@ static void draw(Shell *shell)
     app->menu_changed = false;
 }
 
+/* Two rows at the foot of the window: the question, cut to the width, and the answer typed so
+   far (a password as stars). */
+static void draw_question(const char *text, const char *answer, bool hidden, bool yes_no)
+{
+    char line[512];
+    int rows = 0;
+    int cols = 0;
+    int length = 0;
+
+    tty_size(&rows, &cols);
+    const int room = (cols > 1) ? (cols - 1) : 1;
+
+    length = snprintf(line, sizeof line, "\x1b[%d;1H\x1b[0;7m\x1b[2K%.*s", rows - 1, room, text);
+    (void)tty_write(line, ((length > 0) && ((size_t)length < sizeof line)) ? (size_t)length : 0u);
+    length = snprintf(line, sizeof line, "\x1b[%d;1H\x1b[0m\x1b[2K%s ", rows,
+                      yes_no ? "yes or no, Return:" : "Return (Esc: none):");
+    (void)tty_write(line, ((length > 0) && ((size_t)length < sizeof line)) ? (size_t)length : 0u);
+    for (const char *c = answer; *c != '\0'; c++)
+    {
+        (void)tty_write(hidden ? "*" : c, 1u);
+    }
+    (void)tty_write("\x1b[?25h", 6u); /* the cursor where the next character goes */
+}
+
+/* The ask of rt_conn.h: SSH asks about an unknown host key, or for a password, while the
+   connection is made. Keys are read raw here, as bytes: printable ones and UTF-8 go into the
+   answer, Backspace takes the last byte, Return ends, Esc or Ctrl+C gives no answer. */
+static int ask_user(void *ctx, RtConnAsk kind, const char *text, char *answer, size_t cap)
+{
+    const bool hidden = (kind == RT_CONN_ASK_PASSWORD);
+    size_t used = 0u;
+
+    (void)ctx;
+    if ((answer == NULL) || (cap == 0u))
+    {
+        return -1;
+    }
+    answer[0] = '\0';
+    while (true)
+    {
+        uint8_t in[64];
+
+        draw_question(text, answer, hidden, !hidden);
+        tty_wait(-1, WAIT_MS);
+        const int got = tty_read(in, sizeof in);
+
+        for (int i = 0; i < got; i++)
+        {
+            const uint8_t b = in[i];
+
+            if ((b == '\r') || (b == '\n'))
+            {
+                ansi_out_reset(&s_out); /* the two rows are written again by the next frame */
+                return 0;
+            }
+            if ((b == 0x1Bu) || (b == 0x03u))
+            {
+                ansi_out_reset(&s_out);
+                return -1;
+            }
+            if (((b == 0x7Fu) || (b == 0x08u)) && (used > 0u))
+            {
+                used--;
+            }
+            else if ((b >= 0x20u) && (b != 0x7Fu) && ((used + 1u) < cap))
+            {
+                answer[used++] = (char)b;
+            }
+            else
+            {
+                /* other control bytes are not taken */
+            }
+            answer[used] = '\0';
+        }
+        if (got < 0)
+        {
+            return -1; /* the window is gone */
+        }
+    }
+}
+
 static void run(Shell *shell)
 {
     App *app = &shell->app;
@@ -169,23 +250,30 @@ int main(int argc, char **argv)
         (void)fprintf(stderr, "%s: --shot needs ndtermx\n", PROGRAM);
         return 2;
     }
-    if (app_start(&shell.app, PROGRAM, &options, error, sizeof error) != 0)
-    {
-        (void)fprintf(stderr, "%s: %s\n", PROGRAM, error);
-        return 1;
-    }
-    if (error[0] != '\0')
-    {
-        (void)fprintf(stderr, "%s: %s; the line is left out\n", PROGRAM, error);
-    }
+    /* The window first: an SSH address of the command line may ask for a password while
+       app_start connects, and a password must not be echoed. */
     if (tty_start() != 0)
     {
         (void)fprintf(stderr, "%s: standard input is not a terminal window\n", PROGRAM);
-        app_stop(&shell.app);
         return 1;
     }
+    app_set_ask(&shell.app, ask_user, &shell);
+    if (app_start(&shell.app, PROGRAM, &options, error, sizeof error) != 0)
+    {
+        tty_stop();
+        (void)fprintf(stderr, "%s: %s\n", PROGRAM, error);
+        return 1;
+    }
+    /* A line of the settings file that could not be read: in the menu's message line (the
+       connect page shows it at a start without an address), and again on stderr at the end,
+       because the window has the screen of the terminal until then. */
+    menu_message(&shell.app.menu, error);
     run(&shell);
     tty_stop();
+    if (error[0] != '\0')
+    {
+        (void)fprintf(stderr, "%s: %s; the line was left out\n", PROGRAM, error);
+    }
     app_stop(&shell.app);
     return 0;
 }

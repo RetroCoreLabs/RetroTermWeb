@@ -47,6 +47,8 @@ typedef struct
     uint32_t breaks;          /**< breaks sent */
     time_t started;           /**< when session_create ran */
     time_t connected;         /**< when the open connection was made; 0 without one */
+    RtConnAskFn ask;          /**< asks the user while a connection is made (SSH); may be NULL */
+    void *ask_ctx;            /**< given to ask */
 } Session;
 
 /**

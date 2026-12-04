@@ -53,7 +53,9 @@ typedef struct
     uint64_t received;
     uint64_t sent_ms; /**< when bytes last went out and came in */
     uint64_t received_ms;
-    struct Mcp *mcp;    /**< the MCP server of --mcp, or NULL; mcp.h */
+    struct Mcp *mcp; /**< the MCP server of --mcp, or NULL; mcp.h */
+    RtConnAskFn ask; /**< from app_set_ask, given to the session */
+    void *ask_ctx;
     uint32_t mcp_calls; /**< MCP tools called, for the statistics */
 } App;
 
@@ -71,6 +73,15 @@ typedef struct
  *         telnet, the program then ends).
  */
 int app_start(App *app, const char *program, const AppOptions *options, char *error, size_t cap);
+
+/**
+ * @brief How the program asks the user while a connection is made (an unknown SSH host key, a
+ *        password). Set before app_start, so that an address of the command line can ask too.
+ * @param app The program.
+ * @param ask Asks and waits for the answer (rt_conn.h); NULL: nothing is asked.
+ * @param ctx Given to ask.
+ */
+void app_set_ask(App *app, RtConnAskFn ask, void *ctx);
 
 /**
  * @brief One key or typed character from the window.
