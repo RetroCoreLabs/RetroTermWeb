@@ -97,7 +97,10 @@ typedef struct RtConn RtConn;
 int rt_conn_parse(const char *text, RtConnKind kind, RtConnAddress *address);
 
 /**
- * @brief Give an address as the text that rt_conn_parse reads, for a status line.
+ * @brief Give an address as the words of the command line of ndterm and ndtermx, for a status
+ *        line and to be read back: "nd100 2323", "--ssh ronny@nd100 22",
+ *        "--serial /dev/ttyS0 9600". A serial port with another frame than 8N1 is
+ *        "serial:/dev/ttyS0,9600,7E1", which rt_conn_parse reads.
  * @param address The address.
  * @param text    Gets the text, always ended with NUL.
  * @param cap     Room in text; RT_CONN_TEXT_MAX + 1 is always enough.

@@ -133,20 +133,12 @@ static void connect_host(App *app, int number)
     }
 }
 
-/* The address of the command line as words for the connect page: "host port" as telnet takes
- * it, the other kinds as rt_conn_describe writes them. */
+/* The address as the words of the command line, for the connect page. */
 static void remember_address(App *app, const RtConnAddress *address)
 {
     char text[RT_CONN_TEXT_MAX + 1u];
 
-    if (address->kind == RT_CONN_TELNET)
-    {
-        (void)snprintf(text, sizeof text, "%.100s %d", address->host, address->port);
-    }
-    else
-    {
-        (void)rt_conn_describe(address, text, sizeof text);
-    }
+    (void)rt_conn_describe(address, text, sizeof text);
     /* An address too long for the connect page is not kept: cut, it would be another one. */
     if (strlen(text) > SETTINGS_LAST_MAX)
     {

@@ -189,19 +189,27 @@ int rt_conn_describe(const RtConnAddress *address, char *text, size_t cap)
     {
         return RT_CONN_E_ARGUMENT;
     }
-    if (address->kind == RT_CONN_SERIAL)
+    /* The words of the command line, as the telnet and ssh commands take them (Ronny, 4 December
+       2026: no telnet:// on the screen). A long address is cut; the text is for reading. */
+    const bool plain_frame =
+        (address->data_bits == 8) && (address->parity == 'N') && (address->stop_bits == 1);
+
+    if ((address->kind == RT_CONN_SERIAL) && plain_frame)
     {
+        (void)snprintf(text, cap, "--serial %s %d", address->host, address->baud);
+    }
+    else if (address->kind == RT_CONN_SERIAL)
+    {
+        /* The command line has no word for the frame; this form carries it. */
         (void)snprintf(text, cap, "serial:%s,%d,%d%c%d", address->host, address->baud,
                        address->data_bits, address->parity, address->stop_bits);
-        return 0;
     }
-    const bool ssh = (address->kind == RT_CONN_SSH);
-    const bool brackets = (strchr(address->host, ':') != NULL);
-
-    /* A long address is cut; the text is for reading. */
-    (void)snprintf(text, cap, "%s://%s%s%s%s%s:%d", ssh ? "ssh" : "telnet", address->user,
-                   (address->user[0] != '\0') ? "@" : "", brackets ? "[" : "", address->host,
-                   brackets ? "]" : "", address->port);
+    else
+    {
+        (void)snprintf(text, cap, "%s%s%s%s %d", (address->kind == RT_CONN_SSH) ? "--ssh " : "",
+                       address->user, (address->user[0] != '\0') ? "@" : "", address->host,
+                       address->port);
+    }
     return 0;
 }
 

@@ -46,14 +46,14 @@ static const char *parsed(const char *text, RtConnKind kind)
 
 static void test_parse_net(void)
 {
-    CHECK_STR(parsed("telnet://localhost", RT_CONN_SERIAL), "telnet://localhost:23");
-    CHECK_STR(parsed("telnet://localhost:2323", RT_CONN_TELNET), "telnet://localhost:2323");
-    CHECK_STR(parsed("nd100:5001", RT_CONN_TELNET), "telnet://nd100:5001");
-    CHECK_STR(parsed("nd100", RT_CONN_SSH), "ssh://nd100:22");
-    CHECK_STR(parsed("ssh://ronny@nd100:2222", RT_CONN_TELNET), "ssh://ronny@nd100:2222");
-    CHECK_STR(parsed("telnet://[::1]:2323", RT_CONN_TELNET), "telnet://[::1]:2323");
-    CHECK_STR(parsed("[fe80::1]", RT_CONN_TELNET), "telnet://[fe80::1]:23");
-    CHECK_STR(parsed("fe80::1", RT_CONN_TELNET), "telnet://[fe80::1]:23");
+    CHECK_STR(parsed("telnet://localhost", RT_CONN_SERIAL), "localhost 23");
+    CHECK_STR(parsed("telnet://localhost:2323", RT_CONN_TELNET), "localhost 2323");
+    CHECK_STR(parsed("nd100:5001", RT_CONN_TELNET), "nd100 5001");
+    CHECK_STR(parsed("nd100", RT_CONN_SSH), "--ssh nd100 22");
+    CHECK_STR(parsed("ssh://ronny@nd100:2222", RT_CONN_TELNET), "--ssh ronny@nd100 2222");
+    CHECK_STR(parsed("telnet://[::1]:2323", RT_CONN_TELNET), "::1 2323");
+    CHECK_STR(parsed("[fe80::1]", RT_CONN_TELNET), "fe80::1 23");
+    CHECK_STR(parsed("fe80::1", RT_CONN_TELNET), "fe80::1 23");
     CHECK_STR(parsed("", RT_CONN_TELNET), "bad address");
     CHECK_STR(parsed("telnet://", RT_CONN_TELNET), "bad address");
     CHECK_STR(parsed("host:", RT_CONN_TELNET), "bad address");
@@ -68,8 +68,8 @@ static void test_parse_net(void)
 
 static void test_parse_serial(void)
 {
-    CHECK_STR(parsed("serial:/dev/ttyS3", RT_CONN_TELNET), "serial:/dev/ttyS3,9600,8N1");
-    CHECK_STR(parsed("/dev/ttyUSB0,19200", RT_CONN_SERIAL), "serial:/dev/ttyUSB0,19200,8N1");
+    CHECK_STR(parsed("serial:/dev/ttyS3", RT_CONN_TELNET), "--serial /dev/ttyS3 9600");
+    CHECK_STR(parsed("/dev/ttyUSB0,19200", RT_CONN_SERIAL), "--serial /dev/ttyUSB0 19200");
     CHECK_STR(parsed("serial:/dev/ttyS3,9600,7e2", RT_CONN_TELNET), "serial:/dev/ttyS3,9600,7E2");
     CHECK_STR(parsed("serial:", RT_CONN_TELNET), "bad address");
     CHECK_STR(parsed("serial:/dev/ttyS3,", RT_CONN_TELNET), "bad address");
@@ -169,7 +169,8 @@ static void test_telnet_over_tcp(void)
     CHECK(status.open);
     CHECK_INT(status.sent, 2);
     CHECK_INT(status.received, 2);
-    CHECK_STR(status.text, text);
+    (void)snprintf(text, sizeof text, "127.0.0.1 %d", port);
+    CHECK_STR(status.text, text); /* the words of the command line */
     CHECK_INT(close(host), 0);
     CHECK_INT(read_conn(conn, data, sizeof data), RT_CONN_E_CLOSED);
     CHECK_INT(rt_conn_read(conn, data, sizeof data), RT_CONN_E_IO); /* and stays lost */
