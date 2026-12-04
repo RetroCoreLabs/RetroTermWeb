@@ -3,8 +3,8 @@
 #
 # Built after the workflows of nd100x (.github/workflows/build-release.yml) and the TIKI-100
 # emulator (.github/workflows/release.yml): Linux x64 and arm64 on GitHub's own runners,
-# Windows x64 in MSYS2 MINGW64 with SDL2.dll copied next to the programs, macOS with SDL2 from
-# Homebrew. The BSDs have no GitHub runner; each runs in a virtual machine (the vmactions
+# Windows x64 in MSYS2 MINGW64, macOS with SDL2 from Homebrew. SDL 2 is built into ndtermx
+# (c/apps/CMakeLists.txt), so each program is one file. The BSDs have no GitHub runner; each runs in a virtual machine (the vmactions
 # actions) on a Linux runner.
 #
 # The C tests that compare files made from TypeScript need Node; they are left out here, by
@@ -111,18 +111,18 @@ jobs:
           STAGE="dist/ndterm-windows-x64"
           mkdir -p "$STAGE"
           cp c/build-release/apps/ndterm.exe c/build-release/apps/ndtermx.exe "$STAGE/"
-          cp /mingw64/bin/SDL2.dll "$STAGE/"
           cp c/README.md "$STAGE/"
 
-      # As nd100x: every DLL the programs need must be in the folder or be part of Windows.
+      # As nd100x: every DLL the programs need must be part of Windows; SDL and the MinGW runtime
+      # are built in, so a missing DLL here means that did not happen.
       - name: Check the DLLs
         run: |
           set -e
           STAGE="dist/ndterm-windows-x64"
           for exe in "$STAGE"/*.exe; do
             for dll in $(objdump -p "$exe" | sed -n 's/^\s*DLL Name: //p'); do
-              if [ ! -f "$STAGE/$dll" ] && [ ! -f "/c/Windows/System32/$dll" ]; then
-                echo "$exe needs $dll, which is neither in the folder nor in Windows"
+              if [ ! -f "/c/Windows/System32/$dll" ]; then
+                echo "$exe needs $dll, which is not part of Windows"
                 exit 1
               fi
             done

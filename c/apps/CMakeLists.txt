@@ -46,11 +46,26 @@ find_package(SDL2 QUIET CONFIG)
 if(SDL2_FOUND)
     add_executable(ndtermx ndtermx/main.c)
     target_include_directories(ndtermx PRIVATE ${PROJECT_SOURCE_DIR}/examples/common)
-    target_link_libraries(ndtermx PRIVATE app_common SDL2::SDL2 rt_warnings)
-    # On Windows SDL renames main and gives the real one in SDL2main (SDL_main.h).
+    # On Windows SDL renames main and gives the real one in SDL2main (SDL_main.h). It comes
+    # before SDL2 itself: MinGW needs the order -lmingw32 -lSDL2main -lSDL2 (sdl2-config.cmake).
     if(TARGET SDL2::SDL2main)
         target_link_libraries(ndtermx PRIVATE SDL2::SDL2main)
     endif()
+    # SDL built into the program, so a release is one file with no SDL2.dll or libSDL2 beside it
+    # (Ronny, 4 December 2026). SDL2::SDL2-static is the libSDL2.a of the SDL package; where the
+    # package has none, the shared SDL is used. On Windows the MinGW runtime goes in as well.
+    option(NDTERMX_STATIC_SDL "Build SDL 2 into ndtermx" ON)
+    if(NDTERMX_STATIC_SDL AND TARGET SDL2::SDL2-static)
+        target_link_libraries(ndtermx PRIVATE SDL2::SDL2-static)
+        if(MINGW)
+            target_link_options(ndtermx PRIVATE -static)
+        endif()
+        message(STATUS "ndtermx: SDL 2 built in")
+    else()
+        target_link_libraries(ndtermx PRIVATE SDL2::SDL2)
+        message(STATUS "ndtermx: SDL 2 as a shared library")
+    endif()
+    target_link_libraries(ndtermx PRIVATE app_common rt_warnings)
     install(TARGETS ndtermx RUNTIME DESTINATION bin COMPONENT programs)
 else()
     message(STATUS "ndtermx is not built: SDL 2 is not found")
