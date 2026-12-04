@@ -31,7 +31,9 @@ typedef struct
     RtRect clip;
     int percent;
     int text_scale;
-    int cut; /* labels not shown whole */
+    int line;             /* pixels of one line of label */
+    const RtVkFont *font; /* the host's font, or NULL for the ROM font */
+    int cut;              /* labels not shown whole */
 } Panel;
 
 /* GetKeyBackgroundBrush, InnerCircleBrushSet and the text colours. */
@@ -134,9 +136,21 @@ static const uint8_t *label_glyph(uint32_t codepoint)
     return rt_font_tdv_unicode(codepoint);
 }
 
-/* Draw a label in an area; it is centred in it, or cut when it is too wide. */
+/* Draw a label in an area; it is centred in it, or cut when it is too wide. The host's font is
+ * tried first; a label it can not draw whole for want of a character is drawn in the ROM font. */
 static void draw_label(Panel *p, const char *text, RtRect area, uint32_t color)
 {
+    if (p->font != NULL)
+    {
+        const RtRect line = {area.x, area.y, area.w, p->line};
+        const int drawn = p->font->draw(p->font->context, p->surface, line, p->clip, text, color);
+
+        if (drawn >= 0)
+        {
+            p->cut += drawn;
+            return;
+        }
+    }
     const uint8_t *glyphs[LABEL_MAX];
     const int advance = RT_FONT_WIDTH * p->text_scale;
     int count = 0;
@@ -217,7 +231,7 @@ static bool has_text(const char *text)
 static void draw_labels(Panel *p, const RtVKey *vkey, RtRect area, RtLanguage language,
                         const KeyColors *colors)
 {
-    const int line = RT_TDV_HEIGHT * p->text_scale;
+    const int line = p->line;
     RtKeyLabel label = {NULL, NULL, NULL};
 
     if (rt_keys_label(vkey->key, language, &label) < 0)
@@ -296,9 +310,8 @@ static void draw_lamps(Panel *p, const RtLampState *lamps, uint32_t now_ms)
         const bool lit = (state == RT_LAMP_ON) ||
                          ((state == RT_LAMP_BLINK) && (((now_ms / LAMP_MS) & 1u) == 0u));
         const int width = (int)strlen(label) * RT_FONT_WIDTH * p->text_scale;
-        const RtRect text = {to_pixels(p, x + LAMP_TEXT),
-                             to_pixels(p, y) - ((RT_TDV_HEIGHT * p->text_scale) / 2), width,
-                             RT_TDV_HEIGHT * p->text_scale};
+        const RtRect text = {to_pixels(p, x + LAMP_TEXT), to_pixels(p, y) - (p->line / 2),
+                             (p->font != NULL) ? (p->line * 3) : width, p->line};
 
         draw_disc(p, to_pixels(p, x), to_pixels(p, y), to_pixels(p, LAMP_RADIUS),
                   lit ? COLOR_ON : COLOR_OFF);
@@ -325,6 +338,12 @@ void rt_vk_render_size(int percent, int *width, int *height)
 int rt_vk_render(const RtVKeyboard *keyboard, const RtLampState *lamps, int percent,
                  uint32_t now_ms, const RtSurface *surface)
 {
+    return rt_vk_render_font(keyboard, lamps, percent, now_ms, surface, NULL);
+}
+
+int rt_vk_render_font(const RtVKeyboard *keyboard, const RtLampState *lamps, int percent,
+                      uint32_t now_ms, const RtSurface *surface, const RtVkFont *font)
+{
     Panel p = {.surface = surface, .percent = percent, .text_scale = percent / 100};
     RtVKey vkey;
 
@@ -337,6 +356,9 @@ int rt_vk_render(const RtVKeyboard *keyboard, const RtLampState *lamps, int perc
     {
         p.text_scale = 1;
     }
+    /* The ROM font only at whole steps; a font of the host at any scale. */
+    p.font = ((font != NULL) && (font->draw != NULL)) ? font : NULL;
+    p.line = (p.font != NULL) ? ((RT_TDV_HEIGHT * percent) / 100) : (RT_TDV_HEIGHT * p.text_scale);
     rt_vk_render_size(percent, &p.clip.w, &p.clip.h);
     if (!rt_draw_fits(surface, p.clip.w, p.clip.h))
     {

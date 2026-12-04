@@ -10,8 +10,8 @@
 
 #include "test_support.h"
 
-#define MAX_W   1600
-#define MAX_H   500
+#define MAX_W   2000
+#define MAX_H   600
 #define PADDING 0xDEADBEEFu
 #define PANEL   0xFF2D2D30u
 #define WHITE   0xFFF5F5F0u
@@ -206,12 +206,67 @@ static void test_sizes(void)
     CHECK_INT(rt_vk_render(&keyboard, NULL, 100, 0u, &small), RT_RENDER_E_SURFACE);
 }
 
+/* A font of the host that draws nothing and counts: lines, the labels it says it lacks, and
+ * whether a line ever had the height 14 * percent / 100 and lay inside the keyboard. */
+typedef struct
+{
+    int calls;
+    int wrong;
+    int line;
+} FakeFont;
+
+static int fake_draw(void *context, const RtSurface *surface, RtRect area, RtRect clip,
+                     const char *utf8, uint32_t color)
+{
+    FakeFont *font = context;
+
+    (void)surface;
+    (void)color;
+    font->calls++;
+    font->wrong += ((area.h != font->line) || (area.x < clip.x) || (area.y < clip.y)) ? 1 : 0;
+    /* "SLUTT" is said to lack a character: it must then come in the ROM font. */
+    return (utf8[0] == 'S') && (utf8[1] == 'L') ? -1 : 0;
+}
+
+/* The labels go to the host's font at any scale; a label it lacks is drawn in the ROM font. */
+static void test_font(void)
+{
+    RtVKeyboard keyboard = {.language = RT_LANG_NORWEGIAN};
+    FakeFont fake = {.line = (14 * 125) / 100};
+    const RtVkFont font = {fake_draw, &fake};
+    int index = 0;
+    const RtVKey slutt = key_of("G54", &index);
+    int dark = 0;
+
+    for (int y = 0; y < MAX_H; y++)
+    {
+        for (int x = 0; x < MAX_W; x++)
+        {
+            s_pixels[y][x] = PADDING;
+        }
+    }
+    CHECK_INT(rt_vk_render_font(&keyboard, NULL, 125, 0u, &k_surface, &font), 0);
+    CHECK(fake.calls > 100);
+    CHECK_INT(fake.wrong, 0);
+    /* SLUTT in the ROM font: black pixels on its key top */
+    for (int y = (slutt.y * 5) / 4; y < (((slutt.y + slutt.height) * 5) / 4); y++)
+    {
+        for (int x = (slutt.x * 5) / 4; x < (((slutt.x + slutt.width) * 5) / 4); x++)
+        {
+            dark += (s_pixels[y][x] == 0xFF000000u) ? 1 : 0;
+        }
+    }
+    CHECK(dark > 0);
+    /* NULL font: the same as rt_vk_render */
+    CHECK_INT(rt_vk_render_font(&keyboard, NULL, 100, 0u, &k_surface, NULL), 0);
+}
+
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
         {"key", test_key},     {"colors", test_colors}, {"on", test_on},
         {"held", test_held},   {"lamps", test_lamps},   {"languages", test_languages},
-        {"sizes", test_sizes},
+        {"sizes", test_sizes}, {"font", test_font},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);
