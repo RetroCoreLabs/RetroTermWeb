@@ -1,5 +1,5 @@
 .PHONY: all build test test-ui test-e2e test-all run serve clean typecheck
-.PHONY: c c-test c-release c-sanitize c-clean install
+.PHONY: c c-test c-release c-sanitize c-clean programs install help
 
 # The C library and its programs in c/ are built with CMake, each kind of build in its own folder.
 # The full path: GNU Make 4.3 runs a plain "cmake" itself, without the shell, and then takes a
@@ -11,7 +11,8 @@ C_BUILD_RELEASE = c/build-release
 C_BUILD_SANITIZE = c/build-sanitize
 PREFIX ?= /usr/local
 
-all: build
+# "make": the web terminal and the C programs ndterm and ndtermx (debug build, c/build/apps).
+all: build c
 
 build:
 	npm run build
@@ -65,8 +66,43 @@ c-sanitize:
 c-clean:
 	rm -rf $(C_BUILD_DEBUG) $(C_BUILD_RELEASE) $(C_BUILD_SANITIZE)
 
-# The release build of the programs ndterm and ndtermx, copied to $(PREFIX)/bin. Only the
-# programs: no library, no headers. /usr/local/bin belongs to root, so run it as
-# "sudo make install", or "make install PREFIX=$$HOME/.local" for a folder of one's own.
-install: c-release
+# The programs ndterm and ndtermx, release build: c/build-release/apps (ndtermx where SDL 2 is
+# found; CMake says so when it is not). The same build as c-release.
+programs: c-release
+
+# Copies the programs of "make programs" to $(PREFIX)/bin; it builds nothing, as nd100x, so that
+# "sudo make install" does not leave a build folder owned by root. Only the programs: no
+# library, no headers. "make install PREFIX=$$HOME/.local" for a folder of one's own.
+install:
+	@test -x $(C_BUILD_RELEASE)/apps/ndterm || { echo "Run 'make programs' first"; exit 1; }
 	$(CMAKE) --install $(C_BUILD_RELEASE) --component programs --prefix $(PREFIX)
+
+help:
+	@echo "RetroTermWeb Makefile Help"
+	@echo "-------------------------------------------------------------------------------"
+	@echo "Targets:"
+	@echo "  all (default) - Web terminal (npm run build) and the C debug build with"
+	@echo "                  ndterm and ndtermx in c/build/apps"
+	@echo "  build         - Web terminal only (npm run build)"
+	@echo "  run           - Build the web terminal, then run its tests"
+	@echo "  serve         - Build and start the demo server at http://localhost:3000"
+	@echo "  test          - Web terminal unit tests (npm test)"
+	@echo "  test-ui       - Web terminal UI tests"
+	@echo "  test-e2e      - Web terminal end-to-end tests"
+	@echo "  test-all      - All web terminal tests"
+	@echo "  typecheck     - TypeScript type check"
+	@echo "  clean         - Remove the web build (npm run clean)"
+	@echo "  c             - C library, ndterm and ndtermx, debug build (c/build)"
+	@echo "  c-test        - Debug build and all C tests (ctest)"
+	@echo "  c-release     - C library, ndterm and ndtermx, release build (c/build-release)"
+	@echo "  c-sanitize    - C build with address and undefined behaviour sanitizers, and tests"
+	@echo "  c-clean       - Remove the three C build folders"
+	@echo "  programs      - ndterm and ndtermx, release build (c/build-release/apps)"
+	@echo "  install       - Copy the programs of 'make programs' to PREFIX/bin; builds nothing"
+	@echo "                  (PREFIX=/usr/local: sudo make install, or"
+	@echo "                   make install PREFIX=\$$HOME/.local)"
+	@echo "  help          - Show this help"
+	@echo ""
+	@echo "Options:"
+	@echo "  PREFIX=path   Where install puts the programs (default: /usr/local)"
+	@echo "  CMAKE=path    The cmake program (default: the one found on PATH)"
