@@ -51,8 +51,8 @@ static void serial_close(void *line)
     free(serial);
 }
 
-static const RtLineOps k_serial_ops = {serial_read, serial_write, serial_break, serial_handle,
-                                       serial_close};
+static const RtLineOps k_serial_ops = {serial_read,   serial_write, serial_break,
+                                       serial_handle, serial_close, NULL};
 
 /* The speed constant of a number of bits per second; false when the system has none. */
 static bool speed_of(int baud, speed_t *speed)

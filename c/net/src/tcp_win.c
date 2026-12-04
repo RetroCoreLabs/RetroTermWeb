@@ -95,7 +95,7 @@ static void tcp_close(void *line)
     free(tcp);
 }
 
-static const RtLineOps k_tcp_ops = {tcp_read, tcp_write, tcp_break, tcp_handle, tcp_close};
+static const RtLineOps k_tcp_ops = {tcp_read, tcp_write, tcp_break, tcp_handle, tcp_close, NULL};
 
 /* Winsock is started once, the first time a connection is opened, and left running until the
  * program ends. A connection is used by one thread (rt_conn.h). */

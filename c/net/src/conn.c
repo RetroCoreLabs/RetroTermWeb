@@ -245,9 +245,10 @@ static int open_line(const RtConnAddress *address, const RtConnOptions *options,
     case RT_CONN_SERIAL:
         return rt_serial_open(address, line, reason, cap);
     case RT_CONN_SSH:
+        return rt_ssh_open(address, options, line, reason, cap);
     default:
-        (void)snprintf(reason, cap, "SSH is not built into this program");
-        return RT_CONN_E_UNSUPPORTED;
+        (void)snprintf(reason, cap, "unknown kind of connection");
+        return RT_CONN_E_ARGUMENT;
     }
 }
 
@@ -394,7 +395,12 @@ int rt_conn_resize(RtConn *conn, int cols, int rows)
     }
     if (conn->kind != RT_CONN_TELNET)
     {
-        return 0; /* a serial line has no way to tell a size */
+        /* SSH tells the size on its channel; a serial line has no way to tell it */
+        const RtLineOps *ops = conn->line.ops;
+
+        return ((ops->resize == NULL) || (ops->resize(conn->line.line, cols, rows) == 0))
+                   ? 0
+                   : RT_CONN_E_IO;
     }
     if (rt_telnet_resize(&conn->telnet, cols, rows) != 0)
     {

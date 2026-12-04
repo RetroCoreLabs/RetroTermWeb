@@ -53,7 +53,7 @@ static void tcp_close(void *line)
     free(tcp);
 }
 
-static const RtLineOps k_tcp_ops = {tcp_read, tcp_write, tcp_break, tcp_handle, tcp_close};
+static const RtLineOps k_tcp_ops = {tcp_read, tcp_write, tcp_break, tcp_handle, tcp_close, NULL};
 
 /* Typed characters must go out at once, not wait to be sent together (Nagle). A failure only
  * makes the line slower, so it is not an error. */

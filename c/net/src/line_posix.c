@@ -13,6 +13,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include "conn_internal.h"
 #include "rtnet/rt_conn.h"
 
 /* Linux has the flag for one send; a system without it (macOS) sets SO_NOSIGPIPE on the
@@ -76,4 +77,13 @@ int rt_fd_write(int fd, const uint8_t *data, size_t length, bool is_socket)
 void rt_fd_error(char *error, size_t cap, const char *what, int code)
 {
     (void)snprintf(error, cap, "%s: %s", what, strerror(code));
+}
+
+void rt_line_wait(const RtLine *line, int ms)
+{
+    const int fd = ((line != NULL) && (line->ops != NULL)) ? line->ops->handle(line->line) : -1;
+    struct pollfd wait = {.fd = fd, .events = POLLIN};
+
+    /* poll with no descriptor (fd -1 is skipped, POSIX poll) still sleeps for ms */
+    (void)poll(&wait, 1, ms);
 }

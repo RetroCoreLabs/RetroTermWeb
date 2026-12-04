@@ -90,8 +90,8 @@ static void serial_close(void *line)
     free(serial);
 }
 
-static const RtLineOps k_serial_ops = {serial_read, serial_write, serial_break, serial_handle,
-                                       serial_close};
+static const RtLineOps k_serial_ops = {serial_read,   serial_write, serial_break,
+                                       serial_handle, serial_close, NULL};
 
 /* Speed and frame, and timeouts that make a read give what there is. */
 static bool set_port(HANDLE port, const RtConnAddress *address)

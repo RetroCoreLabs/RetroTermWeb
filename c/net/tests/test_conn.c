@@ -196,10 +196,47 @@ static void test_refused(void)
     CHECK_INT(rt_conn_parse(text, RT_CONN_TELNET, &address), 0);
     CHECK(rt_conn_open(&address, &k_options, error, sizeof error) == NULL);
     CHECK(strstr(error, "connect to 127.0.0.1 port") != NULL);
+#ifdef RT_HAVE_SSH
+    /* SSH to the port nobody has: the TCP step of ssh.c gives the same text as telnet. */
+    (void)snprintf(text, sizeof text, "ssh://127.0.0.1:%d", port);
+    CHECK_INT(rt_conn_parse(text, RT_CONN_TELNET, &address), 0);
+    CHECK(rt_conn_open(&address, &k_options, error, sizeof error) == NULL);
+    CHECK(strstr(error, "connect to 127.0.0.1 port") != NULL);
+#else
     CHECK_INT(rt_conn_parse("ssh://nd100", RT_CONN_TELNET, &address), 0);
     CHECK(rt_conn_open(&address, &k_options, error, sizeof error) == NULL);
     CHECK_STR(error, "SSH is not built into this program");
+#endif
 }
+
+#ifdef RT_HAVE_SSH
+/* A host that takes the TCP connection and never says a word: the SSH handshake gives up when
+   the time of the connect is used, and says so. libssh2 sends its banner through the TCP line
+   (the send callback of ssh.c); the listener gets it. */
+static void test_ssh_silent(void)
+{
+    static const RtConnOptions k_quick = {
+        .terminal_type = "VT100", .cols = 80, .rows = 24, .timeout_ms = 300};
+    RtConnAddress address;
+    char text[64];
+    char error[RT_CONN_TEXT_MAX + 1u] = "";
+    char banner[64] = "";
+    int port = 0;
+    const int listener = listen_local(&port);
+
+    (void)snprintf(text, sizeof text, "ssh://127.0.0.1:%d", port);
+    CHECK_INT(rt_conn_parse(text, RT_CONN_TELNET, &address), 0);
+    CHECK(rt_conn_open(&address, &k_quick, error, sizeof error) == NULL);
+    CHECK_STR(error, "SSH handshake failed: no answer in time");
+    const int peer = accept(listener, NULL, NULL);
+
+    CHECK(peer >= 0);
+    CHECK(read(peer, banner, sizeof banner - 1u) > 0);
+    CHECK(strncmp(banner, "SSH-2.0-libssh2_", 16u) == 0); /* RFC 4253, 4.2 */
+    CHECK_INT(close(peer), 0);
+    CHECK_INT(close(listener), 0);
+}
+#endif
 
 static void test_serial(void)
 {
@@ -270,6 +307,9 @@ int main(int argc, char **argv)
         {"refused", test_refused},
         {"serial", test_serial},
         {"arguments", test_arguments},
+#ifdef RT_HAVE_SSH
+        {"ssh_silent", test_ssh_silent},
+#endif
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

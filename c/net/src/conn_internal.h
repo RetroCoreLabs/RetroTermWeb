@@ -26,6 +26,8 @@ typedef struct
     int (*handle)(const void *line);
     /** Close the line and free its memory. */
     void (*close)(void *line);
+    /** Tell the host a new window size: 0 or RT_CONN_E_IO; NULL for a line that has no way. */
+    int (*resize)(void *line, int cols, int rows);
 } RtLineOps;
 
 /** An open line. */
@@ -56,5 +58,27 @@ int rt_tcp_open(const char *host, int port, int timeout_ms, RtLine *line, char *
  * @return 0, RT_CONN_E_IO, or RT_CONN_E_ADDRESS for a speed the system does not have.
  */
 int rt_serial_open(const RtConnAddress *address, RtLine *line, char *error, size_t cap);
+
+/**
+ * @brief Wait until bytes may have come on a line, at most ms milliseconds: poll on its handle,
+ *        or a plain sleep where the line has none (Windows).
+ * @param line The line.
+ * @param ms   Longest wait.
+ */
+void rt_line_wait(const RtLine *line, int ms);
+
+/**
+ * @brief Make an SSH connection: TCP, the host key against the user's known_hosts, the login
+ *        (agent, key files, password) and a shell with a pseudo terminal. ssh.c, built when
+ *        RT_SSH is on.
+ * @param address Host, port and user.
+ * @param options Terminal type, window size, timeout, and how to ask the user.
+ * @param line    Set on success.
+ * @param error   Gets a line of text for the user on failure; never NULL.
+ * @param cap     Room in error.
+ * @return 0, RT_CONN_E_IO, or RT_CONN_E_UNSUPPORTED when SSH is not built in.
+ */
+int rt_ssh_open(const RtConnAddress *address, const RtConnOptions *options, RtLine *line,
+                char *error, size_t cap);
 
 #endif

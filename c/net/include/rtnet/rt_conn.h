@@ -65,13 +65,28 @@ typedef struct
     bool given;                       /**< the text had a port, or a speed for a serial port */
 } RtConnAddress;
 
-/** What the host is told about the terminal. */
+/** What a connection asks the user while it is made (SSH). */
+typedef enum
+{
+    RT_CONN_ASK_HOSTKEY, /**< text: the host and its key; answer "yes" to trust and keep it */
+    RT_CONN_ASK_PASSWORD /**< text: "Password for user@host"; answer: the password */
+} RtConnAsk;
+
+/**
+ * Ask the user and wait for the answer. Called inside rt_conn_open, on its thread.
+ * @return 0 with the answer in answer (with a NUL), or -1 when the user gave none.
+ */
+typedef int (*RtConnAskFn)(void *ctx, RtConnAsk kind, const char *text, char *answer, size_t cap);
+
+/** What the host is told about the terminal, and how to ask the user. */
 typedef struct
 {
-    const char *terminal_type; /**< telnet: for example "TDV2200" or "VT100" */
+    const char *terminal_type; /**< telnet and SSH: for example "TDV2200" or "VT100" */
     int cols;                  /**< window size told to the host */
     int rows;
-    int timeout_ms; /**< longest wait for the host to answer the connect; 0: 10 seconds */
+    int timeout_ms;  /**< longest wait for the host to answer the connect; 0: 10 seconds */
+    RtConnAskFn ask; /**< NULL: nothing is asked; an unknown host key or a password fails */
+    void *ask_ctx;   /**< given to ask */
 } RtConnOptions;
 
 /** How a connection is doing, for a status line. */
