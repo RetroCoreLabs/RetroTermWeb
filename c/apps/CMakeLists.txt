@@ -65,6 +65,47 @@ if(SDL2_FOUND)
         target_link_libraries(ndtermx PRIVATE SDL2::SDL2)
         message(STATUS "ndtermx: SDL 2 as a shared library")
     endif()
+    # SDL_ttf for the text on the drawn keyboard and the TrueType screen: the git submodule
+    # external/SDL_ttf (release-2.24.0) with its own FreeType, built here as a static library, so
+    # it is the same on every system and ndtermx stays one file. HarfBuzz is left out: the labels
+    # need no shaping. "git submodule update --init --recursive" fetches it.
+    set(NDTERMX_TTF_DIR ${PROJECT_SOURCE_DIR}/../external/SDL_ttf)
+    if(NOT EXISTS ${NDTERMX_TTF_DIR}/external/freetype/CMakeLists.txt)
+        message(FATAL_ERROR "ndtermx needs SDL_ttf and FreeType: run "
+                            "\"git submodule update --init --recursive\" in the repository root")
+    endif()
+    # SDL_ttf built static asks for SDL2::SDL2-static; where the SDL package has only the
+    # shared SDL, that name is made to stand for it.
+    if(NOT TARGET SDL2::SDL2-static)
+        add_library(SDL2::SDL2-static INTERFACE IMPORTED)
+        set_target_properties(SDL2::SDL2-static PROPERTIES INTERFACE_LINK_LIBRARIES SDL2::SDL2)
+    endif()
+    set(BUILD_SHARED_LIBS OFF)
+    set(SDL2TTF_VENDORED ON CACHE BOOL "" FORCE)
+    set(SDL2TTF_HARFBUZZ OFF CACHE BOOL "" FORCE)
+    set(SDL2TTF_SAMPLES OFF CACHE BOOL "" FORCE)
+    set(SDL2TTF_INSTALL OFF CACHE BOOL "" FORCE)
+    add_subdirectory(${NDTERMX_TTF_DIR} ${CMAKE_BINARY_DIR}/external/SDL_ttf EXCLUDE_FROM_ALL)
+    target_link_libraries(ndtermx PRIVATE SDL2_ttf::SDL2_ttf-static)
+    # The font of the key labels, DejaVu Sans (ndtermx/fonts, with its licence), built into the
+    # program as a byte table, so nothing is looked for on disk at run time. The table is
+    # written at configure time from the font file, and again when the file changes.
+    set(NDTERMX_FONT ${CMAKE_CURRENT_SOURCE_DIR}/ndtermx/fonts/DejaVuSans.ttf)
+    set(NDTERMX_FONT_C ${CMAKE_CURRENT_BINARY_DIR}/ndtermx_font.c)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${NDTERMX_FONT})
+    file(READ ${NDTERMX_FONT} font_hex HEX)
+    string(LENGTH "${font_hex}" font_hex_length)
+    math(EXPR font_bytes "${font_hex_length} / 2")
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," font_hex "${font_hex}")
+    string(REGEX REPLACE "(0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,)" "\\1\n"
+                         font_hex "${font_hex}")
+    file(WRITE ${NDTERMX_FONT_C}
+         "/* ndtermx_font.c - DejaVu Sans as bytes; written by c/apps/CMakeLists.txt. */\n"
+         "#include <stddef.h>\n#include <stdint.h>\n"
+         "extern const uint8_t g_ndtermx_font[];\nextern const size_t g_ndtermx_font_size;\n"
+         "const uint8_t g_ndtermx_font[] = {\n${font_hex}};\n"
+         "const size_t g_ndtermx_font_size = ${font_bytes}u;\n")
+    target_sources(ndtermx PRIVATE ${NDTERMX_FONT_C})
     target_link_libraries(ndtermx PRIVATE app_common rt_warnings)
     install(TARGETS ndtermx RUNTIME DESTINATION bin COMPONENT programs)
 else()
