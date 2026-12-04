@@ -90,6 +90,20 @@ int settings_alt_key(const AppSettings *settings, int host, bool shift)
     return (library >= 0) ? library : SETTINGS_ALT_NONE;
 }
 
+void settings_keep(const AppSettings *in_use, AppSettings *saved)
+{
+    if ((in_use == NULL) || (saved == NULL))
+    {
+        return;
+    }
+    const RtModel model = saved->model;
+    const RtLanguage language = saved->language;
+
+    *saved = *in_use;
+    saved->model = model;
+    saved->language = language;
+}
+
 /* Cut the blanks off both ends of a text, in place. */
 static char *trim(char *text)
 {

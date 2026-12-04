@@ -87,6 +87,15 @@ const SettingsAltSlot *settings_alt_slots(int *count);
 int settings_alt_key(const AppSettings *settings, int host, bool shift);
 
 /**
+ * @brief Take into the saved settings what changed in the settings in use, except the model and
+ *        the language: a host of the list sets those only while connected to it (Ronny,
+ *        4 December 2026), and they change in the file only by the first page of the menu.
+ * @param in_use The settings in use.
+ * @param saved  The settings of the file; all but model and language are made those in use.
+ */
+void settings_keep(const AppSettings *in_use, AppSettings *saved);
+
+/**
  * @brief Read the settings file. A file that does not exist leaves the settings as they are;
  *        a line that can not be read is skipped and named in error.
  * @param settings Changed by the lines of the file.

@@ -437,6 +437,29 @@ static void test_menu_hosts(void)
     CHECK_INT(menu.page, MENU_PAGE_HOSTS);
 }
 
+/* A host's model and language are not taken into the saved settings; the rest is. */
+static void test_settings_keep(void)
+{
+    AppSettings in_use;
+    AppSettings saved;
+
+    settings_defaults(&saved);
+    in_use = saved;
+    in_use.model = RT_MODEL_VT100;
+    in_use.language = RT_LANG_SWEDISH;
+    in_use.alt[0] = SETTINGS_ALT_NONE;
+    in_use.host_count = 1;
+    (void)snprintf(in_use.last, sizeof in_use.last, "nd100 23");
+    settings_keep(&in_use, &saved);
+    CHECK_INT(saved.model, RT_MODEL_TDV2200);
+    CHECK_INT(saved.language, RT_LANG_USASCII);
+    CHECK_INT(saved.alt[0], SETTINGS_ALT_NONE);
+    CHECK_INT(saved.host_count, 1);
+    CHECK_STR(saved.last, "nd100 23");
+    settings_keep(NULL, &saved);
+    settings_keep(&in_use, NULL);
+}
+
 static void test_settings(void)
 {
     AppSettings settings;
@@ -495,15 +518,11 @@ static void test_settings(void)
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
-        {"options", test_options},
-        {"ansi_text", test_ansi_text},
-        {"ansi_changes", test_ansi_changes},
-        {"ansi_char", test_ansi_char},
-        {"keys_in", test_keys_in},
-        {"menu", test_menu},
-        {"settings", test_settings},
-        {"menu_hosts", test_menu_hosts},
-        {"menu_quit_stats", test_menu_quit_stats},
+        {"options", test_options},           {"ansi_text", test_ansi_text},
+        {"ansi_changes", test_ansi_changes}, {"ansi_char", test_ansi_char},
+        {"keys_in", test_keys_in},           {"menu", test_menu},
+        {"settings", test_settings},         {"settings_keep", test_settings_keep},
+        {"menu_hosts", test_menu_hosts},     {"menu_quit_stats", test_menu_quit_stats},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

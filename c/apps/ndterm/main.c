@@ -44,6 +44,9 @@ typedef struct
     Menu menu;
     KeysIn keys;
     char settings_file[PATH_MAX_BYTES]; /* empty: the settings are not kept */
+    AppSettings saved;                  /* as in the file: written by save_settings */
+    RtModel base_model;       /* model and language to go back to on a disconnect: those of the */
+    RtLanguage base_language; /* file, or of -m and -l, or of the menu's first page */
     bool quit;
     bool redraw;    /* the menu changed: draw the box again */
     bool menu_seen; /* the box was on the screen at the last draw */
@@ -171,24 +174,44 @@ static void status_text(const App *app, char *text, size_t cap)
         }
     }
     session_status(&app->session, &status);
-    (void)snprintf(text, cap, " %s %s | %s | %s | tx (%c) rx (%c) |%s | F12 menu", PROGRAM,
-                   APP_VERSION, vt100 ? "VT100" : "TDV 2200", status.text,
+    (void)snprintf(text, cap, " %s %s | %s | %s %s | tx (%c) rx (%c) |%s | F12 menu", PROGRAM,
+                   APP_VERSION, vt100 ? "VT100" : "TDV 2200",
+                   session_connected(&app->session) ? "[connected]" : "[disconnected]", status.text,
                    lamp_lit(app->sent_ms) ? 'x' : ' ', lamp_lit(app->received_ms) ? 'x' : ' ',
                    (lamps[0] != '\0') ? lamps : " -");
 }
 
-/* Keep the settings; a failure is shown in the menu, the program goes on. */
+/* Keep the settings: those in use, but the model and language of the file (settings_keep).
+ * A failure is shown in the menu; the program goes on. */
 static void save_settings(App *app)
 {
-    if ((app->settings_file[0] != '\0') &&
-        (settings_save(&app->session.settings, app->settings_file) != 0))
+    settings_keep(&app->session.settings, &app->saved);
+    if ((app->settings_file[0] != '\0') && (settings_save(&app->saved, app->settings_file) != 0))
     {
         menu_message(&app->menu, "the settings could not be saved");
     }
 }
 
-/* Connect to what was typed on the connect page: the words of the command line. */
-static void connect_typed(App *app)
+/* Use a model and a language; another model makes the terminal again. */
+static void use_model(App *app, RtModel model, RtLanguage language)
+{
+    Session *session = &app->session;
+
+    if ((model != session->settings.model) && (session_set_model(session, model) == 0))
+    {
+        memset(&s_screen, 0, sizeof s_screen); /* another terminal: copy all again */
+    }
+    session->settings.language = language;
+}
+
+/* Back to the model and language that are not those of a host. */
+static void use_base(App *app)
+{
+    use_model(app, app->base_model, app->base_language);
+}
+
+/* Connect to the address in the menu's line: the words of the command line. */
+static void connect_line(App *app)
 {
     static char program[] = PROGRAM; /* options_parse takes the words as main gets them */
     char copy[MENU_LINE_MAX + 8u];
@@ -232,15 +255,14 @@ static void connect_host(App *app, int number)
         return;
     }
     const SettingsHost *host = &session->settings.hosts[number];
-    if ((host->model != session->settings.model) && (session_set_model(session, host->model) == 0))
-    {
-        memset(&s_screen, 0, sizeof s_screen); /* another terminal: copy all again */
-    }
-    session->settings.language = host->language;
+
+    session_disconnect(session);
+    use_model(app, host->model, host->language);
     (void)snprintf(app->menu.line, sizeof app->menu.line, "%s", host->address);
-    connect_typed(app);
+    connect_line(app);
     if (!session_connected(session))
     {
+        use_base(app);
         app->menu.open = true; /* the reason is shown on the connect page */
         app->menu.page = MENU_PAGE_CONNECT;
     }
@@ -278,21 +300,25 @@ static void menu_action(App *app, MenuAction action)
     switch (action)
     {
     case MENU_CONNECT:
-        connect_typed(app);
+        session_disconnect(session);
+        use_base(app); /* a typed address has no model of its own */
+        connect_line(app);
         break;
     case MENU_DISCONNECT:
         session_disconnect(session);
+        use_base(app);
         break;
     case MENU_SET_MODEL:
-        if (session_set_model(session, app->menu.model) != 0)
-        {
-            menu_message(&app->menu, "out of memory");
-        }
-        memset(&s_screen, 0, sizeof s_screen); /* another terminal: copy all again */
+        /* The first page: the model in use, and the one of the file and of a disconnect. */
+        use_model(app, app->menu.model, session->settings.language);
+        app->saved.model = app->menu.model;
+        app->base_model = app->menu.model;
         save_settings(app);
         break;
     case MENU_SET_LANGUAGE:
         session->settings.language = app->menu.language;
+        app->saved.language = app->menu.language;
+        app->base_language = app->menu.language;
         save_settings(app);
         break;
     case MENU_SET_ALT:
@@ -469,8 +495,11 @@ static void load_settings(App *app, const AppOptions *options, AppSettings *sett
     {
         /* read, or no file yet */
     }
+    app->saved = *settings; /* the file: -m and -l of this run are not written into it */
     settings->model = options->model_given ? options->model : settings->model;
     settings->language = options->language_given ? options->language : settings->language;
+    app->base_model = settings->model;
+    app->base_language = settings->language;
 }
 
 int main(int argc, char **argv)
