@@ -1,11 +1,11 @@
 /*
- * keymap.c - the ALT keys a user can change, and the text of a key list.
+ * keymap.c - the keys a user can change, and the text of a key list.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  *
  * Moved here from the settings and the menu of ndterm (c/apps/common), so that ndterm, ndtermx
- * and sintranx share one copy.
+ * and sintranx share one copy. The plain keys (Home ... F11) were added after the move.
  */
 #include "retroterm/rt_keymap.h"
 
@@ -14,17 +14,34 @@
 
 #include "keys_internal.h"
 
-#define PUSH_KEYS 8 /* Alt+1 to Alt+8 and Alt+F1 to Alt+F8 of the library: PUSH keys 1 to 8 */
+#define PUSH_KEYS 8  /* Alt+1 to Alt+8 and Alt+F1 to Alt+F8 of the library: PUSH keys 1 to 8 */
+#define ALT_SLOTS 24 /* the first slots: the ALT keys the settings of ndterm had when moved here */
+#define ALT_      RT_MOD_ALT
+#define SHIFT_    RT_MOD_SHIFT
+#define F_(n)     (RT_HOST_F1 + (n) - 1)
 
-/* The keys of the PC whose ALT meaning a user can change: the list the settings of ndterm had
- * when it was moved here. */
+/* The ALT slots keep the order they had, so that their index stays the same; then the plain
+ * keys Ronny asked for (4 December 2026): Home, End, Page Up, Page Down, Insert, Delete and the
+ * F keys, alone and with SHIFT. F12 opens the menu of the programs and has no slot. */
 // clang-format off
 static const RtKeymapSlot k_slots[RT_KEYMAP_SLOTS] = {
-    {'H', "H"}, {'S', "S"}, {'U', "U"}, {'P', "P"}, {'K', "K"}, {'V', "V"}, {'D', "D"},
-    {'F', "F"}, {'M', "M"}, {'A', "A"}, {'L', "L"}, {'R', "R"}, {'E', "E"}, {'W', "W"},
-    {'J', "J"}, {'I', "I"}, {'X', "X"}, {'B', "B"}, {'Q', "Q"}, {'T', "T"},
-    {RT_HOST_BACKSPACE, "Backspace"}, {RT_HOST_DELETE, "Delete"},
-    {RT_HOST_PAGEUP, "PageUp"}, {RT_HOST_PAGEDOWN, "PageDown"},
+    {'H', ALT_, "Alt+H"}, {'S', ALT_, "Alt+S"}, {'U', ALT_, "Alt+U"}, {'P', ALT_, "Alt+P"},
+    {'K', ALT_, "Alt+K"}, {'V', ALT_, "Alt+V"}, {'D', ALT_, "Alt+D"}, {'F', ALT_, "Alt+F"},
+    {'M', ALT_, "Alt+M"}, {'A', ALT_, "Alt+A"}, {'L', ALT_, "Alt+L"}, {'R', ALT_, "Alt+R"},
+    {'E', ALT_, "Alt+E"}, {'W', ALT_, "Alt+W"}, {'J', ALT_, "Alt+J"}, {'I', ALT_, "Alt+I"},
+    {'X', ALT_, "Alt+X"}, {'B', ALT_, "Alt+B"}, {'Q', ALT_, "Alt+Q"}, {'T', ALT_, "Alt+T"},
+    {RT_HOST_BACKSPACE, ALT_, "Alt+Backspace"}, {RT_HOST_DELETE, ALT_, "Alt+Delete"},
+    {RT_HOST_PAGEUP, ALT_, "Alt+PageUp"}, {RT_HOST_PAGEDOWN, ALT_, "Alt+PageDown"},
+    {RT_HOST_HOME, 0u, "Home"}, {RT_HOST_END, 0u, "End"},
+    {RT_HOST_PAGEUP, 0u, "PageUp"}, {RT_HOST_PAGEDOWN, 0u, "PageDown"},
+    {RT_HOST_INSERT, 0u, "Insert"}, {RT_HOST_DELETE, 0u, "Delete"},
+    {F_(1), 0u, "F1"}, {F_(2), 0u, "F2"}, {F_(3), 0u, "F3"}, {F_(4), 0u, "F4"},
+    {F_(5), 0u, "F5"}, {F_(6), 0u, "F6"}, {F_(7), 0u, "F7"}, {F_(8), 0u, "F8"},
+    {F_(9), 0u, "F9"}, {F_(10), 0u, "F10"}, {F_(11), 0u, "F11"},
+    {F_(1), SHIFT_, "Shift+F1"}, {F_(2), SHIFT_, "Shift+F2"}, {F_(3), SHIFT_, "Shift+F3"},
+    {F_(4), SHIFT_, "Shift+F4"}, {F_(5), SHIFT_, "Shift+F5"}, {F_(6), SHIFT_, "Shift+F6"},
+    {F_(7), SHIFT_, "Shift+F7"}, {F_(8), SHIFT_, "Shift+F8"}, {F_(9), SHIFT_, "Shift+F9"},
+    {F_(10), SHIFT_, "Shift+F10"}, {F_(11), SHIFT_, "Shift+F11"},
 };
 
 /* Keys of the PC that stand for a TDV key by rt_keys_find_host, with the names shown. */
@@ -38,8 +55,8 @@ static const struct
     {RT_HOST_HOME, "Home"},        {RT_HOST_END, "End"},         {RT_HOST_PAGEUP, "PageUp"},
     {RT_HOST_PAGEDOWN, "PageDown"}, {RT_HOST_UP, "Up"},          {RT_HOST_DOWN, "Down"},
     {RT_HOST_LEFT, "Left"},        {RT_HOST_RIGHT, "Right"},     {RT_HOST_PRINT, "PrintScreen"},
-    {RT_HOST_F1, "F1"},     {RT_HOST_F1 + 1, "F2"}, {RT_HOST_F1 + 2, "F3"}, {RT_HOST_F1 + 3, "F4"},
-    {RT_HOST_F1 + 4, "F5"}, {RT_HOST_F1 + 5, "F6"}, {RT_HOST_F1 + 6, "F7"}, {RT_HOST_F1 + 7, "F8"},
+    {F_(1), "F1"}, {F_(2), "F2"}, {F_(3), "F3"}, {F_(4), "F4"}, {F_(5), "F5"}, {F_(6), "F6"},
+    {F_(7), "F7"}, {F_(8), "F8"}, {F_(9), "F9"}, {F_(10), "F10"}, {F_(11), "F11"},
 };
 // clang-format on
 
@@ -51,7 +68,7 @@ void rt_keymap_defaults(RtKeymap *map)
     }
     for (int i = 0; i < RT_KEYMAP_SLOTS; i++)
     {
-        map->alt[i] = RT_KEYMAP_DEFAULT;
+        map->key[i] = RT_KEYMAP_DEFAULT;
     }
 }
 
@@ -64,11 +81,11 @@ const RtKeymapSlot *rt_keymap_slots(int *count)
     return k_slots;
 }
 
-static int slot_of_host(int host)
+static int slot_of_host(int host, unsigned mods)
 {
     for (int i = 0; i < RT_KEYMAP_SLOTS; i++)
     {
-        if (k_slots[i].host == host)
+        if ((k_slots[i].host == host) && (k_slots[i].mods == mods))
         {
             return i;
         }
@@ -76,11 +93,23 @@ static int slot_of_host(int host)
     return -1;
 }
 
-static int slot_of_name(const char *name)
+/* The name of a slot in the text form: "alt.H", "key.Shift+F1". */
+static void setting_name(int slot, char *out, size_t cap)
 {
+    const bool alt = (k_slots[slot].mods == (unsigned)ALT_);
+
+    (void)snprintf(out, cap, "%s%s", alt ? "alt." : "key.",
+                   alt ? &k_slots[slot].name[4] : k_slots[slot].name); /* past "Alt+" */
+}
+
+static int slot_of_setting(const char *name)
+{
+    char text[32];
+
     for (int i = 0; i < RT_KEYMAP_SLOTS; i++)
     {
-        if (rt_keys_same_name(k_slots[i].name, name))
+        setting_name(i, text, sizeof text);
+        if (rt_keys_same_name(text, name))
         {
             return i;
         }
@@ -90,8 +119,8 @@ static int slot_of_name(const char *name)
 
 int rt_keymap_alt(const RtKeymap *map, int host, bool shift)
 {
-    const int slot = (!shift && (map != NULL)) ? slot_of_host(host) : -1;
-    const int key = (slot >= 0) ? map->alt[slot] : RT_KEYMAP_DEFAULT;
+    const int slot = (!shift && (map != NULL)) ? slot_of_host(host, ALT_) : -1;
+    const int key = (slot >= 0) ? map->key[slot] : RT_KEYMAP_DEFAULT;
 
     if (key != RT_KEYMAP_DEFAULT)
     {
@@ -102,13 +131,34 @@ int rt_keymap_alt(const RtKeymap *map, int host, bool shift)
     return (library >= 0) ? library : RT_KEYMAP_NONE;
 }
 
+int rt_keymap_plain(const RtKeymap *map, int host, unsigned mods)
+{
+    const bool plain = (mods == 0u) || (mods == (unsigned)SHIFT_);
+    const int slot = (plain && (map != NULL)) ? slot_of_host(host, mods) : -1;
+
+    return (slot >= 0) ? map->key[slot] : RT_KEYMAP_DEFAULT;
+}
+
+int rt_keymap_first(int slot)
+{
+    if ((slot < 0) || (slot >= RT_KEYMAP_SLOTS) || (k_slots[slot].mods == (unsigned)SHIFT_))
+    {
+        return RT_KEYMAP_NONE;
+    }
+    const int key = (k_slots[slot].mods == (unsigned)ALT_)
+                        ? rt_keys_find_alt(k_slots[slot].host, false)
+                        : rt_keys_find_host(k_slots[slot].host);
+
+    return (key >= 0) ? key : RT_KEYMAP_NONE;
+}
+
 int rt_keymap_take(RtKeymap *map, const char *name, const char *value)
 {
     if ((map == NULL) || (name == NULL) || (value == NULL))
     {
         return RT_KEYS_E_ARGUMENT;
     }
-    const int slot = rt_keys_starts_with(name, "alt.") ? slot_of_name(&name[4]) : -1;
+    const int slot = slot_of_setting(name);
 
     if (slot < 0)
     {
@@ -116,7 +166,7 @@ int rt_keymap_take(RtKeymap *map, const char *name, const char *value)
     }
     if (rt_keys_same_name(value, "none"))
     {
-        map->alt[slot] = RT_KEYMAP_NONE;
+        map->key[slot] = RT_KEYMAP_NONE;
         return 0;
     }
     const int by_name = rt_keys_find_name(value);
@@ -126,12 +176,14 @@ int rt_keymap_take(RtKeymap *map, const char *name, const char *value)
     {
         return RT_KEYS_E_ARGUMENT;
     }
-    map->alt[slot] = key;
+    map->key[slot] = key;
     return 0;
 }
 
 size_t rt_keymap_line(const RtKeymap *map, int slot, char *out, size_t cap)
 {
+    char name[32];
+
     if ((out == NULL) || (cap == 0u))
     {
         return 0u;
@@ -141,20 +193,21 @@ size_t rt_keymap_line(const RtKeymap *map, int slot, char *out, size_t cap)
     {
         return 0u;
     }
-    const RtKeyInfo *info = rt_keys_info(map->alt[slot]);
+    const RtKeyInfo *info = rt_keys_info(map->key[slot]);
     int length = 0;
 
-    if (map->alt[slot] == RT_KEYMAP_NONE)
+    setting_name(slot, name, sizeof name);
+    if (map->key[slot] == RT_KEYMAP_NONE)
     {
-        length = snprintf(out, cap, "alt.%s = none", k_slots[slot].name);
+        length = snprintf(out, cap, "%s = none", name);
     }
     else if (info != NULL)
     {
-        length = snprintf(out, cap, "alt.%s = %s", k_slots[slot].name, info->grid);
+        length = snprintf(out, cap, "%s = %s", name, info->grid);
     }
     else
     {
-        /* the library's key: not written */
+        /* not changed: not written */
     }
     return (length > 0) ? strlen(out) : 0u;
 }
@@ -182,17 +235,25 @@ size_t rt_keymap_sent_by(const RtKeymap *map, int key, char *out, size_t cap)
     out[0] = '\0';
     for (size_t i = 0u; i < (sizeof k_pc_keys / sizeof k_pc_keys[0]); i++)
     {
-        if (rt_keys_find_host(k_pc_keys[i].host) == key)
+        /* A plain key changed in the map sends its new key, which the loop below names. */
+        if ((rt_keymap_plain(map, k_pc_keys[i].host, 0u) == RT_KEYMAP_DEFAULT) &&
+            (rt_keys_find_host(k_pc_keys[i].host) == key))
         {
             add_name(out, cap, k_pc_keys[i].name);
         }
     }
-    for (int i = 0; i < RT_KEYMAP_SLOTS; i++)
+    for (int i = ALT_SLOTS; i < RT_KEYMAP_SLOTS; i++)
+    {
+        if ((map != NULL) && (map->key[i] == key))
+        {
+            add_name(out, cap, k_slots[i].name);
+        }
+    }
+    for (int i = 0; i < ALT_SLOTS; i++)
     {
         if (rt_keymap_alt(map, k_slots[i].host, false) == key)
         {
-            (void)snprintf(name, sizeof name, "Alt+%s", k_slots[i].name);
-            add_name(out, cap, name);
+            add_name(out, cap, k_slots[i].name);
         }
     }
     for (int i = 0; i < PUSH_KEYS; i++)

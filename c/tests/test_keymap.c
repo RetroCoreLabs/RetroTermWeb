@@ -1,5 +1,5 @@
 /*
- * test_keymap.c - the ALT keys a user can change, the text of a key list, and pasted text.
+ * test_keymap.c - the keys a user can change, the text of a key list, and pasted text.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -20,8 +20,8 @@ static void test_alt(void)
     CHECK_INT(rt_keymap_alt(&map, 'H', false), hjelp);
     CHECK_INT(rt_keymap_alt(NULL, 'H', false), hjelp);
     CHECK_INT(rt_keymap_alt(&map, 'S', false), rt_keys_find_name("SLUTT"));
-    map.alt[1] = hjelp; /* slot 1 is S */
-    map.alt[0] = RT_KEYMAP_NONE;
+    map.key[1] = hjelp; /* slot 1 is S */
+    map.key[0] = RT_KEYMAP_NONE;
     CHECK_INT(rt_keymap_alt(&map, 'S', false), hjelp);
     CHECK_INT(rt_keymap_alt(&map, 'H', false), RT_KEYMAP_NONE);
     /* With SHIFT, and on keys without a slot, the library's table always holds. */
@@ -32,13 +32,46 @@ static void test_alt(void)
     const RtKeymapSlot *slots = rt_keymap_slots(&count);
 
     CHECK_INT(count, RT_KEYMAP_SLOTS);
-    CHECK_STR(slots[0].name, "H");
+    CHECK_STR(slots[0].name, "Alt+H");
+}
+
+/* Home, End ... and the F keys, alone and with SHIFT (Ronny, 4 December 2026). */
+static void test_plain(void)
+{
+    RtKeymap map;
+    char line[40];
+    char text[160];
+    const int slutt = rt_keys_find_name("SLUTT");
+    const int home = 24;     /* the first plain slot */
+    const int shift_f1 = 41; /* Shift+F1 */
+
+    rt_keymap_defaults(&map);
+    CHECK_INT(rt_keymap_plain(&map, RT_HOST_HOME, 0u), RT_KEYMAP_DEFAULT);
+    CHECK_INT(rt_keymap_plain(NULL, RT_HOST_HOME, 0u), RT_KEYMAP_DEFAULT);
+    CHECK_INT(rt_keymap_take(&map, "key.Home", "SLUTT"), 0);
+    CHECK_INT(rt_keymap_plain(&map, RT_HOST_HOME, 0u), slutt);
+    CHECK_INT(rt_keymap_plain(&map, RT_HOST_HOME, RT_MOD_SHIFT), RT_KEYMAP_DEFAULT);
+    CHECK(rt_keymap_line(&map, home, line, sizeof line) > 0u);
+    CHECK_STR(line, "key.Home = G54");
+    CHECK_INT(rt_keymap_take(&map, "KEY.shift+f1", "none"), 0);
+    CHECK_INT(rt_keymap_plain(&map, RT_HOST_F1, RT_MOD_SHIFT), RT_KEYMAP_NONE);
+    CHECK_INT(rt_keymap_plain(&map, RT_HOST_F1, 0u), RT_KEYMAP_DEFAULT);
+    CHECK_INT(rt_keymap_plain(&map, RT_HOST_F1, RT_MOD_ALT), RT_KEYMAP_DEFAULT);
+    CHECK(rt_keymap_line(&map, shift_f1, line, sizeof line) > 0u);
+    CHECK_STR(line, "key.Shift+F1 = none");
+    CHECK_INT(rt_keymap_take(&map, "key.F12", "G54"), RT_KEYS_E_UNKNOWN); /* the menu key */
+    /* The changed Home is named after the plain keys the library knows. */
+    (void)rt_keymap_sent_by(&map, slutt, text, sizeof text);
+    CHECK_STR(text, "End Home Alt+S");
+    CHECK_INT(rt_keymap_first(home), rt_keys_find_host(RT_HOST_HOME));
+    CHECK_INT(rt_keymap_first(shift_f1), RT_KEYMAP_NONE);
+    CHECK_INT(rt_keymap_first(0), rt_keys_find_name("HJELP"));
 }
 
 static void test_text_form(void)
 {
     RtKeymap map;
-    char line[32];
+    char line[40];
 
     rt_keymap_defaults(&map);
     CHECK_INT(rt_keymap_line(&map, 0, line, sizeof line), 0);
@@ -50,11 +83,11 @@ static void test_text_form(void)
     CHECK(rt_keymap_line(&map, 1, line, sizeof line) > 0u);
     CHECK_STR(line, "alt.S = G53"); /* written by number */
     CHECK_INT(rt_keymap_take(&map, "alt.S", "G54"), 0);
-    CHECK_INT(map.alt[1], rt_keys_find_name("SLUTT"));
+    CHECK_INT(map.key[1], rt_keys_find_name("SLUTT"));
     CHECK_INT(rt_keymap_take(&map, "model", "vt100"), RT_KEYS_E_UNKNOWN);
     CHECK_INT(rt_keymap_take(&map, "alt.Z", "G53"), RT_KEYS_E_UNKNOWN);
     CHECK_INT(rt_keymap_take(&map, "alt.H", "nokey"), RT_KEYS_E_ARGUMENT);
-    CHECK_INT(map.alt[0], RT_KEYMAP_NONE); /* unchanged by the bad value */
+    CHECK_INT(map.key[0], RT_KEYMAP_NONE); /* unchanged by the bad value */
     CHECK_INT(rt_keymap_take(NULL, "alt.H", "G53"), RT_KEYS_E_ARGUMENT);
     CHECK_INT(rt_keymap_line(&map, RT_KEYMAP_SLOTS, line, sizeof line), 0);
 }
@@ -70,7 +103,7 @@ static void test_key_list(void)
     CHECK_STR(text, "End Alt+S");
     (void)rt_keymap_sent_by(NULL, rt_keys_find_name("P1"), text, sizeof text);
     CHECK_STR(text, "Alt+1 Alt+F1");
-    map.alt[1] = RT_KEYMAP_NONE; /* Alt+S sends nothing now */
+    map.key[1] = RT_KEYMAP_NONE; /* Alt+S sends nothing now */
     (void)rt_keymap_sent_by(&map, slutt, text, sizeof text);
     CHECK_STR(text, "End");
     (void)rt_keymap_sent_by(&map, slutt, text, 3u); /* "End" does not fit: left out */
@@ -109,10 +142,8 @@ static void test_paste(void)
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
-        {"alt", test_alt},
-        {"text_form", test_text_form},
-        {"key_list", test_key_list},
-        {"paste", test_paste},
+        {"alt", test_alt},           {"plain", test_plain}, {"text_form", test_text_form},
+        {"key_list", test_key_list}, {"paste", test_paste},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

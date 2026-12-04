@@ -1,6 +1,7 @@
 /*
  * menu.h - the box that F12 opens in ndterm: connect and disconnect, the terminal model, the
- * keyboard language, a list of hosts, a TDV key or a break to send, and the ALT keys.
+ * keyboard language, a list of hosts, a TDV key or a break to send, and the keys of the PC that
+ * can be given another TDV key.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -54,7 +55,7 @@ typedef enum
     MENU_PRESS,        /**< press key; the menu closed */
     MENU_BREAK,        /**< send a break; the menu closed */
     MENU_CLEAR,        /**< clear the screen of the terminal; the menu closed */
-    MENU_SET_ALT,      /**< ALT and the key of slot sends key (or RT_KEYMAP_DEFAULT, _NONE) */
+    MENU_SET_ALT,      /**< the key of slot (rt_keymap.h) sends key (or RT_KEYMAP_DEFAULT, _NONE) */
     MENU_SAVE_HOSTS,   /**< the hosts in settings changed: take them and keep them */
     MENU_CONNECT_HOST, /**< connect to host number slot, with its model and language */
     MENU_QUIT          /**< end the program */
@@ -76,7 +77,7 @@ typedef struct
     RtModel model;
     RtLanguage language;
     int key;
-    int slot;    /**< ALT slot, or host number on the host pages */
+    int slot;    /**< slot of rt_keymap.h, or host number on the host pages */
     int editing; /**< on the host page: the row whose text is typed in line; 0: none */
     char stats[MENU_STATS_MAX][MENU_STAT_LEN + 1u];
     int stat_count;

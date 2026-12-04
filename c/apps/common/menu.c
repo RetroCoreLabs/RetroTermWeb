@@ -18,7 +18,7 @@
 #define PAGE_STEP  10 /* items moved by Page Up and Page Down */
 #define MAIN_ITEMS 10
 #define HOST_ITEMS 6
-#define PICK_EXTRA 2 /* the first items of the ALT pick page: the library's key, and none */
+#define PICK_EXTRA 2 /* the first items of the key pick page: the key at first, and none */
 #define ESC_TEXT   "\x1b"
 #define FRAME_H    "\xe2\x94\x80" /* box drawing: light horizontal */
 #define FRAME_V    "\xe2\x94\x82"
@@ -164,6 +164,34 @@ static void key_text(const Menu *menu, int key, char *text, size_t cap)
     (void)rt_keymap_title(key, menu->settings.language, text, cap);
 }
 
+/* What a slot sends before it is changed. A plain key whose TDV key the library does not name
+ * (Shift+F1, or F9 with no TDV key) sends what the terminal sends for it. */
+static void first_text(const Menu *menu, int slot, char *text, size_t cap)
+{
+    const int first = rt_keymap_first(slot);
+    const RtKeymapSlot *slots = rt_keymap_slots(NULL);
+
+    if ((first == RT_KEYMAP_NONE) && (slots[slot].mods != (unsigned)RT_MOD_ALT))
+    {
+        (void)snprintf(text, cap, "as the terminal sends it");
+        return;
+    }
+    key_text(menu, first, text, cap);
+}
+
+/* What a slot sends now: the key of the map, or the key at first. */
+static void slot_text(const Menu *menu, int slot, char *text, size_t cap)
+{
+    const int key = menu->settings.keys.key[slot];
+
+    if (key == RT_KEYMAP_DEFAULT)
+    {
+        first_text(menu, slot, text, cap);
+        return;
+    }
+    key_text(menu, key, text, cap);
+}
+
 /* A TDV key with the keys of the PC that send it, in two columns. */
 static void send_text(const Menu *menu, int key, char *text, size_t cap)
 {
@@ -288,10 +316,9 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
         send_text(menu, item, text, cap);
         break;
     case MENU_PAGE_ALT:
-        key_text(menu, rt_keymap_alt(&menu->settings.keys, slot[item].host, false), key,
-                 sizeof key);
-        (void)snprintf(text, cap, "Alt+%-10s %s%s", slot[item].name, key,
-                       (menu->settings.keys.alt[item] != RT_KEYMAP_DEFAULT) ? "  (changed)" : "");
+        slot_text(menu, item, key, sizeof key);
+        (void)snprintf(text, cap, "%-14s %s%s", slot[item].name, key,
+                       (menu->settings.keys.key[item] != RT_KEYMAP_DEFAULT) ? "  (changed)" : "");
         break;
     case MENU_PAGE_ALT_PICK:
         if (item >= PICK_EXTRA)
@@ -299,7 +326,7 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
             key_text(menu, item - PICK_EXTRA, text, cap);
             break;
         }
-        key_text(menu, rt_keys_find_alt(slot[menu->slot].host, false), key, sizeof key);
+        first_text(menu, menu->slot, key, sizeof key);
         (void)snprintf(text, cap, (item == 0) ? "As at first: %s" : "No TDV key", key);
         break;
     case MENU_PAGE_HOSTS:
@@ -325,17 +352,10 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
 static const char *page_title(MenuPage page)
 {
     /* One per MenuPage, in its order. */
-    static const char *const k_titles[MENU_PAGE_QUIT + 1] = {"ndterm",
-                                                             "Connect",
-                                                             "Emulation",
-                                                             "Keyboard language",
-                                                             "Send a TDV key",
-                                                             "Config keys",
-                                                             "Alt key: pick a TDV key",
-                                                             "Hosts",
-                                                             "Host",
-                                                             "Statistics",
-                                                             "Disconnect and quit?"};
+    static const char *const k_titles[MENU_PAGE_QUIT + 1] = {
+        "ndterm",         "Connect",     "Emulation",           "Keyboard language",
+        "Send a TDV key", "Config keys", "Key: pick a TDV key", "Hosts",
+        "Host",           "Statistics",  "Disconnect and quit?"};
 
     return k_titles[((unsigned)page <= (unsigned)MENU_PAGE_QUIT) ? (unsigned)page : 0u];
 }

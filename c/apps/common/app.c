@@ -179,7 +179,7 @@ static void menu_action(App *app, MenuAction action)
         save_settings(app);
         break;
     case MENU_SET_ALT:
-        session->settings.keys.alt[app->menu.slot] = app->menu.key;
+        session->settings.keys.key[app->menu.slot] = app->menu.key;
         save_settings(app);
         break;
     case MENU_SAVE_HOSTS:

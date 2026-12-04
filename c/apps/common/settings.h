@@ -1,6 +1,6 @@
 /*
  * settings.h - what a user chooses in the menu and keeps for the next start: the terminal
- * model, the keyboard language and the ALT keys.
+ * model, the keyboard language and the keys that send another TDV key.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -11,11 +11,13 @@
  *   language = no              a code of rt_keys_language_code
  *   alt.H = HJELP              ALT and H sends HJELP; any name rt_keys_find_name knows, or a
  *   alt.Q = none               key number such as G53; "none": ALT and Q sends no TDV key
+ *   key.Home = G54             Home alone sends G54 (SLUTT); also End, PageUp, PageDown,
+ *   key.Shift+F1 = none        Insert, Delete and F1 to F11, alone or with Shift (rt_keymap.h)
  *   last = localhost 2323      the address of the last connect, as words of the command line
  *   host = nd100 | nd100 2323 | tdv2200 | no
  *                              a host of the menu's list: name, address, model, language
  *
- * Only ALT keys that differ from the table of the library (rt_keys_find_alt) are written. The
+ * Only keys that were changed are written. The
  * command line wins over the file. The file is read and written here; where it lives is given
  * by settings_path.
  */
@@ -46,7 +48,7 @@ typedef struct
 {
     RtModel model;
     RtLanguage language;
-    RtKeymap keys; /**< the ALT keys as Ronny set them; rt_keymap.h of the library */
+    RtKeymap keys; /**< the keys as Ronny set them; rt_keymap.h of the library */
     char last[SETTINGS_LAST_MAX + 1u]; /**< address of the last connect; empty: none yet */
     SettingsHost hosts[SETTINGS_HOSTS_MAX];
     int host_count;

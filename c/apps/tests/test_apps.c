@@ -523,13 +523,13 @@ static void test_settings_keep(void)
     in_use = saved;
     in_use.model = RT_MODEL_VT100;
     in_use.language = RT_LANG_SWEDISH;
-    in_use.keys.alt[0] = RT_KEYMAP_NONE;
+    in_use.keys.key[0] = RT_KEYMAP_NONE;
     in_use.host_count = 1;
     (void)snprintf(in_use.last, sizeof in_use.last, "nd100 23");
     settings_keep(&in_use, &saved);
     CHECK_INT(saved.model, RT_MODEL_TDV2200);
     CHECK_INT(saved.language, RT_LANG_USASCII);
-    CHECK_INT(saved.keys.alt[0], RT_KEYMAP_NONE);
+    CHECK_INT(saved.keys.key[0], RT_KEYMAP_NONE);
     CHECK_INT(saved.host_count, 1);
     CHECK_STR(saved.last, "nd100 23");
     settings_keep(NULL, &saved);
@@ -549,8 +549,8 @@ static void test_settings(void)
     CHECK_INT(rt_keymap_alt(&settings.keys, RT_HOST_F1, true), rt_keys_find_alt(RT_HOST_F1, true));
     settings.model = RT_MODEL_VT100;
     settings.language = RT_LANG_NORWEGIAN;
-    settings.keys.alt[0] = RT_KEYMAP_NONE;             /* Alt+H */
-    settings.keys.alt[1] = rt_keys_find_name("HJELP"); /* Alt+S */
+    settings.keys.key[0] = RT_KEYMAP_NONE;             /* Alt+H */
+    settings.keys.key[1] = rt_keys_find_name("HJELP"); /* Alt+S */
     (void)snprintf(settings.last, sizeof settings.last, "nd100 2323");
     settings.host_count = 1;
     (void)snprintf(settings.hosts[0].name, sizeof settings.hosts[0].name, "sintran");
@@ -566,9 +566,9 @@ static void test_settings(void)
     CHECK_INT(settings_load(&read, path, error, sizeof error), 0);
     CHECK_INT(read.model, RT_MODEL_VT100);
     CHECK_INT(read.language, RT_LANG_NORWEGIAN);
-    CHECK_INT(read.keys.alt[0], RT_KEYMAP_NONE);
-    CHECK_INT(read.keys.alt[1], rt_keys_find_name("HJELP"));
-    CHECK_INT(read.keys.alt[2], RT_KEYMAP_DEFAULT);
+    CHECK_INT(read.keys.key[0], RT_KEYMAP_NONE);
+    CHECK_INT(read.keys.key[1], rt_keys_find_name("HJELP"));
+    CHECK_INT(read.keys.key[2], RT_KEYMAP_DEFAULT);
     CHECK_STR(read.last, "nd100 2323");
     CHECK_INT(read.host_count, 1);
     CHECK_STR(read.hosts[0].name, "sintran");

@@ -221,12 +221,31 @@ static bool alt_key(Session *session, int host, unsigned mods)
     return true;
 }
 
+/* A key of the host alone, or with SHIFT, on a TDV that the settings give another TDV key, or
+ * none. Returns false for a key the settings leave as it is. */
+static bool plain_key(Session *session, int host, unsigned mods)
+{
+    const unsigned held = mods & (RT_MOD_SHIFT | RT_MOD_CTRL | RT_MOD_ALT | RT_MOD_META);
+    const int key = rt_keymap_plain(&session->settings.keys, host, held);
+
+    if ((session->settings.model != RT_MODEL_TDV2200) || (key == RT_KEYMAP_DEFAULT))
+    {
+        return false;
+    }
+    if (key != RT_KEYMAP_NONE)
+    {
+        session_press(session, key, 0u); /* the TDV key alone: SHIFT picked the slot */
+    }
+    return true;
+}
+
 bool session_key(Session *session, int host, unsigned mods)
 {
     uint8_t bytes[RT_KEYS_MAX];
     RtKeyPress press = {.bytes = RT_KEYS_E_UNKNOWN};
 
-    if ((session == NULL) || (session->term == NULL) || alt_key(session, host, mods))
+    if ((session == NULL) || (session->term == NULL) || alt_key(session, host, mods) ||
+        plain_key(session, host, mods))
     {
         return false;
     }

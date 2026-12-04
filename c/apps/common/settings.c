@@ -196,7 +196,6 @@ int settings_load(AppSettings *settings, const char *path, char *error, size_t c
     return result;
 }
 
-/* Make every folder on the way to a file; those that are there already are left. */
 /* One folder; Windows has _mkdir without the mode of POSIX mkdir. */
 static int make_folder(const char *folder)
 {
@@ -207,6 +206,7 @@ static int make_folder(const char *folder)
 #endif
 }
 
+/* Make every folder on the way to a file; those that are there already are left. */
 static int make_folder_of(const char *path)
 {
     char folder[LINE_MAX_BYTES * 2];
