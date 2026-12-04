@@ -209,7 +209,8 @@ To do, in the order Ronny chose on 4 December 2026 (font and size first):
        - colours of the C# brush sets (normal / pressed): white 245,245,240 / 200,200,195,
          orange 230,195,120 / 190,155,80, brown 170,130,85 / 130,90,50.
        - Test: a PC key lights the expected TDV keys, and the timer puts them back.
-4. [ ] **The TDV keyboard also in VT100 mode** (Ronny, 4 December 2026: no VT100 keyboard for
+4. [x] **The TDV keyboard also in VT100 mode** (done: b2a8de7 library and test, and the ndtermx
+       commit after it) (Ronny, 4 December 2026: no VT100 keyboard for
        now). It shows where the special characters are when the PC keyboard has another
        layout: a key that types a character types it on the VT100 (as `session_text`); a key
        with no VT100 meaning (HJELP, PUSH keys) sends nothing. The C# RetroTerm has no VT100
