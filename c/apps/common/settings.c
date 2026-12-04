@@ -16,16 +16,6 @@
 
 #define LINE_MAX_BYTES 256
 
-// clang-format off
-static const SettingsAltSlot k_slots[SETTINGS_ALT_SLOTS] = {
-    {'H', "H"}, {'S', "S"}, {'U', "U"}, {'P', "P"}, {'K', "K"}, {'V', "V"}, {'D', "D"},
-    {'F', "F"}, {'M', "M"}, {'A', "A"}, {'L', "L"}, {'R', "R"}, {'E', "E"}, {'W', "W"},
-    {'J', "J"}, {'I', "I"}, {'X', "X"}, {'B', "B"}, {'Q', "Q"}, {'T', "T"},
-    {RT_HOST_BACKSPACE, "Backspace"}, {RT_HOST_DELETE, "Delete"},
-    {RT_HOST_PAGEUP, "PageUp"}, {RT_HOST_PAGEDOWN, "PageDown"},
-};
-// clang-format on
-
 void settings_defaults(AppSettings *settings)
 {
     if (settings == NULL)
@@ -36,58 +26,7 @@ void settings_defaults(AppSettings *settings)
     settings->language = RT_LANG_USASCII;
     settings->last[0] = '\0';
     settings->host_count = 0;
-    for (int i = 0; i < SETTINGS_ALT_SLOTS; i++)
-    {
-        settings->alt[i] = SETTINGS_ALT_DEFAULT;
-    }
-}
-
-const SettingsAltSlot *settings_alt_slots(int *count)
-{
-    if (count != NULL)
-    {
-        *count = SETTINGS_ALT_SLOTS;
-    }
-    return k_slots;
-}
-
-static int slot_of_host(int host)
-{
-    for (int i = 0; i < SETTINGS_ALT_SLOTS; i++)
-    {
-        if (k_slots[i].host == host)
-        {
-            return i;
-        }
-    }
-    return -1;
-}
-
-static int slot_of_name(const char *name)
-{
-    for (int i = 0; i < SETTINGS_ALT_SLOTS; i++)
-    {
-        if (strcasecmp(k_slots[i].name, name) == 0)
-        {
-            return i;
-        }
-    }
-    return -1;
-}
-
-int settings_alt_key(const AppSettings *settings, int host, bool shift)
-{
-    const int slot = (!shift && (settings != NULL)) ? slot_of_host(host) : -1;
-    const int key = (slot >= 0) ? settings->alt[slot] : SETTINGS_ALT_DEFAULT;
-
-    if (key != SETTINGS_ALT_DEFAULT)
-    {
-        return key;
-    }
-    /* Keys without a slot (F1 to F8, 1 to 8: the PUSH keys) always have the library's meaning. */
-    const int library = rt_keys_find_alt(host, shift);
-
-    return (library >= 0) ? library : SETTINGS_ALT_NONE;
+    rt_keymap_defaults(&settings->keys);
 }
 
 void settings_keep(const AppSettings *in_use, AppSettings *saved)
@@ -119,18 +58,6 @@ static char *trim(char *text)
     }
     *end = '\0';
     return text;
-}
-
-/* A key by name or number; SETTINGS_ALT_NONE for "none"; RT_KEYS_E_UNKNOWN otherwise. */
-static int key_of(const char *value)
-{
-    if (strcasecmp(value, "none") == 0)
-    {
-        return SETTINGS_ALT_NONE;
-    }
-    const int by_name = rt_keys_find_name(value);
-
-    return (by_name >= 0) ? by_name : rt_keys_find_grid(value);
 }
 
 static bool model_of(const char *value, RtModel *model)
@@ -220,15 +147,7 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     {
         return language_of(value, &settings->language);
     }
-    const int slot = (strncmp(name, "alt.", 4u) == 0) ? slot_of_name(&name[4]) : -1;
-    const int key = key_of(value);
-
-    if ((slot < 0) || ((key < 0) && (key != SETTINGS_ALT_NONE)))
-    {
-        return false;
-    }
-    settings->alt[slot] = key;
-    return true;
+    return rt_keymap_take(&settings->keys, name, value) == 0; /* alt.H = G53 */
 }
 
 int settings_load(AppSettings *settings, const char *path, char *error, size_t cap)
@@ -324,21 +243,13 @@ int settings_save(const AppSettings *settings, const char *path)
                       (host->model == RT_MODEL_VT100) ? "vt100" : "tdv2200",
                       rt_keys_language_code(host->language));
     }
-    for (int i = 0; i < SETTINGS_ALT_SLOTS; i++)
+    for (int i = 0; i < RT_KEYMAP_SLOTS; i++)
     {
-        const RtKeyInfo *info = rt_keys_info(settings->alt[i]);
+        char line[64];
 
-        if (settings->alt[i] == SETTINGS_ALT_NONE)
+        if (rt_keymap_line(&settings->keys, i, line, sizeof line) > 0u)
         {
-            (void)fprintf(file, "alt.%s = none\n", k_slots[i].name);
-        }
-        else if (info != NULL)
-        {
-            (void)fprintf(file, "alt.%s = %s\n", k_slots[i].name, info->grid);
-        }
-        else
-        {
-            /* the library's key: not written */
+            (void)fprintf(file, "%s\n", line);
         }
     }
     return (fclose(file) == 0) ? 0 : -1;

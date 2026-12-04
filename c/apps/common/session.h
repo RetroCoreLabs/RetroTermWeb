@@ -12,7 +12,7 @@
  * SHIFT, CTRL, CAPS and LOCK are the window's business, and LOCAL, the printer and the menu of
  * the TDV are not done.
  *
- * ALT and a key of the host sends the TDV key that the settings give (settings_alt_key), in
+ * ALT and a key of the host sends the TDV key that the settings give (rt_keymap_alt), in
  * Extended Control Mode as the library does for its own ALT table (alt_press in keys_tdv.c).
  *
  * One Session is used by one thread.

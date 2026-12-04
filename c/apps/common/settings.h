@@ -25,11 +25,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "retroterm/rt_keymap.h"
 #include "retroterm/rt_keys.h"
 
-#define SETTINGS_ALT_DEFAULT (-2) /**< the key of the library's table */
-#define SETTINGS_ALT_NONE    (-1) /**< no TDV key */
-#define SETTINGS_ALT_SLOTS   24   /**< keys of the host that can be given an ALT meaning */
 #define SETTINGS_LAST_MAX    120u /**< longest last address, without the NUL */
 #define SETTINGS_HOSTS_MAX   16   /**< hosts in the list */
 #define SETTINGS_NAME_MAX    24u  /**< longest name of a host, without the NUL */
@@ -43,19 +41,12 @@ typedef struct
     RtLanguage language;
 } SettingsHost;
 
-/** One key of the host that ALT can be held with. */
-typedef struct
-{
-    int host;         /**< RT_HOST_ code, or the upper case ASCII code of a letter or digit */
-    const char *name; /**< as in the file and the menu: "H", "5", "F1", "Backspace" */
-} SettingsAltSlot;
-
 /** The settings. */
 typedef struct
 {
     RtModel model;
     RtLanguage language;
-    int alt[SETTINGS_ALT_SLOTS]; /**< by slot: SETTINGS_ALT_DEFAULT, SETTINGS_ALT_NONE or a key */
+    RtKeymap keys; /**< the ALT keys as Ronny set them; rt_keymap.h of the library */
     char last[SETTINGS_LAST_MAX + 1u]; /**< address of the last connect; empty: none yet */
     SettingsHost hosts[SETTINGS_HOSTS_MAX];
     int host_count;
@@ -67,24 +58,6 @@ typedef struct
  * @param settings Set.
  */
 void settings_defaults(AppSettings *settings);
-
-/**
- * @brief The keys of the host that ALT can be held with, in the order of the menu.
- * @param count Set to their number, SETTINGS_ALT_SLOTS.
- * @return The table.
- */
-const SettingsAltSlot *settings_alt_slots(int *count);
-
-/**
- * @brief The TDV key that ALT and a key of the host sends. The settings change ALT without
- *        SHIFT only; ALT and SHIFT always have the meaning of the library (F1 to F8: PUSH keys
- *        9 to 16, as in the C# emulator).
- * @param settings The settings.
- * @param host     RT_HOST_ code, or the upper case ASCII code of a letter or digit.
- * @param shift    SHIFT is held.
- * @return The key, or SETTINGS_ALT_NONE.
- */
-int settings_alt_key(const AppSettings *settings, int host, bool shift);
 
 /**
  * @brief Take into the saved settings what changed in the settings in use, except the model and

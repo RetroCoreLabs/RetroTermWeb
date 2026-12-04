@@ -200,7 +200,7 @@ static bool alt_key(Session *session, int host, unsigned mods)
     {
         return false;
     }
-    const int key = settings_alt_key(&session->settings, host, (mods & RT_MOD_SHIFT) != 0u);
+    const int key = rt_keymap_alt(&session->settings.keys, host, (mods & RT_MOD_SHIFT) != 0u);
 
     if (key < 0)
     {

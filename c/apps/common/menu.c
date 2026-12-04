@@ -128,7 +128,7 @@ static int item_count(const Menu *menu)
 {
     int slots = 0;
 
-    (void)settings_alt_slots(&slots);
+    (void)rt_keymap_slots(&slots);
     switch (menu->page)
     {
     case MENU_PAGE_MAIN:
@@ -157,82 +157,11 @@ static int item_count(const Menu *menu)
     }
 }
 
-/* Keys of the PC that stand for a TDV key, by rt_keys_find_host, with the names shown. */
-// clang-format off
-static const struct
-{
-    int host;
-    const char *name;
-} k_pc_keys[] = {
-    {RT_HOST_ESCAPE, "Esc"},       {RT_HOST_TAB, "Tab"},         {RT_HOST_RETURN, "Return"},
-    {RT_HOST_BACKSPACE, "Backspace"}, {RT_HOST_INSERT, "Insert"}, {RT_HOST_DELETE, "Delete"},
-    {RT_HOST_HOME, "Home"},        {RT_HOST_END, "End"},         {RT_HOST_PAGEUP, "PageUp"},
-    {RT_HOST_PAGEDOWN, "PageDown"}, {RT_HOST_UP, "Up"},          {RT_HOST_DOWN, "Down"},
-    {RT_HOST_LEFT, "Left"},        {RT_HOST_RIGHT, "Right"},     {RT_HOST_PRINT, "PrintScreen"},
-    {RT_HOST_F1, "F1"},     {RT_HOST_F1 + 1, "F2"}, {RT_HOST_F1 + 2, "F3"}, {RT_HOST_F1 + 3, "F4"},
-    {RT_HOST_F1 + 4, "F5"}, {RT_HOST_F1 + 5, "F6"}, {RT_HOST_F1 + 6, "F7"}, {RT_HOST_F1 + 7, "F8"},
-};
-// clang-format on
-
-/* Add a name to a list of names separated by blanks. */
-static void add_name(char *text, size_t cap, const char *name)
-{
-    const size_t used = strlen(text);
-
-    (void)snprintf(&text[used], cap - used, "%s%s", (used > 0u) ? " " : "", name);
-}
-
-/* The keys of the PC that send a TDV key: plain PC keys, then ALT with a key. */
-static void sent_by(const Menu *menu, int key, char *text, size_t cap)
-{
-    char name[24];
-    int slots = 0;
-    const SettingsAltSlot *slot = settings_alt_slots(&slots);
-
-    text[0] = '\0';
-    for (size_t i = 0u; i < (sizeof k_pc_keys / sizeof k_pc_keys[0]); i++)
-    {
-        if (rt_keys_find_host(k_pc_keys[i].host) == key)
-        {
-            add_name(text, cap, k_pc_keys[i].name);
-        }
-    }
-    for (int i = 0; i < slots; i++)
-    {
-        if (settings_alt_key(&menu->settings, slot[i].host, false) == key)
-        {
-            (void)snprintf(name, sizeof name, "Alt+%s", slot[i].name);
-            add_name(text, cap, name);
-        }
-    }
-    /* The PUSH keys of the library: Alt+1 to Alt+8 and Alt+F1 to Alt+F8. */
-    for (int i = 0; i < 8; i++)
-    {
-        if (rt_keys_find_alt('1' + i, false) == key)
-        {
-            (void)snprintf(name, sizeof name, "Alt+%d Alt+F%d", i + 1, i + 1);
-            add_name(text, cap, name);
-        }
-    }
-}
-
 /* "G53  HJELP" for a key, with the label of the key top in the language when it differs;
- * "-" for none. */
+ * "-" for none. The text is the library's, shared with sintranx. */
 static void key_text(const Menu *menu, int key, char *text, size_t cap)
 {
-    const RtKeyInfo *info = rt_keys_info(key);
-    RtKeyLabel label = {0};
-
-    if (info == NULL)
-    {
-        (void)snprintf(text, cap, "-");
-        return;
-    }
-    const bool labelled = (rt_keys_label(key, menu->settings.language, &label) == 1) &&
-                          (label.primary != NULL) && (strcmp(label.primary, info->name) != 0);
-
-    (void)snprintf(text, cap, "%-4s %s%s%s%s", info->grid, info->name, labelled ? " (" : "",
-                   labelled ? label.primary : "", labelled ? ")" : "");
+    (void)rt_keymap_title(key, menu->settings.language, text, cap);
 }
 
 /* A TDV key with the keys of the PC that send it, in two columns. */
@@ -242,7 +171,7 @@ static void send_text(const Menu *menu, int key, char *text, size_t cap)
     char keys[TEXT_MAX];
 
     key_text(menu, key, name, sizeof name);
-    sent_by(menu, key, keys, sizeof keys);
+    (void)rt_keymap_sent_by(&menu->settings.keys, key, keys, sizeof keys);
     (void)snprintf(text, cap, "%-26s %s", name, keys);
 }
 
@@ -340,7 +269,7 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
 {
     char key[TEXT_MAX];
     int slots = 0;
-    const SettingsAltSlot *slot = settings_alt_slots(&slots);
+    const RtKeymapSlot *slot = rt_keymap_slots(&slots);
 
     switch (menu->page)
     {
@@ -359,9 +288,9 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
         send_text(menu, item, text, cap);
         break;
     case MENU_PAGE_ALT:
-        key_text(menu, settings_alt_key(&menu->settings, slot[item].host, false), key, sizeof key);
+        key_text(menu, rt_keymap_alt(&menu->settings.keys, slot[item].host, false), key, sizeof key);
         (void)snprintf(text, cap, "Alt+%-10s %s%s", slot[item].name, key,
-                       (menu->settings.alt[item] != SETTINGS_ALT_DEFAULT) ? "  (changed)" : "");
+                       (menu->settings.keys.alt[item] != RT_KEYMAP_DEFAULT) ? "  (changed)" : "");
         break;
     case MENU_PAGE_ALT_PICK:
         if (item >= PICK_EXTRA)
@@ -616,8 +545,8 @@ static MenuAction take(Menu *menu)
         return MENU_QUIT;
     case MENU_PAGE_ALT_PICK:
     default:
-        menu->key = (menu->selected == 0)   ? SETTINGS_ALT_DEFAULT
-                    : (menu->selected == 1) ? SETTINGS_ALT_NONE
+        menu->key = (menu->selected == 0)   ? RT_KEYMAP_DEFAULT
+                    : (menu->selected == 1) ? RT_KEYMAP_NONE
                                             : (menu->selected - PICK_EXTRA);
         go(menu, MENU_PAGE_ALT, menu->slot);
         return MENU_SET_ALT;
