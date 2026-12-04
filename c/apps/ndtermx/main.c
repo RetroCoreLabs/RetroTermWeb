@@ -52,7 +52,10 @@ typedef enum
 
 #define BUTTONS_TEXT " [ Menu F12 ]  [ Keyboard F11 ]  [ Disconnect ]  [ Quit Ctrl+F12 ]"
 
-/* A VT100 of the library that some text is written into and drawn from. */
+/* A VT100 of the library that some text is written into, drawn with the TDV ROM font (8 x 14)
+ * so that the menu, the status line and the buttons match the terminal screen (Ronny,
+ * 4 December 2026; a TrueType font may come later). The VT100 reads the ANSI text of menu.c; the
+ * TDV font has every box drawing character that text uses. */
 typedef struct
 {
     RtTerm *term;
@@ -116,8 +119,15 @@ static SDL_Texture *make_texture(SDL_Renderer *renderer, const RtSurface *surfac
     return texture;
 }
 
-/* A VT100 for text, drawn at a scale; false without memory or texture. */
-static bool make_layer(SDL_Renderer *renderer, Layer *layer, int scale_y)
+/* Draw the copy of a layer's VT100 with the TDV font: the renderer takes the font of the model
+ * in the copy, and the TDV font finds a glyph by the Unicode character of each cell. */
+static void use_tdv_font(Layer *layer)
+{
+    layer->screen.model = RT_MODEL_TDV2200;
+}
+
+/* A VT100 for text, drawn with the TDV font; false without memory or texture. */
+static bool make_layer(SDL_Renderer *renderer, Layer *layer)
 {
     int width = 0;
     int height = 0;
@@ -127,9 +137,9 @@ static bool make_layer(SDL_Renderer *renderer, Layer *layer, int scale_y)
     {
         return false;
     }
-    layer->look = rt_render_look(RT_MODEL_VT100);
-    layer->look.scale_y = scale_y;
+    layer->look = rt_render_look(RT_MODEL_TDV2200);
     (void)rt_term_copy(layer->term, &layer->screen);
+    use_tdv_font(layer);
     rt_render_size(&layer->screen, &layer->look, &width, &height);
     layer->surface = make_surface(width, height);
     layer->texture =
@@ -155,6 +165,7 @@ static void paint_layer(Layer *layer, const char *text, size_t length)
     rt_term_feed(layer->term, (const uint8_t *)k_clear, sizeof k_clear - 1u);
     rt_term_feed(layer->term, (const uint8_t *)text, length);
     (void)rt_term_copy(layer->term, &layer->screen);
+    use_tdv_font(layer);
     memset(&layer->painter, 0, sizeof layer->painter); /* small: drawn whole each time */
     (void)rt_render_paint(&layer->painter, &layer->screen, &layer->look, &layer->surface, NULL);
 }
@@ -225,15 +236,15 @@ static bool open_window(Window *w)
     /* Room for 132 columns of a VT100 (8 x 20 cells) and for 25 rows of a TDV (8 x 14). */
     w->surface = make_surface(RT_MAX_COLS * 8, 25 * 20);
     w->window = SDL_CreateWindow(PROGRAM, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640 * 2,
-                                 (350 + (BAR_ROWS * 20)) * 2, SDL_WINDOW_RESIZABLE);
+                                 (350 + (BAR_ROWS * 14)) * 2, SDL_WINDOW_RESIZABLE);
     w->renderer = (w->window != NULL) ? SDL_CreateRenderer(w->window, -1, 0) : NULL;
     if ((w->renderer == NULL) || (w->surface.pixels == NULL))
     {
         return false;
     }
     w->texture = make_texture(w->renderer, &w->surface);
-    if ((w->texture == NULL) || !make_layer(w->renderer, &w->bar, 2) ||
-        !make_layer(w->renderer, &w->overlay, 1) ||
+    if ((w->texture == NULL) || !make_layer(w->renderer, &w->bar) ||
+        !make_layer(w->renderer, &w->overlay) ||
         (SDL_SetTextureBlendMode(w->overlay.texture, SDL_BLENDMODE_BLEND) != 0))
     {
         return false;

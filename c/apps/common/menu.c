@@ -805,6 +805,28 @@ static void box_row(Writer *w, int row, int col, int width, const char *text, bo
     writer_text(w, ESC_TEXT "[0;1;37;44m " FRAME_V);
 }
 
+/* The help line at the foot of a page: a bar of black on cyan across the inside of the frame,
+ * so it is never taken for a menu row (white on blue) or the chosen row (black on white).
+ * Ronny, 4 December 2026. The help texts are ASCII, one byte a column. */
+static void box_footer(Writer *w, int row, int col, int width, const char *text)
+{
+    const int room = width - 2;
+    int used = 0;
+
+    writer_cursor(w, row, col);
+    writer_text(w, ESC_TEXT "[0;1;37;44m" FRAME_V ESC_TEXT "[0;30;46m ");
+    used++;
+    for (; (text[used - 1] != '\0') && (used < room); used++)
+    {
+        writer_bytes(w, &text[used - 1], 1u);
+    }
+    for (; used < room; used++)
+    {
+        writer_text(w, " ");
+    }
+    writer_text(w, ESC_TEXT "[0;1;37;44m" FRAME_V);
+}
+
 static void box_edge(Writer *w, int row, int col, int width, const char *title)
 {
     const bool top = (title != NULL);
@@ -876,10 +898,9 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
         row++;
     }
     box_row(&w, row, col, width, menu->message, false);
-    box_row(&w, row + 1, col, width,
-            (menu->page == MENU_PAGE_CONNECT) ? "Return: connect   Esc: back   F12: close"
-                                              : "Up/Down, Return   Esc: back   F12: close",
-            false);
+    box_footer(&w, row + 1, col, width,
+               (menu->page == MENU_PAGE_CONNECT) ? "Return: connect   Esc: back   F12: close"
+                                                 : "Up/Down, Return   Esc: back   F12: close");
     box_edge(&w, row + 2, col, width, NULL);
     writer_text(&w, ESC_TEXT "[0m");
     return w.full ? 0u : w.used;

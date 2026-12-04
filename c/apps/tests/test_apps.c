@@ -375,6 +375,7 @@ static void test_menu_quit_stats(void)
     menu_stat(&menu, "Keys sent : 12");
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Keys sent : 12") != NULL);
+    CHECK(strstr(box, "\x1b[0;30;46m Up/Down, Return") != NULL); /* help line: its own bar */
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
     CHECK_INT(menu.selected, 8); /* back on Statistics */
