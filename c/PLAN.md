@@ -166,6 +166,19 @@ Not touched: the generated files and the ROM font data, apart from the name of a
 - [ ] `--shot` writes the picture; compared with `rt_dump` of the same bytes
 - [ ] By hand: the same two hosts as phase 4
 
+## Phase 5b - AI access to ndterm (after ndtermx; Ronny, 4 December 2026)
+
+- [ ] MCP tools with the names and arguments of the C# RetroTerm MCP server, only those ndterm
+      can carry out: terminal_connect, terminal_send, terminal_sendkey, terminal_readscreen,
+      terminal_waitfor, terminal_disconnect
+- [ ] terminal_readscreen gives more than text: per row the line size and runs of attributes
+      (protected, field, reverse, low, blink, underline), the cursor, the lamps; a TDV picture
+      without Unicode as its character set and code
+- [ ] Open: MCP over stdio (ndterm --mcp, no drawing) or over HTTP on 127.0.0.1 while the window
+      is drawn. Ronny asked what it gives over a telnet client: an AI with expect sees escape
+      codes, not the screen; worth it only for AI testing of TDV screen programs on Linux
+      without a window
+
 ## Phase 6 - SSH
 
 - [ ] git submodule `external/libssh2`, built by CMake with its tests and examples off
