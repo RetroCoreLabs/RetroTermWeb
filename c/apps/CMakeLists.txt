@@ -145,5 +145,14 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
             target_link_libraries(test_key_font PRIVATE SDL2::SDL2main)
         endif()
         add_test(NAME key_font COMMAND test_key_font)
+        # --shot of ndtermx and rt_dump, fed the same bytes, give the same picture (PLAN item 7).
+        if(RT_DUMP) # the target is made in c/CMakeLists.txt after this folder
+            add_test(NAME shot
+                     COMMAND ${CMAKE_COMMAND} -DNDTERMX=$<TARGET_FILE:ndtermx>
+                             -DRT_DUMP=$<TARGET_FILE:rt_dump>
+                             -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/tests/shot_input.txt
+                             -DOUT=${CMAKE_CURRENT_BINARY_DIR}/shot
+                             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/compare_shot.cmake)
+        endif()
     endif()
 endif()

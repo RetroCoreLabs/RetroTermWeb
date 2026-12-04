@@ -335,6 +335,53 @@ static void make_look(Window *w)
     w->colours = w->app.session.settings.colours;
 }
 
+/* --shot: the screen as ndtermx draws it (colours and screen font of the settings) at scale 1
+ * and time 0, as rt_dump draws it, written as P6 PPM. No window is opened, so it also runs where
+ * there is no display. False when the picture can not be made or written. */
+static bool shoot(Window *w, const char *path)
+{
+    const RtCellFont cell_font = {screen_font_draw, NULL};
+    RtPainter painter;
+    int width = 0;
+    int height = 0;
+    bool ok = false;
+
+    make_look(w);
+    const bool ttf =
+        (key_font_open() == 0) && (screen_font_choose(w->app.session.settings.font) == 1);
+    const RtPaint job = {.font = ttf ? &cell_font : NULL};
+
+    memset(&painter, 0, sizeof painter);
+    (void)rt_term_copy(w->app.session.term, &w->screen);
+    rt_render_size(&w->screen, &w->look, &width, &height);
+    RtSurface surface = make_surface(width, height);
+    FILE *f = (surface.pixels != NULL) ? fopen(path, "wb") : NULL;
+
+    if ((f != NULL) && (rt_render_paint(&painter, &w->screen, &w->look, &surface, &job) >= 0))
+    {
+        ok = fprintf(f, "P6\n%d %d\n255\n", width, height) > 0;
+        for (int y = 0; ok && (y < height); y++)
+        {
+            const uint32_t *row = (const uint32_t *)(const void *)((const uint8_t *)surface.pixels +
+                                                                   ((size_t)y * surface.stride));
+
+            for (int x = 0; ok && (x < width); x++)
+            {
+                const uint8_t rgb[3] = {(uint8_t)((row[x] >> 16u) & 0xFFu),
+                                        (uint8_t)((row[x] >> 8u) & 0xFFu),
+                                        (uint8_t)(row[x] & 0xFFu)};
+
+                ok = fwrite(rgb, 1, sizeof rgb, f) == sizeof rgb;
+            }
+        }
+    }
+    ok = (f != NULL) && (fclose(f) == 0) && ok;
+    free(surface.pixels);
+    screen_font_close();
+    key_font_close();
+    return ok;
+}
+
 static bool open_window(Window *w)
 {
     int width = 0;
@@ -1121,6 +1168,17 @@ int main(int argc, char **argv)
     if (error[0] != '\0')
     {
         (void)fprintf(stderr, "%s: %s; the line is left out\n", PROGRAM, error);
+    }
+    if (options.shot != NULL)
+    {
+        const bool shot = shoot(&w, options.shot);
+
+        if (!shot)
+        {
+            (void)fprintf(stderr, "%s: --shot: %s can not be written\n", PROGRAM, options.shot);
+        }
+        app_stop(&w.app);
+        return shot ? 0 : 1;
     }
     const bool ok = open_window(&w) && run(&w);
 

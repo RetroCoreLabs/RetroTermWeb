@@ -1,0 +1,4 @@
+Plain text
+[4mUnderlined[0m [7mInverse[0m
+[1mBold[0m and [5mblink[0m
+[10;5H#6Wide line
