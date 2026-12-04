@@ -16,7 +16,8 @@
 #define BOX_WIDTH  76 /* columns of the box with its frame, when the window is wide enough */
 #define TEXT_MAX   160u
 #define PAGE_STEP  10 /* items moved by Page Up and Page Down */
-#define MAIN_ITEMS 7
+#define MAIN_ITEMS 8
+#define HOST_ITEMS 6
 #define PICK_EXTRA 2 /* the first items of the ALT pick page: the library's key, and none */
 #define ESC_TEXT   "\x1b"
 #define FRAME_H    "\xe2\x94\x80" /* box drawing: light horizontal */
@@ -26,10 +27,22 @@
 #define FRAME_BL   "\xe2\x94\x94"
 #define FRAME_BR   "\xe2\x94\x98"
 
+/* The items of the page of one host, in this order. */
+enum
+{
+    HOST_CONNECT,
+    HOST_NAME,
+    HOST_ADDRESS,
+    HOST_MODEL,
+    HOST_LANGUAGE,
+    HOST_DELETE
+};
+
 /* The items of the first page, in this order. */
 enum
 {
     ITEM_CONNECT,
+    ITEM_HOSTS,
     ITEM_MODEL,
     ITEM_LANGUAGE,
     ITEM_SEND,
@@ -111,6 +124,10 @@ static int item_count(const Menu *menu)
         return slots;
     case MENU_PAGE_ALT_PICK:
         return PICK_EXTRA + rt_keys_count();
+    case MENU_PAGE_HOSTS:
+        return menu->settings.host_count + 1;
+    case MENU_PAGE_HOST:
+        return HOST_ITEMS;
     case MENU_PAGE_CONNECT:
     default:
         return 0;
@@ -213,6 +230,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
     case ITEM_CONNECT:
         (void)snprintf(text, cap, "%s", menu->connected ? "Disconnect" : "Connect ...");
         break;
+    case ITEM_HOSTS:
+        (void)snprintf(text, cap, "Hosts ...");
+        break;
     case ITEM_MODEL:
         (void)snprintf(text, cap, "%-17s : %s", "Emulation", model_name(menu->settings.model));
         break;
@@ -232,6 +252,56 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
     case ITEM_QUIT:
     default:
         (void)snprintf(text, cap, "Quit ndterm");
+        break;
+    }
+}
+
+/* A row of the list of hosts. */
+static void hosts_item(const Menu *menu, int item, char *text, size_t cap)
+{
+    if (item >= menu->settings.host_count)
+    {
+        (void)snprintf(text, cap, "Add a host ...");
+        return;
+    }
+    const SettingsHost *host = &menu->settings.hosts[item];
+
+    (void)snprintf(text, cap, "%-14.14s %-26.26s %-8s %s", host->name, host->address,
+                   model_name(host->model), menu_language_name(host->language));
+}
+
+/* A row of the page of one host; the row being typed shows the line. */
+static void host_item(const Menu *menu, int item, char *text, size_t cap)
+{
+    static const char *const k_labels[HOST_ITEMS] = {
+        "", "Name", "Address", "Emulation", "Keyboard language", ""};
+    const SettingsHost *host = &menu->settings.hosts[menu->slot];
+
+    if ((menu->editing != 0) && (item == menu->editing))
+    {
+        (void)snprintf(text, cap, "%-17s > %s_", k_labels[item], menu->line);
+        return;
+    }
+    switch (item)
+    {
+    case HOST_CONNECT:
+        (void)snprintf(text, cap, "Connect");
+        break;
+    case HOST_NAME:
+        (void)snprintf(text, cap, "%-17s : %s", k_labels[item], host->name);
+        break;
+    case HOST_ADDRESS:
+        (void)snprintf(text, cap, "%-17s : %s", k_labels[item], host->address);
+        break;
+    case HOST_MODEL:
+        (void)snprintf(text, cap, "%-17s : %s", k_labels[item], model_name(host->model));
+        break;
+    case HOST_LANGUAGE:
+        (void)snprintf(text, cap, "%-17s : %s", k_labels[item], menu_language_name(host->language));
+        break;
+    case HOST_DELETE:
+    default:
+        (void)snprintf(text, cap, "Delete this host");
         break;
     }
 }
@@ -273,6 +343,12 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
         key_text(menu, rt_keys_find_alt(slot[menu->slot].host, false), key, sizeof key);
         (void)snprintf(text, cap, (item == 0) ? "As at first: %s" : "No TDV key", key);
         break;
+    case MENU_PAGE_HOSTS:
+        hosts_item(menu, item, text, cap);
+        break;
+    case MENU_PAGE_HOST:
+        host_item(menu, item, text, cap);
+        break;
     case MENU_PAGE_CONNECT:
     default:
         text[0] = '\0';
@@ -288,9 +364,11 @@ static const char *page_title(MenuPage page)
                                            "Keyboard language",
                                            "Send a TDV key",
                                            "Config keys",
-                                           "Alt key: pick a TDV key"};
+                                           "Alt key: pick a TDV key",
+                                           "Hosts",
+                                           "Host"};
 
-    return k_titles[((unsigned)page <= (unsigned)MENU_PAGE_ALT_PICK) ? (unsigned)page : 0u];
+    return k_titles[((unsigned)page <= (unsigned)MENU_PAGE_HOST) ? (unsigned)page : 0u];
 }
 
 /* Go to a page with an item chosen. */
@@ -313,6 +391,9 @@ static MenuAction take_main(Menu *menu)
         go(menu, MENU_PAGE_CONNECT, 0);
         (void)snprintf(menu->line, sizeof menu->line, "%s", menu->last);
         return MENU_NONE;
+    case ITEM_HOSTS:
+        go(menu, MENU_PAGE_HOSTS, 0);
+        return MENU_NONE;
     case ITEM_MODEL:
         go(menu, MENU_PAGE_MODEL, (menu->settings.model == RT_MODEL_VT100) ? 1 : 0);
         return MENU_NONE;
@@ -333,6 +414,109 @@ static MenuAction take_main(Menu *menu)
         menu->open = false;
         return MENU_QUIT;
     }
+}
+
+/* "Add a host": a new host with the last address and the model and language in use. */
+static MenuAction add_host(Menu *menu)
+{
+    AppSettings *s = &menu->settings;
+
+    if (s->host_count >= SETTINGS_HOSTS_MAX)
+    {
+        menu_message(menu, "the list is full");
+        return MENU_NONE;
+    }
+    SettingsHost *host = &s->hosts[s->host_count];
+
+    (void)snprintf(host->name, sizeof host->name, "host %d", s->host_count + 1);
+    (void)snprintf(host->address, sizeof host->address, "%s", menu->last);
+    host->model = s->model;
+    host->language = s->language;
+    menu->slot = s->host_count;
+    s->host_count++;
+    go(menu, MENU_PAGE_HOST, HOST_NAME);
+    menu->editing = HOST_NAME;
+    (void)snprintf(menu->line, sizeof menu->line, "%s", host->name);
+    return MENU_SAVE_HOSTS;
+}
+
+/* Return on the page of one host. */
+static MenuAction take_host(Menu *menu)
+{
+    AppSettings *s = &menu->settings;
+    SettingsHost *host = &s->hosts[menu->slot];
+
+    switch (menu->selected)
+    {
+    case HOST_CONNECT:
+        menu->open = false;
+        return MENU_CONNECT_HOST;
+    case HOST_NAME:
+    case HOST_ADDRESS:
+        menu->editing = menu->selected;
+        (void)snprintf(menu->line, sizeof menu->line, "%s",
+                       (menu->selected == HOST_NAME) ? host->name : host->address);
+        return MENU_NONE;
+    case HOST_MODEL:
+        host->model = (host->model == RT_MODEL_VT100) ? RT_MODEL_TDV2200 : RT_MODEL_VT100;
+        return MENU_SAVE_HOSTS;
+    case HOST_LANGUAGE:
+        host->language = (RtLanguage)(((int)host->language + 1) % (int)RT_LANG_COUNT);
+        return MENU_SAVE_HOSTS;
+    case HOST_DELETE:
+    default:
+        memmove(host, host + 1, (size_t)(s->host_count - menu->slot - 1) * sizeof *host);
+        s->host_count--;
+        go(menu, MENU_PAGE_HOSTS, (menu->slot < s->host_count) ? menu->slot : s->host_count);
+        return MENU_SAVE_HOSTS;
+    }
+}
+
+static MenuAction connect_key_line(Menu *menu, const KeyEvent *event);
+
+/* A key while the name or the address of a host is typed. */
+static MenuAction host_typing(Menu *menu, const KeyEvent *event)
+{
+    SettingsHost *host = &menu->settings.hosts[menu->slot];
+    const bool is_key = (event->kind == KEY_EVENT_KEY);
+
+    if (is_key && (event->host == RT_HOST_ESCAPE))
+    {
+        menu->editing = 0; /* the text stays as it was */
+        return MENU_NONE;
+    }
+    if (!is_key || (event->host != RT_HOST_RETURN))
+    {
+        const size_t limit = (menu->editing == HOST_NAME) ? SETTINGS_NAME_MAX : SETTINGS_LAST_MAX;
+        const size_t length = strlen(menu->line);
+
+        /* "|" would end the field in the settings file. */
+        if ((event->kind == KEY_EVENT_TEXT) && (event->codepoint == '|'))
+        {
+            return MENU_NONE;
+        }
+        if ((length >= limit) && (event->kind == KEY_EVENT_TEXT))
+        {
+            return MENU_NONE;
+        }
+        return connect_key_line(menu, event);
+    }
+    if (menu->line[0] == '\0')
+    {
+        menu_message(menu, "it can not be empty");
+        return MENU_NONE;
+    }
+    if (menu->editing == HOST_NAME)
+    {
+        /* Typing stops at SETTINGS_NAME_MAX characters; the length here says so to gcc. */
+        (void)snprintf(host->name, sizeof host->name, "%.*s", (int)SETTINGS_NAME_MAX, menu->line);
+    }
+    else
+    {
+        (void)snprintf(host->address, sizeof host->address, "%s", menu->line);
+    }
+    menu->editing = 0;
+    return MENU_SAVE_HOSTS;
 }
 
 /* Return on a page. */
@@ -360,6 +544,16 @@ static MenuAction take(Menu *menu)
         menu->slot = menu->selected;
         go(menu, MENU_PAGE_ALT_PICK, 0);
         return MENU_NONE;
+    case MENU_PAGE_HOSTS:
+        if (menu->selected >= menu->settings.host_count)
+        {
+            return add_host(menu);
+        }
+        menu->slot = menu->selected;
+        go(menu, MENU_PAGE_HOST, HOST_CONNECT);
+        return MENU_NONE;
+    case MENU_PAGE_HOST:
+        return take_host(menu);
     case MENU_PAGE_ALT_PICK:
     default:
         menu->key = (menu->selected == 0)   ? SETTINGS_ALT_DEFAULT
@@ -373,8 +567,8 @@ static MenuAction take(Menu *menu)
 /* Esc: one page back; from the first page the menu closes. */
 static MenuAction back(Menu *menu)
 {
-    static const int k_return_to[] = {0,         ITEM_CONNECT, ITEM_MODEL, ITEM_LANGUAGE,
-                                      ITEM_SEND, ITEM_ALT,     0};
+    static const int k_return_to[] = {
+        0, ITEM_CONNECT, ITEM_MODEL, ITEM_LANGUAGE, ITEM_SEND, ITEM_ALT, 0, ITEM_HOSTS, 0};
 
     if (menu->page == MENU_PAGE_MAIN)
     {
@@ -384,6 +578,11 @@ static MenuAction back(Menu *menu)
     if (menu->page == MENU_PAGE_ALT_PICK)
     {
         go(menu, MENU_PAGE_ALT, menu->slot);
+        return MENU_NONE;
+    }
+    if (menu->page == MENU_PAGE_HOST)
+    {
+        go(menu, MENU_PAGE_HOSTS, menu->slot);
         return MENU_NONE;
     }
     go(menu, MENU_PAGE_MAIN, k_return_to[menu->page]);
@@ -418,8 +617,8 @@ static void jump(Menu *menu, uint32_t letter)
     }
 }
 
-/* A key on the connect page: the typed line. */
-static MenuAction connect_key(Menu *menu, const KeyEvent *event)
+/* A key on a typed line: Backspace, or a printable ASCII character. */
+static MenuAction connect_key_line(Menu *menu, const KeyEvent *event)
 {
     const size_t length = strlen(menu->line);
 
@@ -466,6 +665,10 @@ MenuAction menu_event(Menu *menu, const KeyEvent *event)
         menu->open = false;
         return MENU_CLOSE;
     }
+    if ((menu->page == MENU_PAGE_HOST) && (menu->editing != 0))
+    {
+        return host_typing(menu, event);
+    }
     if (is_key && (event->host == RT_HOST_ESCAPE))
     {
         return back(menu);
@@ -476,7 +679,7 @@ MenuAction menu_event(Menu *menu, const KeyEvent *event)
     }
     if (menu->page == MENU_PAGE_CONNECT)
     {
-        return connect_key(menu, event);
+        return connect_key_line(menu, event);
     }
     if (is_key)
     {

@@ -12,6 +12,8 @@
  *   alt.H = HJELP              ALT and H sends HJELP; any name rt_keys_find_name knows, or a
  *   alt.Q = none               key number such as G53; "none": ALT and Q sends no TDV key
  *   last = localhost 2323      the address of the last connect, as words of the command line
+ *   host = nd100 | nd100 2323 | tdv2200 | no
+ *                              a host of the menu's list: name, address, model, language
  *
  * Only ALT keys that differ from the table of the library (rt_keys_find_alt) are written. The
  * command line wins over the file. The file is read and written here; where it lives is given
@@ -29,6 +31,17 @@
 #define SETTINGS_ALT_NONE    (-1) /**< no TDV key */
 #define SETTINGS_ALT_SLOTS   24   /**< keys of the host that can be given an ALT meaning */
 #define SETTINGS_LAST_MAX    120u /**< longest last address, without the NUL */
+#define SETTINGS_HOSTS_MAX   16   /**< hosts in the list */
+#define SETTINGS_NAME_MAX    24u  /**< longest name of a host, without the NUL */
+
+/** A host of the list: where it is and how its terminal is set. */
+typedef struct
+{
+    char name[SETTINGS_NAME_MAX + 1u];
+    char address[SETTINGS_LAST_MAX + 1u]; /**< words of the command line: "nd100 2323" */
+    RtModel model;
+    RtLanguage language;
+} SettingsHost;
 
 /** One key of the host that ALT can be held with. */
 typedef struct
@@ -44,6 +57,8 @@ typedef struct
     RtLanguage language;
     int alt[SETTINGS_ALT_SLOTS]; /**< by slot: SETTINGS_ALT_DEFAULT, SETTINGS_ALT_NONE or a key */
     char last[SETTINGS_LAST_MAX + 1u]; /**< address of the last connect; empty: none yet */
+    SettingsHost hosts[SETTINGS_HOSTS_MAX];
+    int host_count;
 } AppSettings;
 
 /**

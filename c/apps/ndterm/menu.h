@@ -1,6 +1,6 @@
 /*
  * menu.h - the box that F12 opens in ndterm: connect and disconnect, the terminal model, the
- * keyboard language, a TDV key or a break to send, and the ALT keys.
+ * keyboard language, a list of hosts, a TDV key or a break to send, and the ALT keys.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -33,7 +33,9 @@ typedef enum
     MENU_PAGE_LANGUAGE, /**< keyboard languages */
     MENU_PAGE_SEND,     /**< all keys of the TDV 2200 */
     MENU_PAGE_ALT,      /**< the keys that can be held with ALT, and what each sends */
-    MENU_PAGE_ALT_PICK  /**< the TDV key for one of them */
+    MENU_PAGE_ALT_PICK, /**< the TDV key for one of them */
+    MENU_PAGE_HOSTS,    /**< the hosts of the settings, and "Add a host" */
+    MENU_PAGE_HOST      /**< one host: connect, its name, address, model, language, delete */
 } MenuPage;
 
 /** What the program does after an event. */
@@ -48,6 +50,8 @@ typedef enum
     MENU_PRESS,        /**< press key; the menu closed */
     MENU_BREAK,        /**< send a break; the menu closed */
     MENU_SET_ALT,      /**< ALT and the key of slot sends key (or SETTINGS_ALT_DEFAULT, _NONE) */
+    MENU_SAVE_HOSTS,   /**< the hosts in settings changed: take them and keep them */
+    MENU_CONNECT_HOST, /**< connect to host number slot, with its model and language */
     MENU_QUIT          /**< end the program */
 } MenuAction;
 
@@ -67,7 +71,8 @@ typedef struct
     RtModel model;
     RtLanguage language;
     int key;
-    int slot;
+    int slot;    /**< ALT slot, or host number on the host pages */
+    int editing; /**< on the host page: the row whose text is typed in line; 0: none */
 } Menu;
 
 /**

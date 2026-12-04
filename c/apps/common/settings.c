@@ -35,6 +35,7 @@ void settings_defaults(AppSettings *settings)
     settings->model = RT_MODEL_TDV2200;
     settings->language = RT_LANG_USASCII;
     settings->last[0] = '\0';
+    settings->host_count = 0;
     for (int i = 0; i < SETTINGS_ALT_SLOTS; i++)
     {
         settings->alt[i] = SETTINGS_ALT_DEFAULT;
@@ -118,15 +119,82 @@ static int key_of(const char *value)
     return (by_name >= 0) ? by_name : rt_keys_find_grid(value);
 }
 
+static bool model_of(const char *value, RtModel *model)
+{
+    const bool vt100 = (strcasecmp(value, "vt100") == 0);
+
+    *model = vt100 ? RT_MODEL_VT100 : RT_MODEL_TDV2200;
+    return vt100 || (strcasecmp(value, "tdv2200") == 0);
+}
+
+static bool language_of(const char *value, RtLanguage *language)
+{
+    for (int i = 0; i < (int)RT_LANG_COUNT; i++)
+    {
+        if (strcasecmp(rt_keys_language_code((RtLanguage)i), value) == 0)
+        {
+            *language = (RtLanguage)i;
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Copy a text into a field; false when it is empty or does not fit. */
+static bool fill(char *field, size_t cap, const char *text)
+{
+    const int length = snprintf(field, cap, "%s", text);
+
+    return (length > 0) && ((size_t)length < cap);
+}
+
+/* "NAME | ADDRESS | MODEL | LANGUAGE" */
+static bool take_host(AppSettings *settings, char *value)
+{
+    char *parts[4];
+    char *rest = value;
+
+    if (settings->host_count >= SETTINGS_HOSTS_MAX)
+    {
+        return false;
+    }
+    for (int i = 0; i < 4; i++)
+    {
+        char *bar = strchr(rest, '|');
+
+        if ((bar == NULL) != (i == 3))
+        {
+            return false;
+        }
+        if (bar != NULL)
+        {
+            *bar = '\0';
+        }
+        parts[i] = trim(rest);
+        rest = (bar != NULL) ? (bar + 1) : rest;
+    }
+    SettingsHost *host = &settings->hosts[settings->host_count];
+
+    if (!fill(host->name, sizeof host->name, parts[0]) ||
+        !fill(host->address, sizeof host->address, parts[1]) || !model_of(parts[2], &host->model) ||
+        !language_of(parts[3], &host->language))
+    {
+        return false;
+    }
+    settings->host_count++;
+    return true;
+}
+
 /* One line "name = value". Returns false when it can not be read. */
-static bool take_line(AppSettings *settings, const char *name, const char *value)
+static bool take_line(AppSettings *settings, const char *name, char *value)
 {
     if (strcmp(name, "model") == 0)
     {
-        const bool vt100 = (strcasecmp(value, "vt100") == 0);
-
-        settings->model = vt100 ? RT_MODEL_VT100 : RT_MODEL_TDV2200;
-        return vt100 || (strcasecmp(value, "tdv2200") == 0);
+        return model_of(value, &settings->model);
+    }
+    if (strcmp(name, "host") == 0)
+    {
+        return take_host(settings, value);
     }
     if (strcmp(name, "last") == 0)
     {
@@ -136,15 +204,7 @@ static bool take_line(AppSettings *settings, const char *name, const char *value
     }
     if (strcmp(name, "language") == 0)
     {
-        for (int i = 0; i < (int)RT_LANG_COUNT; i++)
-        {
-            if (strcasecmp(rt_keys_language_code((RtLanguage)i), value) == 0)
-            {
-                settings->language = (RtLanguage)i;
-                return true;
-            }
-        }
-        return false;
+        return language_of(value, &settings->language);
     }
     const int slot = (strncmp(name, "alt.", 4u) == 0) ? slot_of_name(&name[4]) : -1;
     const int key = key_of(value);
@@ -241,6 +301,14 @@ int settings_save(const AppSettings *settings, const char *path)
     if (settings->last[0] != '\0')
     {
         (void)fprintf(file, "last = %s\n", settings->last);
+    }
+    for (int i = 0; (i < settings->host_count) && (i < SETTINGS_HOSTS_MAX); i++)
+    {
+        const SettingsHost *host = &settings->hosts[i];
+
+        (void)fprintf(file, "host = %s | %s | %s | %s\n", host->name, host->address,
+                      (host->model == RT_MODEL_VT100) ? "vt100" : "tdv2200",
+                      rt_keys_language_code(host->language));
     }
     for (int i = 0; i < SETTINGS_ALT_SLOTS; i++)
     {

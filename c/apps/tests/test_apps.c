@@ -256,7 +256,8 @@ static void test_menu(void)
     CHECK(strstr(box, "Disconnect") != NULL);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_DISCONNECT);
 
-    /* Emulation: second item, then VT100. */
+    /* Emulation: third item, then VT100. */
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_MODEL);
@@ -333,6 +334,72 @@ static void test_menu(void)
     CHECK_STR(menu_language_name(RT_LANG_SWEDISH), "Swedish");
 }
 
+/* Type a text in the menu. */
+static void menu_type(Menu *menu, const char *text)
+{
+    for (const char *c = text; *c != '\0'; c++)
+    {
+        (void)menu_char(menu, *c);
+    }
+}
+
+static void test_menu_hosts(void)
+{
+    static char box[32768];
+    Menu menu = {0};
+    AppSettings settings;
+
+    settings_defaults(&settings);
+    settings.language = RT_LANG_NORWEGIAN;
+    menu_sync(&menu, &settings, false);
+    menu_last(&menu, "nd100 2323");
+    menu_open(&menu, MENU_PAGE_MAIN);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_HOSTS);
+
+    /* Add a host: its name is typed at once. */
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SAVE_HOSTS);
+    CHECK_INT(menu.settings.host_count, 1);
+    CHECK_INT(menu.editing, 1);
+    while (menu.line[0] != '\0')
+    {
+        (void)menu_key(&menu, RT_HOST_BACKSPACE);
+    }
+    menu_type(&menu, "sin|tran");
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SAVE_HOSTS);
+    CHECK_STR(menu.settings.hosts[0].name, "sintran"); /* | is not taken */
+    CHECK_STR(menu.settings.hosts[0].address, "nd100 2323");
+    CHECK_INT(menu.settings.hosts[0].language, RT_LANG_NORWEGIAN);
+
+    /* Emulation and language change with Return. */
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SAVE_HOSTS);
+    CHECK_INT(menu.settings.hosts[0].model, RT_MODEL_VT100);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Emulation         : VT100") != NULL);
+
+    /* The list shows it; Return and Connect gives the action. */
+    CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_HOSTS);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "sintran") != NULL);
+    CHECK(strstr(box, "Add a host ...") != NULL);
+    CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_CONNECT_HOST);
+    CHECK_INT(menu.slot, 0);
+
+    /* Delete it. */
+    menu_open(&menu, MENU_PAGE_HOSTS);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SAVE_HOSTS);
+    CHECK_INT(menu.settings.host_count, 0);
+    CHECK_INT(menu.page, MENU_PAGE_HOSTS);
+}
+
 static void test_settings(void)
 {
     AppSettings settings;
@@ -349,6 +416,11 @@ static void test_settings(void)
     settings.alt[0] = SETTINGS_ALT_NONE;          /* Alt+H */
     settings.alt[1] = rt_keys_find_name("HJELP"); /* Alt+S */
     (void)snprintf(settings.last, sizeof settings.last, "nd100 2323");
+    settings.host_count = 1;
+    (void)snprintf(settings.hosts[0].name, sizeof settings.hosts[0].name, "sintran");
+    (void)snprintf(settings.hosts[0].address, sizeof settings.hosts[0].address, "nd100 2323");
+    settings.hosts[0].model = RT_MODEL_TDV2200;
+    settings.hosts[0].language = RT_LANG_SWEDISH;
     CHECK_INT(settings_alt_key(&settings, 'H', false), SETTINGS_ALT_NONE);
     CHECK_INT(settings_alt_key(&settings, 'S', false), rt_keys_find_name("HJELP"));
 
@@ -362,6 +434,10 @@ static void test_settings(void)
     CHECK_INT(read.alt[1], rt_keys_find_name("HJELP"));
     CHECK_INT(read.alt[2], SETTINGS_ALT_DEFAULT);
     CHECK_STR(read.last, "nd100 2323");
+    CHECK_INT(read.host_count, 1);
+    CHECK_STR(read.hosts[0].name, "sintran");
+    CHECK_STR(read.hosts[0].address, "nd100 2323");
+    CHECK_INT(read.hosts[0].language, RT_LANG_SWEDISH);
 
     FILE *file = fopen(path, "a");
 
@@ -369,7 +445,7 @@ static void test_settings(void)
     (void)fprintf(file, "alt.Z9 = HJELP\nmodel = vt52\n");
     (void)fclose(file);
     CHECK_INT(settings_load(&read, path, error, sizeof error), -1);
-    CHECK(strstr(error, "line 7 can not be read") != NULL);
+    CHECK(strstr(error, "line 8 can not be read") != NULL);
     CHECK_INT(settings_load(&read, "no-such-folder/x.ini", error, sizeof error), 0);
     CHECK(remove(path) == 0);
     *strrchr(path, '/') = '\0';
@@ -385,7 +461,7 @@ int main(int argc, char **argv)
         {"options", test_options},           {"ansi_text", test_ansi_text},
         {"ansi_changes", test_ansi_changes}, {"ansi_char", test_ansi_char},
         {"keys_in", test_keys_in},           {"menu", test_menu},
-        {"settings", test_settings},
+        {"settings", test_settings},         {"menu_hosts", test_menu_hosts},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

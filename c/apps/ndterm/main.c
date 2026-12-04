@@ -140,6 +140,30 @@ static void connect_typed(App *app)
     app->menu.open = false;
 }
 
+/* Connect to a host of the list: its model and language first, then its address, as typed. */
+static void connect_host(App *app, int number)
+{
+    Session *session = &app->session;
+
+    if ((number < 0) || (number >= session->settings.host_count))
+    {
+        return;
+    }
+    const SettingsHost *host = &session->settings.hosts[number];
+    if ((host->model != session->settings.model) && (session_set_model(session, host->model) == 0))
+    {
+        memset(&s_screen, 0, sizeof s_screen); /* another terminal: copy all again */
+    }
+    session->settings.language = host->language;
+    (void)snprintf(app->menu.line, sizeof app->menu.line, "%s", host->address);
+    connect_typed(app);
+    if (!session_connected(session))
+    {
+        app->menu.open = true; /* the reason is shown on the connect page */
+        app->menu.page = MENU_PAGE_CONNECT;
+    }
+}
+
 /* The address of the command line as words for the connect page: "host port" as telnet takes
  * it, the other kinds as rt_conn_describe writes them. */
 static void remember_address(App *app, const RtConnAddress *address)
@@ -192,6 +216,14 @@ static void menu_action(App *app, MenuAction action)
     case MENU_SET_ALT:
         session->settings.alt[app->menu.slot] = app->menu.key;
         save_settings(app);
+        break;
+    case MENU_SAVE_HOSTS:
+        memcpy(session->settings.hosts, app->menu.settings.hosts, sizeof session->settings.hosts);
+        session->settings.host_count = app->menu.settings.host_count;
+        save_settings(app);
+        break;
+    case MENU_CONNECT_HOST:
+        connect_host(app, app->menu.slot);
         break;
     case MENU_PRESS:
         session_press(session, app->menu.key, 0u);
