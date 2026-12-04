@@ -431,8 +431,9 @@ static void stat_row(App *app, const char *label, const char *value)
 {
     char row[MENU_STAT_LEN + 1u];
 
-    /* A long value is cut on this row: it is for reading only. */
-    (void)snprintf(row, sizeof row, "%-25s : %.44s", label, value);
+    /* A long label or value is cut on this row: it is for reading only. The widths add up to
+       72, which fits the row (MENU_STAT_LEN), so gcc sees no cut it can not prove. */
+    (void)snprintf(row, sizeof row, "%-25.25s : %.44s", label, value);
     menu_stat(&app->menu, row);
 }
 

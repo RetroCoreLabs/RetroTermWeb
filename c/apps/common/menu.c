@@ -200,7 +200,8 @@ static void send_text(const Menu *menu, int key, char *text, size_t cap)
 
     key_text(menu, key, name, sizeof name);
     (void)rt_keymap_sent_by(&menu->settings.keys, key, keys, sizeof keys);
-    (void)snprintf(text, cap, "%-26s %s", name, keys);
+    /* The widths (26 + 1 + 100) are below the room of a menu row, so no row is cut. */
+    (void)snprintf(text, cap, "%-26.40s %.100s", name, keys);
 }
 
 static void main_item(const Menu *menu, int item, char *text, size_t cap)
@@ -317,7 +318,7 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
         break;
     case MENU_PAGE_ALT:
         slot_text(menu, item, key, sizeof key);
-        (void)snprintf(text, cap, "%-14s %s%s", slot[item].name, key,
+        (void)snprintf(text, cap, "%-14s %.100s%s", slot[item].name, key,
                        (menu->settings.keys.key[item] != RT_KEYMAP_DEFAULT) ? "  (changed)" : "");
         break;
     case MENU_PAGE_ALT_PICK:

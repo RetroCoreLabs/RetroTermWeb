@@ -1,5 +1,5 @@
 .PHONY: all build test test-ui test-e2e test-all run serve clean typecheck
-.PHONY: c c-test c-release c-sanitize c-clean programs install help
+.PHONY: c c-test c-release c-sanitize c-clean programs install help release debug
 
 # The C library and its programs in c/ are built with CMake, each kind of build in its own folder.
 # The full path: GNU Make 4.3 runs a plain "cmake" itself, without the shell, and then takes a
@@ -11,8 +11,13 @@ C_BUILD_RELEASE = c/build-release
 C_BUILD_SANITIZE = c/build-sanitize
 PREFIX ?= /usr/local
 
-# "make": the web terminal and the C programs ndterm and ndtermx (debug build, c/build/apps).
-all: build c
+# "make": the web terminal and the RELEASE build of the C programs ndterm and ndtermx
+# (c/build-release/apps). "make debug" for the debug build (c/build/apps).
+all: build c-release
+
+release: c-release
+
+debug: c
 
 build:
 	npm run build
@@ -81,8 +86,10 @@ help:
 	@echo "RetroTermWeb Makefile Help"
 	@echo "-------------------------------------------------------------------------------"
 	@echo "Targets:"
-	@echo "  all (default) - Web terminal (npm run build) and the C debug build with"
-	@echo "                  ndterm and ndtermx in c/build/apps"
+	@echo "  all (default) - Web terminal (npm run build) and the C release build with"
+	@echo "                  ndterm and ndtermx in c/build-release/apps"
+	@echo "  release       - C release build only: library, ndterm, ndtermx (c/build-release)"
+	@echo "  debug         - C debug build only: library, ndterm, ndtermx (c/build)"
 	@echo "  build         - Web terminal only (npm run build)"
 	@echo "  run           - Build the web terminal, then run its tests"
 	@echo "  serve         - Build and start the demo server at http://localhost:3000"

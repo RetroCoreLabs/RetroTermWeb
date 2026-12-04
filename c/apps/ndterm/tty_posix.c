@@ -35,7 +35,11 @@ static void on_resize(int signal_number)
 static void on_end(int signal_number)
 {
     /* Only functions that are safe in a signal handler: write and tcsetattr. */
-    (void)write(STDOUT_FILENO, LEAVE_TEXT, sizeof LEAVE_TEXT - 1u);
+    /* Nothing can be done in a signal handler if this fails; the result is kept in a variable
+       because glibc marks write warn_unused_result, which a (void) cast does not quiet. */
+    const ssize_t put = write(STDOUT_FILENO, LEAVE_TEXT, sizeof LEAVE_TEXT - 1u);
+
+    (void)put;
     (void)tcsetattr(STDIN_FILENO, TCSAFLUSH, &s_saved);
     (void)signal(signal_number, SIG_DFL);
     (void)raise(signal_number);
