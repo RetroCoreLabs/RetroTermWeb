@@ -11,6 +11,11 @@ function(add_example name library)
             -DNAME=${name} -DEXAMPLE=$<TARGET_FILE:rt_${name}> -DRT_DUMP=$<TARGET_FILE:rt_dump>
             -DMODEL=${model} -DFOLDER=${CMAKE_CURRENT_BINARY_DIR}
             -P ${CMAKE_CURRENT_SOURCE_DIR}/check-example.cmake)
+        if(RT_SANITIZE)
+            # Only SDL's own D-Bus memory is let through (lsan.supp says why).
+            set_tests_properties(example_${name}_${model} PROPERTIES ENVIRONMENT
+                "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp:fast_unwind_on_malloc=0")
+        endif()
     endforeach()
 endfunction()
 

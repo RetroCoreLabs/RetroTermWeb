@@ -1,0 +1,7 @@
+# lsan.supp - LeakSanitizer suppressions for the SDL examples in the sanitizer build (RT_SANITIZE).
+#
+# SDL_Init opens a D-Bus connection (SDL_DBus_Init in libSDL2) whose memory libdbus keeps until
+# the program ends; SDL unloads libdbus at SDL_Quit, so the report shows "unknown module".
+# Measured 4 December 2026 with fast_unwind_on_malloc=0: all 19 leaked blocks of
+# example_sdl2_tdv2200 pass through SDL_DBus_Init, none through the examples or the library.
+leak:SDL_DBus_Init
