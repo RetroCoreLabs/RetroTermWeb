@@ -16,7 +16,7 @@
 #define BOX_WIDTH  76 /* columns of the box with its frame, when the window is wide enough */
 #define TEXT_MAX   160u
 #define PAGE_STEP  10 /* items moved by Page Up and Page Down */
-#define MAIN_ITEMS 10
+#define MAIN_ITEMS 11 /* with Colours; a program without colours shows one row less */
 #define HOST_ITEMS 6
 #define PICK_EXTRA 2 /* the first items of the key pick page: the key at first, and none */
 #define ESC_TEXT   "\x1b"
@@ -45,6 +45,7 @@ enum
     ITEM_HOSTS,
     ITEM_MODEL,
     ITEM_LANGUAGE,
+    ITEM_COLOURS,
     ITEM_SEND,
     ITEM_BREAK,
     ITEM_CLEAR,
@@ -124,15 +125,40 @@ void menu_message(Menu *menu, const char *text)
     }
 }
 
+/* The first page leaves out Colours in a program that has no colours to choose (ndterm), so
+   there a row of the page is not the item: these two turn one into the other. */
+static int main_item_of(const Menu *menu, int row)
+{
+    return (!menu->has_colours && (row >= ITEM_COLOURS)) ? (row + 1) : row;
+}
+
+static int main_row_of(const Menu *menu, int item)
+{
+    return (!menu->has_colours && (item > ITEM_COLOURS)) ? (item - 1) : item;
+}
+
+/* The name of the colours chosen, or the two hex colours. */
+static void colours_name(const RtColours *colours, char *text, size_t cap)
+{
+    if (rt_colours_text(colours, text, cap) == 0u)
+    {
+        (void)snprintf(text, cap, "?");
+    }
+}
+
 static int item_count(const Menu *menu)
 {
+    int sets = 0;
     int slots = 0;
 
     (void)rt_keymap_slots(&slots);
     switch (menu->page)
     {
     case MENU_PAGE_MAIN:
-        return MAIN_ITEMS;
+        return menu->has_colours ? MAIN_ITEMS : (MAIN_ITEMS - 1);
+    case MENU_PAGE_COLOURS:
+        (void)rt_colours_sets(&sets);
+        return sets + 1; /* and "Own colours" */
     case MENU_PAGE_MODEL:
         return 2;
     case MENU_PAGE_LANGUAGE:
@@ -152,6 +178,7 @@ static int item_count(const Menu *menu)
     case MENU_PAGE_QUIT:
         return 2;
     case MENU_PAGE_CONNECT:
+    case MENU_PAGE_OWN:
     default:
         return 0;
     }
@@ -206,6 +233,8 @@ static void send_text(const Menu *menu, int key, char *text, size_t cap)
 
 static void main_item(const Menu *menu, int item, char *text, size_t cap)
 {
+    char name[40];
+
     switch (item)
     {
     case ITEM_CONNECT:
@@ -220,6 +249,10 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
     case ITEM_LANGUAGE:
         (void)snprintf(text, cap, "%-17s : %s", "Keyboard language",
                        menu_language_name(menu->settings.language));
+        break;
+    case ITEM_COLOURS:
+        colours_name(&menu->settings.colours, name, sizeof name);
+        (void)snprintf(text, cap, "%-17s : %s", "Colours", name);
         break;
     case ITEM_SEND:
         (void)snprintf(text, cap, "Send a TDV key ...");
@@ -293,6 +326,25 @@ static void host_item(const Menu *menu, int item, char *text, size_t cap)
     }
 }
 
+/* A row of the colours page: a set with its two colours, or "Own colours". */
+static void colours_item(const Menu *menu, int item, char *text, size_t cap)
+{
+    int count = 0;
+    const RtColourSet *sets = rt_colours_sets(&count);
+    const RtColours *chosen = &menu->settings.colours;
+    const RtColourSet *set = (item < count) ? &sets[item] : NULL;
+
+    if (set == NULL)
+    {
+        (void)snprintf(text, cap, "Own colours ...%s",
+                       (chosen->set == RT_COLOURS_OWN) ? "  (in use)" : "");
+        return;
+    }
+    (void)snprintf(text, cap, "%-16s #%06X on #%06X%s", set->name,
+                   (unsigned)(set->foreground & 0xFFFFFFu), (unsigned)(set->background & 0xFFFFFFu),
+                   (chosen->set == item) ? "  (in use)" : "");
+}
+
 /* The text of one item of the page. */
 static void item_text(const Menu *menu, int item, char *text, size_t cap)
 {
@@ -303,7 +355,10 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
     switch (menu->page)
     {
     case MENU_PAGE_MAIN:
-        main_item(menu, item, text, cap);
+        main_item(menu, main_item_of(menu, item), text, cap);
+        break;
+    case MENU_PAGE_COLOURS:
+        colours_item(menu, item, text, cap);
         break;
     case MENU_PAGE_MODEL:
         (void)snprintf(text, cap, "%s",
@@ -344,6 +399,7 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
                        (item == 0) ? "No, go back (N)" : "Yes, disconnect and quit (Y)");
         break;
     case MENU_PAGE_CONNECT:
+    case MENU_PAGE_OWN:
     default:
         text[0] = '\0';
         break;
@@ -353,10 +409,19 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
 static const char *page_title(MenuPage page)
 {
     /* One per MenuPage, in its order. */
-    static const char *const k_titles[MENU_PAGE_QUIT + 1] = {
-        "ndterm",         "Connect",     "Emulation",           "Keyboard language",
-        "Send a TDV key", "Config keys", "Key: pick a TDV key", "Hosts",
-        "Host",           "Statistics",  "Disconnect and quit?"};
+    static const char *const k_titles[MENU_PAGE_QUIT + 1] = {"ndterm",
+                                                             "Connect",
+                                                             "Emulation",
+                                                             "Keyboard language",
+                                                             "Send a TDV key",
+                                                             "Config keys",
+                                                             "Key: pick a TDV key",
+                                                             "Hosts",
+                                                             "Host",
+                                                             "Statistics",
+                                                             "Colours",
+                                                             "Own colours",
+                                                             "Disconnect and quit?"};
 
     return k_titles[((unsigned)page <= (unsigned)MENU_PAGE_QUIT) ? (unsigned)page : 0u];
 }
@@ -368,10 +433,16 @@ static void go(Menu *menu, MenuPage page, int selected)
     menu->selected = selected;
 }
 
+/* Go to the first page with an item (ITEM_...) chosen. */
+static void go_main(Menu *menu, int item)
+{
+    go(menu, MENU_PAGE_MAIN, main_row_of(menu, item));
+}
+
 /* Return on the first page. */
 static MenuAction take_main(Menu *menu)
 {
-    switch (menu->selected)
+    switch (main_item_of(menu, menu->selected))
     {
     case ITEM_CONNECT:
         if (menu->connected)
@@ -389,6 +460,10 @@ static MenuAction take_main(Menu *menu)
         return MENU_NONE;
     case ITEM_LANGUAGE:
         go(menu, MENU_PAGE_LANGUAGE, (int)menu->settings.language);
+        return MENU_NONE;
+    case ITEM_COLOURS:
+        go(menu, MENU_PAGE_COLOURS,
+           (menu->settings.colours.set >= 0) ? menu->settings.colours.set : 0);
         return MENU_NONE;
     case ITEM_SEND:
         go(menu, MENU_PAGE_SEND, 0);
@@ -520,6 +595,44 @@ static MenuAction host_typing(Menu *menu, const KeyEvent *event)
     return MENU_SAVE_HOSTS;
 }
 
+/* Return on the colours page: a set is used at once; "Own colours" opens the typing line. */
+static MenuAction take_colours(Menu *menu)
+{
+    int count = 0;
+
+    (void)rt_colours_sets(&count);
+    menu->colours = menu->settings.colours;
+    if (menu->selected >= count)
+    {
+        (void)rt_colours_text(
+            &(RtColours){RT_COLOURS_OWN, menu->colours.foreground, menu->colours.background},
+            menu->line, sizeof menu->line);
+        go(menu, MENU_PAGE_OWN, 0);
+        return MENU_NONE;
+    }
+    menu->colours.set = menu->selected;
+    go_main(menu, ITEM_COLOURS);
+    return MENU_SET_COLOURS;
+}
+
+/* Return on the typing line of own colours. */
+static MenuAction take_own(Menu *menu)
+{
+    RtColours own = menu->settings.colours;
+    int count = 0;
+
+    (void)rt_colours_sets(&count);
+    /* Only two hex colours here: a set name is picked on the page before. */
+    if ((rt_colours_take(&own, menu->line) != 0) || (own.set != RT_COLOURS_OWN))
+    {
+        menu_message(menu, "Two colours: text, then background, as #00FF88 #001911");
+        return MENU_NONE;
+    }
+    menu->colours = own;
+    go(menu, MENU_PAGE_COLOURS, count);
+    return MENU_SET_COLOURS;
+}
+
 /* Return on a page. */
 static MenuAction take(Menu *menu)
 {
@@ -531,11 +644,11 @@ static MenuAction take(Menu *menu)
         return (menu->line[0] != '\0') ? MENU_CONNECT : MENU_NONE;
     case MENU_PAGE_MODEL:
         menu->model = (menu->selected == 1) ? RT_MODEL_VT100 : RT_MODEL_TDV2200;
-        go(menu, MENU_PAGE_MAIN, ITEM_MODEL);
+        go_main(menu, ITEM_MODEL);
         return MENU_SET_MODEL;
     case MENU_PAGE_LANGUAGE:
         menu->language = (RtLanguage)menu->selected;
-        go(menu, MENU_PAGE_MAIN, ITEM_LANGUAGE);
+        go_main(menu, ITEM_LANGUAGE);
         return MENU_SET_LANGUAGE;
     case MENU_PAGE_SEND:
         menu->key = menu->selected;
@@ -557,10 +670,14 @@ static MenuAction take(Menu *menu)
         return take_host(menu);
     case MENU_PAGE_STATS:
         return MENU_NONE;
+    case MENU_PAGE_COLOURS:
+        return take_colours(menu);
+    case MENU_PAGE_OWN:
+        return take_own(menu);
     case MENU_PAGE_QUIT:
         if (menu->selected == 0)
         {
-            go(menu, MENU_PAGE_MAIN, ITEM_QUIT);
+            go_main(menu, ITEM_QUIT);
             return MENU_NONE;
         }
         menu->open = false;
@@ -580,13 +697,19 @@ static MenuAction back(Menu *menu)
 {
     /* One entry per MenuPage, in its order: the item of the first page to go back to. The
        ALT pick page and the page of one host go back elsewhere, below. */
-    static const int k_return_to[MENU_PAGE_QUIT + 1] = {
-        [MENU_PAGE_MAIN] = 0,           [MENU_PAGE_CONNECT] = ITEM_CONNECT,
-        [MENU_PAGE_MODEL] = ITEM_MODEL, [MENU_PAGE_LANGUAGE] = ITEM_LANGUAGE,
-        [MENU_PAGE_SEND] = ITEM_SEND,   [MENU_PAGE_ALT] = ITEM_ALT,
-        [MENU_PAGE_ALT_PICK] = 0,       [MENU_PAGE_HOSTS] = ITEM_HOSTS,
-        [MENU_PAGE_HOST] = 0,           [MENU_PAGE_STATS] = ITEM_STATS,
-        [MENU_PAGE_QUIT] = ITEM_QUIT};
+    static const int k_return_to[MENU_PAGE_QUIT + 1] = {[MENU_PAGE_MAIN] = 0,
+                                                        [MENU_PAGE_CONNECT] = ITEM_CONNECT,
+                                                        [MENU_PAGE_MODEL] = ITEM_MODEL,
+                                                        [MENU_PAGE_LANGUAGE] = ITEM_LANGUAGE,
+                                                        [MENU_PAGE_SEND] = ITEM_SEND,
+                                                        [MENU_PAGE_ALT] = ITEM_ALT,
+                                                        [MENU_PAGE_ALT_PICK] = 0,
+                                                        [MENU_PAGE_HOSTS] = ITEM_HOSTS,
+                                                        [MENU_PAGE_HOST] = 0,
+                                                        [MENU_PAGE_STATS] = ITEM_STATS,
+                                                        [MENU_PAGE_COLOURS] = ITEM_COLOURS,
+                                                        [MENU_PAGE_OWN] = 0,
+                                                        [MENU_PAGE_QUIT] = ITEM_QUIT};
 
     if (menu->page == MENU_PAGE_MAIN)
     {
@@ -603,7 +726,15 @@ static MenuAction back(Menu *menu)
         go(menu, MENU_PAGE_HOSTS, menu->slot);
         return MENU_NONE;
     }
-    go(menu, MENU_PAGE_MAIN, k_return_to[menu->page]);
+    if (menu->page == MENU_PAGE_OWN)
+    {
+        int count = 0;
+
+        (void)rt_colours_sets(&count);
+        go(menu, MENU_PAGE_COLOURS, count);
+        return MENU_NONE;
+    }
+    go_main(menu, k_return_to[menu->page]);
     return MENU_NONE;
 }
 
@@ -705,7 +836,7 @@ MenuAction menu_event(Menu *menu, const KeyEvent *event)
     {
         return take(menu);
     }
-    if (menu->page == MENU_PAGE_CONNECT)
+    if ((menu->page == MENU_PAGE_CONNECT) || (menu->page == MENU_PAGE_OWN))
     {
         return connect_key_line(menu, event);
     }
@@ -811,8 +942,14 @@ static int connect_rows(const Menu *menu, Writer *w, int row, int col, int width
     const size_t length = strlen(menu->line);
     const char *shown = (length > room) ? &menu->line[length - room] : menu->line;
 
-    box_row(w, row, col, width, "Address, as on the command line:", false);
-    box_row(w, row + 1, col, width, "  localhost 2323   nd100:23   --serial /dev/ttyS0 9600",
+    const bool own = (menu->page == MENU_PAGE_OWN);
+
+    box_row(
+        w, row, col, width,
+        own ? "Text colour, then background, as hex:" : "Address, as on the command line:", false);
+    box_row(w, row + 1, col, width,
+            own ? "  #00FF88 #001911   #FFBF00 #0A0800"
+                : "  localhost 2323   nd100:23   --serial /dev/ttyS0 9600",
             false);
     (void)snprintf(text, sizeof text, "> %s_", shown);
     box_row(w, row + 2, col, width, text, true);
@@ -829,7 +966,8 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
     const int width = (cols - 2 < BOX_WIDTH) ? (cols - 2) : BOX_WIDTH;
     const int count = item_count(menu);
     const int list = ((count + 4) > (rows - 2)) ? (rows - 6) : count; /* list rows shown */
-    const int height = (menu->page == MENU_PAGE_CONNECT) ? 7 : (list + 4);
+    const bool typing = (menu->page == MENU_PAGE_CONNECT) || (menu->page == MENU_PAGE_OWN);
+    const int height = typing ? 7 : (list + 4);
     const int top_row = (rows - height) / 2;
     const int col = (cols - width) / 2;
     const int first = (menu->selected < list) ? 0 : (menu->selected - list + 1);
@@ -838,11 +976,11 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
 
     writer_text(&w, ESC_TEXT "[?25l");
     box_edge(&w, top_row, col, width, page_title(menu->page));
-    if (menu->page == MENU_PAGE_CONNECT)
+    if (typing)
     {
         row += connect_rows(menu, &w, row, col, width);
     }
-    for (int i = 0; (menu->page != MENU_PAGE_CONNECT) && (i < list); i++)
+    for (int i = 0; !typing && (i < list); i++)
     {
         item_text(menu, first + i, text, sizeof text);
         box_row(&w, row, col, width, text, (first + i) == menu->selected);
@@ -851,6 +989,7 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
     box_row(&w, row, col, width, menu->message, false);
     box_footer(&w, row + 1, col, width,
                (menu->page == MENU_PAGE_CONNECT) ? "Return: connect   Esc: back   F12: close"
+               : typing                          ? "Return: use   Esc: back   F12: close"
                                                  : "Up/Down, Return   Esc: back   F12: close");
     box_edge(&w, row + 2, col, width, NULL);
     writer_text(&w, ESC_TEXT "[0m");

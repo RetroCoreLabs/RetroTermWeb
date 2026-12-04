@@ -190,6 +190,11 @@ static void menu_action(App *app, MenuAction action)
     case MENU_CONNECT_HOST:
         connect_host(app, app->menu.slot);
         break;
+    case MENU_SET_COLOURS:
+        /* The program draws with session->settings.colours (rt_colours_apply). */
+        session->settings.colours = app->menu.colours;
+        save_settings(app);
+        break;
     case MENU_PRESS:
         session_press(session, app->menu.key, 0u);
         break;

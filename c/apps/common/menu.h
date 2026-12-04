@@ -40,6 +40,8 @@ typedef enum
     MENU_PAGE_HOSTS,    /**< the hosts of the settings, and "Add a host" */
     MENU_PAGE_HOST,     /**< one host: connect, its name, address, model, language, delete */
     MENU_PAGE_STATS,    /**< rows given by the program with menu_stat */
+    MENU_PAGE_COLOURS,  /**< the colour sets of rt_colours.h, and "Own colours" */
+    MENU_PAGE_OWN,      /**< a line to type own colours on: "#RRGGBB #RRGGBB" */
     MENU_PAGE_QUIT      /**< "Disconnect and quit?" while connected; Y or N */
 } MenuPage;
 
@@ -58,6 +60,7 @@ typedef enum
     MENU_SET_ALT,      /**< the key of slot (rt_keymap.h) sends key (or RT_KEYMAP_DEFAULT, _NONE) */
     MENU_SAVE_HOSTS,   /**< the hosts in settings changed: take them and keep them */
     MENU_CONNECT_HOST, /**< connect to host number slot, with its model and language */
+    MENU_SET_COLOURS,  /**< use colours (rt_colours.h) */
     MENU_QUIT          /**< end the program */
 } MenuAction;
 
@@ -73,10 +76,12 @@ typedef struct
     /* How things stand, from menu_sync. */
     AppSettings settings;
     bool connected;
+    bool has_colours; /**< the program draws in colours it can choose (ndtermx): the page shows */
     /* The values of the action that was given back. */
     RtModel model;
     RtLanguage language;
     int key;
+    RtColours colours;
     int slot;    /**< slot of rt_keymap.h, or host number on the host pages */
     int editing; /**< on the host page: the row whose text is typed in line; 0: none */
     char stats[MENU_STATS_MAX][MENU_STAT_LEN + 1u];

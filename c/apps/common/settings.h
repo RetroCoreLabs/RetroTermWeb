@@ -14,6 +14,8 @@
  *   key.Home = G54             Home alone sends G54 (SLUTT); also End, PageUp, PageDown,
  *   key.Shift+F1 = none        Insert, Delete and F1 to F11, alone or with Shift (rt_keymap.h)
  *   last = localhost 2323      the address of the last connect, as words of the command line
+ *   colours = Amber            a colour set of rt_colours.h, or two hex colours:
+ *                              colours = #00FF88 #001911 (text, background)
  *   host = nd100 | nd100 2323 | tdv2200 | no
  *                              a host of the menu's list: name, address, model, language
  *
@@ -27,12 +29,13 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "retroterm/rt_colours.h"
 #include "retroterm/rt_keymap.h"
 #include "retroterm/rt_keys.h"
 
-#define SETTINGS_LAST_MAX    120u /**< longest last address, without the NUL */
-#define SETTINGS_HOSTS_MAX   16   /**< hosts in the list */
-#define SETTINGS_NAME_MAX    24u  /**< longest name of a host, without the NUL */
+#define SETTINGS_LAST_MAX  120u /**< longest last address, without the NUL */
+#define SETTINGS_HOSTS_MAX 16   /**< hosts in the list */
+#define SETTINGS_NAME_MAX  24u  /**< longest name of a host, without the NUL */
 
 /** A host of the list: where it is and how its terminal is set. */
 typedef struct
@@ -48,7 +51,8 @@ typedef struct
 {
     RtModel model;
     RtLanguage language;
-    RtKeymap keys; /**< the keys as Ronny set them; rt_keymap.h of the library */
+    RtKeymap keys;     /**< the keys as Ronny set them; rt_keymap.h of the library */
+    RtColours colours; /**< the screen colours (ndtermx); rt_colours.h of the library */
     char last[SETTINGS_LAST_MAX + 1u]; /**< address of the last connect; empty: none yet */
     SettingsHost hosts[SETTINGS_HOSTS_MAX];
     int host_count;

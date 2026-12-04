@@ -352,6 +352,63 @@ static void menu_type(Menu *menu, const char *text)
     }
 }
 
+/* Colours: only in a program that has them (ndtermx); a set, own colours, a bad line. */
+static void test_menu_colours(void)
+{
+    static Menu menu;
+    AppSettings settings;
+    char box[16384];
+
+    settings_defaults(&settings);
+    menu_sync(&menu, &settings, false);
+    menu_open(&menu, MENU_PAGE_MAIN);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Colours") == NULL); /* ndterm */
+    menu.has_colours = true;
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Colours           : RetroTerm") != NULL);
+    /* Connect, Hosts, Emulation, Keyboard language, Colours */
+    for (int i = 0; i < 4; i++)
+    {
+        CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    }
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_COLOURS);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "#00FF88 on #001911  (in use)") != NULL);
+    CHECK_INT(menu_char(&menu, 'a'), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_COLOURS);
+    CHECK_INT(menu.colours.set, 1); /* Amber */
+    CHECK_INT(menu.page, MENU_PAGE_MAIN);
+    CHECK_INT(menu.selected, 4);
+
+    /* Own colours: the last row; the line starts with the colours in use. */
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_OWN);
+    CHECK_STR(menu.line, "#00FF88 #001911");
+    menu.line[0] = '\0';
+    for (const char *c = "#123456"; *c != '\0'; c++)
+    {
+        CHECK_INT(menu_char(&menu, (uint32_t)*c), MENU_NONE);
+    }
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE); /* one colour is not enough */
+    CHECK(strstr(menu.message, "Two colours") != NULL);
+    for (const char *c = " abcdef"; *c != '\0'; c++)
+    {
+        CHECK_INT(menu_char(&menu, (uint32_t)*c), MENU_NONE);
+    }
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_COLOURS);
+    CHECK_INT(menu.colours.set, RT_COLOURS_OWN);
+    CHECK(menu.colours.foreground == 0xFF123456u);
+    CHECK(menu.colours.background == 0xFFABCDEFu);
+    CHECK_INT(menu.page, MENU_PAGE_COLOURS);
+    CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_MAIN);
+    CHECK_INT(menu.selected, 4);
+}
+
 static void test_menu_quit_stats(void)
 {
     static char box[32768];
@@ -560,6 +617,7 @@ static void test_settings(void)
     settings.keys.key[0] = RT_KEYMAP_NONE;             /* Alt+H */
     settings.keys.key[1] = rt_keys_find_name("HJELP"); /* Alt+S */
     (void)snprintf(settings.last, sizeof settings.last, "nd100 2323");
+    CHECK_INT(rt_colours_take(&settings.colours, "#00FF88 #102030"), 0);
     settings.host_count = 1;
     (void)snprintf(settings.hosts[0].name, sizeof settings.hosts[0].name, "sintran");
     (void)snprintf(settings.hosts[0].address, sizeof settings.hosts[0].address, "nd100 2323");
@@ -578,6 +636,8 @@ static void test_settings(void)
     CHECK_INT(read.keys.key[1], rt_keys_find_name("HJELP"));
     CHECK_INT(read.keys.key[2], RT_KEYMAP_DEFAULT);
     CHECK_STR(read.last, "nd100 2323");
+    CHECK_INT(read.colours.set, RT_COLOURS_OWN);
+    CHECK(read.colours.background == 0xFF102030u);
     CHECK_INT(read.host_count, 1);
     CHECK_STR(read.hosts[0].name, "sintran");
     CHECK_STR(read.hosts[0].address, "nd100 2323");
@@ -589,7 +649,7 @@ static void test_settings(void)
     (void)fprintf(file, "alt.Z9 = HJELP\nmodel = vt52\n");
     (void)fclose(file);
     CHECK_INT(settings_load(&read, path, error, sizeof error), -1);
-    CHECK(strstr(error, "line 8 can not be read") != NULL);
+    CHECK(strstr(error, "line 9 can not be read") != NULL);
     CHECK_INT(settings_load(&read, "no-such-folder/x.ini", error, sizeof error), 0);
     CHECK(remove(path) == 0);
     *strrchr(path, '/') = '\0';
@@ -602,12 +662,19 @@ static void test_settings(void)
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
-        {"options", test_options},           {"ansi_text", test_ansi_text},
-        {"ansi_changes", test_ansi_changes}, {"ansi_char", test_ansi_char},
-        {"keys_in", test_keys_in},           {"menu", test_menu},
-        {"settings", test_settings},         {"settings_keep", test_settings_keep},
-        {"menu_hosts", test_menu_hosts},     {"menu_quit_stats", test_menu_quit_stats},
-        {"clear_screen", test_clear_screen}, {"status", test_status},
+        {"options", test_options},
+        {"ansi_text", test_ansi_text},
+        {"ansi_changes", test_ansi_changes},
+        {"ansi_char", test_ansi_char},
+        {"keys_in", test_keys_in},
+        {"menu", test_menu},
+        {"menu_colours", test_menu_colours},
+        {"settings", test_settings},
+        {"settings_keep", test_settings_keep},
+        {"menu_hosts", test_menu_hosts},
+        {"menu_quit_stats", test_menu_quit_stats},
+        {"clear_screen", test_clear_screen},
+        {"status", test_status},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

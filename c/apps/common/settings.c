@@ -30,6 +30,7 @@ void settings_defaults(AppSettings *settings)
     settings->last[0] = '\0';
     settings->host_count = 0;
     rt_keymap_defaults(&settings->keys);
+    rt_colours_defaults(&settings->colours);
 }
 
 void settings_keep(const AppSettings *in_use, AppSettings *saved)
@@ -146,6 +147,10 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
 
         return (length >= 0) && ((size_t)length < sizeof settings->last);
     }
+    if (strcmp(name, "colours") == 0)
+    {
+        return rt_colours_take(&settings->colours, value) == 0;
+    }
     if (strcmp(name, "language") == 0)
     {
         return language_of(value, &settings->language);
@@ -244,6 +249,12 @@ int settings_save(const AppSettings *settings, const char *path)
     (void)fprintf(file, "# Settings of the terminal; written by its F12 menu.\n");
     (void)fprintf(file, "model = %s\n", (settings->model == RT_MODEL_VT100) ? "vt100" : "tdv2200");
     (void)fprintf(file, "language = %s\n", rt_keys_language_code(settings->language));
+    char colours[40];
+
+    if (rt_colours_text(&settings->colours, colours, sizeof colours) > 0u)
+    {
+        (void)fprintf(file, "colours = %s\n", colours);
+    }
     if (settings->last[0] != '\0')
     {
         (void)fprintf(file, "last = %s\n", settings->last);
