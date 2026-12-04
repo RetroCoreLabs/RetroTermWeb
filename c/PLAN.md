@@ -183,7 +183,8 @@ Done:
 
 To do, in the order Ronny chose on 4 December 2026 (font and size first):
 
-1. [ ] **TrueType on the keyboard (SDL2_ttf).** The library keeps `rt_vk_render` (ROM font) for
+1. [x] **TrueType on the keyboard (SDL2_ttf).** Done: ce6cb28, cc3a945, d1321af. SDL_ttf
+       2.24.0 is the submodule `external/SDL_ttf` with its own FreeType, built static. The library keeps `rt_vk_render` (ROM font) for
        the examples and sintranx. ndtermx draws the key faces itself from the geometry of
        `rt_vkeyboard_key` and `rt_vkeyboard_lamp`, the text with SDL2_ttf, so a label is never
        cut: the size is chosen per key so the longest label fits its key.
@@ -193,7 +194,8 @@ To do, in the order Ronny chose on 4 December 2026 (font and size first):
        - The font is a free font file copied into the repository with its licence (DejaVu Sans,
          licence allows it) and built into the program, so nothing is looked up at run time.
        - Test: every label of every language fits its key at the smallest size.
-2. [ ] **Keyboard that can be resized.** The keyboard follows the width of the window at any
+2. [x] **Keyboard that can be resized.** Done: d1321af. Drawn at its pixels in the window;
+       smallest 48 percent (757 pixels), measured as the smallest where every label fits. The keyboard follows the width of the window at any
        size, not only whole steps; the screen above keeps its shape. A minimum size where the
        smallest label is still readable, measured.
 3. [ ] **Pressed keys shown, as RetroTerm.** Copied from `MirrorKeyEvent` in
@@ -211,7 +213,7 @@ To do, in the order Ronny chose on 4 December 2026 (font and size first):
        layout: a key that types a character types it on the VT100 (as `session_text`); a key
        with no VT100 meaning (HJELP, PUSH keys) sends nothing. The C# RetroTerm has no VT100
        keyboard either (searched 4 December 2026: only `TDV2200KeyVisualRegistry`).
-5. [ ] **Colours.** In the library: the phosphor set (green, amber, white on black, the green of
+5. [x] **Colours.** Done: 9098c73, d17ded1 (library, menu, settings), d1321af (ndtermx). In the library: the phosphor set (green, amber, white on black, the green of
        the C# RetroTerm) and own colours as hex; a menu page and the settings file in ndtermx;
        shared with sintranx.
 6. [ ] **TrueType on the screen (was phase 8).** `--font FILE.ttf` and a menu choice; drawn at
