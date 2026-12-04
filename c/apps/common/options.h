@@ -16,7 +16,8 @@
  * ADDRESS is also any form that rt_conn_parse reads (telnet://host:port, host:port,
  * serial:/dev/ttyS0,9600,8N1, ssh://user@host). --telnet, --ssh and --serial give the kind of an
  * address that does not name one; telnet without them. LANGUAGE is one of the codes of
- * rt_keys_language_code (no dk sv de us fr sds fao en ch fi is); us without -l.
+ * rt_keys_language_code (no dk sv de us fr sds fao en ch fi is); without -l: no for the TDV 2200,
+ * us for the VT100.
  */
 #ifndef OPTIONS_H
 #define OPTIONS_H

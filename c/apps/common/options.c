@@ -123,7 +123,7 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
     }
     memset(options, 0, sizeof *options);
     options->model = RT_MODEL_TDV2200;
-    options->language = RT_LANG_USASCII;
+    options->language = RT_LANG_COUNT; /* not given yet: set by the model below */
     for (int i = 1; i < argc; i++)
     {
         const char *word = argv[i];
@@ -171,6 +171,13 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
         {
             address = word;
         }
+    }
+    /* Without -l: Norwegian for the TDV 2200, a Norwegian terminal that SINTRAN hosts expect
+       AE, OE and AA from; US for the VT100. Ronny's choice, 4 December 2026. */
+    if (options->language == RT_LANG_COUNT)
+    {
+        options->language =
+            (options->model == RT_MODEL_VT100) ? RT_LANG_USASCII : RT_LANG_NORWEGIAN;
     }
     if ((port != NULL) && (options->port_text != NULL))
     {

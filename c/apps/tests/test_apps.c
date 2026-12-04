@@ -46,7 +46,11 @@ static void test_options(void)
     char error[160] = "";
 
     CHECK_INT(parse("", &o, error, sizeof error), 0);
-    CHECK(!o.has_address && (o.model == RT_MODEL_TDV2200) && (o.language == RT_LANG_USASCII));
+    CHECK(!o.has_address && (o.model == RT_MODEL_TDV2200) && (o.language == RT_LANG_NORWEGIAN));
+    CHECK_INT(parse("-m vt100", &o, error, sizeof error), 0);
+    CHECK_INT(o.language, RT_LANG_USASCII);
+    CHECK_INT(parse("-l us", &o, error, sizeof error), 0);
+    CHECK_INT(o.language, RT_LANG_USASCII);
     CHECK_INT(parse("-m vt100 -l no nd100:5001", &o, error, sizeof error), 0);
     CHECK((o.model == RT_MODEL_VT100) && (o.language == RT_LANG_NORWEGIAN) && o.has_address);
     CHECK((o.address.kind == RT_CONN_TELNET) && (o.address.port == 5001));
