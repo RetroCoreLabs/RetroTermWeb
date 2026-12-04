@@ -98,6 +98,66 @@ typedef struct
     int height;
 } Window;
 
+/* The icon of the window, 32 x 32: a terminal screen with "ND" in green on dark green, in a
+ * grey frame of 2 pixels. Drawn here because the repository has no picture files. Each letter
+ * is 5 x 7 cells of 2 x 3 pixels (10 x 21); a row is 5 bits, the leftmost cell in bit 4. */
+#define ICON_SIZE   32
+#define ICON_FRAME  0xFF606060u
+#define ICON_SCREEN 0xFF0A2A0Au
+#define ICON_TEXT   0xFF40FF40u
+
+static void set_icon(SDL_Window *window)
+{
+    static const uint8_t k_letters[2][7] = {
+        {0x11u, 0x19u, 0x15u, 0x13u, 0x11u, 0x11u, 0x11u}, /* N */
+        {0x1Eu, 0x11u, 0x11u, 0x11u, 0x11u, 0x11u, 0x1Eu}, /* D */
+    };
+    static uint32_t pixels[ICON_SIZE * ICON_SIZE];
+
+    for (int y = 0; y < ICON_SIZE; y++)
+    {
+        for (int x = 0; x < ICON_SIZE; x++)
+        {
+            const bool frame =
+                (x < 2) || (y < 2) || (x >= (ICON_SIZE - 2)) || (y >= (ICON_SIZE - 2));
+
+            pixels[(y * ICON_SIZE) + x] = frame ? ICON_FRAME : ICON_SCREEN;
+        }
+    }
+    for (int letter = 0; letter < 2; letter++)
+    {
+        for (int row = 0; row < 7; row++)
+        {
+            for (int bit = 0; bit < 5; bit++)
+            {
+                if ((k_letters[letter][row] & (0x10u >> (unsigned)bit)) == 0u)
+                {
+                    continue;
+                }
+                /* N in x 5 to 14, D in x 17 to 26, y 5 to 25: inside the frame (2 to 29). */
+                const int x0 = 5 + (letter * 12) + (bit * 2);
+                const int y0 = 5 + (row * 3);
+
+                for (int dy = 0; dy < 3; dy++)
+                {
+                    for (int dx = 0; dx < 2; dx++)
+                    {
+                        pixels[((y0 + dy) * ICON_SIZE) + x0 + dx] = ICON_TEXT;
+                    }
+                }
+            }
+        }
+    }
+    SDL_Surface *icon = SDL_CreateRGBSurfaceWithFormatFrom(pixels, ICON_SIZE, ICON_SIZE, 32,
+                                                           ICON_SIZE * 4, SDL_PIXELFORMAT_ARGB8888);
+
+    if (icon != NULL) /* without an icon the window still works */
+    {
+        SDL_SetWindowIcon(window, icon);
+        SDL_FreeSurface(icon);
+    }
+}
+
 /* Large: kept out of the stack. */
 static char s_bytes[MENU_BYTES];
 
@@ -240,6 +300,10 @@ static bool open_window(Window *w)
     w->surface = make_surface(RT_MAX_COLS * 8, 25 * 20);
     w->window = SDL_CreateWindow(PROGRAM, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640 * 2,
                                  (350 + (BAR_ROWS * 14)) * 2, SDL_WINDOW_RESIZABLE);
+    if (w->window != NULL)
+    {
+        set_icon(w->window);
+    }
     w->renderer = (w->window != NULL) ? SDL_CreateRenderer(w->window, -1, 0) : NULL;
     if ((w->renderer == NULL) || (w->surface.pixels == NULL))
     {
