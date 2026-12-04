@@ -10,8 +10,10 @@
  *   the screen     drawn by rt_render_paint with the fonts of the terminal (8 x 14 TDV ROM font)
  *   the status bar two rows: the status line of app.c, and the buttons Menu, Keyboard,
  *                  Disconnect and Quit
- *   the keyboard   the TDV 2200 keyboard of rt_vk_render, shown and hidden with F11 or the
- *                  Keyboard button; a TDV only (rt_vkeyboard.h has no VT100 keyboard)
+ *   the keyboard   the TDV 2200 keyboard of rt_vk_render_font, shown and hidden with F11 or
+ *                  the Keyboard button; a TDV only (rt_vkeyboard.h has no VT100 keyboard). It
+ *                  is as wide as the screen and drawn at the pixels it has in the window, so it
+ *                  stays sharp at any window size; its labels are DejaVu Sans (key_font.c).
  *
  * The window can be made any size; the picture is scaled to it, without blur, keeping its
  * shape. F12 opens the menu of app.c, drawn over the screen. The menu box and the status bar
@@ -25,6 +27,8 @@
 #include <string.h>
 
 #include "app.h"
+#include "key_font.h"
+#include "retroterm/rt_colours.h"
 #include "retroterm/rt_render.h"
 #include "retroterm/rt_vk_render.h"
 #include "sdl_keys.h"
@@ -43,6 +47,9 @@
 #define LED_OFF      0xFF1C3C1Cu       /* lamp out: dark green */
 #define LED_RING     0xFF101010u       /* the ring round a lamp: near black */
 #define LED_CELL_W   8                 /* width of a cell of the TDV font, in pixels at scale 1 */
+#define KEYS_PERCENT_MIN                                                                           \
+    48 /* the smallest keyboard where every label of every language fits
+                               whole in DejaVu Sans, measured 4 December 2026 (test_key_font) */
 
 /* The buttons of the second row of the status bar, with their columns, from 0. */
 typedef enum
@@ -94,6 +101,8 @@ typedef struct
     int keyboard_percent;
     bool keyboard_shown;
     bool keyboard_dirty;
+    bool ttf;          /* SDL_ttf started: labels in DejaVu Sans, else the ROM font */
+    RtColours colours; /* the colours the screen was last drawn in */
     RtLampState keyboard_lamps[RT_LAMPS]; /* the lamps as last drawn on the keyboard */
     bool swallow_text; /* the key was carried out: the text SDL gives for it is left out */
     int width;         /* logical size of the window as last set */
@@ -268,24 +277,45 @@ static void clear_around_box(Layer *layer)
     }
 }
 
-static void make_keyboard(Window *w)
+/* The keyboard drawn at a width in pixels of the window (not of the picture, which SDL scales),
+ * so that it is sharp at any size. A new surface and texture only when the scale changes. */
+static void size_keyboard(Window *w, int pixels_wide)
 {
     int width = 0;
     int height = 0;
 
-    /* As wide as the TDV screen; rt_vk_render_size gives the size at 100 percent. */
     rt_vk_render_size(100, &width, &height);
-    w->keyboard_percent = (width > 0) ? ((100 * w->surface.width) / width) : 100;
-    w->keyboard_percent =
-        (w->keyboard_percent < RT_VK_PERCENT_MIN) ? RT_VK_PERCENT_MIN : w->keyboard_percent;
-    rt_vk_render_size(w->keyboard_percent, &width, &height);
+    int percent = (width > 0) ? ((100 * pixels_wide) / width) : 100;
+
+    /* Smaller than that, SDL scales the keyboard down instead: the labels stay whole. */
+    percent = (percent < KEYS_PERCENT_MIN) ? KEYS_PERCENT_MIN : percent;
+    percent = (percent > RT_VK_PERCENT_MAX) ? RT_VK_PERCENT_MAX : percent;
+    if ((percent == w->keyboard_percent) && (w->keyboard_texture != NULL))
+    {
+        return;
+    }
+    if (w->keyboard_texture != NULL)
+    {
+        SDL_DestroyTexture(w->keyboard_texture);
+        w->keyboard_texture = NULL;
+    }
+    free(w->keyboard_surface.pixels);
+    rt_vk_render_size(percent, &width, &height);
     w->keyboard_surface = make_surface(width, height);
-    w->keyboard.language = w->app.session.settings.language;
+    w->keyboard_percent = percent;
     w->keyboard_dirty = true;
     if (w->keyboard_surface.pixels != NULL)
     {
         w->keyboard_texture = make_texture(w->renderer, &w->keyboard_surface);
     }
+}
+
+/* The look of the screen: that of the model, in the colours of the settings (rt_colours.h). */
+static void make_look(Window *w)
+{
+    w->look = rt_render_look(w->app.session.settings.model);
+    rt_colours_apply(&w->app.session.settings.colours, &w->look);
+    w->colours = w->app.session.settings.colours;
 }
 
 static bool open_window(Window *w)
@@ -297,7 +327,8 @@ static bool open_window(Window *w)
     {
         return false;
     }
-    w->look = rt_render_look(w->app.session.settings.model);
+    make_look(w);
+    w->ttf = (key_font_open() == 0); /* without it the labels are in the ROM font */
     /* Room for 132 columns of a VT100 (8 x 20 cells) and for 25 rows of a TDV (8 x 14). */
     w->surface = make_surface(RT_MAX_COLS * 8, 25 * 20);
     w->window = SDL_CreateWindow(PROGRAM, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640 * 2,
@@ -319,7 +350,7 @@ static bool open_window(Window *w)
         return false;
     }
     rt_render_size(&w->screen, &w->look, &width, &height);
-    make_keyboard(w);
+    size_keyboard(w, width);
     SDL_StartTextInput();
     return w->keyboard_texture != NULL;
 }
@@ -346,6 +377,7 @@ static void close_window(Window *w)
     }
     free(w->surface.pixels);
     free(w->keyboard_surface.pixels);
+    key_font_close();
     SDL_Quit();
 }
 
@@ -367,10 +399,14 @@ static Layout layout_of(const Window *w)
 
     rt_render_size(&w->screen, &w->look, &l.screen_w, &l.screen_h);
     l.bar_h = w->bar.surface.height / w->bar.screen.rows * BAR_ROWS;
-    l.keys_h = keys ? w->keyboard_surface.height : 0;
+    /* The keyboard is as wide as the screen in the picture, with its own shape. */
+    int kw = 0;
+    int kh = 0;
+
+    rt_vk_render_size(100, &kw, &kh);
+    l.keys_h = (keys && (kw > 0)) ? ((l.screen_w * kh) / kw) : 0;
     l.width = l.screen_w;
-    l.width = (keys && (w->keyboard_surface.width > l.width)) ? w->keyboard_surface.width : l.width;
-    /* The bar is not counted: it is cut to the width of the screen or the keyboard. */
+    /* The bar is not counted: it is cut to the width of the screen. */
     l.height = l.screen_h + l.bar_h + l.keys_h;
     return l;
 }
@@ -479,7 +515,10 @@ static void mouse(Window *w, int x, int y, bool down, bool move)
     if (!move && (l.keys_h > 0) && (y >= (l.screen_h + l.bar_h)))
     {
         uint8_t bytes[RT_KEYS_MAX];
-        const int index = rt_vk_render_at(w->keyboard_percent, x, y - l.screen_h - l.bar_h);
+        /* from the picture to the pixels the keyboard is drawn in */
+        const int kx = (x * w->keyboard_surface.width) / l.width;
+        const int ky = ((y - l.screen_h - l.bar_h) * w->keyboard_surface.height) / l.keys_h;
+        const int index = rt_vk_render_at(w->keyboard_percent, kx, ky);
 
         if (index >= 0)
         {
@@ -725,11 +764,13 @@ static bool update(Window *w, uint32_t now_ms)
     const RtPaint job = {.selection = &w->selection, .now_ms = now_ms};
     bool ok = true;
 
-    if (app->model_changed)
+    if (app->model_changed ||
+        (memcmp(&w->colours, &app->session.settings.colours, sizeof w->colours) != 0))
     {
-        memset(&w->screen, 0, sizeof w->screen); /* another terminal: copy and draw all again */
+        /* another terminal or other colours: copy and draw all again */
+        memset(&w->screen, 0, sizeof w->screen);
         memset(&w->painter, 0, sizeof w->painter);
-        w->look = rt_render_look(app->session.settings.model);
+        make_look(w);
         w->selection.on = false;
         app->model_changed = false;
     }
@@ -758,13 +799,31 @@ static bool update(Window *w, uint32_t now_ms)
     w->keyboard_dirty = w->keyboard_dirty || blink ||
                         (w->keyboard.language != app->session.settings.language) ||
                         (memcmp(w->keyboard_lamps, w->screen.lamps, sizeof w->keyboard_lamps) != 0);
+    if (w->keyboard_shown)
+    {
+        /* The width in pixels of the window that the keyboard gets: SDL scales the picture by
+           the smaller of the two ratios of window to picture (SDL_RenderSetLogicalSize). */
+        const Layout l = layout_of(w);
+        int out_w = 0;
+        int out_h = 0;
+
+        if ((SDL_GetRendererOutputSize(w->renderer, &out_w, &out_h) == 0) && (l.width > 0) &&
+            (l.height > 0))
+        {
+            const bool by_width = ((out_w * l.height) <= (out_h * l.width));
+
+            size_keyboard(w, by_width ? out_w : ((out_h * l.width) / l.height));
+        }
+    }
     if (w->keyboard_shown && w->keyboard_dirty)
     {
         w->keyboard.language = app->session.settings.language;
         memcpy(w->keyboard_lamps, w->screen.lamps, sizeof w->keyboard_lamps);
-        ok = ok &&
-             (rt_vk_render(&w->keyboard, w->screen.lamps, w->keyboard_percent, now_ms,
-                           &w->keyboard_surface) >= 0) &&
+        const RtVkFont font = {w->ttf ? key_font_draw : NULL, NULL};
+
+        ok = ok && (w->keyboard_texture != NULL) &&
+             (rt_vk_render_font(&w->keyboard, w->screen.lamps, w->keyboard_percent, now_ms,
+                                &w->keyboard_surface, &font) >= 0) &&
              (SDL_UpdateTexture(w->keyboard_texture, NULL, w->keyboard_surface.pixels,
                                 (int)w->keyboard_surface.stride) == 0);
         w->keyboard_dirty = false;
@@ -784,7 +843,7 @@ static bool present(Window *w)
                                  (l.screen_h - w->overlay.surface.height) / 2,
                                  w->overlay.surface.width, w->overlay.surface.height};
     const SDL_Rect bar_at = {0, l.screen_h, bar_part.w, l.bar_h};
-    const SDL_Rect keys_at = {0, l.screen_h + l.bar_h, w->keyboard_surface.width, l.keys_h};
+    const SDL_Rect keys_at = {0, l.screen_h + l.bar_h, l.width, l.keys_h};
 
     if ((l.width != w->width) || (l.height != w->height))
     {
@@ -855,6 +914,7 @@ int main(int argc, char **argv)
         (void)fprintf(stderr, "%s: %s\n", PROGRAM, error);
         return 1;
     }
+    w.app.menu.has_colours = true; /* the menu shows its Colours page: this window draws them */
     if (error[0] != '\0')
     {
         (void)fprintf(stderr, "%s: %s; the line is left out\n", PROGRAM, error);

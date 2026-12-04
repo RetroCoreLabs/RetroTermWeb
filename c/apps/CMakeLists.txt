@@ -44,7 +44,7 @@ install(TARGETS ndterm RUNTIME DESTINATION bin COMPONENT programs)
 # examples, c/examples/common/sdl_keys.h.
 find_package(SDL2 QUIET CONFIG)
 if(SDL2_FOUND)
-    add_executable(ndtermx ndtermx/main.c)
+    add_executable(ndtermx ndtermx/main.c ndtermx/key_font.c)
     target_include_directories(ndtermx PRIVATE ${PROJECT_SOURCE_DIR}/examples/common)
     # On Windows SDL renames main and gives the real one in SDL2main (SDL_main.h). It comes
     # before SDL2 itself: MinGW needs the order -lmingw32 -lSDL2main -lSDL2 (sdl2-config.cmake).
@@ -101,11 +101,11 @@ if(SDL2_FOUND)
                          font_hex "${font_hex}")
     file(WRITE ${NDTERMX_FONT_C}
          "/* ndtermx_font.c - DejaVu Sans as bytes; written by c/apps/CMakeLists.txt. */\n"
-         "#include <stddef.h>\n#include <stdint.h>\n"
-         "extern const uint8_t g_ndtermx_font[];\nextern const size_t g_ndtermx_font_size;\n"
+         "#include \"ndtermx_font.h\"\n"
          "const uint8_t g_ndtermx_font[] = {\n${font_hex}};\n"
          "const size_t g_ndtermx_font_size = ${font_bytes}u;\n")
     target_sources(ndtermx PRIVATE ${NDTERMX_FONT_C})
+    target_include_directories(ndtermx PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/ndtermx)
     target_link_libraries(ndtermx PRIVATE app_common rt_warnings)
     install(TARGETS ndtermx RUNTIME DESTINATION bin COMPONENT programs)
 else()
@@ -117,4 +117,20 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     add_executable(test_apps tests/test_apps.c)
     target_link_libraries(test_apps PRIVATE app_common shell_parts test_support rt_warnings)
     add_test(NAME apps COMMAND test_apps)
+    # The labels of the drawn keyboard in the real font: only where ndtermx is built.
+    if(TARGET ndtermx)
+        add_executable(test_key_font tests/test_key_font.c ndtermx/key_font.c ${NDTERMX_FONT_C})
+        target_include_directories(test_key_font PRIVATE ndtermx)
+        target_link_libraries(test_key_font PRIVATE SDL2_ttf::SDL2_ttf-static retroterm
+                              test_support rt_warnings)
+        if(NDTERMX_STATIC_SDL AND TARGET SDL2::SDL2-static)
+            target_link_libraries(test_key_font PRIVATE SDL2::SDL2-static)
+        else()
+            target_link_libraries(test_key_font PRIVATE SDL2::SDL2)
+        endif()
+        if(TARGET SDL2::SDL2main)
+            target_link_libraries(test_key_font PRIVATE SDL2::SDL2main)
+        endif()
+        add_test(NAME key_font COMMAND test_key_font)
+    endif()
 endif()
