@@ -31,8 +31,8 @@ static RtLanguage language_of(const char *code)
     return (RtLanguage)language;
 }
 
-/* A flag that takes a value: -m, -l, --font and --mcp. -p is kept as text and read with the address.
- * Returns -1 on a bad value. */
+/* A flag that takes a value: -m, -l, --font and --mcp. -p is kept as text and read with the
+ * address. Returns -1 on a bad value. */
 static int take_value(AppOptions *options, const char *flag, const char *value, char *error,
                       size_t cap)
 {

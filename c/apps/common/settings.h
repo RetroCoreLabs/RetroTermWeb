@@ -70,10 +70,12 @@ void settings_defaults(AppSettings *settings);
 
 /**
  * @brief Take into the saved settings what changed in the settings in use, except the model,
- *        the language and the screen font: a host of the list sets those only while connected to it (Ronny,
- *        4 December 2026), and they change in the file only by the first page of the menu.
+ *        the language and the screen font. A host of the list sets the model and language only
+ *        while connected to it (Ronny, 4 December 2026), and --font is for one run; all three
+ *        change in the file only by the menu.
  * @param in_use The settings in use.
- * @param saved  The settings of the file; all but model and language are made those in use.
+ * @param saved  The settings of the file; all but model, language and font are made those in
+ *               use.
  */
 void settings_keep(const AppSettings *in_use, AppSettings *saved);
 
