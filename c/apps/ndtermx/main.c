@@ -105,6 +105,7 @@ typedef struct
     SDL_Texture *keyboard_texture;
     int keyboard_percent;
     bool keyboard_shown;
+    bool asking; /* the question box of ask_user is shown in the overlay */
     bool keyboard_dirty;
     bool ttf;          /* SDL_ttf started: labels in DejaVu Sans, else the ROM font */
     RtColours colours; /* the colours the screen was last drawn in */
@@ -1006,6 +1007,143 @@ static bool use_screen_font(Window *w)
     return (k == w->screen_k) || size_screen(w, k);
 }
 
+/* The question box of ask_user: the text wrapped in the box, then the answer (stars for a
+ * password) and the keys that end it. Drawn as inverse rows, as the menu box, in the overlay. */
+static void paint_question(Window *w, const char *text, const char *answer, bool hidden)
+{
+    const int width = w->overlay.screen.cols - 8; /* 4 columns of margin each side */
+    char bytes[2048];
+    size_t used = 0u;
+    int row = 8;
+    const char *at = text;
+
+    while ((at != NULL) && (*at != '\0') && (row < 16))
+    {
+        int take = (int)strlen(at);
+
+        if (take > (width - 2))
+        {
+            take = width - 2;
+            while ((take > 0) && (at[take] != ' '))
+            {
+                take--; /* break at a blank */
+            }
+            take = (take > 0) ? take : (width - 2);
+        }
+        const int n = snprintf(bytes + used, sizeof bytes - used, "\x1b[%d;5H\x1b[7m %-*.*s ",
+                               row++, width - 2, take, at);
+
+        used += ((n > 0) && ((size_t)n < (sizeof bytes - used))) ? (size_t)n : 0u;
+        at += take;
+        at += (*at == ' ') ? 1 : 0;
+    }
+    char shown[128];
+    size_t length = strlen(answer);
+
+    length = (length < (sizeof shown - 1u)) ? length : (sizeof shown - 1u);
+    for (size_t i = 0u; i < length; i++)
+    {
+        shown[i] = hidden ? '*' : answer[i];
+    }
+    shown[length] = '\0';
+    const int n =
+        snprintf(bytes + used, sizeof bytes - used,
+                 "\x1b[%d;5H\x1b[7m %-*s \x1b[%d;5H\x1b[7m %-*.*s \x1b[%d;5H\x1b[7m %-*s ", row,
+                 width - 2, "", row + 1, width - 2, width - 2, shown, row + 2, width - 2,
+                 hidden ? "Return: send   Esc: none" : "Type yes and Return; Esc: no");
+
+    used += ((n > 0) && ((size_t)n < (sizeof bytes - used))) ? (size_t)n : 0u;
+    paint_layer(&w->overlay, bytes, used);
+    clear_around_box(&w->overlay);
+}
+
+static bool update(Window *w, uint32_t now_ms);
+static bool open_window(Window *w);
+static bool present(Window *w);
+
+/* The ask of rt_conn.h: SSH asks about an unknown host key, or for a password, while it
+ * connects, and waits for the answer. A box over the screen with its own small event loop:
+ * typed text goes into the answer, Backspace takes the last character (all bytes of it), Return
+ * ends, Esc or closing the window gives no answer. An address on the command line connects
+ * inside app_start, before the window is open: the window is opened here then. */
+static int ask_user(void *ctx, RtConnAsk kind, const char *text, char *answer, size_t cap)
+{
+    Window *w = ctx;
+    const bool hidden = (kind == RT_CONN_ASK_PASSWORD);
+    size_t used = 0u;
+    int result = -2; /* not answered yet */
+
+    if ((answer == NULL) || (cap == 0u) || (text == NULL) ||
+        ((w->renderer == NULL) && !open_window(w)))
+    {
+        return -1;
+    }
+    answer[0] = '\0';
+    w->asking = true;
+    while (result == -2)
+    {
+        SDL_Event e;
+
+        paint_question(w, text, answer, hidden);
+        if (!update(w, SDL_GetTicks()) ||
+            (SDL_UpdateTexture(w->overlay.texture, NULL, w->overlay.surface.pixels,
+                               (int)w->overlay.surface.stride) != 0) ||
+            !present(w))
+        {
+            result = -1;
+            break;
+        }
+        SDL_RenderPresent(w->renderer);
+        while ((result == -2) && (SDL_WaitEventTimeout(&e, WAIT_MS) != 0))
+        {
+            if (e.type == SDL_QUIT)
+            {
+                result = -1;
+            }
+            else if ((e.type == SDL_TEXTINPUT) && ((used + strlen(e.text.text)) < cap))
+            {
+                memcpy(answer + used, e.text.text, strlen(e.text.text) + 1u);
+                used += strlen(e.text.text);
+            }
+            else if (e.type == SDL_KEYDOWN)
+            {
+                const SDL_Keycode key = e.key.keysym.sym;
+
+                if ((key == SDLK_RETURN) || (key == SDLK_KP_ENTER))
+                {
+                    result = 0;
+                }
+                else if (key == SDLK_ESCAPE)
+                {
+                    result = -1;
+                }
+                else if ((key == SDLK_BACKSPACE) && (used > 0u))
+                {
+                    do
+                    {
+                        used--; /* a UTF-8 character: back to its first byte */
+                    } while ((used > 0u) && ((((uint8_t)answer[used]) & 0xC0u) == 0x80u));
+                    answer[used] = '\0';
+                }
+                else
+                {
+                    /* other keys are not taken */
+                }
+            }
+            else
+            {
+                /* other events wait until the answer is given */
+            }
+        }
+    }
+    w->asking = false;
+    if (result != 0)
+    {
+        answer[0] = '\0';
+    }
+    return result;
+}
+
 static bool update(Window *w, uint32_t now_ms)
 {
     App *app = &w->app;
@@ -1107,7 +1245,7 @@ static bool present(Window *w)
     }
     return (SDL_RenderClear(w->renderer) == 0) &&
            (SDL_RenderCopy(w->renderer, w->texture, &screen_part, &screen_at) == 0) &&
-           (!w->app.menu.open ||
+           (!(w->app.menu.open || w->asking) ||
             (SDL_RenderCopy(w->renderer, w->overlay.texture, NULL, &overlay_at) == 0)) &&
            (SDL_RenderCopy(w->renderer, w->bar.texture, &bar_part, &bar_at) == 0) &&
            ((l.keys_h == 0) ||
@@ -1158,7 +1296,8 @@ int main(int argc, char **argv)
                                   : APP_VERSION " (" APP_COMMIT ", " APP_BUILD_DATE ")");
         return 0;
     }
-    w.app.text_from_window = true; /* SDL gives the typed text, in the layout of the PC */
+    w.app.text_from_window = true;     /* SDL gives the typed text, in the layout of the PC */
+    app_set_ask(&w.app, ask_user, &w); /* before app_start: it may connect */
     if (app_start(&w.app, PROGRAM, &options, error, sizeof error) != 0)
     {
         (void)fprintf(stderr, "%s: %s\n", PROGRAM, error);
@@ -1180,7 +1319,8 @@ int main(int argc, char **argv)
         app_stop(&w.app);
         return shot ? 0 : 1;
     }
-    const bool ok = open_window(&w) && run(&w);
+    /* ask_user may have opened the window already, while app_start connected */
+    const bool ok = ((w.renderer != NULL) || open_window(&w)) && run(&w);
 
     if (!ok)
     {
