@@ -11,7 +11,8 @@
  *   the status bar two rows: the status line of app.c, and the buttons Menu, Keyboard,
  *                  Disconnect and Quit
  *   the keyboard   the TDV 2200 keyboard of rt_vk_render_font, shown and hidden with F11 or
- *                  the Keyboard button; a TDV only (rt_vkeyboard.h has no VT100 keyboard). It
+ *                  the Keyboard button; in VT100 mode too, where a key types the character of
+ *                  its label (rt_vkeyboard.h has no VT100 keyboard). It
  *                  is as wide as the screen and drawn at the pixels it has in the window, so it
  *                  stays sharp at any window size; its labels are DejaVu Sans (key_font.c).
  *
@@ -407,7 +408,8 @@ typedef struct
 static Layout layout_of(const Window *w)
 {
     Layout l = {0};
-    const bool keys = w->keyboard_shown && (w->app.session.settings.model == RT_MODEL_TDV2200);
+    /* Also in VT100 mode: there it shows where the special characters are (vk_press). */
+    const bool keys = w->keyboard_shown;
 
     rt_render_size(&w->screen, &w->look, &l.screen_w, &l.screen_h);
     l.bar_h = w->bar.surface.height / w->bar.screen.rows * BAR_ROWS;
@@ -500,6 +502,50 @@ static void copy_selection(Window *w)
     (void)SDL_SetClipboardText(text); /* nothing to do when the clipboard does not take it */
 }
 
+/* A key of the drawn keyboard pressed with the mouse. On a TDV it sends its TDV code. On a VT100
+ * (Ronny, 4 December 2026: the TDV keyboard there for now) it types the character of its label
+ * in the keyboard language, a key with a word on it (RETURN, TAB, the arrows) acts as its PC key,
+ * and one with no meaning there (HJELP, the PUSH keys) sends nothing. SHIFT, CTRL, CAPS and LOCK
+ * keep working on the keyboard itself (rt_vkeyboard_press). */
+static void vk_press(Window *w, int index, uint8_t *bytes)
+{
+    const bool shift = w->keyboard.shift;
+    const bool ctrl = w->keyboard.ctrl;
+    const bool caps = w->keyboard.caps;
+    const RtKeyPress press = rt_vkeyboard_press(&w->keyboard, index, 0u, bytes, RT_KEYS_MAX);
+    Session *session = &w->app.session;
+    RtVKey vkey;
+
+    w->keyboard.held = index + 1;
+    w->keyboard_dirty = true;
+    if (session->settings.model == RT_MODEL_TDV2200)
+    {
+        session_send_press(session, &press, bytes);
+        return;
+    }
+    if ((press.bytes == RT_KEYS_E_LOCAL) || (rt_vkeyboard_key(index, &vkey) < 0))
+    {
+        return; /* SHIFT, CTRL, CAPS, LOCK and the other keys of the terminal itself */
+    }
+    const uint32_t c = rt_vkeyboard_char(vkey.key, session->settings.language, shift, caps);
+    const RtKeyInfo *info = rt_keys_info(vkey.key);
+    const unsigned mods =
+        (shift ? (unsigned)RT_MOD_SHIFT : 0u) | (ctrl ? (unsigned)RT_MOD_CTRL : 0u);
+
+    if ((c != 0u) && !ctrl)
+    {
+        session_text(session, c, 0u);
+    }
+    else if ((info != NULL) && (info->host != 0u))
+    {
+        (void)session_key(session, (int)info->host, mods); /* CTRL and a letter: its code */
+    }
+    else
+    {
+        /* no VT100 meaning */
+    }
+}
+
 /* The mouse: mark text on the screen, press a button of the bar or a key of the keyboard. The
    logical size makes SDL give the mouse in pixels of the picture. */
 static void mouse(Window *w, int x, int y, bool down, bool move)
@@ -534,12 +580,7 @@ static void mouse(Window *w, int x, int y, bool down, bool move)
 
         if (index >= 0)
         {
-            const RtKeyPress press =
-                rt_vkeyboard_press(&w->keyboard, index, 0u, bytes, sizeof bytes);
-
-            w->keyboard.held = index + 1;
-            w->keyboard_dirty = true;
-            session_send_press(&w->app.session, &press, bytes);
+            vk_press(w, index, bytes);
         }
         return;
     }
