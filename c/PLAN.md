@@ -226,13 +226,16 @@ To do, in the order Ronny chose on 4 December 2026 (font and size first):
 
 ## Phase 5b - AI access to ndterm
 
-- [ ] MCP tools with the names and arguments of the C# RetroTerm MCP server that ndterm can
+- [x] MCP tools with the names and arguments of the C# RetroTerm MCP server that ndterm can
       carry out: terminal_connect, terminal_send, terminal_sendkey, terminal_readscreen,
       terminal_waitfor, terminal_disconnect
-- [ ] terminal_readscreen gives per row the line size and runs of attributes, the cursor, the
+- [x] terminal_readscreen gives per row the line size and runs of attributes, the cursor, the
       lamps; a TDV picture without Unicode as its character set and code
-- [ ] Over HTTP on 127.0.0.1 while the window is drawn, as the C# RetroTerm (port 5715), so
-      Ronny can watch what the AI does (Ronny, 4 December 2026; this replaces stdio)
+- [x] Over HTTP on 127.0.0.1 while the window is drawn, as the C# RetroTerm (port 5715), so
+      Ronny can watch what the AI does (Ronny, 4 December 2026; this replaces stdio). Done:
+      6d55650, d450699, 5c5d7df. The port is given with --mcp PORT; there is no default port
+      (5715 is that of the C# RetroTerm). ndtermx waits at most 10 ms per loop, so it serves
+      MCP without a change.
 
 ## Phase 6 - SSH
 
