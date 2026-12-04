@@ -91,7 +91,7 @@ void app_tick(App *app, uint64_t now_ms);
  */
 bool app_lamps_lit(const App *app);
 
-#define APP_LEDS_MAX (2 + RT_LAMPS) /**< tx, rx and the lamps of the keyboard */
+#define APP_LEDS_MAX 2 /**< tx and rx; the lamps of the keyboard are on the drawn keyboard */
 
 /** Where a window program draws lamps on the status line, and how each one stands. */
 typedef struct
@@ -106,8 +106,9 @@ typedef struct
  * @param app   The program.
  * @param lamps The lamps of the terminal, from its screen copy.
  * @param leds  NULL for a text line (ndterm): "tx (x) rx ( )" and the names of the lamps that
- *              are lit, none when none is. Otherwise a blank cell before "tx", "rx" and the
- *              name of every lamp, for the window to draw a lamp in; leds gets where.
+ *              are lit, none when none is. Otherwise a blank cell before "tx" and "rx" for
+ *              the window to draw a lamp in, and leds gets where; the lamps of the keyboard
+ *              are left out, as a window shows them on its drawn keyboard.
  * @param width Columns there is room for. Parts are separated by " |"; a part that does not fit
  *              is left out whole, never cut. The connection part is the address, "not connected"
  *              or "closed: ...".

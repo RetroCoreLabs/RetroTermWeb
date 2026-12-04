@@ -425,22 +425,21 @@ static void test_status(void)
     app_status(&app, msg, NULL, 200, text, sizeof text);
     CHECK(strstr(text, "rx ( ) | MSG | F12 menu") != NULL);
     app_status(&app, none, &leds, 200, text, sizeof text);
-    CHECK_INT(leds.count, 6);
-    CHECK(strstr(text, "   tx   rx |   EXP   APP   BUSY   MSG | F12 menu") != NULL);
+    CHECK_INT(leds.count, 2);
+    CHECK(strstr(text, "   tx   rx | F12 menu") != NULL); /* the lamps are on the keyboard */
     for (int i = 0; i < leds.count; i++)
     {
         CHECK(text[leds.col[i]] == ' '); /* the cell the window draws the lamp in */
         CHECK(text[leds.col[i] + 1] == ' ');
     }
     app_status(&app, msg, &leds, 200, text, sizeof text);
-    CHECK_INT(leds.state[5], RT_LAMP_BLINK);
+    CHECK(strstr(text, "MSG") == NULL);
     /* Narrow: whole parts drop out, nothing is cut, and the line never passes the width. */
     for (int width = 10; width <= 90; width++)
     {
         app_status(&app, none, &leds, width, text, sizeof text);
         CHECK((int)strlen(text) <= width);
-        CHECK(strstr(text, "  EX") == NULL || strstr(text, "EXP") != NULL);
-        CHECK((strstr(text, "EXP") == NULL) || (strstr(text, "MSG") != NULL));
+        CHECK((strstr(text, "F12") == NULL) || (strstr(text, "F12 menu") != NULL));
     }
     app_stop(&app);
 }

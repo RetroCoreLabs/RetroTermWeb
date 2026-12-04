@@ -443,14 +443,14 @@ void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds
                        received ? 'x' : ' ');
     }
     add_part(line, width, leds, &part);
-    /* The lamps of the keyboard: all of them as lamps in a window; in text only those lit, and
-       no part at all when none is. */
+    /* The lamps of the keyboard, in text (ndterm) only those lit and no part when none is. A
+       window shows them only on its drawn keyboard (Ronny, 4 December 2026). */
     memset(&part, 0, sizeof part);
-    for (int i = 0; i < RT_LAMPS; i++)
+    for (int i = 0; (leds == NULL) && (i < RT_LAMPS); i++)
     {
-        if ((leds != NULL) || (lamps[i] != RT_LAMP_OFF))
+        if (lamps[i] != RT_LAMP_OFF)
         {
-            part_lamp(&part, leds != NULL, vt100 ? k_vt_lamps[i] : k_tdv_lamps[i], lamps[i]);
+            part_lamp(&part, false, vt100 ? k_vt_lamps[i] : k_tdv_lamps[i], lamps[i]);
         }
     }
     add_part(line, width, leds, &part);
