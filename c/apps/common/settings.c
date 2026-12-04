@@ -31,6 +31,15 @@ void settings_defaults(AppSettings *settings)
     settings->host_count = 0;
     rt_keymap_defaults(&settings->keys);
     rt_colours_defaults(&settings->colours);
+    (void)snprintf(settings->font, sizeof settings->font, "rom");
+}
+
+void settings_next_font(char *font, size_t cap)
+{
+    if ((font != NULL) && (cap > 0u))
+    {
+        (void)snprintf(font, cap, "%s", (strcmp(font, "rom") == 0) ? "truetype" : "rom");
+    }
 }
 
 void settings_keep(const AppSettings *in_use, AppSettings *saved)
@@ -41,10 +50,14 @@ void settings_keep(const AppSettings *in_use, AppSettings *saved)
     }
     const RtModel model = saved->model;
     const RtLanguage language = saved->language;
+    char font[sizeof saved->font];
 
+    /* The font of --font is for this run only, as -m and -l: the menu sets the file's itself. */
+    memcpy(font, saved->font, sizeof font);
     *saved = *in_use;
     saved->model = model;
     saved->language = language;
+    memcpy(saved->font, font, sizeof font);
 }
 
 /* Cut the blanks off both ends of a text, in place. */
@@ -146,6 +159,10 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
         const int length = snprintf(settings->last, sizeof settings->last, "%s", value);
 
         return (length >= 0) && ((size_t)length < sizeof settings->last);
+    }
+    if (strcmp(name, "font") == 0)
+    {
+        return fill(settings->font, sizeof settings->font, value);
     }
     if (strcmp(name, "colours") == 0)
     {
@@ -250,6 +267,8 @@ int settings_save(const AppSettings *settings, const char *path)
     (void)fprintf(file, "model = %s\n", (settings->model == RT_MODEL_VT100) ? "vt100" : "tdv2200");
     (void)fprintf(file, "language = %s\n", rt_keys_language_code(settings->language));
     char colours[40];
+
+    (void)fprintf(file, "font = %s\n", settings->font);
 
     if (rt_colours_text(&settings->colours, colours, sizeof colours) > 0u)
     {

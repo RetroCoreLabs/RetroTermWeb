@@ -261,6 +261,12 @@ static void menu_action(App *app, MenuAction action)
     case MENU_CONNECT_HOST:
         connect_host(app, app->menu.slot);
         break;
+    case MENU_SET_FONT:
+        /* The file's font too: --font was for this run, a menu choice is kept (settings_keep). */
+        memcpy(session->settings.font, app->menu.font, sizeof session->settings.font);
+        memcpy(app->saved.font, app->menu.font, sizeof app->saved.font);
+        save_settings(app);
+        break;
     case MENU_SET_COLOURS:
         /* The program draws with session->settings.colours (rt_colours_apply). */
         session->settings.colours = app->menu.colours;
@@ -302,6 +308,10 @@ static void load_settings(App *app, const AppOptions *options, AppSettings *sett
     app->saved = *settings; /* the file: -m and -l of this run are not written into it */
     settings->model = options->model_given ? options->model : settings->model;
     settings->language = options->language_given ? options->language : settings->language;
+    if ((options->font != NULL) && (options->font[0] != '\0'))
+    {
+        (void)snprintf(settings->font, sizeof settings->font, "%s", options->font);
+    }
     app->base_model = settings->model;
     app->base_language = settings->language;
 }

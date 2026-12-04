@@ -14,6 +14,8 @@
  *   key.Home = G54             Home alone sends G54 (SLUTT); also End, PageUp, PageDown,
  *   key.Shift+F1 = none        Insert, Delete and F1 to F11, alone or with Shift (rt_keymap.h)
  *   last = localhost 2323      the address of the last connect, as words of the command line
+ *   font = rom                 screen font of ndtermx: rom (the TDV ROM font), truetype (the
+ *                              font built into ndtermx) or the path of a .ttf file
  *   colours = Amber            a colour set of rt_colours.h, or two hex colours:
  *                              colours = #00FF88 #001911 (text, background)
  *   host = nd100 | nd100 2323 | tdv2200 | no
@@ -53,6 +55,7 @@ typedef struct
     RtLanguage language;
     RtKeymap keys;     /**< the keys as Ronny set them; rt_keymap.h of the library */
     RtColours colours; /**< the screen colours (ndtermx); rt_colours.h of the library */
+    char font[SETTINGS_LAST_MAX + 1u]; /**< screen font (ndtermx): rom, truetype or a .ttf path */
     char last[SETTINGS_LAST_MAX + 1u]; /**< address of the last connect; empty: none yet */
     SettingsHost hosts[SETTINGS_HOSTS_MAX];
     int host_count;
@@ -66,13 +69,20 @@ typedef struct
 void settings_defaults(AppSettings *settings);
 
 /**
- * @brief Take into the saved settings what changed in the settings in use, except the model and
- *        the language: a host of the list sets those only while connected to it (Ronny,
+ * @brief Take into the saved settings what changed in the settings in use, except the model,
+ *        the language and the screen font: a host of the list sets those only while connected to it (Ronny,
  *        4 December 2026), and they change in the file only by the first page of the menu.
  * @param in_use The settings in use.
  * @param saved  The settings of the file; all but model and language are made those in use.
  */
 void settings_keep(const AppSettings *in_use, AppSettings *saved);
+
+/**
+ * @brief The screen font after rom: truetype, and from truetype or a path back to rom.
+ * @param font The font setting; changed.
+ * @param cap  Room in font.
+ */
+void settings_next_font(char *font, size_t cap);
 
 /**
  * @brief Read the settings file. A file that does not exist leaves the settings as they are;

@@ -61,6 +61,7 @@ typedef enum
     MENU_SAVE_HOSTS,   /**< the hosts in settings changed: take them and keep them */
     MENU_CONNECT_HOST, /**< connect to host number slot, with its model and language */
     MENU_SET_COLOURS,  /**< use colours (rt_colours.h) */
+    MENU_SET_FONT,     /**< use the screen font in font */
     MENU_QUIT          /**< end the program */
 } MenuAction;
 
@@ -76,12 +77,13 @@ typedef struct
     /* How things stand, from menu_sync. */
     AppSettings settings;
     bool connected;
-    bool has_colours; /**< the program draws in colours it can choose (ndtermx): the page shows */
+    bool has_colours; /**< the program draws itself (ndtermx): Colours and Screen font show */
     /* The values of the action that was given back. */
     RtModel model;
     RtLanguage language;
     int key;
     RtColours colours;
+    char font[SETTINGS_LAST_MAX + 1u];
     int slot;    /**< slot of rt_keymap.h, or host number on the host pages */
     int editing; /**< on the host page: the row whose text is typed in line; 0: none */
     char stats[MENU_STATS_MAX][MENU_STAT_LEN + 1u];

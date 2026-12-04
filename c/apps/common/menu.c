@@ -13,19 +13,20 @@
 #include "retroterm/rt_keys.h"
 #include "writer.h"
 
-#define BOX_WIDTH  76 /* columns of the box with its frame, when the window is wide enough */
-#define TEXT_MAX   160u
-#define PAGE_STEP  10 /* items moved by Page Up and Page Down */
-#define MAIN_ITEMS 11 /* with Colours; a program without colours shows one row less */
-#define HOST_ITEMS 6
-#define PICK_EXTRA 2 /* the first items of the key pick page: the key at first, and none */
-#define ESC_TEXT   "\x1b"
-#define FRAME_H    "\xe2\x94\x80" /* box drawing: light horizontal */
-#define FRAME_V    "\xe2\x94\x82"
-#define FRAME_TL   "\xe2\x94\x8c"
-#define FRAME_TR   "\xe2\x94\x90"
-#define FRAME_BL   "\xe2\x94\x94"
-#define FRAME_BR   "\xe2\x94\x98"
+#define BOX_WIDTH   76 /* columns of the box with its frame, when the window is wide enough */
+#define TEXT_MAX    160u
+#define PAGE_STEP   10 /* items moved by Page Up and Page Down */
+#define MAIN_ITEMS  12 /* with Colours and Screen font; ndterm shows two rows less */
+#define DRAWN_ITEMS 2  /* the rows of a program that draws itself: Colours and Screen font */
+#define HOST_ITEMS  6
+#define PICK_EXTRA  2 /* the first items of the key pick page: the key at first, and none */
+#define ESC_TEXT    "\x1b"
+#define FRAME_H     "\xe2\x94\x80" /* box drawing: light horizontal */
+#define FRAME_V     "\xe2\x94\x82"
+#define FRAME_TL    "\xe2\x94\x8c"
+#define FRAME_TR    "\xe2\x94\x90"
+#define FRAME_BL    "\xe2\x94\x94"
+#define FRAME_BR    "\xe2\x94\x98"
 
 /* The items of the page of one host, in this order. */
 enum
@@ -46,6 +47,7 @@ enum
     ITEM_MODEL,
     ITEM_LANGUAGE,
     ITEM_COLOURS,
+    ITEM_FONT,
     ITEM_SEND,
     ITEM_BREAK,
     ITEM_CLEAR,
@@ -125,16 +127,21 @@ void menu_message(Menu *menu, const char *text)
     }
 }
 
-/* The first page leaves out Colours in a program that has no colours to choose (ndterm), so
-   there a row of the page is not the item: these two turn one into the other. */
+/* The first page leaves out Colours and Screen font (ITEM_COLOURS and the item after it) in a
+   program that does not draw itself (ndterm), so there a row of the page is not the item:
+   these two turn one into the other. */
 static int main_item_of(const Menu *menu, int row)
 {
-    return (!menu->has_colours && (row >= ITEM_COLOURS)) ? (row + 1) : row;
+    return (!menu->has_colours && (row >= ITEM_COLOURS)) ? (row + DRAWN_ITEMS) : row;
 }
 
 static int main_row_of(const Menu *menu, int item)
 {
-    return (!menu->has_colours && (item > ITEM_COLOURS)) ? (item - 1) : item;
+    if (menu->has_colours || (item < ITEM_COLOURS))
+    {
+        return item;
+    }
+    return (item >= (ITEM_COLOURS + DRAWN_ITEMS)) ? (item - DRAWN_ITEMS) : ITEM_COLOURS;
 }
 
 /* The name of the colours chosen, or the two hex colours. */
@@ -155,7 +162,7 @@ static int item_count(const Menu *menu)
     switch (menu->page)
     {
     case MENU_PAGE_MAIN:
-        return menu->has_colours ? MAIN_ITEMS : (MAIN_ITEMS - 1);
+        return menu->has_colours ? MAIN_ITEMS : (MAIN_ITEMS - DRAWN_ITEMS);
     case MENU_PAGE_COLOURS:
         (void)rt_colours_sets(&sets);
         return sets + 1; /* and "Own colours" */
@@ -253,6 +260,12 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
     case ITEM_COLOURS:
         colours_name(&menu->settings.colours, name, sizeof name);
         (void)snprintf(text, cap, "%-17s : %s", "Colours", name);
+        break;
+    case ITEM_FONT:
+        (void)snprintf(text, cap, "%-17s : %s", "Screen font",
+                       (strcmp(menu->settings.font, "rom") == 0)        ? "ROM"
+                       : (strcmp(menu->settings.font, "truetype") == 0) ? "TrueType"
+                                                                        : menu->settings.font);
         break;
     case ITEM_SEND:
         (void)snprintf(text, cap, "Send a TDV key ...");
@@ -465,6 +478,12 @@ static MenuAction take_main(Menu *menu)
         go(menu, MENU_PAGE_COLOURS,
            (menu->settings.colours.set >= 0) ? menu->settings.colours.set : 0);
         return MENU_NONE;
+    case ITEM_FONT:
+        /* Return goes from one font to the other; the menu stays on the row. */
+        memcpy(menu->font, menu->settings.font, sizeof menu->font);
+        settings_next_font(menu->font, sizeof menu->font);
+        memcpy(menu->settings.font, menu->font, sizeof menu->settings.font);
+        return MENU_SET_FONT;
     case ITEM_SEND:
         go(menu, MENU_PAGE_SEND, 0);
         return MENU_NONE;

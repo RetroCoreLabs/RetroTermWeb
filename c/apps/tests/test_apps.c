@@ -37,7 +37,7 @@ static char s_frame[ANSI_FRAME_MAX];
 
 static int parse(const char *line, AppOptions *options, char *error, size_t cap)
 {
-    char copy[256];
+    static char copy[256]; /* lives on: options keep pointers into the words, as into argv */
     char *argv[16];
     int argc = 0;
 
@@ -54,6 +54,11 @@ static void test_options(void)
 {
     AppOptions o;
     char error[160] = "";
+
+    CHECK_INT(parse("--font truetype --mcp 5716", &o, error, sizeof error), 0);
+    CHECK_STR(o.font, "truetype");
+    CHECK_INT(o.mcp_port, 5716);
+    CHECK_INT(parse("--mcp 70000", &o, error, sizeof error), -1);
 
     CHECK_INT(parse("", &o, error, sizeof error), 0);
     CHECK(!o.has_address && (o.model == RT_MODEL_TDV2200) && (o.language == RT_LANG_NORWEGIAN));
@@ -364,6 +369,7 @@ static void test_menu_colours(void)
     menu_open(&menu, MENU_PAGE_MAIN);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Colours") == NULL); /* ndterm */
+    CHECK(strstr(box, "Screen font") == NULL);
     menu.has_colours = true;
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Colours           : RetroTerm") != NULL);
@@ -381,6 +387,19 @@ static void test_menu_colours(void)
     CHECK_INT(menu.colours.set, 1); /* Amber */
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
     CHECK_INT(menu.selected, 4);
+
+    /* Screen font: the next row; Return goes ROM, TrueType, ROM and stays on the row. */
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Screen font       : ROM") != NULL);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_FONT);
+    CHECK_STR(menu.font, "truetype");
+    CHECK_INT(menu.selected, 5);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Screen font       : TrueType") != NULL);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_FONT);
+    CHECK_STR(menu.font, "rom");
+    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
 
     /* Own colours: the last row; the line starts with the colours in use. */
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
@@ -620,6 +639,8 @@ static void test_settings(void)
     settings.keys.key[1] = rt_keys_find_name("HJELP"); /* Alt+S */
     (void)snprintf(settings.last, sizeof settings.last, "nd100 2323");
     CHECK_INT(rt_colours_take(&settings.colours, "#00FF88 #102030"), 0);
+    CHECK_STR(settings.font, "rom");
+    (void)snprintf(settings.font, sizeof settings.font, "fonts/My Mono.ttf");
     settings.host_count = 1;
     (void)snprintf(settings.hosts[0].name, sizeof settings.hosts[0].name, "sintran");
     (void)snprintf(settings.hosts[0].address, sizeof settings.hosts[0].address, "nd100 2323");
@@ -639,6 +660,7 @@ static void test_settings(void)
     CHECK_INT(read.keys.key[2], RT_KEYMAP_DEFAULT);
     CHECK_STR(read.last, "nd100 2323");
     CHECK_INT(read.colours.set, RT_COLOURS_OWN);
+    CHECK_STR(read.font, "fonts/My Mono.ttf");
     CHECK(read.colours.background == 0xFF102030u);
     CHECK_INT(read.host_count, 1);
     CHECK_STR(read.hosts[0].name, "sintran");
@@ -651,7 +673,7 @@ static void test_settings(void)
     (void)fprintf(file, "alt.Z9 = HJELP\nmodel = vt52\n");
     (void)fclose(file);
     CHECK_INT(settings_load(&read, path, error, sizeof error), -1);
-    CHECK(strstr(error, "line 9 can not be read") != NULL);
+    CHECK(strstr(error, "line 10 can not be read") != NULL);
     CHECK_INT(settings_load(&read, "no-such-folder/x.ini", error, sizeof error), 0);
     CHECK(remove(path) == 0);
     *strrchr(path, '/') = '\0';
