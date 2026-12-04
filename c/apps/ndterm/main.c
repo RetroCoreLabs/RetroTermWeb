@@ -25,8 +25,10 @@
 #define EVENTS_MAX  64
 #define WAIT_MS     500 /* longest sleep; the statistics are drawn this often at least */
 #define ESC_WAIT_MS 50  /* a lone ESC is the ESC key when nothing follows in this time */
-#define TYPED_MAX   256u
-#define MENU_BYTES  32768u
+#define MCP_WAIT_MS                                                                                \
+    10 /* with --mcp: the MCP socket is not waited on, so it is looked at this often */
+#define TYPED_MAX  256u
+#define MENU_BYTES 32768u
 
 /* The window side of the program; one of it, used by its one thread. */
 typedef struct
@@ -132,7 +134,9 @@ static void run(Shell *shell)
         /* A lit lamp must go out on time, and a lone ESC be taken: then the wait is short. */
         const bool short_wait = keys_in_waiting(&shell->keys) || app_lamps_lit(app);
 
-        tty_wait(rt_conn_handle(app->session.conn), short_wait ? ESC_WAIT_MS : WAIT_MS);
+        const int wait_ms = (app->mcp != NULL) ? MCP_WAIT_MS : (short_wait ? ESC_WAIT_MS : WAIT_MS);
+
+        tty_wait(rt_conn_handle(app->session.conn), wait_ms);
         app_tick(app, tty_now_ms());
         if (!read_keys(shell))
         {
