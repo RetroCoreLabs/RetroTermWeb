@@ -1,0 +1,115 @@
+/*
+ * app.h - what ndterm and ndtermx do between the window and the terminal: the settings file,
+ * the menu and its actions, connecting to an address or a host of the list, the statistics, the
+ * status line and the tx and rx lamps. The window, the drawing and the clock are the program's.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ *
+ * Keys come in as KeyEvent (keys_in.h): F12 opens and closes the menu, Ctrl+F12 ends the program
+ * at once, every other key goes to the menu while it is open and to the terminal otherwise.
+ *
+ * A host of the list sets the emulation and the keyboard language only while connected to it;
+ * the file changes them only by the first page of the menu, and -m and -l of the command line
+ * are not written into it (Ronny, 4 December 2026). A disconnect goes back to those defaults.
+ *
+ * One App is used by one thread.
+ */
+#ifndef APP_H
+#define APP_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "keys_in.h"
+#include "menu.h"
+#include "options.h"
+#include "session.h"
+#include "settings.h"
+
+#define APP_PATH_MAX   512u /**< longest path of the settings file, with the NUL */
+#define APP_STATUS_MAX 255u /**< longest status line, without the NUL */
+
+/** The program between its window and its terminal. Zero it, then app_start. */
+typedef struct
+{
+    const char *program; /**< "ndterm" or "ndtermx": status line, settings folder */
+    Session session;
+    Menu menu;
+    char settings_file[APP_PATH_MAX]; /**< empty: the settings are not kept */
+    AppSettings saved;                /**< as in the file: written when a setting changes */
+    RtModel base_model;               /**< model and language of a disconnect: the file's, */
+    RtLanguage base_language;         /**< those of -m and -l, or of the menu's first page */
+    bool text_from_window; /**< the window gives typed text itself (ndtermx); see app_event */
+    bool quit;             /**< the program is to end */
+    bool menu_changed;     /**< the menu box must be drawn again; the program sets it false */
+    bool model_changed;    /**< the terminal was made again: its screen copy must be zeroed;
+                                the program sets it false */
+    uint64_t now_ms;       /**< of the last app_tick */
+    uint64_t sent;         /**< bytes when last looked at, for the lamps */
+    uint64_t received;
+    uint64_t sent_ms; /**< when bytes last went out and came in */
+    uint64_t received_ms;
+} App;
+
+/**
+ * @brief Read the settings file, lay the command line over it, make the terminal and connect to
+ *        the address of the command line. Without an address the menu opens on its connect
+ *        page, filled in with the last address.
+ * @param app     Zeroed; set.
+ * @param program "ndterm" or "ndtermx".
+ * @param options The command line.
+ * @param error   Gets a line of text for the user when -1 is returned, or when a line of the
+ *                settings file could not be read (then 0 is returned and the line left out).
+ * @param cap     Room in error.
+ * @return 0, or -1 when the terminal could not be made or the address did not answer (as
+ *         telnet, the program then ends).
+ */
+int app_start(App *app, const char *program, const AppOptions *options, char *error, size_t cap);
+
+/**
+ * @brief One key or typed character from the window.
+ * @param app   The program.
+ * @param event The event.
+ * @return true when the text the window gives for this key must be left out, because the key
+ *         was carried out already. Only of use with text_from_window.
+ */
+bool app_event(App *app, const KeyEvent *event);
+
+/**
+ * @brief Take what came from the host, and look at the bytes for the lamps.
+ * @param app    The program.
+ * @param now_ms A clock in milliseconds that only goes forward.
+ */
+void app_tick(App *app, uint64_t now_ms);
+
+/**
+ * @brief Tell if the tx or rx lamp is lit; it must go out on time, so the program waits short.
+ * @param app The program.
+ * @return true while one is lit.
+ */
+bool app_lamps_lit(const App *app);
+
+/**
+ * @brief The status line.
+ * @param app   The program.
+ * @param lamps The lamps of the terminal, from its screen copy.
+ * @param text  Gets the text, ASCII, ended with NUL.
+ * @param cap   Room in text.
+ */
+void app_status(const App *app, const RtLampState lamps[RT_LAMPS], char *text, size_t cap);
+
+/**
+ * @brief Bring the menu up to date before it is drawn: how things stand and the statistics.
+ * @param app The program.
+ */
+void app_prepare_menu(App *app);
+
+/**
+ * @brief Close the connection and free the terminal.
+ * @param app The program, or NULL.
+ */
+void app_stop(App *app);
+
+#endif
