@@ -241,9 +241,11 @@ To do, in the order Ronny chose on 4 December 2026 (font and size first):
 
 ## Phase 6 - SSH
 
-- [ ] git submodule `external/libssh2`, built by CMake with its tests and examples off
-- [ ] `c/net/src/ssh.c`: password and key file; the host key kept in a file and asked about on
-      first contact: in the status line of `ndterm`, in a box in `ndtermx`
+- [x] git submodule `external/libssh2`, built by CMake with its tests and examples off (69cda1c,
+      libssh2 1.11.1)
+- [x] `c/net/src/ssh.c`: password and key file; the host key kept in a file and asked about on
+      first contact: in the status line of `ndterm`, in a box in `ndtermx` (69cda1c, 8212c21,
+      and the ndtermx commit after them). Not yet tried against a real SSH server.
 - [ ] CMake option `RT_SSH=OFF` builds without it; the CI builds it on every system
 
 ## Phase 7 - Windows, Mac and the BSDs (built in GitHub, no cross build; Ronny)
