@@ -17,7 +17,10 @@
 #ifndef RT_VKEYBOARD_H
 #define RT_VKEYBOARD_H
 
+#include "retroterm/rt_keymap.h"
 #include "retroterm/rt_keys.h"
+
+#define RT_VK_KEYS_MAX 128 /**< room for the keys of the keyboard (121, rt_vkeyboard_count) */
 
 /** Drawings used instead of a label. */
 typedef enum
@@ -55,6 +58,9 @@ typedef struct
     bool caps;
     bool lock;
     int held; /**< set by the host: index + 1 of the key that is held down, 0 for none */
+    /** Set by the host with rt_vkeyboard_light: keys drawn as pressed because a key of the PC
+     *  that reaches them is down, as RetroTerm shows typed keys (MirrorKeyEvent). */
+    uint32_t lit[RT_VK_KEYS_MAX / 32];
 } RtVKeyboard;
 
 /** @brief Number of keys on the screen keyboard. @return Keys; they are numbered from 0. */
@@ -130,5 +136,34 @@ bool rt_vkeyboard_has_lamp(int index);
  * @return true for SHIFT, CTRL, CAPS and LOCK while they are on, and for the key in held.
  */
 bool rt_vkeyboard_is_on(const RtVKeyboard *keyboard, int index);
+
+/**
+ * @brief The keys of the keyboard that a key of the PC reaches, to light while it is down. As
+ *        MirrorKeyEvent of VirtualKeyboardPanel.axaml.cs in the C# RetroTerm: the TDV key the
+ *        key bindings give it (here map: the ALT keys with ALT held, the plain keys alone or with
+ *        SHIFT), and the first key whose PC key it is (RtKeyInfo.host; RT_HOST_LSHIFT,
+ *        RT_HOST_RSHIFT and RT_HOST_LCTRL for SHIFT and CTRL alone).
+ * @param map     The keymap; NULL for the library's table.
+ * @param host    RT_HOST_ code.
+ * @param mods    RT_MOD_ bits held.
+ * @param indices Gets the indices of the keys, for rt_vkeyboard_light.
+ * @param cap     Room in indices; 2 is always enough.
+ * @return Number of indices written.
+ */
+int rt_vkeyboard_mirror(const RtKeymap *map, int host, unsigned mods, int *indices, int cap);
+
+/**
+ * @brief Draw a key as pressed or not, for the keys rt_vkeyboard_mirror gives.
+ * @param keyboard State.
+ * @param index    Key; a bad index is left out.
+ * @param on       true to light it.
+ */
+void rt_vkeyboard_light(RtVKeyboard *keyboard, int index, bool on);
+
+/**
+ * @brief Light no key: for a key-up that was lost (RetroTerm puts them all back after 2000 ms).
+ * @param keyboard State.
+ */
+void rt_vkeyboard_light_none(RtVKeyboard *keyboard);
 
 #endif

@@ -261,12 +261,57 @@ static void test_font(void)
     CHECK_INT(rt_vk_render_font(&keyboard, NULL, 100, 0u, &k_surface, NULL), 0);
 }
 
+/* Keys of the PC light the keys they reach, as MirrorKeyEvent of the C# RetroTerm. */
+static void test_mirror(void)
+{
+    int found[2] = {0, 0};
+    int h = 0;
+    int hjelp = 0;
+    int shift = 0;
+    int slutt = 0;
+    int home = 0;
+    RtKeymap map;
+    RtVKeyboard keyboard = {.language = RT_LANG_NORWEGIAN};
+
+    (void)key_of("C6", &h);
+    (void)key_of("G53", &hjelp);
+    (void)key_of("B99", &shift);
+    (void)key_of("G54", &slutt);
+    (void)key_of("B48", &home);
+    CHECK_INT(rt_vkeyboard_count() <= RT_VK_KEYS_MAX, 1);
+    CHECK_INT(rt_vkeyboard_mirror(NULL, 'H', 0u, found, 2), 1);
+    CHECK_INT(found[0], h);
+    /* ALT and H: HJELP by the bindings, and the H key itself */
+    CHECK_INT(rt_vkeyboard_mirror(NULL, 'H', RT_MOD_ALT, found, 2), 2);
+    CHECK_INT(found[0], hjelp);
+    CHECK_INT(found[1], h);
+    CHECK_INT(rt_vkeyboard_mirror(NULL, RT_HOST_LSHIFT, 0u, found, 2), 1);
+    CHECK_INT(found[0], shift);
+    /* Home given SLUTT in the keymap: SLUTT and HOME */
+    rt_keymap_defaults(&map);
+    CHECK_INT(rt_keymap_take(&map, "key.Home", "SLUTT"), 0);
+    CHECK_INT(rt_vkeyboard_mirror(&map, RT_HOST_HOME, 0u, found, 2), 2);
+    CHECK_INT(found[0], slutt);
+    CHECK_INT(found[1], home);
+    CHECK_INT(rt_vkeyboard_mirror(NULL, 'H', 0u, found, 1), 0); /* too little room */
+    /* lit keys are on until let go, or until all are put back */
+    rt_vkeyboard_light(&keyboard, h, true);
+    rt_vkeyboard_light(&keyboard, hjelp, true);
+    CHECK(rt_vkeyboard_is_on(&keyboard, h));
+    rt_vkeyboard_light(&keyboard, h, false);
+    CHECK(!rt_vkeyboard_is_on(&keyboard, h));
+    CHECK(rt_vkeyboard_is_on(&keyboard, hjelp));
+    rt_vkeyboard_light_none(&keyboard);
+    CHECK(!rt_vkeyboard_is_on(&keyboard, hjelp));
+    rt_vkeyboard_light(&keyboard, RT_VK_KEYS_MAX, true); /* left out, no crash */
+}
+
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
         {"key", test_key},     {"colors", test_colors}, {"on", test_on},
         {"held", test_held},   {"lamps", test_lamps},   {"languages", test_languages},
-        {"sizes", test_sizes}, {"font", test_font},
+        {"sizes", test_sizes}, {"font", test_font},     {"mirror", test_mirror},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

@@ -8,6 +8,8 @@
  */
 #include "retroterm/rt_vkeyboard.h"
 
+#include <string.h>
+
 /* Keys with consecutive numbers in a row, STEP units apart. */
 typedef struct
 {
@@ -271,7 +273,9 @@ bool rt_vkeyboard_is_on(const RtVKeyboard *keyboard, int index)
     {
         return false;
     }
-    if (keyboard->held == (index + 1))
+    if ((keyboard->held == (index + 1)) ||
+        ((index < RT_VK_KEYS_MAX) &&
+         ((keyboard->lit[index / 32] & (1u << (unsigned)(index % 32))) != 0u)))
     {
         return true;
     }
@@ -287,5 +291,86 @@ bool rt_vkeyboard_is_on(const RtVKeyboard *keyboard, int index)
         return keyboard->lock;
     default:
         return false;
+    }
+}
+
+/* The index of the drawn key of a TDV key; -1 when it is not drawn. */
+static int index_of_key(int key)
+{
+    RtVKey vkey;
+
+    for (int i = 0; rt_vkeyboard_key(i, &vkey) > 0; i++)
+    {
+        if (vkey.key == key)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* The first drawn key whose PC key is host (MirrorKeyEvent stops at the first match). */
+static int index_of_host(int host)
+{
+    RtVKey vkey;
+
+    for (int i = 0; rt_vkeyboard_key(i, &vkey) > 0; i++)
+    {
+        const RtKeyInfo *info = rt_keys_info(vkey.key);
+
+        if ((info != NULL) && (info->host != 0u) && ((int)info->host == host))
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int rt_vkeyboard_mirror(const RtKeymap *map, int host, unsigned mods, int *indices, int cap)
+{
+    const unsigned held = mods & (RT_MOD_SHIFT | RT_MOD_CTRL | RT_MOD_ALT | RT_MOD_META);
+    const bool alt = ((held & RT_MOD_ALT) != 0u);
+    int count = 0;
+
+    if ((indices == NULL) || (cap < 2))
+    {
+        return 0;
+    }
+    /* The key bindings: ALT and the ALT table, or a plain key the map changed. */
+    const int bound = alt ? rt_keymap_alt(map, host, (held & RT_MOD_SHIFT) != 0u)
+                          : rt_keymap_plain(map, host, held);
+    const int by_binding = (bound >= 0) ? index_of_key(bound) : -1;
+    const int by_host = index_of_host(host);
+
+    if (by_binding >= 0)
+    {
+        indices[count] = by_binding;
+        count++;
+    }
+    if ((by_host >= 0) && (by_host != by_binding))
+    {
+        indices[count] = by_host;
+        count++;
+    }
+    return count;
+}
+
+void rt_vkeyboard_light(RtVKeyboard *keyboard, int index, bool on)
+{
+    if ((keyboard == NULL) || (index < 0) || (index >= RT_VK_KEYS_MAX))
+    {
+        return;
+    }
+    const uint32_t bit = 1u << (unsigned)(index % 32);
+
+    keyboard->lit[index / 32] =
+        on ? (keyboard->lit[index / 32] | bit) : (keyboard->lit[index / 32] & ~bit);
+}
+
+void rt_vkeyboard_light_none(RtVKeyboard *keyboard)
+{
+    if (keyboard != NULL)
+    {
+        memset(keyboard->lit, 0, sizeof keyboard->lit);
     }
 }
