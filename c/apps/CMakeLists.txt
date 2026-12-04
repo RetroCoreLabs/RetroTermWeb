@@ -26,6 +26,10 @@ target_link_libraries(shell_parts PUBLIC retroterm app_common PRIVATE rt_warning
 add_executable(ndterm ndterm/main.c ndterm/tty_posix.c)
 target_link_libraries(ndterm PRIVATE app_common shell_parts rt_warnings)
 
+# "make install" in the repository root: the programs go to PREFIX/bin, nothing else. ndtermx
+# gets the same line when it is built.
+install(TARGETS ndterm RUNTIME DESTINATION bin COMPONENT programs)
+
 # Tests only when this folder is the project itself, as in c/CMakeLists.txt.
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     add_executable(test_apps tests/test_apps.c)
