@@ -56,6 +56,7 @@ endif()
 
 # The keyboards: rt_keys.h and rt_vkeyboard.h.
 target_sources(retroterm PRIVATE
+    src/keymap.c
     src/keys.c
     src/keys_labels.c
     src/keys_table.c

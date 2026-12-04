@@ -345,6 +345,65 @@ int rt_keys_char(uint32_t codepoint, unsigned mods, RtLanguage language, RtEncod
     return (int)length;
 }
 
+/* One UTF-8 character at the start of text; sets its length. A byte that can not start or
+ * continue one is U+FFFD, one byte long; so is a character cut off at the end. */
+static uint32_t next_utf8(const uint8_t *text, size_t left, size_t *length)
+{
+    const uint8_t first = text[0];
+    const size_t need = (first < 0x80u)   ? 1u
+                        : (first < 0xC2u) ? 0u
+                        : (first < 0xE0u) ? 2u
+                        : (first < 0xF0u) ? 3u
+                        : (first < 0xF5u) ? 4u
+                                          : 0u;
+    *length = 1u;
+    if (need == 1u)
+    {
+        return first; /* ASCII: no lead bits to take off */
+    }
+    if ((need == 0u) || (need > left))
+    {
+        return 0xFFFDu;
+    }
+    uint32_t c = first & (0xFFu >> (need + 1u)); /* 110xxxxx: 5 bits, 1110xxxx: 4, 11110xxx: 3 */
+    for (size_t i = 1u; i < need; i++)
+    {
+        if ((text[i] & 0xC0u) != 0x80u)
+        {
+            return 0xFFFDu;
+        }
+        c = (c << 6u) | (text[i] & 0x3Fu);
+    }
+    *length = need;
+    return ((c >= 0xD800u) && (c <= 0xDFFFu)) ? 0xFFFDu : c;
+}
+
+size_t rt_keys_text(const char *text, size_t length, RtLanguage language, RtEncoding encoding,
+                    uint8_t *out, size_t cap)
+{
+    size_t done = 0u;
+    size_t at = 0u;
+
+    if ((text == NULL) || (out == NULL) || ((unsigned)language >= RT_LANG_COUNT))
+    {
+        return 0u;
+    }
+    while (at < length)
+    {
+        size_t step = 1u;
+        const uint32_t c = next_utf8((const uint8_t *)&text[at], length - at, &step);
+        const int put = rt_keys_char(c, 0u, language, encoding, &out[done], cap - done);
+
+        if (put == RT_KEYS_E_SPACE)
+        {
+            break; /* the rest does not fit: none of it is sent cut */
+        }
+        done += (put > 0) ? (size_t)put : 0u;
+        at += step;
+    }
+    return done;
+}
+
 /* The control code of CTRL and a key of the host; -1 for none. */
 static int host_control(int host, unsigned mods)
 {

@@ -360,4 +360,21 @@ RtEncoding rt_keys_encoding(RtModel model);
 int rt_keys_char(uint32_t codepoint, unsigned mods, RtLanguage language, RtEncoding encoding,
                  uint8_t *out, size_t cap);
 
+/**
+ * @brief Bytes of pasted text: each character as rt_keys_char gives it, so the national
+ *        characters of the language are sent by their 7-bit codes. As PasteText in
+ *        TerminalCanvas.axaml.cs of the C# emulator: line ends are sent as they are, and there
+ *        is no bracketed paste (a TDV 2200 and a VT100 have no mode 2004).
+ * @param text     UTF-8; a byte that is not UTF-8 is sent as U+FFFD would be.
+ * @param length   Bytes of text.
+ * @param language National set; RT_LANG_USASCII for a VT100.
+ * @param encoding Encoding of the line; rt_keys_encoding gives that of the model.
+ * @param out      Buffer.
+ * @param cap      Its size. Text whose bytes do not fit is left out, from the first character
+ *                 that does not fit; 8 bytes a character is always enough.
+ * @return Number of bytes written; 0 for a NULL pointer or a bad language.
+ */
+size_t rt_keys_text(const char *text, size_t length, RtLanguage language, RtEncoding encoding,
+                    uint8_t *out, size_t cap);
+
 #endif

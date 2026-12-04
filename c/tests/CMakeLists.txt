@@ -31,6 +31,10 @@ add_executable(test_arguments test_arguments.c)
 target_link_libraries(test_arguments PRIVATE test_support)
 add_test(NAME arguments COMMAND test_arguments)
 
+add_executable(test_keymap test_keymap.c)
+target_link_libraries(test_keymap PRIVATE test_support)
+add_test(NAME keymap COMMAND test_keymap)
+
 add_executable(test_parity test_parity.c)
 target_link_libraries(test_parity PRIVATE retroterm rt_warnings)
 add_test(NAME parity COMMAND test_parity
