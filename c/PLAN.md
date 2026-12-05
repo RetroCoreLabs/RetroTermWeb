@@ -266,10 +266,26 @@ Both Claude sessions in this repository work from this one plan (Ronny, 5 Decemb
       2323`), never as `ssh://` or `telnet://`; the URL form is still shown in `c/README.md`,
       `c/apps/common/options.h`, `c/net/include/rtnet/rt_conn.h`, the test `c/net/tests/test_conn.c`
       and phase 3 of this plan. Ronny decides whether they change.
-- [ ] Message to the sintranx session about the keymap rename (`RtKeymap`, 52 slots): written,
-      waiting for Ronny to pass it on.
+- [ ] Message to the sintranx session (keymap rename to `RtKeymap` with 52 slots, colours, library
+      news): written, waiting for Ronny to pass it on. It lies in a scratch folder of the session
+      and may be lost on a restart of the machine.
+- [ ] SSH, by hand (Ronny): a real login with `ndterm --ssh user@host` and ndtermx. The first contact
+      must ask about the fingerprint, then a password or a key. No SSH server runs here.
+- [ ] At the first push (other session): the BSD jobs expect OpenSSL (LibreSSL on OpenBSD) from the
+      base system and have no install line for it; not checked (`.github/workflows/build-release.yml`).
+- [ ] At the first push (other session): libssh2 on Windows uses the Windows crypto (WinCNG,
+      `c/net/CMakeLists.txt`) and has never been compiled.
+- [ ] Ronny decides at the push: the Linux release links the system OpenSSL 3 as a shared library,
+      so the target needs libssl3; or it is linked into the program, as on macOS.
+- [ ] Not checked against today's code: the window title of the TypeScript console shows "VT100"
+      in place of the terminal type of the settings (the web part, not `c/`).
 
 ## Known and not planned
+
+- SSH Send break does nothing: libssh2 1.11.1 has no call for the break request of RFC 4335, so
+  `ssh_break` in `c/net/src/ssh.c` gives "not supported".
+- SSH key files with a passphrase are not used (only tried with an empty passphrase); such keys
+  work through the SSH agent only (`by_key_files` in `c/net/src/ssh.c`). Only if Ronny wants it.
 
 - The C# emulator moves 1 column by default for SL and SR; the ND-1200 manual says 40.
 - The C# emulator keeps a saved cursor for each of the two screens; the C library keeps one.
