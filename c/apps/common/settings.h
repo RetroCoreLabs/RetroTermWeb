@@ -21,9 +21,9 @@
  *   host = nd100 | nd100 2323 | tdv2200 | no
  *                              a host of the menu's list: name, address, model, language
  *
- * Only keys that were changed are written. The
- * command line wins over the file. The file is read and written here; where it lives is given
- * by settings_path.
+ * Only keys that were changed are written. The command line wins over the file. The text is
+ * read and made here, in a buffer (settings_parse, settings_write); the file on disk is
+ * settings_file.h, so a build without files (the RP2350pc) can keep the same text in flash.
  */
 #ifndef SETTINGS_H
 #define SETTINGS_H
@@ -38,6 +38,9 @@
 #define SETTINGS_LAST_MAX  120u /**< longest last address, without the NUL */
 #define SETTINGS_HOSTS_MAX 16   /**< hosts in the list */
 #define SETTINGS_NAME_MAX  24u  /**< longest name of a host, without the NUL */
+/** Longest settings text. Worked out: 16 hosts of up to about 180 bytes, the RT_KEYMAP_SLOTS (52)
+ *  key lines of under 64 bytes, and the other lines, come to under 7 KB. */
+#define SETTINGS_TEXT_MAX 8192u
 
 /** A host of the list: where it is and how its terminal is set. */
 typedef struct
@@ -87,32 +90,25 @@ void settings_keep(const AppSettings *in_use, AppSettings *saved);
 void settings_next_font(char *font, size_t cap);
 
 /**
- * @brief Read the settings file. A file that does not exist leaves the settings as they are;
- *        a line that can not be read is skipped and named in error.
- * @param settings Changed by the lines of the file.
- * @param path     The file.
+ * @brief Read settings text: lines "name = value", # starts a comment. A line that can not be
+ *        read is skipped and named in error; the others are still taken.
+ * @param settings Changed by the lines.
+ * @param text     The text, ended by a NUL; lines end with LF (a CR before it is left out).
+ * @param source   Name for the error text, such as the file path; NULL: "settings".
  * @param error    Gets the first line that could not be read; may be NULL.
  * @param cap      Room in error.
  * @return 0, or -1 when a line could not be read or for a NULL pointer.
  */
-int settings_load(AppSettings *settings, const char *path, char *error, size_t cap);
+int settings_parse(AppSettings *settings, const char *text, const char *source, char *error,
+                   size_t cap);
 
 /**
- * @brief Write the settings file, and the folder it is in when that is missing.
+ * @brief Make the settings text, as settings_parse reads it.
  * @param settings The settings.
- * @param path     The file.
- * @return 0 or -1.
+ * @param buffer   Gets the text, ended by a NUL. SETTINGS_TEXT_MAX + 1 bytes is always enough.
+ * @param cap      Room in buffer.
+ * @return Bytes of text without the NUL, or -1 when it does not fit or for a NULL pointer.
  */
-int settings_save(const AppSettings *settings, const char *path);
-
-/**
- * @brief Where the settings file of a program is: $XDG_CONFIG_HOME/PROGRAM/PROGRAM.ini, or
- *        $HOME/.config/PROGRAM/PROGRAM.ini.
- * @param program The program name.
- * @param path    Gets the path.
- * @param cap     Room in path.
- * @return 0, or -1 when neither variable is set or the path does not fit.
- */
-int settings_path(const char *program, char *path, size_t cap);
+int settings_write(const AppSettings *settings, char *buffer, size_t cap);
 
 #endif

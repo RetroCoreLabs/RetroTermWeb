@@ -23,6 +23,7 @@ add_library(app_common STATIC
     common/options.c
     common/session.c
     common/settings.c
+    common/settings_file.c
     common/writer.c)
 target_include_directories(app_common PUBLIC common "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(app_common PUBLIC retroterm rtnet PRIVATE rt_warnings)

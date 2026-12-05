@@ -1,5 +1,7 @@
 /*
- * settings.c - the settings file of the programs.
+ * settings.c - the settings of the programs as text: read from and written to a buffer. No
+ * files here, so the RP2350pc build can keep its settings in flash; the file on disk is
+ * settings_file.c.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -7,15 +9,11 @@
 #include "settings.h"
 
 #include <ctype.h>
-#include <errno.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/stat.h>
-#ifdef _WIN32
-#include <direct.h> /* _mkdir */
-#endif
 
 #define LINE_MAX_BYTES 256
 
@@ -175,156 +173,124 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     return rt_keymap_take(&settings->keys, name, value) == 0; /* alt.H = G53 */
 }
 
-int settings_load(AppSettings *settings, const char *path, char *error, size_t cap)
+int settings_parse(AppSettings *settings, const char *text, const char *source, char *error,
+                   size_t cap)
 {
     char line[LINE_MAX_BYTES];
     int result = 0;
     int number = 0;
 
-    if ((settings == NULL) || (path == NULL))
+    if ((settings == NULL) || (text == NULL))
     {
         return -1;
     }
-    FILE *file = fopen(path, "r");
-
-    if (file == NULL)
+    if (source == NULL)
     {
-        return 0; /* no file yet: the settings stay as they are */
+        source = "settings";
     }
-    while (fgets(line, sizeof line, file) != NULL)
+    while (*text != '\0')
     {
-        char *equals = strchr(line, '=');
-        char *text = trim(line);
+        const char *end = strchr(text, '\n');
+        const size_t length = (end != NULL) ? (size_t)(end - text) : strlen(text);
+        bool readable = length < sizeof line;
 
         number++;
-        if ((text[0] == '#') || (text[0] == '\0'))
+        if (readable)
         {
-            continue;
+            memcpy(line, text, length);
+            line[length] = '\0';
+
+            char *equals = strchr(line, '=');
+            char *start = trim(line);
+
+            if ((start[0] != '#') && (start[0] != '\0'))
+            {
+                if (equals != NULL)
+                {
+                    *equals = '\0';
+                }
+                readable = (equals != NULL) && take_line(settings, trim(start), trim(equals + 1));
+            }
         }
-        if (equals != NULL)
-        {
-            *equals = '\0';
-        }
-        if ((equals == NULL) || !take_line(settings, trim(text), trim(equals + 1)))
+        if (!readable)
         {
             if ((result == 0) && (error != NULL) && (cap > 0u))
             {
-                (void)snprintf(error, cap, "%s line %d can not be read", path, number);
+                (void)snprintf(error, cap, "%s line %d can not be read", source, number);
             }
             result = -1;
         }
+        text += length;
+        if (*text == '\n')
+        {
+            text++;
+        }
     }
-    (void)fclose(file); /* read only: nothing is lost if this fails */
     return result;
 }
 
-/* One folder; Windows has _mkdir without the mode of POSIX mkdir. */
-static int make_folder(const char *folder)
+/* Add formatted text at the end of a buffer; false when it does not fit (the buffer then holds
+ * what fitted, still ended by a NUL). */
+static bool add_text(char *buffer, size_t cap, size_t *used, const char *format, ...)
 {
-#ifdef _WIN32
-    return _mkdir(folder);
-#else
-    return mkdir(folder, 0755);
-#endif
+    va_list args;
+
+    if (*used >= cap)
+    {
+        return false;
+    }
+    va_start(args, format);
+    const int length = vsnprintf(&buffer[*used], cap - *used, format, args);
+    va_end(args);
+    if ((length < 0) || ((size_t)length >= (cap - *used)))
+    {
+        return false;
+    }
+    *used += (size_t)length;
+    return true;
 }
 
-/* Make every folder on the way to a file; those that are there already are left. */
-static int make_folder_of(const char *path)
+int settings_write(const AppSettings *settings, char *buffer, size_t cap)
 {
-    char folder[LINE_MAX_BYTES * 2];
-    const size_t length = strlen(path);
-
-    if (length >= sizeof folder)
-    {
-        return -1;
-    }
-    memcpy(folder, path, length + 1u);
-    for (char *slash = strchr(&folder[1], '/'); slash != NULL; slash = strchr(slash + 1, '/'))
-    {
-        *slash = '\0';
-        if ((make_folder(folder) != 0) && (errno != EEXIST))
-        {
-            return -1;
-        }
-        *slash = '/';
-    }
-    return 0;
-}
-
-int settings_save(const AppSettings *settings, const char *path)
-{
-    if ((settings == NULL) || (path == NULL) || (make_folder_of(path) != 0))
-    {
-        return -1;
-    }
-    FILE *file = fopen(path, "w");
-
-    if (file == NULL)
-    {
-        return -1;
-    }
-    (void)fprintf(file, "# Settings of the terminal; written by its F12 menu.\n");
-    (void)fprintf(file, "model = %s\n", (settings->model == RT_MODEL_VT100) ? "vt100" : "tdv2200");
-    (void)fprintf(file, "language = %s\n", rt_keys_language_code(settings->language));
+    size_t used = 0u;
+    bool ok = true;
     char colours[40];
 
-    (void)fprintf(file, "font = %s\n", settings->font);
-
-    if (rt_colours_text(&settings->colours, colours, sizeof colours) > 0u)
+    if ((settings == NULL) || (buffer == NULL) || (cap == 0u))
     {
-        (void)fprintf(file, "colours = %s\n", colours);
+        return -1;
     }
-    if (settings->last[0] != '\0')
+    buffer[0] = '\0';
+    ok = ok && add_text(buffer, cap, &used, "# Settings of the terminal; written by its F12 menu.\n");
+    ok = ok && add_text(buffer, cap, &used, "model = %s\n",
+                        (settings->model == RT_MODEL_VT100) ? "vt100" : "tdv2200");
+    ok = ok && add_text(buffer, cap, &used, "language = %s\n",
+                        rt_keys_language_code(settings->language));
+    ok = ok && add_text(buffer, cap, &used, "font = %s\n", settings->font);
+    if (ok && (rt_colours_text(&settings->colours, colours, sizeof colours) > 0u))
     {
-        (void)fprintf(file, "last = %s\n", settings->last);
+        ok = add_text(buffer, cap, &used, "colours = %s\n", colours);
     }
-    for (int i = 0; (i < settings->host_count) && (i < SETTINGS_HOSTS_MAX); i++)
+    if (ok && (settings->last[0] != '\0'))
+    {
+        ok = add_text(buffer, cap, &used, "last = %s\n", settings->last);
+    }
+    for (int i = 0; ok && (i < settings->host_count) && (i < SETTINGS_HOSTS_MAX); i++)
     {
         const SettingsHost *host = &settings->hosts[i];
 
-        (void)fprintf(file, "host = %s | %s | %s | %s\n", host->name, host->address,
-                      (host->model == RT_MODEL_VT100) ? "vt100" : "tdv2200",
+        ok = add_text(buffer, cap, &used, "host = %s | %s | %s | %s\n", host->name,
+                      host->address, (host->model == RT_MODEL_VT100) ? "vt100" : "tdv2200",
                       rt_keys_language_code(host->language));
     }
-    for (int i = 0; i < RT_KEYMAP_SLOTS; i++)
+    for (int i = 0; ok && (i < RT_KEYMAP_SLOTS); i++)
     {
         char line[64];
 
         if (rt_keymap_line(&settings->keys, i, line, sizeof line) > 0u)
         {
-            (void)fprintf(file, "%s\n", line);
+            ok = add_text(buffer, cap, &used, "%s\n", line);
         }
     }
-    return (fclose(file) == 0) ? 0 : -1;
-}
-
-int settings_path(const char *program, char *path, size_t cap)
-{
-    const char *config = getenv("XDG_CONFIG_HOME");
-    const char *home = getenv("HOME");
-    const char *appdata = getenv("APPDATA"); /* Windows: the roaming settings folder */
-    int length = -1;
-
-    if ((program == NULL) || (path == NULL) || (cap == 0u))
-    {
-        return -1;
-    }
-    if ((config != NULL) && (config[0] != '\0'))
-    {
-        length = snprintf(path, cap, "%s/%s/%s.ini", config, program, program);
-    }
-    else if ((home != NULL) && (home[0] != '\0'))
-    {
-        length = snprintf(path, cap, "%s/.config/%s/%s.ini", home, program, program);
-    }
-    else if ((appdata != NULL) && (appdata[0] != '\0'))
-    {
-        /* Windows takes / in a path as well as \. */
-        length = snprintf(path, cap, "%s/%s/%s.ini", appdata, program, program);
-    }
-    else
-    {
-        return -1;
-    }
-    return ((length > 0) && ((size_t)length < cap)) ? 0 : -1;
+    return ok ? (int)used : -1;
 }

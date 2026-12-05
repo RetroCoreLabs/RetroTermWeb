@@ -12,6 +12,7 @@
 #include <time.h>
 
 #include "mcp.h"
+#include "settings_file.h"
 #include "retroterm/rt_keys.h"
 #include "version.h"
 

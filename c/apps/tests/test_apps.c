@@ -25,6 +25,7 @@
 #include "app.h"
 #include "menu.h"
 #include "settings.h"
+#include "settings_file.h"
 #include "keys_in.h"
 #include "options.h"
 #include "retroterm/rt_keys.h"
@@ -719,6 +720,40 @@ static void test_settings(void)
     CHECK_INT(settings_path(NULL, path, sizeof path), -1);
 }
 
+/* The settings as text in a buffer, without files (settings_parse and settings_write; the
+ * RP2350pc build keeps this text in flash): the text read back gives the same settings, a buffer
+ * too small is refused, and lines that end with CR LF are read. */
+static void test_settings_text(void)
+{
+    AppSettings settings;
+    AppSettings read;
+    char text[SETTINGS_TEXT_MAX + 1u];
+    char small[16];
+    char error[120];
+
+    settings_defaults(&settings);
+    settings.model = RT_MODEL_VT100;
+    (void)snprintf(settings.last, sizeof settings.last, "nd100 2323");
+    const int length = settings_write(&settings, text, sizeof text);
+
+    CHECK(length > 0);
+    CHECK_INT((int)strlen(text), length);
+    CHECK_INT(settings_write(&settings, small, sizeof small), -1);
+    settings_defaults(&read);
+    CHECK_INT(settings_parse(&read, text, NULL, error, sizeof error), 0);
+    CHECK_INT(read.model, RT_MODEL_VT100);
+    CHECK_STR(read.last, "nd100 2323");
+
+    settings_defaults(&read);
+    CHECK_INT(settings_parse(&read, "model = vt100\r\n# note\r\nlanguage = sv\r\n", NULL, error,
+                             sizeof error),
+              0);
+    CHECK_INT(read.model, RT_MODEL_VT100);
+    CHECK_INT(read.language, RT_LANG_SWEDISH);
+    CHECK_INT(settings_parse(&read, "model = vt100\nnothing here", NULL, error, sizeof error), -1);
+    CHECK_STR(error, "settings line 2 can not be read");
+}
+
 /* The terminal in the caller's memory (session_create_in, for the RP2350pc build): it lies at
  * the start of that memory, a change of model stays in it, and session_destroy does not free it
  * (the free below would then be a second free, which the sanitizer build reports). */
@@ -763,6 +798,7 @@ int main(int argc, char **argv)
         {"clear_screen", test_clear_screen},
         {"status", test_status},
         {"session_memory", test_session_memory},
+        {"settings_text", test_settings_text},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

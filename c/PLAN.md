@@ -305,7 +305,9 @@ Cleanup first (house rule), with no change in how ndterm and ndtermx behave:
        memory. Done for the session: `session_create_in` in `c/apps/common/session.c`, test
        `session_memory`. The layers of `c/apps/ndtermx/main.c` (status bar, menu) get it in
        step 3, when that drawing code moves into the shared file.
-3. [ ] Split program logic from platform calls: `c/apps/common/app.c` and `settings.c` (files,
+3. [ ] Split program logic from platform calls. Done for the settings: the text in a buffer in
+       `c/apps/common/settings.c` (`settings_parse`, `settings_write`, test `settings_text`), the
+       file on disk in `c/apps/common/settings_file.c`. Still to do: `c/apps/common/app.c` and `settings.c` (files,
        MCP, the clock), and the SDL-free drawing of `c/apps/ndtermx/main.c` into a shared file
        behind a small platform interface (picture out, keys in, clock, wait, settings).
 
