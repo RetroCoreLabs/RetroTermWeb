@@ -1,8 +1,7 @@
 # rtnet: the connections of a terminal program. It uses the operating system; the terminal
 # library retroterm does not, and neither library needs the other.
-add_library(rtnet STATIC
-    src/conn.c
-    src/telnet.c)
+# The common sources are shared with the RP2350pc build: c/cmake/sources.cmake.
+add_library(rtnet STATIC ${RTNET_COMMON_SOURCES})
 # The byte lines of the operating system: Winsock and COM ports on Windows (*_win.c), sockets
 # and termios on Linux, macOS and the BSDs (*_posix.c).
 if(WIN32)
@@ -19,7 +18,7 @@ else()
         src/serial_posix.c
         src/tcp_posix.c)
 endif()
-target_include_directories(rtnet PUBLIC include)
+target_include_directories(rtnet PUBLIC ${RTNET_INCLUDE_DIR})
 
 # SSH with libssh2 from the submodule external/libssh2 (release 1.11.1), built here as a static
 # library without its examples and tests. Its crypto: Windows' own (WinCNG) on Windows, OpenSSL

@@ -299,7 +299,7 @@ Decided by Ronny, 5 December 2026:
 - No Bluetooth (the board has no radio).
 
 Cleanup first (house rule), with no change in how ndterm and ndtermx behave:
-1. [ ] One shared list of the library and rtnet source files, used by `c/CMakeLists.txt` and the
+1. [x] One shared list of the library and rtnet source files, used by `c/CMakeLists.txt` and the
        board build, so the two cannot drift apart.
 2. [ ] Memory from the caller where the programs allocate today (`c/apps/common/session.c`,
        `c/apps/ndtermx/main.c`), so the board can give fixed memory.

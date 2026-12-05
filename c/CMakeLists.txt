@@ -23,24 +23,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         -Werror=format-security)
 endif()
 
-add_library(retroterm STATIC
-    src/draw.c
-    src/font.c
-    src/font_tdv2200.c
-    src/font_vt100.c
-    src/parser.c
-    src/render.c
-    src/screen.c
-    src/tdv2200.c
-    src/tdv_edit.c
-    src/tdv_message.c
-    src/tdv_rect.c
-    src/tdv_sets.c
-    src/tdv_modes.c
-    src/term.c
-    src/vt100.c
-    src/vt_modes.c)
-target_include_directories(retroterm PUBLIC include)
+# The source list is shared with the RP2350pc build: cmake/sources.cmake.
+include(cmake/sources.cmake)
+add_library(retroterm STATIC ${RT_LIBRARY_SOURCES})
+target_include_directories(retroterm PUBLIC ${RT_LIBRARY_INCLUDE_DIR})
 target_compile_definitions(retroterm PUBLIC RT_MAX_COLS=${RT_MAX_COLS})
 target_link_libraries(retroterm PRIVATE $<BUILD_INTERFACE:rt_warnings>)
 if(RT_SANITIZE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
@@ -54,17 +40,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     add_subdirectory(tests)
 endif()
 
-# The keyboards: rt_keys.h and rt_vkeyboard.h.
-target_sources(retroterm PRIVATE
-    src/keymap.c
-    src/colours.c
-    src/keys.c
-    src/keys_labels.c
-    src/keys_table.c
-    src/keys_tdv.c
-    src/keys_vt.c
-    src/vk_render.c
-    src/vkeyboard.c)
+# The keyboard tests (the keyboard sources are in cmake/sources.cmake).
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     add_executable(test_keys tests/test_keys.c)
     target_link_libraries(test_keys PRIVATE retroterm rt_warnings)

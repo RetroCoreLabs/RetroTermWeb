@@ -1,0 +1,48 @@
+# The source files of the terminal library (retroterm) and of the connections library (rtnet),
+# in one place. c/CMakeLists.txt, c/net/CMakeLists.txt and the RP2350pc build
+# (c/ports/rp2350pc, PLAN.md phase 9) all take their lists from here, so that a file added to a
+# library is built everywhere and the lists cannot drift apart.
+#
+# Paths are made from this file's own folder, so the file can be included from any project.
+
+get_filename_component(RT_SOURCE_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+
+# The terminal library: plain C11, no operating system, no SDL.
+set(RT_LIBRARY_SOURCES
+    # The terminals, the screen and the pixel drawer.
+    ${RT_SOURCE_ROOT}/src/draw.c
+    ${RT_SOURCE_ROOT}/src/font.c
+    ${RT_SOURCE_ROOT}/src/font_tdv2200.c
+    ${RT_SOURCE_ROOT}/src/font_vt100.c
+    ${RT_SOURCE_ROOT}/src/parser.c
+    ${RT_SOURCE_ROOT}/src/render.c
+    ${RT_SOURCE_ROOT}/src/screen.c
+    ${RT_SOURCE_ROOT}/src/tdv2200.c
+    ${RT_SOURCE_ROOT}/src/tdv_edit.c
+    ${RT_SOURCE_ROOT}/src/tdv_message.c
+    ${RT_SOURCE_ROOT}/src/tdv_rect.c
+    ${RT_SOURCE_ROOT}/src/tdv_sets.c
+    ${RT_SOURCE_ROOT}/src/tdv_modes.c
+    ${RT_SOURCE_ROOT}/src/term.c
+    ${RT_SOURCE_ROOT}/src/vt100.c
+    ${RT_SOURCE_ROOT}/src/vt_modes.c
+    # The keyboards: rt_keys.h and rt_vkeyboard.h.
+    ${RT_SOURCE_ROOT}/src/keymap.c
+    ${RT_SOURCE_ROOT}/src/colours.c
+    ${RT_SOURCE_ROOT}/src/keys.c
+    ${RT_SOURCE_ROOT}/src/keys_labels.c
+    ${RT_SOURCE_ROOT}/src/keys_table.c
+    ${RT_SOURCE_ROOT}/src/keys_tdv.c
+    ${RT_SOURCE_ROOT}/src/keys_vt.c
+    ${RT_SOURCE_ROOT}/src/vk_render.c
+    ${RT_SOURCE_ROOT}/src/vkeyboard.c)
+
+set(RT_LIBRARY_INCLUDE_DIR ${RT_SOURCE_ROOT}/include)
+
+# The connections library, the part that does not depend on the operating system. The byte
+# lines of each system (*_posix.c, *_win.c, later the board's own) are added by each build.
+set(RTNET_COMMON_SOURCES
+    ${RT_SOURCE_ROOT}/net/src/conn.c
+    ${RT_SOURCE_ROOT}/net/src/telnet.c)
+
+set(RTNET_INCLUDE_DIR ${RT_SOURCE_ROOT}/net/include)
