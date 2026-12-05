@@ -258,6 +258,64 @@ To do, in the order Ronny chose on 4 December 2026 (font and size first):
       Windows code has never been compiled; the BSD package names are not checked.
 - [ ] By hand on Windows (Ronny): ndterm in Windows Terminal, ndtermx, a COM port
 
+## Phase 8 - Tektronix 4010/4014 graphics (design: `c/docs/tektronix.md`)
+
+Planning only for now: the C# RetroTerm is being changed a great deal, so its code is read again
+before any porting (Ronny, 5 December 2026). For ndtermx and the sintranx kernel. Ported from the C# RetroTerm where it has the rule, written
+from the 4014 manual where it does not, checked against tek2plot, xterm and Tek4010, which are
+never copied. Research in `c/docs/research/tektronix/`.
+
+1. [ ] Ronny's decisions of section 7 of the design: 1, 3 and 4 decided, 2 waits for the C# work.
+2. [ ] Decoder and step list for the 4010 core, ported from the C# (modes, address bytes, omitted
+       bytes, incremental plot, line styles, character sizes, margins, erase, bypass); unit tests.
+3. [ ] The 4014 parts the C# lacks, from the manual: Extra byte (4096 x 4096), special point plot
+       and intensity, beam modes, write-through; unit tests with the page of each rule.
+4. [ ] Replies: TD720 identify, ESC ENQ status, GIN with the caller's position and key; tests.
+5. [ ] Pixel drawer into `RtSurface`; stored pictures of the corpus.
+6. [ ] `rt_tek_encode` and the round-trip test.
+7. [ ] Into `RtTerm`: the TDV 2200 and a model `RT_MODEL_TEK4014`; the TDV mode switches.
+8. [ ] C# against C: a `tek4014` model in `CParityCases`, its file in `c/tests`, a known-differences
+       file with the manual page for each.
+9. [ ] tek2plot as an automatic check through `RT_ORACLES`.
+10. [ ] `rttek_sdl` and ndtermx: the picture drawn on the graphics card at any window size, the
+        crosshair from the mouse.
+11. [ ] By hand (Ronny): NOTIS-BG on real SINTRAN in nd100x, its bytes captured as test input.
+12. [ ] Native drawing interface for new programs in this library: its own record kind in the same
+        store, drawn by the same drawers, never turned into Tektronix bytes (Ronny, 5 December
+        2026); sintranx maps 175B onto it.
+
+## Phase 9 - ndtermx on the Olimex RP2350pc (design: `c/docs/rp2350pc/README.md`)
+
+A stand-alone terminal: HDMI monitor, USB keyboard, 3.3 V serial. Board facts with their sources
+in `c/docs/rp2350pc/hardware.md`; the code read in `c/docs/rp2350pc/port-analysis.md`; video,
+USB and build choices in `c/docs/rp2350pc/software-options.md`.
+
+Decided by Ronny, 5 December 2026:
+- USB follows the cable: no PC cable in USB-PGM1, the hub and the keyboard work; a PC cable in,
+  the board is a USB CDC serial port and the hub is off (the board holds the hub in reset then).
+  The UART on UEXT always works.
+- The picture: 640 x 480 HDMI, one bit per dot, 38 KB in the chip's RAM.
+- 80 columns only, no 132.
+- No Bluetooth (the board has no radio).
+
+Cleanup first (house rule), with no change in how ndterm and ndtermx behave:
+1. [ ] One shared list of the library and rtnet source files, used by `c/CMakeLists.txt` and the
+       board build, so the two cannot drift apart.
+2. [ ] Memory from the caller where the programs allocate today (`c/apps/common/session.c`,
+       `c/apps/ndtermx/main.c`), so the board can give fixed memory.
+3. [ ] Split program logic from platform calls: `c/apps/common/app.c` and `settings.c` (files,
+       MCP, the clock), and the SDL-free drawing of `c/apps/ndtermx/main.c` into a shared file
+       behind a small platform interface (picture out, keys in, clock, wait, settings).
+
+Then the board:
+4. [ ] A 1- and 2-bit pixel format in the pixel drawer, with tests.
+5. [ ] `c/ports/rp2350pc`: pico-sdk build, HDMI output on the HSTX pins, USB keyboard through the
+       hub, UART1 on UEXT2 and UART0 on UEXT1, USB CDC, settings in flash, the F12 menu.
+6. [ ] `make c-rp2350pc` (build folder `c/build-rp2350pc`) and a `build-rp2350pc` job in
+       `.github/workflows/build-release.yml` that puts the `.uf2` in the release.
+7. [ ] A picture test: a byte file in, the 1-bit picture out, compared with a stored picture.
+8. [ ] By hand (Ronny): on the board, against the ND-120 on FPGA and a TTL-to-USB cable.
+
 ## Open outside the phases
 
 Both Claude sessions in this repository work from this one plan (Ronny, 5 December 2026).
