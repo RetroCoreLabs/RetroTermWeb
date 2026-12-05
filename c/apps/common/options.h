@@ -13,9 +13,8 @@
  * both, and not when the address has one already. For a serial port the number after the
  * device is its speed: "ndterm --serial /dev/ttyUSB0 19200".
  *
- * ADDRESS is also any form that rt_conn_parse reads (telnet://host:port, host:port,
- * serial:/dev/ttyS0,9600,8N1, ssh://user@host). --telnet, --ssh and --serial give the kind of an
- * address that does not name one; telnet without them. LANGUAGE is one of the codes of
+ * --telnet, --ssh and --serial give the kind of the address; telnet without them. The older
+ * forms that rt_conn_parse reads are still taken when typed, but are not shown anywhere. LANGUAGE is one of the codes of
  * rt_keys_language_code (no dk sv de us fr sds fao en ch fi is); without -l: no for the TDV 2200,
  * us for the VT100.
  */

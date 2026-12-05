@@ -13,12 +13,15 @@
  * freed in rt_conn_close. Nothing is printed: a failure is a negative RT_CONN_E_ value, and
  * rt_conn_open also gives a line of text for the user.
  *
- * An address as text, read by rt_conn_parse:
+ * An address as text, read by rt_conn_parse. The kind (telnet, SSH, serial) is given by the
+ * caller, from --telnet, --ssh or --serial of the command line:
  *
- *   telnet://host            telnet://host:2323          telnet://[::1]:2323
- *   host                     host:2323                   (the kind is then given by the caller)
- *   serial:/dev/ttyS3        serial:/dev/ttyUSB0,9600    serial:/dev/ttyS3,9600,7E1
- *   ssh://user@host:22       (read; SSH itself is not built yet, opening it fails)
+ *   host                     host:2323                   [::1]:2323
+ *   user@host                user@host:2222              (SSH)
+ *   /dev/ttyS3               /dev/ttyUSB0,9600           /dev/ttyS3,9600,7E1   (serial)
+ *
+ * The forms telnet://host:port, ssh://user@host:port and serial:DEVICE are also read, so that a
+ * typed one works, but programs show the forms above (rt_conn_describe).
  *
  * Without a port telnet has 23 and SSH 22; a serial port without a speed has 9600 and 8N1.
  */

@@ -50,6 +50,7 @@ static void test_parse_net(void)
     CHECK_STR(parsed("telnet://localhost:2323", RT_CONN_TELNET), "localhost 2323");
     CHECK_STR(parsed("nd100:5001", RT_CONN_TELNET), "nd100 5001");
     CHECK_STR(parsed("nd100", RT_CONN_SSH), "--ssh nd100 22");
+    CHECK_STR(parsed("ronny@nd100:2222", RT_CONN_SSH), "--ssh ronny@nd100 2222");
     CHECK_STR(parsed("ssh://ronny@nd100:2222", RT_CONN_TELNET), "--ssh ronny@nd100 2222");
     CHECK_STR(parsed("telnet://[::1]:2323", RT_CONN_TELNET), "::1 2323");
     CHECK_STR(parsed("[fe80::1]", RT_CONN_TELNET), "fe80::1 23");
@@ -70,6 +71,7 @@ static void test_parse_serial(void)
 {
     CHECK_STR(parsed("serial:/dev/ttyS3", RT_CONN_TELNET), "--serial /dev/ttyS3 9600");
     CHECK_STR(parsed("/dev/ttyUSB0,19200", RT_CONN_SERIAL), "--serial /dev/ttyUSB0 19200");
+    CHECK_STR(parsed("/dev/ttyS3,9600,7E1", RT_CONN_SERIAL), "serial:/dev/ttyS3,9600,7E1");
     CHECK_STR(parsed("serial:/dev/ttyS3,9600,7e2", RT_CONN_TELNET), "serial:/dev/ttyS3,9600,7E2");
     CHECK_STR(parsed("serial:", RT_CONN_TELNET), "bad address");
     CHECK_STR(parsed("serial:/dev/ttyS3,", RT_CONN_TELNET), "bad address");
@@ -146,7 +148,7 @@ static void test_telnet_over_tcp(void)
     int port = 0;
     const int listener = listen_local(&port);
 
-    (void)snprintf(text, sizeof text, "telnet://127.0.0.1:%d", port);
+    (void)snprintf(text, sizeof text, "127.0.0.1:%d", port);
     CHECK_INT(rt_conn_parse(text, RT_CONN_TELNET, &address), 0);
     RtConn *conn = rt_conn_open(&address, &k_options, error, sizeof error);
 
@@ -198,12 +200,12 @@ static void test_refused(void)
     CHECK(strstr(error, "connect to 127.0.0.1 port") != NULL);
 #ifdef RT_HAVE_SSH
     /* SSH to the port nobody has: the TCP step of ssh.c gives the same text as telnet. */
-    (void)snprintf(text, sizeof text, "ssh://127.0.0.1:%d", port);
-    CHECK_INT(rt_conn_parse(text, RT_CONN_TELNET, &address), 0);
+    (void)snprintf(text, sizeof text, "127.0.0.1:%d", port);
+    CHECK_INT(rt_conn_parse(text, RT_CONN_SSH, &address), 0);
     CHECK(rt_conn_open(&address, &k_options, error, sizeof error) == NULL);
     CHECK(strstr(error, "connect to 127.0.0.1 port") != NULL);
 #else
-    CHECK_INT(rt_conn_parse("ssh://nd100", RT_CONN_TELNET, &address), 0);
+    CHECK_INT(rt_conn_parse("nd100", RT_CONN_SSH, &address), 0);
     CHECK(rt_conn_open(&address, &k_options, error, sizeof error) == NULL);
     CHECK_STR(error, "SSH is not built into this program");
 #endif
@@ -224,8 +226,8 @@ static void test_ssh_silent(void)
     int port = 0;
     const int listener = listen_local(&port);
 
-    (void)snprintf(text, sizeof text, "ssh://127.0.0.1:%d", port);
-    CHECK_INT(rt_conn_parse(text, RT_CONN_TELNET, &address), 0);
+    (void)snprintf(text, sizeof text, "127.0.0.1:%d", port);
+    CHECK_INT(rt_conn_parse(text, RT_CONN_SSH, &address), 0);
     CHECK(rt_conn_open(&address, &k_quick, error, sizeof error) == NULL);
     CHECK_STR(error, "SSH handshake failed: no answer in time");
     const int peer = accept(listener, NULL, NULL);

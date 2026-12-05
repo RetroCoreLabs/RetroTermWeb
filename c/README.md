@@ -43,8 +43,8 @@ terminal library does not, and neither needs the other. The telnet protocol alon
 (`net/tests/test_telnet.c`); `net/tests/test_conn.c` opens a real TCP connection to itself and a
 serial port that is one end of a pseudo terminal pair.
 
-An address is `telnet://host:port`, `host:port`, or `serial:DEVICE,SPEED,FRAME` such as
-`serial:/dev/ttyUSB0,9600,8N1`. Only the POSIX lines (Linux, macOS) exist so far; on another
+An address is written as the telnet and ssh commands take it: `ndterm nd100 2323`,
+`ndterm --ssh user@host`, `ndterm --ssh user@host -p 2222`, or `ndterm --serial /dev/ttyUSB0 19200`. Only the POSIX lines (Linux, macOS) exist so far; on another
 system `rtnet` is left out of the build.
 
 Seen on WSL 2 (Linux 6.18.58, 4 December 2026): `/dev/ttyS0` to `/dev/ttyS7` exist, belong to

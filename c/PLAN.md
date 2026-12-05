@@ -112,8 +112,8 @@ Not touched: the generated files and the ROM font data, apart from the name of a
 
 - [x] `c/net/include/rtnet/rt_conn.h`: open by address, read without waiting, write, break,
       resize, close, the descriptor to wait on, state with bytes sent and received
-- [x] `c/net/src/conn.c`: reads `telnet://host:port`, `host:port`, `[::1]:2323`,
-      `serial:/dev/ttyS3,9600,8N1` and `ssh://user@host:port` (opening SSH fails until phase 6)
+- [x] `c/net/src/conn.c`: reads `host:port`, `[::1]:2323`, `user@host` for SSH and a device with
+      speed and frame for serial; the kind comes from --telnet, --ssh or --serial
 - [x] `c/net/src/tcp_posix.c`, `line_posix.c`: sockets that do not wait, connect with a time
       limit, every address of a name tried, no SIGPIPE
 - [x] `c/net/src/telnet.c` and `rt_telnet.h`: the four options of `TelnetConnection.cs`
@@ -262,10 +262,9 @@ To do, in the order Ronny chose on 4 December 2026 (font and size first):
 
 Both Claude sessions in this repository work from this one plan (Ronny, 5 December 2026).
 
-- [ ] The address is written as on the command line (`ndterm --ssh user@host`, `ndterm nd100
-      2323`), never as `ssh://` or `telnet://`; the URL form is still shown in `c/README.md`,
-      `c/apps/common/options.h`, `c/net/include/rtnet/rt_conn.h`, the test `c/net/tests/test_conn.c`
-      and phase 3 of this plan. Ronny decides whether they change.
+- [x] The address is written as on the command line (`ndterm --ssh user@host`, `ndterm nd100
+      2323`), never as `ssh://` or `telnet://` (Ronny, 5 December 2026). The URL forms are still
+      read when typed, and test_conn checks that.
 - [ ] Message to the sintranx session (keymap rename to `RtKeymap` with 52 slots, colours, library
       news): written, waiting for Ronny to pass it on. It lies in a scratch folder of the session
       and may be lost on a restart of the machine.
