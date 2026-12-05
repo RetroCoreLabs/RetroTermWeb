@@ -1,0 +1,9 @@
+[2J[H[1;33m=== TDV 2200 graphic option - graphics cursor ===[0m
+
+,f0@[3;1H[1;37mGraphics cursor after a move to the middle (512, 390)[0m
+  sent    : <ESC><0x05>
+  reply   : [33m(nothing came back)[0m
+  expected: 35 30 20 2C 27 0D: x = 512 (30 20), y = 391 (2C 27) after the board's rounding
+
+
+[32mPress Enter to return to the menu...[0m
