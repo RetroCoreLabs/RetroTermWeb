@@ -258,6 +258,17 @@ To do, in the order Ronny chose on 4 December 2026 (font and size first):
       Windows code has never been compiled; the BSD package names are not checked.
 - [ ] By hand on Windows (Ronny): ndterm in Windows Terminal, ndtermx, a COM port
 
+## Open outside the phases
+
+Both Claude sessions in this repository work from this one plan (Ronny, 5 December 2026).
+
+- [ ] The address is written as on the command line (`ndterm --ssh user@host`, `ndterm nd100
+      2323`), never as `ssh://` or `telnet://`; the URL form is still shown in `c/README.md`,
+      `c/apps/common/options.h`, `c/net/include/rtnet/rt_conn.h`, the test `c/net/tests/test_conn.c`
+      and phase 3 of this plan. Ronny decides whether they change.
+- [ ] Message to the sintranx session about the keymap rename (`RtKeymap`, 52 slots): written,
+      waiting for Ronny to pass it on.
+
 ## Known and not planned
 
 - The C# emulator moves 1 column by default for SL and SR; the ND-1200 manual says 40.
