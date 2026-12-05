@@ -719,6 +719,32 @@ static void test_settings(void)
     CHECK_INT(settings_path(NULL, path, sizeof path), -1);
 }
 
+/* The terminal in the caller's memory (session_create_in, for the RP2350pc build): it lies at
+ * the start of that memory, a change of model stays in it, and session_destroy does not free it
+ * (the free below would then be a second free, which the sanitizer build reports). */
+static void test_session_memory(void)
+{
+    AppSettings settings;
+    Session session;
+    const size_t size = rt_term_size();
+    void *const memory = malloc(size);
+
+    CHECK(memory != NULL);
+    if (memory == NULL)
+    {
+        return;
+    }
+    settings_defaults(&settings);
+    CHECK_INT(session_create_in(&session, &settings, memory, size - 1u), -1);
+    CHECK_INT(session_create_in(&session, &settings, memory, size), 0);
+    CHECK((void *)session.term == memory);
+    CHECK_INT(session_set_model(&session, RT_MODEL_VT100), 0);
+    CHECK((void *)session.term == memory);
+    CHECK_INT(rt_term_model(session.term), RT_MODEL_VT100);
+    session_destroy(&session);
+    free(memory);
+}
+
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
@@ -736,6 +762,7 @@ int main(int argc, char **argv)
         {"menu_quit_stats", test_menu_quit_stats},
         {"clear_screen", test_clear_screen},
         {"status", test_status},
+        {"session_memory", test_session_memory},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

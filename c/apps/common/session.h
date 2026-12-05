@@ -34,6 +34,8 @@
 typedef struct
 {
     RtTerm *term;
+    void *term_memory;       /**< the caller's memory for the terminal, or NULL: allocated */
+    size_t term_memory_size; /**< bytes in term_memory */
     RtConn *conn;          /**< NULL while not connected */
     AppSettings settings;  /**< model, language and ALT keys in use */
     RtConnAddress address; /**< of the last connect, for the status line */
@@ -58,6 +60,19 @@ typedef struct
  * @return 0, or -1 without memory or for a NULL pointer.
  */
 int session_create(Session *session, const AppSettings *settings);
+
+/**
+ * @brief Make the terminal in the caller's memory, not connected. For a program without a heap
+ *        (the RP2350pc build, c/docs/rp2350pc/port-analysis.md): nothing is allocated, and a
+ *        change of model makes the new terminal in the same memory.
+ * @param session  Set.
+ * @param settings Model, language and ALT keys.
+ * @param memory   Memory for the terminal, aligned as malloc gives it; owned by the caller and
+ *                 kept until session_destroy. NULL: allocated, as session_create does.
+ * @param size     Bytes in memory; rt_term_size or more.
+ * @return 0, or -1 for a NULL pointer, memory too small or not aligned, or no memory.
+ */
+int session_create_in(Session *session, const AppSettings *settings, void *memory, size_t size);
 
 /**
  * @brief Connect; a connection that is open is closed first.
@@ -88,7 +103,9 @@ bool session_connected(const Session *session);
  *        the next connect.
  * @param session The session.
  * @param model   The model.
- * @return 0, or -1 without memory (the old terminal is then kept).
+ * @return 0, or -1 without memory (the old terminal is then kept). With the caller's memory
+ *         (session_create_in) the new terminal replaces the old one in that memory; it cannot
+ *         fail there, because the memory was checked when the session was made.
  */
 int session_set_model(Session *session, RtModel model);
 

@@ -35,15 +35,35 @@ static void on_bell(void *ctx)
     ((Session *)ctx)->bells++;
 }
 
-/* A terminal of the model of the settings, with the callbacks of this session. */
+/* A terminal of the model of the settings, with the callbacks of this session: in the caller's
+ * memory when the session has some, else allocated. */
 static RtTerm *make_term(Session *session, RtModel model)
 {
     const RtCallbacks callbacks = {.ctx = session, .send = on_send, .bell = on_bell};
 
+    if (session->term_memory != NULL)
+    {
+        return rt_term_init(session->term_memory, session->term_memory_size, model, NULL,
+                            &callbacks);
+    }
     return rt_term_create(model, NULL, &callbacks);
 }
 
+/* Free the terminal, unless it lives in the caller's memory. */
+static void free_term(Session *session, RtTerm *term)
+{
+    if (session->term_memory == NULL)
+    {
+        rt_term_destroy(term);
+    }
+}
+
 int session_create(Session *session, const AppSettings *settings)
+{
+    return session_create_in(session, settings, NULL, 0u);
+}
+
+int session_create_in(Session *session, const AppSettings *settings, void *memory, size_t size)
 {
     if ((session == NULL) || (settings == NULL))
     {
@@ -51,6 +71,8 @@ int session_create(Session *session, const AppSettings *settings)
     }
     memset(session, 0, sizeof *session);
     session->settings = *settings;
+    session->term_memory = memory;
+    session->term_memory_size = size;
     session->started = time(NULL);
     session->term = make_term(session, settings->model);
     return (session->term != NULL) ? 0 : -1;
@@ -112,13 +134,17 @@ int session_set_model(Session *session, RtModel model)
     {
         return -1;
     }
-    RtTerm *term = make_term(session, model);
+    RtTerm *const old = session->term;
+    RtTerm *const term = make_term(session, model);
 
     if (term == NULL)
     {
         return -1;
     }
-    rt_term_destroy(session->term);
+    if (term != old)
+    {
+        free_term(session, old);
+    }
     session->term = term;
     session->settings.model = model;
     return 0;
@@ -380,7 +406,7 @@ void session_destroy(Session *session)
         return;
     }
     rt_conn_close(session->conn);
-    rt_term_destroy(session->term);
+    free_term(session, session->term);
     session->conn = NULL;
     session->term = NULL;
 }
