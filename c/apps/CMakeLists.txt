@@ -16,6 +16,7 @@ configure_file(common/version.h.in "${CMAKE_CURRENT_BINARY_DIR}/version.h" @ONLY
 # Shared by both programs.
 add_library(app_common STATIC
     common/app.c
+    common/app_host_pc.c
     common/json.c
     common/keys_in.c
     common/mcp.c

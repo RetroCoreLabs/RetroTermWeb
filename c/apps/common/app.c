@@ -7,12 +7,10 @@
 #include "app.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
-#include "mcp.h"
-#include "settings_file.h"
+#include "app_host.h"
 #include "retroterm/rt_keys.h"
 #include "version.h"
 
@@ -54,7 +52,7 @@ static bool lamp_lit(const App *app, uint64_t last_ms)
 static void save_settings(App *app)
 {
     settings_keep(&app->session.settings, &app->saved);
-    if ((app->settings_file[0] != '\0') && (settings_save(&app->saved, app->settings_file) != 0))
+    if (app_host_settings_save(app, &app->saved) != 0)
     {
         menu_message(&app->menu, "the settings could not be saved");
     }
@@ -298,14 +296,7 @@ static void load_settings(App *app, const AppOptions *options, AppSettings *sett
                           size_t cap)
 {
     settings_defaults(settings);
-    if (settings_path(app->program, app->settings_file, sizeof app->settings_file) != 0)
-    {
-        app->settings_file[0] = '\0';
-    }
-    else
-    {
-        (void)settings_load(settings, app->settings_file, error, cap); /* bad lines left out */
-    }
+    app_host_settings_load(app, settings, error, cap);
     app->saved = *settings; /* the file: -m and -l of this run are not written into it */
     settings->model = options->model_given ? options->model : settings->model;
     settings->language = options->language_given ? options->language : settings->language;
@@ -315,58 +306,6 @@ static void load_settings(App *app, const AppOptions *options, AppSettings *sett
     }
     app->base_model = settings->model;
     app->base_language = settings->language;
-}
-
-/* --feed: the bytes of a file into the terminal, as if a host had sent them. A file that can
-   not be read ends the program: a picture of an empty screen would look like a result. */
-static int feed_file(App *app, const char *path, char *error, size_t cap)
-{
-    uint8_t buf[4096];
-    size_t got = 0u;
-    FILE *file = fopen(path, "rb");
-
-    if (file == NULL)
-    {
-        (void)snprintf(error, cap, "--feed: %s can not be read", path);
-        return -1;
-    }
-    do
-    {
-        got = fread(buf, 1u, sizeof buf, file);
-        rt_term_feed(app->session.term, buf, got);
-    } while (got == sizeof buf);
-    const bool failed = (ferror(file) != 0);
-
-    (void)fclose(file); /* read only: nothing is lost if this fails */
-    if (failed)
-    {
-        (void)snprintf(error, cap, "--feed: reading %s failed", path);
-        return -1;
-    }
-    return 0;
-}
-
-/* The MCP server of --mcp; a port that is taken ends the program, so the AI is not quietly
-   left talking to another program on that port. */
-static int start_mcp(App *app, const AppOptions *options, char *error, size_t cap)
-{
-    if (options->mcp_port == 0)
-    {
-        return 0;
-    }
-    app->mcp = malloc(sizeof *app->mcp);
-    if ((app->mcp == NULL) || (mcp_open(app->mcp, options->mcp_port, error, cap) != 0))
-    {
-        if (app->mcp == NULL)
-        {
-            set_error(error, cap, "out of memory");
-        }
-        free(app->mcp);
-        app->mcp = NULL;
-        session_destroy(&app->session);
-        return -1;
-    }
-    return 0;
 }
 
 void app_set_ask(App *app, RtConnAskFn ask, void *ctx)
@@ -404,7 +343,7 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
         session_destroy(&app->session);
         return -1;
     }
-    if ((options->feed != NULL) && (feed_file(app, options->feed, error, cap) != 0))
+    if ((options->feed != NULL) && (app_host_feed(app, options->feed, error, cap) != 0))
     {
         session_disconnect(&app->session);
         session_destroy(&app->session);
@@ -426,7 +365,13 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
         /* the fed screen, no connection */
     }
     app->menu_changed = true;
-    return start_mcp(app, options, error, cap);
+    if (app_host_start(app, options, error, cap) != 0)
+    {
+        session_disconnect(&app->session);
+        session_destroy(&app->session);
+        return -1;
+    }
+    return 0;
 }
 
 /* A key outside the menu: to the terminal. Returns true when the window's text for it is to be
@@ -497,7 +442,7 @@ void app_tick(App *app, uint64_t now_ms)
     }
     app->now_ms = now_ms;
     (void)session_pump(&app->session); /* a lost connection shows on the status line */
-    mcp_poll(app->mcp, app, now_ms);   /* after the pump: a wait sees the newest screen */
+    app_host_poll(app, now_ms);        /* after the pump: a wait sees the newest screen */
     session_status(&app->session, &status);
     if (status.sent != app->sent)
     {
@@ -675,10 +620,10 @@ static void fill_stats(App *app)
     /* Counted by the terminal since it was made (or since the emulation was switched). */
     (void)snprintf(value, sizeof value, "%u", rt_term_unhandled(session->term));
     stat_row(app, "Sequences not carried out", value);
-    if (app->mcp != NULL)
+    if (app_host_mcp_port(app) != 0)
     {
-        (void)snprintf(value, sizeof value, "127.0.0.1:%d/mcp, %u tools called", app->mcp->port,
-                       (unsigned)app->mcp_calls);
+        (void)snprintf(value, sizeof value, "127.0.0.1:%d/mcp, %u tools called",
+                       app_host_mcp_port(app), (unsigned)app->mcp_calls);
         stat_row(app, "MCP server", value);
     }
 }
@@ -721,9 +666,7 @@ void app_stop(App *app)
 {
     if (app != NULL)
     {
-        mcp_close(app->mcp);
-        free(app->mcp);
-        app->mcp = NULL;
+        app_host_stop(app);
         session_destroy(&app->session);
     }
 }

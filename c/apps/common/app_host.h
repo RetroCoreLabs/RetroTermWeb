@@ -1,0 +1,79 @@
+/*
+ * app_host.h - what the program logic of app.c needs from the system it runs on: where the
+ * settings are kept, the --feed file and the MCP server. app_host_pc.c gives these with files
+ * and sockets (ndterm and ndtermx on Linux, macOS, the BSDs and Windows); the RP2350pc build
+ * gives its own (settings in flash, no files, no MCP). app.c itself uses no files and no
+ * sockets.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ */
+#ifndef APP_HOST_H
+#define APP_HOST_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "app.h"
+
+/**
+ * @brief Read the kept settings into settings, which hold the defaults. Nothing kept yet leaves
+ *        them as they are.
+ * @param app      The program; app->program names it.
+ * @param settings Changed by what is kept.
+ * @param error    Gets a line of text when something kept could not be read; may be NULL.
+ * @param cap      Room in error.
+ */
+void app_host_settings_load(App *app, AppSettings *settings, char *error, size_t cap);
+
+/**
+ * @brief Keep the settings for the next start.
+ * @param app      The program.
+ * @param settings The settings to keep.
+ * @return 0, or -1 when they could not be kept (the program goes on and says so).
+ */
+int app_host_settings_save(App *app, const AppSettings *settings);
+
+/**
+ * @brief --feed: the bytes of a file into the terminal, as if a host had sent them.
+ * @param app   The program; its session has a terminal.
+ * @param path  The file.
+ * @param error Gets a line of text when -1 is returned.
+ * @param cap   Room in error.
+ * @return 0, or -1 when the file could not be read (the program then ends: a picture of an
+ *         empty screen would look like a result).
+ */
+int app_host_feed(App *app, const char *path, char *error, size_t cap);
+
+/**
+ * @brief Start what the program serves besides the terminal: the MCP server of --mcp.
+ * @param app     The program.
+ * @param options The command line.
+ * @param error   Gets a line of text when -1 is returned.
+ * @param cap     Room in error.
+ * @return 0, or -1 when it could not be started (a port that is taken ends the program, so the
+ *         AI is not quietly left talking to another program on that port).
+ */
+int app_host_start(App *app, const AppOptions *options, char *error, size_t cap);
+
+/**
+ * @brief Serve what came in since the last call (MCP requests). Never waits.
+ * @param app    The program.
+ * @param now_ms The clock of app_tick.
+ */
+void app_host_poll(App *app, uint64_t now_ms);
+
+/**
+ * @brief The port of the MCP server, for the statistics page.
+ * @param app The program.
+ * @return The port, or 0 when none runs.
+ */
+int app_host_mcp_port(const App *app);
+
+/**
+ * @brief Stop what app_host_start started.
+ * @param app The program.
+ */
+void app_host_stop(App *app);
+
+#endif
