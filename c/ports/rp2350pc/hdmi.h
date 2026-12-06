@@ -1,6 +1,7 @@
 /*
- * hdmi.h - 640 x 480 at 60 Hz on the RP2350pc's HDMI socket from a 1-bit picture in RAM, through
- * the RP2350's HSTX block (PLAN.md phase 9, c/docs/rp2350pc/port-analysis.md).
+ * hdmi.h - the RP2350pc's HDMI socket from a 1-bit picture in RAM, through the RP2350's HSTX
+ * block (PLAN.md phase 9, c/docs/rp2350pc/port-analysis.md). Two modes: 640 x 480 at 60 Hz and
+ * the PC text mode 720 x 400 at 70 Hz, which leaves a margin around 80 columns of 8 dots.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -8,26 +9,56 @@
 #ifndef HDMI_H
 #define HDMI_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
-#define HDMI_WIDTH       640
-#define HDMI_HEIGHT      480
-#define HDMI_STRIDE      (HDMI_WIDTH / 8) /**< bytes of a row of the 1-bit picture */
+/** The signal sent. */
+typedef enum
+{
+    HDMI_MODE_640X480, /**< 640 x 480 at 60 Hz */
+    HDMI_MODE_720X400  /**< 720 x 400 at 70 Hz, the PC text mode */
+} HdmiMode;
 
-/** HSTX bit rate is two bits per clk_hstx cycle; 640 x 480 at 60 Hz needs 252 Mbit/s, so the
- *  system clock (which the SDK also gives the HSTX) must be this; set before hdmi_start. */
-#define HDMI_SYS_CLOCK_KHZ 126000u
+/** A mode's numbers. */
+typedef struct
+{
+    int width;             /**< visible dots across */
+    int height;            /**< visible lines */
+    uint32_t sys_clock_khz; /**< clk_sys (= clk_hstx) for the mode: 10 x the pixel clock / 2 */
+    uint32_t h_front;       /**< dots */
+    uint32_t h_sync;
+    uint32_t h_back;
+    uint32_t v_front;       /**< lines */
+    uint32_t v_sync;
+    uint32_t v_back;
+    bool h_sync_high;       /**< true: the sync pulse is high (positive polarity) */
+    bool v_sync_high;
+} HdmiTiming;
+
+/** Bytes of the largest picture of any mode (640 x 480 at 1 bit a dot). */
+#define HDMI_PICTURE_BYTES (640u * 480u / 8u)
 
 /**
- * @brief Start sending the picture; from then on it is read 60 times a second by DMA.
- * @param picture    HDMI_STRIDE * HDMI_HEIGHT bytes, 1 bit a pixel, leftmost pixel in the highest
- *                   bit of a byte (RT_PIXEL_MONO1); kept, not owned. Draw into it at any time.
+ * @brief The numbers of a mode.
+ * @param mode The mode; an unknown value gives 640 x 480.
+ * @return The timing, never NULL.
+ */
+const HdmiTiming *hdmi_timing(HdmiMode mode);
+
+/**
+ * @brief Start sending; from then on the picture is read every frame by DMA. clk_sys must
+ *        already be hdmi_timing(mode)->sys_clock_khz (set_sys_clock_khz), as the HSTX runs
+ *        from it.
+ * @param mode       The signal.
+ * @param picture    width / 8 * height bytes of the mode, 1 bit a dot, leftmost dot in the
+ *                   highest bit of a byte (RT_PIXEL_MONO1); kept, not owned. Draw into it at any
+ *                   time.
  * @param foreground The colour of a 1 bit, 0xRRGGBB; a 0 bit is black.
  */
-void hdmi_start(const uint8_t *picture, uint32_t foreground);
+void hdmi_start(HdmiMode mode, const uint8_t *picture, uint32_t foreground);
 
 /**
- * @brief Frames sent since hdmi_start: it counts up 60 a second while the DMA runs.
+ * @brief Frames sent since hdmi_start: counts up at the mode's frame rate while the DMA runs.
  * @return The count.
  */
 uint32_t hdmi_frames(void);

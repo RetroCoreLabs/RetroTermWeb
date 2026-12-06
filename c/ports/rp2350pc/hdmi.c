@@ -9,8 +9,9 @@
  *   is level 128), so each line is first turned into 640 bytes of RGB332 in a line buffer, one
  *   line ahead of the screen, by a table of 256 entries x 8 pixels.
  * - The clock: the example leaves the HSTX at 125 MHz; pico-sdk 2.3.1 runs the RP2350 at
- *   150 MHz and feeds clk_hstx from clk_sys (runtime_init_clocks.c), so main sets 126 MHz
- *   (HDMI_SYS_CLOCK_KHZ): 2 bits a cycle = 252 Mbit/s, a 25.2 MHz pixel clock.
+ *   150 MHz and feeds clk_hstx from clk_sys (runtime_init_clocks.c), so main sets the mode's
+ *   clock (HdmiTiming.sys_clock_khz): 2 bits a cycle, 10 bits a dot.
+ * - Two modes, with the sync words built for each at start (their sync polarity differs).
  *
  * The pins: HSTX outputs 0..7 are GPIO12..19 (RP2350 datasheet, HSTX). On the RP2350pc D0 is
  * GPIO12/13, CLK GPIO14/15, D2 GPIO16/17, D1 GPIO18/19 (c/docs/rp2350pc/hardware.md, KICAD),
@@ -31,25 +32,19 @@
 #include "hardware/structs/hstx_ctrl.h"
 #include "hardware/structs/hstx_fifo.h"
 
-/* TMDS control symbols (DVI 1.0, as in the example). */
-#define TMDS_CTRL_00 0x354u
-#define TMDS_CTRL_01 0x0abu
-#define TMDS_CTRL_10 0x154u
-#define TMDS_CTRL_11 0x2abu
-#define SYNC_V0_H0   (TMDS_CTRL_00 | (TMDS_CTRL_00 << 10u) | (TMDS_CTRL_00 << 20u))
-#define SYNC_V0_H1   (TMDS_CTRL_01 | (TMDS_CTRL_00 << 10u) | (TMDS_CTRL_00 << 20u))
-#define SYNC_V1_H0   (TMDS_CTRL_10 | (TMDS_CTRL_00 << 10u) | (TMDS_CTRL_00 << 20u))
-#define SYNC_V1_H1   (TMDS_CTRL_11 | (TMDS_CTRL_00 << 10u) | (TMDS_CTRL_00 << 20u))
+/* TMDS control symbols of lane 0, indexed by (vsync level << 1) | hsync level (DVI 1.0, as in
+ * the example); lanes 1 and 2 send symbol 00. */
+static const uint32_t k_tmds_ctrl[4] = {0x354u, 0x0abu, 0x154u, 0x2abu};
 
-/* 640 x 480 at 60 Hz, both syncs low (the example's numbers). */
-#define H_FRONT_PORCH 16u
-#define H_SYNC_WIDTH  96u
-#define H_BACK_PORCH  48u
-#define V_FRONT_PORCH 10u
-#define V_SYNC_WIDTH  2u
-#define V_BACK_PORCH  33u
-#define V_TOTAL_LINES (V_FRONT_PORCH + V_SYNC_WIDTH + V_BACK_PORCH + HDMI_HEIGHT)
-#define V_FIRST_ACTIVE (V_TOTAL_LINES - HDMI_HEIGHT)
+/* The modes. 640 x 480: the example's numbers, both syncs low, 25.2 MHz. 720 x 400 at 70 Hz:
+ * Linux drivers/gpu/drm/drm_edid.c, established timing "720x400@70Hz": 28.32 MHz, 720 738 846
+ * 900, 400 412 414 449, hsync low, vsync high. */
+static const HdmiTiming k_timings[2] = {
+    {640, 480, 126000u, 16u, 96u, 48u, 10u, 2u, 33u, false, false},
+    {720, 400, 141600u, 18u, 108u, 54u, 12u, 2u, 35u, false, true},
+};
+
+#define MAX_WIDTH 720u
 
 #define HSTX_CMD_RAW_REPEAT (0x1u << 12u)
 #define HSTX_CMD_TMDS       (0x2u << 12u)
@@ -58,19 +53,17 @@
 #define DMACH_PING 0u
 #define DMACH_PONG 1u
 
-static const uint32_t s_vblank_vsync_off[] = {
-    HSTX_CMD_RAW_REPEAT | H_FRONT_PORCH, SYNC_V1_H1, HSTX_CMD_RAW_REPEAT | H_SYNC_WIDTH,
-    SYNC_V1_H0, HSTX_CMD_RAW_REPEAT | (H_BACK_PORCH + HDMI_WIDTH), SYNC_V1_H1, HSTX_CMD_NOP};
+/* Command lists of a blank line (vsync off and on) and the head of an active line, made for the
+ * mode by build_lists. */
+#define BLANK_WORDS   7u
+#define VACTIVE_WORDS 9u
+static uint32_t s_vblank_vsync_off[BLANK_WORDS];
+static uint32_t s_vblank_vsync_on[BLANK_WORDS];
 
-static const uint32_t s_vblank_vsync_on[] = {
-    HSTX_CMD_RAW_REPEAT | H_FRONT_PORCH, SYNC_V0_H1, HSTX_CMD_RAW_REPEAT | H_SYNC_WIDTH,
-    SYNC_V0_H0, HSTX_CMD_RAW_REPEAT | (H_BACK_PORCH + HDMI_WIDTH), SYNC_V0_H1, HSTX_CMD_NOP};
-
-static const uint32_t s_vactive[] = {
-    HSTX_CMD_RAW_REPEAT | H_FRONT_PORCH, SYNC_V1_H1, HSTX_CMD_NOP,
-    HSTX_CMD_RAW_REPEAT | H_SYNC_WIDTH,  SYNC_V1_H0, HSTX_CMD_NOP,
-    HSTX_CMD_RAW_REPEAT | H_BACK_PORCH,  SYNC_V1_H1, HSTX_CMD_TMDS | HDMI_WIDTH};
-
+static const HdmiTiming *s_t;
+static uint32_t s_total_lines;
+static uint32_t s_first_active;
+static uint32_t s_stride; /* bytes of a row of the picture */
 static const uint8_t *s_picture;
 /* 8 RGB332 pixels for each byte of the picture, as two words (little endian: pixel 0 first). */
 static uint32_t s_expand[256][2];
@@ -82,9 +75,9 @@ static uint32_t s_expand[256][2];
  * channel restarted from stale addresses, the board counted about 207 frames a second instead
  * of 60 (measured 6 December 2026) and the monitor showed nothing. With one transfer a line it
  * has a whole line, about 30 microseconds. */
-#define VACTIVE_WORDS (sizeof s_vactive / sizeof s_vactive[0])
-#define LINE_WORDS    (VACTIVE_WORDS + (HDMI_WIDTH / 4u))
+#define LINE_WORDS (VACTIVE_WORDS + (MAX_WIDTH / 4u))
 static uint32_t s_line[2][LINE_WORDS];
+static uint32_t s_line_words; /* of the mode */
 static bool s_pong;
 static uint32_t s_scanline = 2u;
 static volatile uint32_t s_frames; /* written in the DMA interrupt, read by main */
@@ -103,10 +96,10 @@ static uint8_t rgb332(uint32_t rgb)
 /* Line y of the picture into a line buffer. */
 static void __scratch_x("") expand_line(uint32_t y, uint32_t *line)
 {
-    const uint8_t *in = &s_picture[y * HDMI_STRIDE];
+    const uint8_t *in = &s_picture[y * s_stride];
     uint32_t *const out = &line[VACTIVE_WORDS];
 
-    for (uint32_t i = 0u; i < HDMI_STRIDE; i++)
+    for (uint32_t i = 0u; i < s_stride; i++)
     {
         out[(2u * i)] = s_expand[in[i]][0];
         out[(2u * i) + 1u] = s_expand[in[i]][1];
@@ -122,25 +115,25 @@ static void __scratch_x("") dma_irq_handler(void)
 
     dma_hw->intr = 1u << ch_num;
     s_pong = !s_pong;
-    if ((s_scanline >= V_FRONT_PORCH) && (s_scanline < (V_FRONT_PORCH + V_SYNC_WIDTH)))
+    if ((s_scanline >= s_t->v_front) && (s_scanline < (s_t->v_front + s_t->v_sync)))
     {
         ch->read_addr = (uintptr_t)s_vblank_vsync_on;
-        ch->transfer_count = count_of(s_vblank_vsync_on);
+        ch->transfer_count = BLANK_WORDS;
     }
-    else if (s_scanline < V_FIRST_ACTIVE)
+    else if (s_scanline < s_first_active)
     {
         ch->read_addr = (uintptr_t)s_vblank_vsync_off;
-        ch->transfer_count = count_of(s_vblank_vsync_off);
+        ch->transfer_count = BLANK_WORDS;
     }
     else
     {
-        const uint32_t y = s_scanline - V_FIRST_ACTIVE;
+        const uint32_t y = s_scanline - s_first_active;
 
         expand_line(y, s_line[y & 1u]);
         ch->read_addr = (uintptr_t)s_line[y & 1u];
-        ch->transfer_count = LINE_WORDS;
+        ch->transfer_count = s_line_words;
     }
-    s_scanline = (s_scanline + 1u) % V_TOTAL_LINES;
+    s_scanline = (s_scanline + 1u) % s_total_lines;
     s_frames += (s_scanline == 0u) ? 1u : 0u;
 }
 
@@ -217,8 +210,8 @@ static void setup_dma(void)
 
         channel_config_set_chain_to(&c, (ch == DMACH_PING) ? DMACH_PONG : DMACH_PING);
         channel_config_set_dreq(&c, DREQ_HSTX);
-        dma_channel_configure(ch, &c, &hstx_fifo_hw->fifo, s_vblank_vsync_off,
-                              count_of(s_vblank_vsync_off), false);
+        dma_channel_configure(ch, &c, &hstx_fifo_hw->fifo, s_vblank_vsync_off, BLANK_WORDS,
+                              false);
     }
     dma_hw->ints0 = (1u << DMACH_PING) | (1u << DMACH_PONG);
     dma_hw->inte0 = (1u << DMACH_PING) | (1u << DMACH_PONG);
@@ -241,20 +234,70 @@ uint32_t hdmi_fifo_status(void)
     return stat;
 }
 
-void hdmi_start(const uint8_t *picture, uint32_t foreground)
+const HdmiTiming *hdmi_timing(HdmiMode mode)
+{
+    return (mode == HDMI_MODE_720X400) ? &k_timings[1] : &k_timings[0];
+}
+
+/* The word of a control period: the levels of the two syncs, from "pulse or not" and the
+ * mode's polarity. */
+static uint32_t sync_word(bool v_pulse, bool h_pulse)
+{
+    const uint32_t v = (v_pulse == s_t->v_sync_high) ? 1u : 0u;
+    const uint32_t h = (h_pulse == s_t->h_sync_high) ? 1u : 0u;
+
+    return k_tmds_ctrl[(v << 1u) | h] | (k_tmds_ctrl[0] << 10u) | (k_tmds_ctrl[0] << 20u);
+}
+
+/* The command lists of the mode, as the example's: blank lines, and the head of an active line
+ * in front of both line buffers. */
+static void build_lists(void)
+{
+    const uint32_t width = (uint32_t)s_t->width;
+    const uint32_t blank_rest = s_t->h_back + width;
+
+    for (uint32_t on = 0u; on < 2u; on++)
+    {
+        uint32_t *const l = (on != 0u) ? s_vblank_vsync_on : s_vblank_vsync_off;
+        const bool v = on != 0u;
+
+        l[0] = HSTX_CMD_RAW_REPEAT | s_t->h_front;
+        l[1] = sync_word(v, false);
+        l[2] = HSTX_CMD_RAW_REPEAT | s_t->h_sync;
+        l[3] = sync_word(v, true);
+        l[4] = HSTX_CMD_RAW_REPEAT | blank_rest;
+        l[5] = sync_word(v, false);
+        l[6] = HSTX_CMD_NOP;
+    }
+    for (uint32_t b = 0u; b < 2u; b++)
+    {
+        uint32_t *const l = s_line[b];
+
+        l[0] = HSTX_CMD_RAW_REPEAT | s_t->h_front;
+        l[1] = sync_word(false, false);
+        l[2] = HSTX_CMD_NOP;
+        l[3] = HSTX_CMD_RAW_REPEAT | s_t->h_sync;
+        l[4] = sync_word(false, true);
+        l[5] = HSTX_CMD_NOP;
+        l[6] = HSTX_CMD_RAW_REPEAT | s_t->h_back;
+        l[7] = sync_word(false, false);
+        l[8] = HSTX_CMD_TMDS | width;
+    }
+}
+
+void hdmi_start(HdmiMode mode, const uint8_t *picture, uint32_t foreground)
 {
     if (picture == NULL)
     {
         return;
     }
+    s_t = hdmi_timing(mode);
+    s_total_lines = s_t->v_front + s_t->v_sync + s_t->v_back + (uint32_t)s_t->height;
+    s_first_active = s_total_lines - (uint32_t)s_t->height;
+    s_stride = (uint32_t)s_t->width / 8u;
+    s_line_words = VACTIVE_WORDS + ((uint32_t)s_t->width / 4u);
     s_picture = picture;
-    for (uint32_t b = 0u; b < 2u; b++)
-    {
-        for (uint32_t i = 0u; i < VACTIVE_WORDS; i++)
-        {
-            s_line[b][i] = s_vactive[i];
-        }
-    }
+    build_lists();
     make_table(foreground);
     setup_hstx();
     setup_dma();

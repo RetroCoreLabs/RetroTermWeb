@@ -29,8 +29,15 @@
 /* The lit colour on the screen: the green of the TDV look. A choice, not from a manual. */
 #define SCREEN_GREEN 0x33FF66u
 
+/* The screen settings. TODO(ronny): items of the F12 menu (PLAN.md phase 9 item 5) and kept in
+ * flash; until that menu exists they are set here. */
+static const HdmiMode k_video_mode = HDMI_MODE_720X400;
+/* Edge test: a box on the outermost dots of the signal, to see whether the monitor shows every
+ * edge (Ronny, 6 December 2026). */
+static const bool k_edge_box = true;
+
 static alignas(max_align_t) uint8_t s_term_memory[TERM_BYTES];
-static uint8_t s_picture[HDMI_STRIDE * HDMI_HEIGHT];
+static uint8_t s_picture[HDMI_PICTURE_BYTES];
 static RtScreen s_screen;
 static RtPainter s_painter;
 
@@ -44,34 +51,59 @@ static const char k_hello[] =
     "\x1b[7m reverse \x1b[0m  \x1b[4munderline\x1b[0m\r\n";
 
 /* The picture of the terminal, in the middle of the screen; false when it does not fit. */
-static bool make_surface(RtTerm *term, const RtLook *look, RtSurface *surface)
+static bool make_surface(RtTerm *term, const RtLook *look, const HdmiTiming *t,
+                         RtSurface *surface)
 {
+    const size_t stride = (size_t)t->width / 8u;
     int width = 0;
     int height = 0;
 
     rt_render_size_of(rt_term_cols(term), rt_term_rows(term), RT_MODEL_TDV2200, look, &width,
                       &height);
-    if ((width > HDMI_WIDTH) || (height > HDMI_HEIGHT))
+    if ((width > t->width) || (height > t->height))
     {
         return false;
     }
     /* Whole bytes across, so the left edge is on a byte. */
-    const size_t left = (size_t)((HDMI_WIDTH - width) / 2) / 8u;
-    const size_t top = (size_t)((HDMI_HEIGHT - height) / 2);
+    const size_t left = (size_t)((t->width - width) / 2) / 8u;
+    const size_t top = (size_t)((t->height - height) / 2);
 
-    *surface = (RtSurface){&s_picture[(top * HDMI_STRIDE) + left], width, height, HDMI_STRIDE,
-                           RT_PIXEL_MONO1};
+    *surface =
+        (RtSurface){&s_picture[(top * stride) + left], width, height, stride, RT_PIXEL_MONO1};
     return true;
+}
+
+/* The edge test: a box one dot wide on the outermost rows and columns of the signal. */
+static void draw_edge_box(const HdmiTiming *t)
+{
+    const size_t stride = (size_t)t->width / 8u;
+    uint8_t *const last_row = &s_picture[(size_t)(t->height - 1) * stride];
+
+    memset(s_picture, 0xFF, stride);
+    memset(last_row, 0xFF, stride);
+    for (int y = 0; y < t->height; y++)
+    {
+        uint8_t *const row = &s_picture[(size_t)y * stride];
+
+        row[0] |= 0x80u;          /* leftmost dot: the highest bit (RT_PIXEL_MONO1) */
+        row[stride - 1u] |= 0x01u; /* rightmost dot */
+    }
 }
 
 int main(void)
 {
+    const HdmiTiming *const timing = hdmi_timing(k_video_mode);
+
     /* Before anything that takes its rate from clk_sys (UART); USB has its own PLL. */
-    (void)set_sys_clock_khz(HDMI_SYS_CLOCK_KHZ, true);
+    (void)set_sys_clock_khz(timing->sys_clock_khz, true);
     stdio_init_all();
     gpio_init(PICO_DEFAULT_LED_PIN);
     gpio_set_dir(PICO_DEFAULT_LED_PIN, GPIO_OUT);
-    hdmi_start(s_picture, SCREEN_GREEN);
+    if (k_edge_box)
+    {
+        draw_edge_box(timing);
+    }
+    hdmi_start(k_video_mode, s_picture, SCREEN_GREEN);
     /* Hot plug detect: HDMI pin 19 through R71/R72 to GPIO21 (hardware.md); high = a monitor. */
     gpio_init(21u);
     gpio_set_dir(21u, GPIO_IN);
@@ -85,7 +117,7 @@ int main(void)
     if (term != NULL)
     {
         rt_term_feed(term, (const uint8_t *)k_hello, sizeof k_hello - 1u);
-        fits = make_surface(term, &look, &surface);
+        fits = make_surface(term, &look, timing, &surface);
     }
     /* Fast blink: no terminal or no room on the screen; slow blink: running. */
     const uint32_t half_ms = ((term == NULL) || !fits) ? 100u : 500u;
@@ -116,7 +148,8 @@ int main(void)
             const uint32_t frames = hdmi_frames();
             const uint32_t fifo = hdmi_fifo_status();
 
-            printf("hdmi: %u frames/s (x1000), fifo stat 0x%08x (WOF %u)\n",
+            printf("hdmi: %dx%d, %u frames/s (x1000), fifo stat 0x%08x (WOF %u)\n",
+                   timing->width, timing->height,
                    (unsigned)(((uint64_t)(frames - s_last_frames) * 1000000000ull) /
                               ((now_us - s_last_us) + 1u)),
                    (unsigned)fifo, ((fifo & HSTX_FIFO_STAT_WOF_BITS) != 0u) ? 1u : 0u);
