@@ -126,7 +126,8 @@ endif()
 
 # Tests only when this folder is the project itself, as in c/CMakeLists.txt.
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
-    add_executable(test_apps tests/test_apps.c)
+    add_executable(test_apps tests/test_apps.c ndtermx/text_layer.c ndtermx/screen_view.c)
+    target_include_directories(test_apps PRIVATE ndtermx)
     target_link_libraries(test_apps PRIVATE app_common shell_parts test_support rt_warnings)
     add_test(NAME apps COMMAND test_apps)
     # The MCP server, also over TCP on 127.0.0.1 with a fake host made in the test.

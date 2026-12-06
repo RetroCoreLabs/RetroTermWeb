@@ -39,6 +39,34 @@ static void use_tdv_font(TextLayer *layer)
     layer->screen.model = RT_MODEL_TDV2200;
 }
 
+/* The layer's terminal, copy and look, and the size of its picture in pixels. */
+static void start_layer(TextLayer *layer, RtTerm *term, int *width, int *height)
+{
+    layer->term = term;
+    layer->look = rt_render_look(RT_MODEL_TDV2200);
+    (void)rt_term_copy(layer->term, &layer->screen);
+    use_tdv_font(layer);
+    rt_render_size(&layer->screen, &layer->look, width, height);
+}
+
+/* Bytes of one row of a picture width pixels wide. */
+static size_t row_bytes(int width, RtPixelFormat format)
+{
+    switch (format)
+    {
+    case RT_PIXEL_MONO1:
+        return ((size_t)width + 7u) / 8u;
+    case RT_PIXEL_GREY2:
+        return ((size_t)width + 3u) / 4u;
+    case RT_PIXEL_ARGB32:
+        /* fall through */
+    case RT_PIXEL_RGBA_BYTES:
+        /* fall through */
+    default:
+        return (size_t)width * PIXEL_BYTES;
+    }
+}
+
 bool text_layer_init(TextLayer *layer, RtTerm *term)
 {
     int width = 0;
@@ -48,21 +76,59 @@ bool text_layer_init(TextLayer *layer, RtTerm *term)
     {
         return false;
     }
-    layer->term = term;
-    layer->look = rt_render_look(RT_MODEL_TDV2200);
-    (void)rt_term_copy(layer->term, &layer->screen);
-    use_tdv_font(layer);
-    rt_render_size(&layer->screen, &layer->look, &width, &height);
+    start_layer(layer, term, &width, &height);
     layer->surface = text_layer_make_surface(width, height);
+    layer->owns_pixels = true;
     return layer->surface.pixels != NULL;
+}
+
+size_t text_layer_bytes(RtTerm *term, RtPixelFormat format)
+{
+    const RtLook look = rt_render_look(RT_MODEL_TDV2200); /* the look of start_layer */
+    int width = 0;
+    int height = 0;
+
+    if (term == NULL)
+    {
+        return 0u;
+    }
+    /* Drawn in the TDV font (use_tdv_font), so a cell has the TDV 2200's height. */
+    rt_render_size_of(rt_term_cols(term), rt_term_rows(term), RT_MODEL_TDV2200, &look, &width,
+                      &height);
+    return row_bytes(width, format) * (size_t)height;
+}
+
+bool text_layer_init_in(TextLayer *layer, RtTerm *term, void *pixels, size_t size,
+                        RtPixelFormat format)
+{
+    int width = 0;
+    int height = 0;
+
+    if ((layer == NULL) || (term == NULL) || (pixels == NULL))
+    {
+        return false;
+    }
+    start_layer(layer, term, &width, &height);
+    if (size < (row_bytes(width, format) * (size_t)height))
+    {
+        return false;
+    }
+    memset(pixels, 0, size);
+    layer->surface = (RtSurface){pixels, width, height, row_bytes(width, format), format};
+    layer->owns_pixels = false;
+    return true;
 }
 
 void text_layer_free(TextLayer *layer)
 {
     if (layer != NULL)
     {
-        free(layer->surface.pixels);
+        if (layer->owns_pixels)
+        {
+            free(layer->surface.pixels);
+        }
         layer->surface.pixels = NULL;
+        layer->owns_pixels = false;
         layer->term = NULL; /* shared, owned by the window */
     }
 }

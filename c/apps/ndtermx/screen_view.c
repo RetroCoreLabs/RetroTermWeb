@@ -23,11 +23,55 @@ void screen_view_look(ScreenView *view, const App *app)
     view->colours = app->session.settings.colours;
 }
 
+/* Bytes of a row of the picture at scale 1 in a pixel format. */
+static size_t row_bytes(RtPixelFormat format)
+{
+    const size_t width = (size_t)RT_MAX_COLS * CELL_W_MAX;
+
+    switch (format)
+    {
+    case RT_PIXEL_MONO1:
+        return (width + 7u) / 8u;
+    case RT_PIXEL_GREY2:
+        return (width + 3u) / 4u;
+    case RT_PIXEL_ARGB32:
+        /* fall through */
+    case RT_PIXEL_RGBA_BYTES:
+        /* fall through */
+    default:
+        return width * 4u;
+    }
+}
+
+size_t screen_view_bytes(RtPixelFormat format)
+{
+    return row_bytes(format) * (size_t)(ROWS_MAX * CELL_H_MAX);
+}
+
+bool screen_view_init_in(ScreenView *view, void *pixels, size_t size, RtPixelFormat format)
+{
+    if ((view == NULL) || (pixels == NULL) || (size < screen_view_bytes(format)))
+    {
+        return false;
+    }
+    memset(pixels, 0, size);
+    view->surface = (RtSurface){pixels, RT_MAX_COLS * CELL_W_MAX, ROWS_MAX * CELL_H_MAX,
+                                row_bytes(format), format};
+    view->k = 1;
+    view->owns_pixels = false;
+    memset(&view->painter, 0, sizeof view->painter);
+    return true;
+}
+
 bool screen_view_resize(ScreenView *view, int k)
 {
-    free(view->surface.pixels);
+    if (view->owns_pixels)
+    {
+        free(view->surface.pixels);
+    }
     view->surface =
         text_layer_make_surface(RT_MAX_COLS * CELL_W_MAX * k, ROWS_MAX * CELL_H_MAX * k);
+    view->owns_pixels = true;
     view->k = k;
     memset(&view->painter, 0, sizeof view->painter);
     return view->surface.pixels != NULL;
@@ -66,7 +110,11 @@ void screen_view_free(ScreenView *view)
 {
     if (view != NULL)
     {
-        free(view->surface.pixels);
+        if (view->owns_pixels)
+        {
+            free(view->surface.pixels);
+        }
         view->surface.pixels = NULL;
+        view->owns_pixels = false;
     }
 }

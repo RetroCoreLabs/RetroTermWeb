@@ -48,18 +48,27 @@ RtLook rt_render_look(RtModel model)
     return look;
 }
 
-void rt_render_size(const RtScreen *screen, const RtLook *look, int *width, int *height)
+void rt_render_size_of(int cols, int rows, RtModel model, const RtLook *look, int *width,
+                       int *height)
 {
-    const bool known = (screen != NULL) && (look != NULL);
-
     if (width != NULL)
     {
-        *width = known ? screen->cols * RT_FONT_WIDTH * look->scale_x : 0;
+        *width = (look != NULL) ? cols * RT_FONT_WIDTH * look->scale_x : 0;
     }
     if (height != NULL)
     {
-        *height = known ? screen->rows * glyph_height(screen->model) * look->scale_y : 0;
+        *height = (look != NULL) ? rows * glyph_height(model) * look->scale_y : 0;
     }
+}
+
+void rt_render_size(const RtScreen *screen, const RtLook *look, int *width, int *height)
+{
+    if (screen == NULL)
+    {
+        rt_render_size_of(0, 0, RT_MODEL_VT100, NULL, width, height);
+        return;
+    }
+    rt_render_size_of(screen->cols, screen->rows, screen->model, look, width, height);
 }
 
 /* TerminalPalette.GetRgb. */

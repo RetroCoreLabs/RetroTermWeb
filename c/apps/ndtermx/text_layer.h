@@ -41,7 +41,8 @@ typedef struct
     RtScreen screen;   /**< copy of term at the last paint */
     RtPainter painter; /**< state of the drawing; the layer is drawn whole each time */
     RtLook look;       /**< the TDV 2200 look: its ROM font and colours */
-    RtSurface surface; /**< the picture, 4 bytes a pixel, owned by the layer */
+    RtSurface surface; /**< the picture: 4 bytes a pixel (text_layer_init) or the caller's */
+    bool owns_pixels;  /**< surface.pixels was allocated here and is freed by text_layer_free */
 } TextLayer;
 
 /**
@@ -59,6 +60,27 @@ RtSurface text_layer_make_surface(int width, int height);
  * @return true, or false for a NULL pointer or without memory.
  */
 bool text_layer_init(TextLayer *layer, RtTerm *term);
+
+/**
+ * @brief Bytes of picture a layer needs in a pixel format, for text_layer_init_in.
+ * @param term   The shared VT100 the layer will use; its size gives the picture's size.
+ * @param format The pixel format.
+ * @return The bytes, or 0 for a NULL terminal.
+ */
+size_t text_layer_bytes(RtTerm *term, RtPixelFormat format);
+
+/**
+ * @brief Make a layer whose picture is in the caller's memory: nothing is allocated (the
+ *        RP2350pc build, PLAN.md phase 9).
+ * @param layer  Set.
+ * @param term   The shared VT100; kept, not owned.
+ * @param pixels The picture's memory; kept, not owned, until text_layer_free.
+ * @param size   Its bytes; text_layer_bytes(format) or more.
+ * @param format The pixel format, also a packed one (RT_PIXEL_MONO1, RT_PIXEL_GREY2).
+ * @return true, or false for a NULL pointer or memory too small.
+ */
+bool text_layer_init_in(TextLayer *layer, RtTerm *term, void *pixels, size_t size,
+                        RtPixelFormat format);
 
 /**
  * @brief Free the layer's picture; the shared VT100 stays.

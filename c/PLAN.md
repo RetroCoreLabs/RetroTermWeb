@@ -301,10 +301,10 @@ Decided by Ronny, 5 December 2026:
 Cleanup first (house rule), with no change in how ndterm and ndtermx behave:
 1. [x] One shared list of the library and rtnet source files, used by `c/CMakeLists.txt` and the
        board build, so the two cannot drift apart.
-2. [ ] Memory from the caller where the programs allocate today, so the board can give fixed
-       memory. Done for the session: `session_create_in` in `c/apps/common/session.c`, test
-       `session_memory`. The layers of `c/apps/ndtermx/main.c` (status bar, menu) get it in
-       step 3, when that drawing code moves into the shared file.
+2. [x] Memory from the caller where the programs allocate today, so the board can give fixed
+       memory: `session_create_in` (`c/apps/common/session.c`, test `session_memory`),
+       `text_layer_init_in` and `screen_view_init_in` (`c/apps/ndtermx`, test `pictures_in`),
+       also in the packed pixel formats; `rt_render_size_of` sizes a picture without a copy.
 3. [x] Split program logic from platform calls. Done for the settings: the text in a buffer in
        `c/apps/common/settings.c` (`settings_parse`, `settings_write`, test `settings_text`), the
        file on disk in `c/apps/common/settings_file.c`. Done for the program logic: `app.c`

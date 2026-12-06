@@ -11,6 +11,7 @@
 #define SCREEN_VIEW_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "app.h"
@@ -27,6 +28,7 @@ typedef struct
     RtColours colours; /**< the colours the screen was last drawn in */
     RtSurface surface; /**< room for the largest screen (132 columns of a VT100) times k */
     int k;             /**< the screen is drawn this many times larger than the picture */
+    bool owns_pixels;  /**< surface.pixels was allocated by screen_view_resize */
 } ScreenView;
 
 /**
@@ -67,7 +69,25 @@ int screen_view_paint(ScreenView *view, App *app, const RtSelection *selection,
                       const RtCellFont *font, uint32_t now_ms);
 
 /**
- * @brief Free the pixels.
+ * @brief Bytes of picture screen_view_init_in needs, at scale 1, in a pixel format.
+ * @param format The pixel format.
+ * @return The bytes.
+ */
+size_t screen_view_bytes(RtPixelFormat format);
+
+/**
+ * @brief Use the caller's memory for the pixels, at scale 1; nothing is allocated (the
+ *        RP2350pc build, PLAN.md phase 9). screen_view_resize is not used then.
+ * @param view   The picture, zeroed.
+ * @param pixels The memory; kept, not owned.
+ * @param size   Its bytes; screen_view_bytes(format) or more.
+ * @param format The pixel format, also a packed one (RT_PIXEL_MONO1, RT_PIXEL_GREY2).
+ * @return true, or false for a NULL pointer or memory too small.
+ */
+bool screen_view_init_in(ScreenView *view, void *pixels, size_t size, RtPixelFormat format);
+
+/**
+ * @brief Free the pixels (only those screen_view_resize allocated).
  * @param view The picture, or NULL.
  */
 void screen_view_free(ScreenView *view);

@@ -28,6 +28,8 @@
 #include "settings_file.h"
 #include "keys_in.h"
 #include "options.h"
+#include "screen_view.h"
+#include "text_layer.h"
 #include "retroterm/rt_keys.h"
 #include "retroterm/rt_screen.h"
 
@@ -780,6 +782,66 @@ static void test_session_memory(void)
     free(memory);
 }
 
+/* Bytes in a picture that are not zero: some ink was drawn. */
+static int ink_bytes(const uint8_t *pixels, size_t size)
+{
+    int ink = 0;
+
+    for (size_t i = 0u; i < size; i++)
+    {
+        ink += (pixels[i] != 0u) ? 1 : 0;
+    }
+    return ink;
+}
+
+/* The pictures of ndtermx in the caller's memory, 1 bit a pixel, as the RP2350pc build has them
+ * (text_layer_init_in, screen_view_init_in): too little memory is refused, text is drawn into
+ * the caller's bytes, and freeing leaves those bytes to the caller. */
+static void test_pictures_in(void)
+{
+    static uint8_t s_layer[64u * 1024u];
+    static uint8_t s_view[80u * 1024u]; /* 132 columns on the PC: 1056 x 500 dots, 66000 bytes */
+    RtTerm *const term = rt_term_create(RT_MODEL_VT100, NULL, NULL);
+    TextLayer layer;
+    ScreenView view;
+    App app;
+    AppSettings settings;
+
+    CHECK(term != NULL);
+    if (term == NULL)
+    {
+        return;
+    }
+    const size_t layer_bytes = text_layer_bytes(term, RT_PIXEL_MONO1);
+
+    CHECK_INT((int)layer_bytes, (rt_term_cols(term) * 8 / 8) * rt_term_rows(term) * 14);
+    CHECK((layer_bytes > 0u) && (layer_bytes <= sizeof s_layer));
+    memset(&layer, 0, sizeof layer);
+    CHECK(!text_layer_init_in(&layer, term, s_layer, layer_bytes - 1u, RT_PIXEL_MONO1));
+    CHECK(text_layer_init_in(&layer, term, s_layer, layer_bytes, RT_PIXEL_MONO1));
+    text_layer_paint(&layer, "HELLO", 5u);
+    CHECK(ink_bytes(s_layer, layer_bytes) > 0);
+    text_layer_free(&layer);
+    CHECK(layer.surface.pixels == NULL);
+
+    const size_t view_bytes = screen_view_bytes(RT_PIXEL_MONO1);
+
+    CHECK((view_bytes > 0u) && (view_bytes <= sizeof s_view));
+    memset(&view, 0, sizeof view);
+    memset(&app, 0, sizeof app);
+    settings_defaults(&settings);
+    CHECK_INT(session_create(&app.session, &settings), 0);
+    CHECK(!screen_view_init_in(&view, s_view, view_bytes - 1u, RT_PIXEL_MONO1));
+    CHECK(screen_view_init_in(&view, s_view, view_bytes, RT_PIXEL_MONO1));
+    screen_view_look(&view, &app);
+    rt_term_feed(app.session.term, (const uint8_t *)"HELLO", 5u);
+    CHECK(screen_view_paint(&view, &app, NULL, NULL, 0u) > 0);
+    CHECK(ink_bytes(s_view, view_bytes) > 0);
+    screen_view_free(&view);
+    session_destroy(&app.session);
+    rt_term_destroy(term);
+}
+
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
@@ -799,6 +861,7 @@ int main(int argc, char **argv)
         {"status", test_status},
         {"session_memory", test_session_memory},
         {"settings_text", test_settings_text},
+        {"pictures_in", test_pictures_in},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

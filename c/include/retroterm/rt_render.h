@@ -123,6 +123,19 @@ RtLook rt_render_look(RtModel model);
 void rt_render_size(const RtScreen *screen, const RtLook *look, int *width, int *height);
 
 /**
+ * @brief Pixels a screen of a size needs, without a copy of it (a copy is large; a program
+ *        with little memory sizes its pictures before it has one). The same as rt_render_size.
+ * @param cols   Columns.
+ * @param rows   Rows.
+ * @param model  Terminal model: it sets the height of a cell.
+ * @param look   Look.
+ * @param width  Set; 0 when look is NULL.
+ * @param height Set; 0 when look is NULL.
+ */
+void rt_render_size_of(int cols, int rows, RtModel model, const RtLook *look, int *width,
+                       int *height);
+
+/**
  * A font of the host for the characters of the screen (ndtermx: TrueType). The library still
  * draws the backgrounds, underline and the cursor, and draws a character in its ROM font when the
  * host's font lacks it, or the cell has no Unicode character (rt_cell_unicode gives 0). A host
