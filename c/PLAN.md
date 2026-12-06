@@ -325,9 +325,10 @@ Then the board:
        Done: the pico-sdk build (board header `c/ports/rp2350pc/boards/olimex_rp2350pc.h`, the
        library from `c/cmake/sources.cmake` at 80 columns, a terminal in fixed memory, LED
        blink); 45,780 bytes of flash, 164,696 bytes of RAM. Not yet run on a board.
-6. [ ] `make c-rp2350pc` (build folder `c/build-rp2350pc`) and a `build-rp2350pc` job in
+6. [x] `make c-rp2350pc` (build folder `c/build-rp2350pc`) and a `build-rp2350pc` job in
        `.github/workflows/build-release.yml` that puts the `.uf2` in the release.
-       Done: `make c-rp2350pc`. Still to do: the release job.
+       Done: `make c-rp2350pc` and the job `build-rp2350pc` (the .uf2 and flashing.md go in the
+       release as ndtermx-rp2350pc.zip). The job has not run on GitHub yet.
 7. [ ] A picture test: a byte file in, the 1-bit picture out, compared with a stored picture.
 8. [ ] By hand (Ronny): on the board, against the ND-120 on FPGA and a TTL-to-USB cable.
 

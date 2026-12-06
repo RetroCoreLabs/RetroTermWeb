@@ -2,7 +2,8 @@
 # for, uploads them as artifacts, and makes a GitHub release from a tag v*.
 #
 # Built after the workflows of nd100x (.github/workflows/build-release.yml) and the TIKI-100
-# emulator (.github/workflows/release.yml): Linux x64 and arm64 on GitHub's own runners,
+# emulator (.github/workflows/release.yml): Linux x64 and arm64 on GitHub's own runners, the
+# Olimex RP2350pc board firmware (.uf2) with the pico-sdk,
 # Windows x64 in MSYS2 MINGW64, macOS with SDL2 from Homebrew. SDL 2 is built into ndtermx
 # (c/apps/CMakeLists.txt), so each program is one file. The BSDs have no GitHub runner; each runs in a virtual machine (the vmactions
 # actions) on a Linux runner.
@@ -176,6 +177,48 @@ jobs:
           path: dist/ndterm-macos-arm64.tar.gz
           if-no-files-found: error
 
+  # ndtermx for the Olimex RP2350pc (c/ports/rp2350pc, PLAN.md phase 9): a .uf2 file to copy onto
+  # the board (c/docs/rp2350pc/flashing.md). The pico-sdk is cloned at the version in
+  # c/ports/rp2350pc/pico-sdk-version.txt, the same one the local build checks; the Arm compiler
+  # is Ubuntu 22.04's gcc-arm-none-eabi, as on the machine where the build was made.
+  build-rp2350pc:
+    name: Build rp2350pc
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the Arm compiler
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends cmake ninja-build gcc-arm-none-eabi \
+            libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib build-essential
+
+      - name: Get the pico-sdk
+        run: |
+          set -e
+          VERSION="$(head -n 1 c/ports/rp2350pc/pico-sdk-version.txt)"
+          git clone --depth 1 --branch "$VERSION" https://github.com/raspberrypi/pico-sdk.git \
+            "$RUNNER_TEMP/pico-sdk"
+          git -C "$RUNNER_TEMP/pico-sdk" submodule update --init --depth 1
+          echo "PICO_SDK_PATH=$RUNNER_TEMP/pico-sdk" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: make c-rp2350pc
+
+      - name: Stage the firmware
+        run: |
+          set -e
+          STAGE="dist/ndtermx-rp2350pc"
+          mkdir -p "$STAGE"
+          cp c/build-rp2350pc/ndtermx_rp2350pc.uf2 "$STAGE/"
+          cp c/docs/rp2350pc/flashing.md "$STAGE/"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ndtermx-rp2350pc
+          path: dist/ndtermx-rp2350pc/
+          if-no-files-found: error
+
   # Build and test only: programs built in a virtual machine are not published. The package
   # names of each BSD are as their package lists give them; the first run shows if one is wrong.
   build-bsd:
@@ -228,7 +271,7 @@ jobs:
 
   release:
     name: Publish the GitHub release
-    needs: [build-linux, build-windows, build-macos, build-bsd]
+    needs: [build-linux, build-windows, build-macos, build-bsd, build-rp2350pc]
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     permissions:
@@ -244,7 +287,7 @@ jobs:
         run: |
           set -e
           cd dist
-          for name in ndterm-linux-x64 ndterm-linux-arm64 ndterm-windows-x64; do
+          for name in ndterm-linux-x64 ndterm-linux-arm64 ndterm-windows-x64 ndtermx-rp2350pc; do
             zip -r "$name.zip" "$name"
           done
 
