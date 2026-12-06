@@ -39,20 +39,28 @@ enum
     RT_RENDER_E_SURFACE = -2   /**< the surface is smaller than the picture */
 };
 
-/** What a pixel is in memory. */
+/**
+ * What a pixel is in memory. The two packed formats are for a small screen with little memory
+ * (the RP2350pc build: a 640 x 480 picture is 38 KB at 1 bit, 77 KB at 2 bits, against 1.2 MB at
+ * 4 bytes). Their leftmost pixel is in the highest bits of a byte. A colour becomes a level by
+ * its brightness, Y = (77 R + 150 G + 29 B) / 256 (the ITU-R BT.601 weights): 1 bit is lit when
+ * Y is 128 or more; 2 bits are Y / 64, 0 to 3. So green on black, in reverse too, stays readable.
+ */
 typedef enum
 {
-    RT_PIXEL_ARGB32,    /**< a native uint32_t 0xAARRGGBB, as SDL's ARGB8888 */
-    RT_PIXEL_RGBA_BYTES /**< the bytes R G B A, as a canvas and PNG have them */
+    RT_PIXEL_ARGB32,     /**< a native uint32_t 0xAARRGGBB, as SDL's ARGB8888 */
+    RT_PIXEL_RGBA_BYTES, /**< the bytes R G B A, as a canvas and PNG have them */
+    RT_PIXEL_MONO1,      /**< 1 bit a pixel, 8 pixels a byte: 1 lit, 0 dark */
+    RT_PIXEL_GREY2       /**< 2 bits a pixel, 4 pixels a byte: level 0 (dark) to 3 */
 } RtPixelFormat;
 
 /** The caller's pixels. */
 typedef struct
 {
-    void *pixels; /**< four bytes each */
+    void *pixels; /**< 4 bytes each, or packed (RT_PIXEL_MONO1, RT_PIXEL_GREY2) */
     int width;
     int height;
-    size_t stride; /**< bytes from a row to the next, 4 * width or more */
+    size_t stride; /**< bytes from a row to the next: room for width pixels or more */
     RtPixelFormat format;
 } RtSurface;
 

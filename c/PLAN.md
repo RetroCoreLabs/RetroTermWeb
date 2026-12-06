@@ -305,19 +305,21 @@ Cleanup first (house rule), with no change in how ndterm and ndtermx behave:
        memory. Done for the session: `session_create_in` in `c/apps/common/session.c`, test
        `session_memory`. The layers of `c/apps/ndtermx/main.c` (status bar, menu) get it in
        step 3, when that drawing code moves into the shared file.
-3. [ ] Split program logic from platform calls. Done for the settings: the text in a buffer in
+3. [x] Split program logic from platform calls. Done for the settings: the text in a buffer in
        `c/apps/common/settings.c` (`settings_parse`, `settings_write`, test `settings_text`), the
        file on disk in `c/apps/common/settings_file.c`. Done for the program logic: `app.c`
        uses no files and no sockets; the settings store, --feed and MCP are behind
        `c/apps/common/app_host.h`, given for the PC by `app_host_pc.c`. Done for the status bar
        and the menu box: one shared VT100 for both, drawn without SDL in
        `c/apps/ndtermx/text_layer.c`; the terminal's screen picture drawn without SDL in
-       `c/apps/ndtermx/screen_view.c`. Still to do: `c/apps/common/app.c` and `settings.c` (files,
-       MCP, the clock), and the SDL-free drawing of `c/apps/ndtermx/main.c` into a shared file
-       behind a small platform interface (picture out, keys in, clock, wait, settings).
+       `c/apps/ndtermx/screen_view.c`. What stays in `c/apps/ndtermx/main.c` is the PC's own:
+       the SDL window and textures, the drawn keyboard, the mouse, TrueType. Keys reach the
+       shared code as `KeyEvent` (`app_event`), the clock through `app_tick`; the board's own
+       main.c calls the same.
 
 Then the board:
-4. [ ] A 1- and 2-bit pixel format in the pixel drawer, with tests.
+4. [x] A 1- and 2-bit pixel format in the pixel drawer, with tests: `RT_PIXEL_MONO1`,
+       `RT_PIXEL_GREY2` (`c/include/retroterm/rt_render.h`), test `packed` in `c/tests/test_render.c`.
 5. [ ] `c/ports/rp2350pc`: pico-sdk build, HDMI output on the HSTX pins, USB keyboard through the
        hub, UART1 on UEXT2 and UART0 on UEXT1, USB CDC, settings in flash, the F12 menu.
 6. [ ] `make c-rp2350pc` (build folder `c/build-rp2350pc`) and a `build-rp2350pc` job in

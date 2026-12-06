@@ -219,6 +219,64 @@ static void test_bytes(void)
     close_fixture(&p.f);
 }
 
+/* The level a colour gets in a packed format (rt_render.h, RtPixelFormat). */
+static unsigned level_of(RtPixelFormat format, uint32_t color)
+{
+    const unsigned y = ((77u * ((color >> 16u) & 0xFFu)) + (150u * ((color >> 8u) & 0xFFu)) +
+                        (29u * (color & 0xFFu))) >>
+                       8u;
+
+    return (format == RT_PIXEL_MONO1) ? ((y >= 128u) ? 1u : 0u) : (y >> 6u);
+}
+
+/* The packed formats of the RP2350pc build (1 and 2 bits a pixel): the same screen drawn into
+ * them gives, pixel for pixel, the level of the 4-byte picture's colour, in plain and in
+ * reverse text; a stride too small for the width is refused. */
+static void test_packed(void)
+{
+    static uint8_t packed[MAX_H][(MAX_W / 4) + 1];
+    static const RtPixelFormat k_formats[2] = {RT_PIXEL_MONO1, RT_PIXEL_GREY2};
+    Picture p;
+    int width = 0;
+    int height = 0;
+
+    open_picture(&p, RT_MODEL_VT100);
+    show(&p, "A\x1b[7mB\x1b[0m.");
+    rt_render_size(&p.screen, &p.look, &width, &height);
+    for (int f = 0; f < 2; f++)
+    {
+        const RtPixelFormat format = k_formats[f];
+        const unsigned bits = (format == RT_PIXEL_MONO1) ? 1u : 2u;
+        const RtSurface surface = {packed, MAX_W, MAX_H, sizeof packed[0], format};
+        RtPainter painter;
+        int wrong = 0;
+
+        memset(packed, 0, sizeof packed);
+        memset(&painter, 0, sizeof painter);
+        CHECK(rt_render_paint(&painter, &p.screen, &p.look, &surface, NULL) > 0);
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                const unsigned per_byte = 8u / bits;
+                const unsigned shift = (8u - bits) - (((unsigned)x % per_byte) * bits);
+                const unsigned got = (packed[y][(unsigned)x / per_byte] >> shift) &
+                                     ((1u << bits) - 1u);
+
+                wrong += (got != level_of(format, s_pixels[y][x])) ? 1 : 0;
+            }
+        }
+        CHECK_INT(wrong, 0);
+        CHECK_INT(level_of(format, FG), (format == RT_PIXEL_MONO1) ? 1 : 2); /* the test sees ink */
+    }
+    const RtSurface narrow = {packed, MAX_W, MAX_H, (MAX_W / 8) - 1, RT_PIXEL_MONO1};
+    RtPainter painter;
+
+    memset(&painter, 0, sizeof painter);
+    CHECK_INT(rt_render_paint(&painter, &p.screen, &p.look, &narrow, NULL), RT_RENDER_E_SURFACE);
+    close_fixture(&p.f);
+}
+
 static void test_scale(void)
 {
     Picture p;
@@ -601,6 +659,7 @@ int main(int argc, char **argv)
         {"cell_font", test_cell_font},
         {"plain", test_plain},
         {"bytes", test_bytes},
+        {"packed", test_packed},
         {"scale", test_scale},
         {"scale_glyph", test_scale_glyph},
         {"inverse", test_inverse},
