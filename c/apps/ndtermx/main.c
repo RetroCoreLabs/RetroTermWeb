@@ -30,6 +30,7 @@
 #include "app.h"
 #include "key_font.h"
 #include "screen_font.h"
+#include "screen_view.h"
 #include "text_layer.h"
 #include "retroterm/rt_colours.h"
 #include "retroterm/rt_render.h"
@@ -63,10 +64,7 @@ typedef struct
     SDL_Window *window;
     SDL_Renderer *renderer;
     /* The terminal's screen. */
-    RtScreen screen;
-    RtPainter painter;
-    RtLook look;
-    RtSurface surface; /* room for the largest screen: 132 columns of a VT100 */
+    ScreenView view; /* the terminal's screen as a picture (screen_view.h) */
     SDL_Texture *texture;
     RtSelection selection;
     bool selecting;
@@ -85,10 +83,8 @@ typedef struct
     bool asking; /* the question box of ask_user is shown in the overlay */
     bool keyboard_dirty;
     bool ttf;          /* SDL_ttf started: labels in DejaVu Sans, else the ROM font */
-    RtColours colours; /* the colours the screen was last drawn in */
     char font[SETTINGS_LAST_MAX + 1u]; /* the screen font in use: settings "font" */
     bool screen_ttf;                   /* the screen is drawn in TrueType (screen_font.c) */
-    int screen_k; /* the screen is drawn this many times larger than the picture */
     RtLampState keyboard_lamps[RT_LAMPS]; /* the lamps as last drawn on the keyboard */
     /* Keys lit while a key of the PC is down (RetroTerm's MirrorKeyEvent): which PC key lit which
        drawn key, so that its key-up puts back the same ones whatever is held then. */
@@ -231,13 +227,6 @@ static void size_keyboard(Window *w, int pixels_wide)
 }
 
 /* The look of the screen: that of the model, in the colours of the settings (rt_colours.h). */
-static void make_look(Window *w)
-{
-    w->look = rt_render_look(w->app.session.settings.model);
-    rt_colours_apply(&w->app.session.settings.colours, &w->look);
-    w->colours = w->app.session.settings.colours;
-}
-
 /* --shot: the screen as ndtermx draws it (colours and screen font of the settings) at scale 1
  * and time 0, as rt_dump draws it, written as P6 PPM. No window is opened, so it also runs where
  * there is no display. False when the picture can not be made or written. */
@@ -249,18 +238,18 @@ static bool shoot(Window *w, const char *path)
     int height = 0;
     bool ok = false;
 
-    make_look(w);
+    screen_view_look(&w->view, &w->app);
     const bool ttf =
         (key_font_open() == 0) && (screen_font_choose(w->app.session.settings.font) == 1);
     const RtPaint job = {.font = ttf ? &cell_font : NULL};
 
     memset(&painter, 0, sizeof painter);
-    (void)rt_term_copy(w->app.session.term, &w->screen);
-    rt_render_size(&w->screen, &w->look, &width, &height);
+    (void)rt_term_copy(w->app.session.term, &w->view.screen);
+    rt_render_size(&w->view.screen, &w->view.look, &width, &height);
     RtSurface surface = text_layer_make_surface(width, height);
     FILE *f = (surface.pixels != NULL) ? fopen(path, "wb") : NULL;
 
-    if ((f != NULL) && (rt_render_paint(&painter, &w->screen, &w->look, &surface, &job) >= 0))
+    if ((f != NULL) && (rt_render_paint(&painter, &w->view.screen, &w->view.look, &surface, &job) >= 0))
     {
         ok = fprintf(f, "P6\n%d %d\n255\n", width, height) > 0;
         for (int y = 0; ok && (y < height); y++)
@@ -294,10 +283,9 @@ static bool open_window(Window *w)
     {
         return false;
     }
-    make_look(w);
+    screen_view_look(&w->view, &w->app);
     w->ttf = (key_font_open() == 0); /* without it the labels are in the ROM font */
-    /* Room for 132 columns of a VT100 (8 x 20 cells) and for 25 rows of a TDV (8 x 14). */
-    w->surface = text_layer_make_surface(RT_MAX_COLS * 8, 25 * 20);
+    (void)screen_view_resize(&w->view, 1); /* no pixels: seen below */
     w->window = SDL_CreateWindow(PROGRAM, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640 * 2,
                                  (350 + (BAR_ROWS * 14)) * 2, SDL_WINDOW_RESIZABLE);
     if (w->window != NULL)
@@ -305,12 +293,11 @@ static bool open_window(Window *w)
         set_icon(w->window);
     }
     w->renderer = (w->window != NULL) ? SDL_CreateRenderer(w->window, -1, 0) : NULL;
-    if ((w->renderer == NULL) || (w->surface.pixels == NULL))
+    if ((w->renderer == NULL) || (w->view.surface.pixels == NULL))
     {
         return false;
     }
-    w->texture = make_texture(w->renderer, &w->surface);
-    w->screen_k = 1;
+    w->texture = make_texture(w->renderer, &w->view.surface);
     w->text_term = rt_term_create(RT_MODEL_VT100, NULL, NULL);
     if ((w->texture == NULL) || !make_layer(w->renderer, &w->bar, w->text_term) ||
         !make_layer(w->renderer, &w->overlay, w->text_term) ||
@@ -318,7 +305,7 @@ static bool open_window(Window *w)
     {
         return false;
     }
-    rt_render_size(&w->screen, &w->look, &width, &height);
+    rt_render_size(&w->view.screen, &w->view.look, &width, &height);
     size_keyboard(w, width);
     SDL_StartTextInput();
     return w->keyboard_texture != NULL;
@@ -346,7 +333,7 @@ static void close_window(Window *w)
     {
         SDL_DestroyWindow(w->window);
     }
-    free(w->surface.pixels);
+    screen_view_free(&w->view);
     free(w->keyboard_surface.pixels);
     screen_font_close();
     key_font_close();
@@ -370,7 +357,7 @@ static Layout layout_of(const Window *w)
     /* Also in VT100 mode: there it shows where the special characters are (vk_press). */
     const bool keys = w->keyboard_shown;
 
-    rt_render_size(&w->screen, &w->look, &l.screen_w, &l.screen_h);
+    rt_render_size(&w->view.screen, &w->view.look, &l.screen_w, &l.screen_h);
     l.bar_h = w->bar.text.surface.height / w->bar.text.screen.rows * BAR_ROWS;
     /* The keyboard is as wide as the screen in the picture, with its own shape. */
     int kw = 0;
@@ -431,7 +418,7 @@ static void copy_selection(Window *w)
     {
         return;
     }
-    (void)rt_screen_text(&w->screen, &w->selection, text, sizeof text);
+    (void)rt_screen_text(&w->view.screen, &w->selection, text, sizeof text);
     (void)SDL_SetClipboardText(text); /* nothing to do when the clipboard does not take it */
 }
 
@@ -517,7 +504,7 @@ static void mouse(Window *w, int x, int y, bool down, bool move)
         }
         return;
     }
-    if (!rt_render_cell_at(&w->screen, &w->look, x, y, &row, &col))
+    if (!rt_render_cell_at(&w->view.screen, &w->view.look, x, y, &row, &col))
     {
         return;
     }
@@ -697,7 +684,7 @@ static void handle(Window *w, const SDL_Event *event)
 
 static void paint_bar(Window *w, uint32_t now_ms)
 {
-    text_layer_paint_bar(&w->bar.text, &w->app, w->screen.lamps, now_ms);
+    text_layer_paint_bar(&w->bar.text, &w->app, w->view.screen.lamps, now_ms);
 }
 
 static void paint_menu(Window *w)
@@ -731,17 +718,14 @@ static bool size_screen(Window *w, int k)
         SDL_DestroyTexture(w->texture);
         w->texture = NULL;
     }
-    free(w->surface.pixels);
-    w->surface = text_layer_make_surface(RT_MAX_COLS * 8 * k, 25 * 20 * k);
-    w->texture = (w->surface.pixels != NULL) ? make_texture(w->renderer, &w->surface) : NULL;
+    w->texture = screen_view_resize(&w->view, k) ? make_texture(w->renderer, &w->view.surface)
+                                                 : NULL;
     if (w->texture != NULL)
     {
         /* Larger than the window by part of a pixel at most: mixed, not dropped. */
         (void)SDL_SetTextureScaleMode(w->texture,
                                       (k > 1) ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
     }
-    w->screen_k = k;
-    memset(&w->painter, 0, sizeof w->painter);
     return w->texture != NULL;
 }
 
@@ -757,14 +741,14 @@ static bool use_screen_font(Window *w)
     {
         w->screen_ttf = (screen_font_choose(font) == 1); /* a bad file: the ROM font */
         (void)snprintf(w->font, sizeof w->font, "%s", font);
-        memset(&w->painter, 0, sizeof w->painter);
+        memset(&w->view.painter, 0, sizeof w->view.painter);
     }
     const Layout l = layout_of(w);
     const int wide = pixels_wide(w);
     int k = (w->screen_ttf && (l.screen_w > 0) && (wide > 0)) ? (wide / l.screen_w) : 1;
 
     k = (k < 1) ? 1 : ((k > 4) ? 4 : k); /* 4: a 132 column screen on a window of 4224 pixels */
-    return (k == w->screen_k) || size_screen(w, k);
+    return (k == w->view.k) || size_screen(w, k);
 }
 
 /* The question box of ask_user: the text wrapped in the box, then the answer (stars for a
@@ -909,26 +893,16 @@ static bool update(Window *w, uint32_t now_ms)
     App *app = &w->app;
     const RtCellFont cell_font = {screen_font_draw, NULL};
     bool ok = use_screen_font(w);
-    const RtPaint job = {
-        .selection = &w->selection, .now_ms = now_ms, .font = w->screen_ttf ? &cell_font : NULL};
-    RtLook look = w->look;
 
-    if (app->model_changed ||
-        (memcmp(&w->colours, &app->session.settings.colours, sizeof w->colours) != 0))
+    if (screen_view_is_new(&w->view, app))
     {
-        /* another terminal or other colours: copy and draw all again */
-        memset(&w->screen, 0, sizeof w->screen);
-        memset(&w->painter, 0, sizeof w->painter);
-        make_look(w);
-        w->selection.on = false;
-        app->model_changed = false;
+        w->selection.on = false; /* the text it marked is gone */
     }
-    (void)rt_term_copy(app->session.term, &w->screen);
-    look.scale_x *= w->screen_k;
-    look.scale_y *= w->screen_k;
-    if (ok && (rt_render_paint(&w->painter, &w->screen, &look, &w->surface, &job) > 0))
+    if (ok && (screen_view_paint(&w->view, app, &w->selection,
+                                 w->screen_ttf ? &cell_font : NULL, now_ms) > 0))
     {
-        ok = SDL_UpdateTexture(w->texture, NULL, w->surface.pixels, (int)w->surface.stride) == 0;
+        ok = SDL_UpdateTexture(w->texture, NULL, w->view.surface.pixels,
+                               (int)w->view.surface.stride) == 0;
     }
     paint_bar(w, now_ms);
     ok = ok && (SDL_UpdateTexture(w->bar.texture, NULL, w->bar.text.surface.pixels,
@@ -945,11 +919,11 @@ static bool update(Window *w, uint32_t now_ms)
 
     for (int i = 0; i < RT_LAMPS; i++)
     {
-        blink = blink || (w->screen.lamps[i] == RT_LAMP_BLINK);
+        blink = blink || (w->view.screen.lamps[i] == RT_LAMP_BLINK);
     }
     w->keyboard_dirty = w->keyboard_dirty || blink ||
                         (w->keyboard.language != app->session.settings.language) ||
-                        (memcmp(w->keyboard_lamps, w->screen.lamps, sizeof w->keyboard_lamps) != 0);
+                        (memcmp(w->keyboard_lamps, w->view.screen.lamps, sizeof w->keyboard_lamps) != 0);
     /* No key-up for LIT_MS after the last key went down (Alt+Tab took it): all lit keys back. */
     if ((w->lit_until != 0u) && ((int32_t)(SDL_GetTicks() - w->lit_until) >= 0))
     {
@@ -965,11 +939,11 @@ static bool update(Window *w, uint32_t now_ms)
     if (w->keyboard_shown && w->keyboard_dirty)
     {
         w->keyboard.language = app->session.settings.language;
-        memcpy(w->keyboard_lamps, w->screen.lamps, sizeof w->keyboard_lamps);
+        memcpy(w->keyboard_lamps, w->view.screen.lamps, sizeof w->keyboard_lamps);
         const RtVkFont font = {w->ttf ? key_font_draw : NULL, NULL};
 
         ok = ok && (w->keyboard_texture != NULL) &&
-             (rt_vk_render_font(&w->keyboard, w->screen.lamps, w->keyboard_percent, now_ms,
+             (rt_vk_render_font(&w->keyboard, w->view.screen.lamps, w->keyboard_percent, now_ms,
                                 &w->keyboard_surface, &font) >= 0) &&
              (SDL_UpdateTexture(w->keyboard_texture, NULL, w->keyboard_surface.pixels,
                                 (int)w->keyboard_surface.stride) == 0);
@@ -983,7 +957,7 @@ static bool update(Window *w, uint32_t now_ms)
 static bool present(Window *w)
 {
     const Layout l = layout_of(w);
-    const SDL_Rect screen_part = {0, 0, l.screen_w * w->screen_k, l.screen_h * w->screen_k};
+    const SDL_Rect screen_part = {0, 0, l.screen_w * w->view.k, l.screen_h * w->view.k};
     const SDL_Rect screen_at = {0, 0, l.screen_w, l.screen_h};
     const SDL_Rect bar_part = {
         0, 0, (l.width < w->bar.text.surface.width) ? l.width : w->bar.text.surface.width, l.bar_h};

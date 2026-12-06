@@ -311,7 +311,8 @@ Cleanup first (house rule), with no change in how ndterm and ndtermx behave:
        uses no files and no sockets; the settings store, --feed and MCP are behind
        `c/apps/common/app_host.h`, given for the PC by `app_host_pc.c`. Done for the status bar
        and the menu box: one shared VT100 for both, drawn without SDL in
-       `c/apps/ndtermx/text_layer.c`. Still to do: `c/apps/common/app.c` and `settings.c` (files,
+       `c/apps/ndtermx/text_layer.c`; the terminal's screen picture drawn without SDL in
+       `c/apps/ndtermx/screen_view.c`. Still to do: `c/apps/common/app.c` and `settings.c` (files,
        MCP, the clock), and the SDL-free drawing of `c/apps/ndtermx/main.c` into a shared file
        behind a small platform interface (picture out, keys in, clock, wait, settings).
 
