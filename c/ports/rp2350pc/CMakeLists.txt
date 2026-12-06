@@ -34,8 +34,8 @@ target_compile_definitions(retroterm PUBLIC RT_MAX_COLS=${RT_MAX_COLS})
 target_compile_options(retroterm PRIVATE -Wall -Wextra -Wformat=2 -Wstrict-prototypes
     -Wmissing-prototypes -Wshadow -Wvla)
 
-add_executable(ndtermx_rp2350pc main.c)
-target_link_libraries(ndtermx_rp2350pc PRIVATE retroterm pico_stdlib)
+add_executable(ndtermx_rp2350pc main.c hdmi.c)
+target_link_libraries(ndtermx_rp2350pc PRIVATE retroterm pico_stdlib hardware_dma)
 target_compile_options(ndtermx_rp2350pc PRIVATE -Wall -Wextra)
 # Text output (printf) on both UART0 (UEXT1 pins 3/4) and USB serial (CDC) on USB-PGM1. The USB
 # one also lets picotool reboot the board into BOOTSEL without the BOOT1 button. USB serial works

@@ -47,10 +47,22 @@ and a reset by the RUN pin then starts BOOTSEL mode (`datasheets/hardware-design
 on this board RST1 is on RUN and BOOT1 on BOOTSEL#, `hardware.md`). The Olimex manual only gives
 the power-switch way.
 
+## Without the buttons: the 1200 baud reset
+
+A program built with the pico-sdk's USB serial (the ndtermx build is) restarts the board into the
+loader when its COM port is opened at 1200 baud and closed again (tried on the board,
+6 December 2026; Windows reports an error on opening, the drive appears anyway). From
+PowerShell, with the board's COM port:
+
+    $p = New-Object System.IO.Ports.SerialPort COM25,1200; try { $p.Open(); $p.Close() } catch {}
+
+A program without USB serial (for example a test program) needs BOOT1 and RST1 once.
+
 ## What the ndtermx test build shows
 
-The first test build only blinks the user LED on GPIO25: slow (once a second) = running,
-fast = no room for the terminal in memory. HDMI, keyboard and serial lines are not in it yet.
+The test build shows the terminal's text on HDMI, writes a status line every 2 seconds on USB
+serial and on UART0, and blinks the user LED1 on GPIO25: slow (once a second) = running, fast =
+no room for the terminal. Keyboard and the main serial line are not in it yet.
 
 ## If no drive appears
 
