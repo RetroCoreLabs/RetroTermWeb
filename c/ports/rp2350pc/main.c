@@ -1,7 +1,9 @@
 /*
- * main.c - ndtermx on the Olimex RP2350pc. PLAN.md phase 9 item 5, step 2: the terminal in fixed
- * memory, drawn into a 1-bit picture that goes out on HDMI (hdmi.c); text on USB serial and UART0
- * every 2 seconds; the user LED blinks. The keyboard and the serial lines come next.
+ * main.c - ndtermx on the Olimex RP2350pc. PLAN.md phase 9 item 5, step 3: the terminal in fixed
+ * memory, drawn into a 1-bit picture that goes out on HDMI (hdmi.c); a USB keyboard
+ * (usb_keyboard.c, build option RP2350PC_USB_KEYBOARD) whose keys are written on the screen as a
+ * test; a status line every 2 seconds on UART0 (and on USB serial in the serial build); the user
+ * LED blinks. The serial lines come next.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -16,11 +18,15 @@
 #include "hardware/gpio.h"
 #include "hardware/structs/hstx_fifo.h"
 #include "pico/stdlib.h"
+#include "retroterm/rt_keys.h"
 #include "retroterm/rt_render.h"
 #include "retroterm/rt_screen.h"
 #include "retroterm/rt_term.h"
 
 #include "hdmi.h"
+#if RP2350PC_USB_KEYBOARD
+#include "usb_keyboard.h"
+#endif
 
 /* Memory of the terminal: rt_term_size() at 80 columns is 123,620 bytes (measured on the board,
  * 6 December 2026). */
@@ -48,7 +54,54 @@ static const char k_hello[] =
     "640 x 480 HDMI from a 1-bit picture, 80 columns.\r\n"
     "\r\n"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789\r\n"
-    "\x1b[7m reverse \x1b[0m  \x1b[4munderline\x1b[0m\r\n";
+    "\x1b[7m reverse \x1b[0m  \x1b[4munderline\x1b[0m\r\n"
+    "\r\n"
+    "Type on the USB keyboard: text appears here, other keys as [host H mods M usage U].\r\n";
+
+#if RP2350PC_USB_KEYBOARD
+/* A line about USB on the screen, and on UART0. */
+static void on_usb_line(const char *line, void *context)
+{
+    RtTerm *const term = (RtTerm *)context;
+
+    rt_term_feed(term, (const uint8_t *)"\r\n", 2u);
+    rt_term_feed(term, (const uint8_t *)line, strlen(line));
+    rt_term_feed(term, (const uint8_t *)"\r\n", 2u);
+    printf("%s\n", line);
+}
+
+/* The keyboard test: a typed character is written as it is, Return starts a new line,
+ * Backspace rubs out, any other key is written as its numbers so a layout can be checked. */
+static void on_key(const KeyEvent *event, uint8_t usage, void *context)
+{
+    RtTerm *const term = (RtTerm *)context;
+    char text[48];
+    int length = 0;
+
+    if (event->kind == KEY_EVENT_TEXT)
+    {
+        text[0] = (char)event->codepoint; /* US layout: ASCII only */
+        length = 1;
+    }
+    else if (event->host == RT_HOST_RETURN)
+    {
+        length = snprintf(text, sizeof text, "\r\n");
+    }
+    else if (event->host == RT_HOST_BACKSPACE)
+    {
+        length = snprintf(text, sizeof text, "\b \b");
+    }
+    else
+    {
+        length = snprintf(text, sizeof text, "[host %d mods %u usage 0x%02X]", event->host,
+                          event->mods, (unsigned)usage);
+    }
+    if ((length > 0) && ((size_t)length < sizeof text))
+    {
+        rt_term_feed(term, (const uint8_t *)text, (size_t)length);
+    }
+}
+#endif
 
 /* The picture of the terminal, in the middle of the screen; false when it does not fit. */
 static bool make_surface(RtTerm *term, const RtLook *look, const HdmiTiming *t,
@@ -119,23 +172,47 @@ int main(void)
         rt_term_feed(term, (const uint8_t *)k_hello, sizeof k_hello - 1u);
         fits = make_surface(term, &look, timing, &surface);
     }
+#if RP2350PC_USB_KEYBOARD
+    if (term != NULL)
+    {
+        usb_keyboard_set_log(on_usb_line, term);
+        usb_keyboard_start(on_key, term);
+    }
+#endif
     /* Fast blink: no terminal or no room on the screen; slow blink: running. */
     const uint32_t half_ms = ((term == NULL) || !fits) ? 100u : 500u;
+    uint32_t next_blink_ms = 0u;
+    uint32_t next_paint_ms = 0u;
+    uint32_t next_status_ms = 2000u;
+    bool led = false;
 
-    for (uint32_t blink = 0u;; blink++)
+    /* USB must be run every few milliseconds, so the loop never sleeps long. */
+    for (;;)
     {
-        if (fits && rt_term_copy(term, &s_screen))
-        {
-            const RtPaint job = {.now_ms = to_ms_since_boot(get_absolute_time())};
+        const uint32_t now_ms = to_ms_since_boot(get_absolute_time());
 
-            (void)rt_render_paint(&s_painter, &s_screen, &look, &surface, &job);
-        }
-        gpio_put(PICO_DEFAULT_LED_PIN, true);
-        sleep_ms(half_ms);
-        gpio_put(PICO_DEFAULT_LED_PIN, false);
-        sleep_ms(half_ms);
-        if ((blink % 2u) == 1u)
+#if RP2350PC_USB_KEYBOARD
+        usb_keyboard_poll();
+#endif
+        if (fits && (now_ms >= next_paint_ms))
         {
+            next_paint_ms = now_ms + 20u; /* a copy of the screen at most 50 times a second */
+            if (rt_term_copy(term, &s_screen))
+            {
+                const RtPaint job = {.now_ms = now_ms};
+
+                (void)rt_render_paint(&s_painter, &s_screen, &look, &surface, &job);
+            }
+        }
+        if (now_ms >= next_blink_ms)
+        {
+            next_blink_ms = now_ms + half_ms;
+            led = !led;
+            gpio_put(PICO_DEFAULT_LED_PIN, led);
+        }
+        if (now_ms >= next_status_ms)
+        {
+            next_status_ms = now_ms + 2000u;
             /* clk_hstx measured by the frequency counter, not the SDK's own note of it. */
             printf("terminal %u bytes needed, %u given: %s; clk_sys %u Hz; picture %dx%d %s\n",
                    (unsigned)rt_term_size(), (unsigned)sizeof s_term_memory,
@@ -155,6 +232,9 @@ int main(void)
                    (unsigned)fifo, ((fifo & HSTX_FIFO_STAT_WOF_BITS) != 0u) ? 1u : 0u);
             s_last_frames = frames;
             s_last_us = now_us;
+#if RP2350PC_USB_KEYBOARD
+            printf("usb: %d keyboard(s)\n", usb_keyboard_count());
+#endif
             printf("hdmi: frames %u, clk_hstx measured %u kHz, hot plug GPIO21 %d\n",
                    (unsigned)frames,
                    (unsigned)frequency_count_khz(CLOCKS_FC0_SRC_VALUE_CLK_HSTX),

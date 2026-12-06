@@ -1,0 +1,37 @@
+/*
+ * tusb_config.h - TinyUSB settings of the RP2350pc build, keyboard mode: USB host through the
+ * board's FE1.1s hub (c/docs/rp2350pc/hardware.md, "USB"). Made after TinyUSB's
+ * examples/host/hid_controller/src/tusb_config.h.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ */
+#ifndef TUSB_CONFIG_H
+#define TUSB_CONFIG_H
+
+#ifndef CFG_TUSB_MCU
+#error CFG_TUSB_MCU must be defined
+#endif
+
+#ifndef CFG_TUSB_OS /* the pico-sdk sets it on the command line */
+#define CFG_TUSB_OS          OPT_OS_NONE
+#endif
+#define CFG_TUSB_DEBUG       0
+#define CFG_TUH_MEM_SECTION
+#define CFG_TUH_MEM_ALIGN    __attribute__((aligned(4)))
+
+#define CFG_TUH_ENABLED      1
+#define BOARD_TUH_RHPORT     0
+#define CFG_TUH_MAX_SPEED    OPT_MODE_DEFAULT_SPEED
+
+#define CFG_TUH_ENUMERATION_BUFSIZE 256
+/* The hub chip is between the RP2350 and the four USB-A sockets, so hub support is needed. */
+#define CFG_TUH_HUB          1
+#define CFG_TUH_DEVICE_MAX   (4u + 1u) /* four sockets and the hub */
+#define CFG_TUH_CDC          0
+#define CFG_TUH_HID          8 /* a keyboard can have 2 to 4 HID interfaces */
+#define CFG_TUH_MSC          0
+#define CFG_TUH_VENDOR       0
+#define CFG_TUH_HID_EP_BUFSIZE 64
+
+#endif

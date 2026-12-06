@@ -1,0 +1,266 @@
+/*
+ * usb_keyboard.c - USB keyboards through TinyUSB host mode, as KeyEvents.
+ *
+ * Keyboards are read in the boot protocol, TinyUSB's default (hid_host.c): 8 bytes, the
+ * modifier byte, a reserved byte and up to 6 usages of keys held (HID 1.11, appendix B.1). A
+ * key is "pressed" when its usage is in a report and was not in the one before.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ */
+#include "usb_keyboard.h"
+
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "retroterm/rt_keys.h"
+#include "tusb.h"
+
+#define BOOT_REPORT_BYTES 8u
+#define BOOT_KEYS         6u
+#define MAX_KEYBOARDS     4u
+
+typedef struct
+{
+    bool used;
+    uint8_t address;
+    uint8_t instance;
+    uint8_t last[BOOT_KEYS];
+} Keyboard;
+
+static Keyboard s_keyboards[MAX_KEYBOARDS];
+static UsbKeyboardHandler s_handler;
+static void *s_context;
+static UsbKeyboardLog s_log;
+static void *s_log_context;
+
+/* A line about USB to the log, if there is one. */
+static void say(const char *format, unsigned a, unsigned b, unsigned c)
+{
+    char line[80];
+
+    if (s_log != NULL)
+    {
+        (void)snprintf(line, sizeof line, format, a, b, c); /* a cut line is still useful */
+        s_log(line, s_log_context);
+    }
+}
+
+void usb_keyboard_set_log(UsbKeyboardLog log, void *context)
+{
+    s_log = log;
+    s_log_context = context;
+}
+
+/* Any device, the hub too (TinyUSB usbh.c callbacks). */
+void tuh_mount_cb(uint8_t address)
+{
+    uint16_t vid = 0u;
+    uint16_t pid = 0u;
+
+    (void)tuh_vid_pid_get(address, &vid, &pid);
+    say("usb: device %u came, vid %04x pid %04x", address, vid, pid);
+}
+
+void tuh_umount_cb(uint8_t address)
+{
+    say("usb: device %u went", address, 0u, 0u);
+}
+
+// clang-format off
+/* US layout, HID usages 0x04 to 0x38 (HID Usage Tables 1.4, chapter 10): the character without
+ * and with SHIFT; 0 for a usage handled by k_special. */
+static const char k_us[0x39][2] = {
+    [0x04] = {'a', 'A'}, [0x05] = {'b', 'B'}, [0x06] = {'c', 'C'}, [0x07] = {'d', 'D'},
+    [0x08] = {'e', 'E'}, [0x09] = {'f', 'F'}, [0x0A] = {'g', 'G'}, [0x0B] = {'h', 'H'},
+    [0x0C] = {'i', 'I'}, [0x0D] = {'j', 'J'}, [0x0E] = {'k', 'K'}, [0x0F] = {'l', 'L'},
+    [0x10] = {'m', 'M'}, [0x11] = {'n', 'N'}, [0x12] = {'o', 'O'}, [0x13] = {'p', 'P'},
+    [0x14] = {'q', 'Q'}, [0x15] = {'r', 'R'}, [0x16] = {'s', 'S'}, [0x17] = {'t', 'T'},
+    [0x18] = {'u', 'U'}, [0x19] = {'v', 'V'}, [0x1A] = {'w', 'W'}, [0x1B] = {'x', 'X'},
+    [0x1C] = {'y', 'Y'}, [0x1D] = {'z', 'Z'},
+    [0x1E] = {'1', '!'}, [0x1F] = {'2', '@'}, [0x20] = {'3', '#'}, [0x21] = {'4', '$'},
+    [0x22] = {'5', '%'}, [0x23] = {'6', '^'}, [0x24] = {'7', '&'}, [0x25] = {'8', '*'},
+    [0x26] = {'9', '('}, [0x27] = {'0', ')'},
+    [0x2D] = {'-', '_'}, [0x2E] = {'=', '+'}, [0x2F] = {'[', '{'}, [0x30] = {']', '}'},
+    [0x31] = {'\\', '|'}, [0x33] = {';', ':'}, [0x34] = {'\'', '"'}, [0x35] = {'`', '~'},
+    [0x36] = {',', '<'}, [0x37] = {'.', '>'}, [0x38] = {'/', '?'},
+};
+
+/* Keys that are not characters, by HID usage (HID Usage Tables 1.4, chapter 10), as RT_HOST_
+ * codes (rt_keys.h). */
+static const struct
+{
+    uint8_t usage;
+    uint16_t host;
+} k_special[] = {
+    {0x28, RT_HOST_RETURN},   {0x29, RT_HOST_ESCAPE},   {0x2A, RT_HOST_BACKSPACE},
+    {0x2B, RT_HOST_TAB},      {0x2C, RT_HOST_SPACE},    {0x39, RT_HOST_CAPS},
+    {0x46, RT_HOST_PRINT},    {0x49, RT_HOST_INSERT},   {0x4A, RT_HOST_HOME},
+    {0x4B, RT_HOST_PAGEUP},   {0x4C, RT_HOST_DELETE},   {0x4D, RT_HOST_END},
+    {0x4E, RT_HOST_PAGEDOWN}, {0x4F, RT_HOST_RIGHT},    {0x50, RT_HOST_LEFT},
+    {0x51, RT_HOST_DOWN},     {0x52, RT_HOST_UP},       {0x54, RT_HOST_PAD_DIVIDE},
+    {0x55, RT_HOST_PAD_MULTIPLY}, {0x56, RT_HOST_PAD_MINUS}, {0x57, RT_HOST_PAD_PLUS},
+    {0x58, RT_HOST_PAD_ENTER}, {0x63, RT_HOST_PAD_PERIOD},
+};
+// clang-format on
+
+/* RT_MOD_ bits from the boot report's modifier byte (left and right the same). */
+static unsigned mods_of(uint8_t modifiers)
+{
+    const unsigned both = (unsigned)(modifiers | (modifiers >> 4u)) & 0x0Fu;
+    unsigned mods = 0u;
+
+    mods |= ((both & 0x01u) != 0u) ? (unsigned)RT_MOD_CTRL : 0u;
+    mods |= ((both & 0x02u) != 0u) ? (unsigned)RT_MOD_SHIFT : 0u;
+    mods |= ((both & 0x04u) != 0u) ? (unsigned)RT_MOD_ALT : 0u;
+    mods |= ((both & 0x08u) != 0u) ? (unsigned)RT_MOD_META : 0u;
+    return mods;
+}
+
+bool usb_keyboard_event(uint8_t usage, uint8_t modifiers, KeyEvent *event)
+{
+    const unsigned mods = mods_of(modifiers);
+
+    if (event == NULL)
+    {
+        return false;
+    }
+    memset(event, 0, sizeof *event);
+    event->mods = mods;
+    for (size_t i = 0u; i < (sizeof k_special / sizeof k_special[0]); i++)
+    {
+        if (k_special[i].usage == usage)
+        {
+            event->kind = KEY_EVENT_KEY;
+            event->host = (int)k_special[i].host;
+            return true;
+        }
+    }
+    if ((usage >= 0x3Au) && (usage <= 0x45u)) /* F1 to F12 */
+    {
+        event->kind = KEY_EVENT_KEY;
+        event->host = RT_HOST_F1 + (int)(usage - 0x3Au);
+        return true;
+    }
+    if ((usage >= 0x59u) && (usage <= 0x62u)) /* keypad 1 to 9, then 0 */
+    {
+        event->kind = KEY_EVENT_KEY;
+        event->host = RT_HOST_PAD_0 + ((usage == 0x62u) ? 0 : (int)(usage - 0x58u));
+        return true;
+    }
+    if ((usage >= 0x04u) && (usage < 0x39u) && (k_us[usage][0] != 0))
+    {
+        const char plain = k_us[usage][0];
+        const char shifted = k_us[usage][1];
+
+        /* With CTRL, ALT or META a letter or digit is a key (host code: upper case ASCII, as
+           keys_in.h), so the shared code can make control codes and ALT keys of it. */
+        if ((mods & ((unsigned)RT_MOD_CTRL | (unsigned)RT_MOD_ALT | (unsigned)RT_MOD_META)) != 0u)
+        {
+            event->kind = KEY_EVENT_KEY;
+            event->host = ((plain >= 'a') && (plain <= 'z')) ? (int)shifted : (int)plain;
+            return true;
+        }
+        event->kind = KEY_EVENT_TEXT;
+        event->codepoint = (uint32_t)(uint8_t)(((mods & (unsigned)RT_MOD_SHIFT) != 0u) ? shifted
+                                                                                       : plain);
+        return true;
+    }
+    return false;
+}
+
+static Keyboard *find(uint8_t address, uint8_t instance)
+{
+    for (size_t i = 0u; i < MAX_KEYBOARDS; i++)
+    {
+        if (s_keyboards[i].used && (s_keyboards[i].address == address) &&
+            (s_keyboards[i].instance == instance))
+        {
+            return &s_keyboards[i];
+        }
+    }
+    return NULL;
+}
+
+void tuh_hid_mount_cb(uint8_t address, uint8_t instance, const uint8_t *desc, uint16_t length)
+{
+    (void)desc;
+    (void)length;
+    say("usb: device %u HID %u, protocol %u (1 keyboard, 2 mouse)", address, instance,
+        tuh_hid_interface_protocol(address, instance));
+    if (tuh_hid_interface_protocol(address, instance) != HID_ITF_PROTOCOL_KEYBOARD)
+    {
+        return; /* a mouse or another HID: not used yet */
+    }
+    for (size_t i = 0u; i < MAX_KEYBOARDS; i++)
+    {
+        if (!s_keyboards[i].used)
+        {
+            s_keyboards[i] = (Keyboard){.used = true, .address = address, .instance = instance};
+            (void)tuh_hid_receive_report(address, instance); /* no report: nothing to do */
+            return;
+        }
+    }
+}
+
+void tuh_hid_umount_cb(uint8_t address, uint8_t instance)
+{
+    Keyboard *const k = find(address, instance);
+
+    if (k != NULL)
+    {
+        k->used = false;
+    }
+}
+
+void tuh_hid_report_received_cb(uint8_t address, uint8_t instance, const uint8_t *report,
+                                uint16_t length)
+{
+    Keyboard *const k = find(address, instance);
+
+    if ((k != NULL) && (length >= BOOT_REPORT_BYTES))
+    {
+        const uint8_t *const keys = &report[2];
+
+        for (size_t i = 0u; i < BOOT_KEYS; i++)
+        {
+            KeyEvent event;
+            const bool held_before = (keys[i] != 0u) && (memchr(k->last, keys[i], BOOT_KEYS) != NULL);
+
+            if ((keys[i] > 0x03u) && !held_before && usb_keyboard_event(keys[i], report[0], &event) &&
+                (s_handler != NULL))
+            {
+                s_handler(&event, keys[i], s_context);
+            }
+        }
+        memcpy(k->last, keys, BOOT_KEYS);
+    }
+    (void)tuh_hid_receive_report(address, instance);
+}
+
+void usb_keyboard_start(UsbKeyboardHandler handler, void *context)
+{
+    s_handler = handler;
+    s_context = context;
+    memset(s_keyboards, 0, sizeof s_keyboards);
+    say("usb: host start ", 0u, 0u, 0u);
+    say(tuh_init(BOARD_TUH_RHPORT) ? "usb: host running" : "usb: host FAILED", 0u, 0u,
+        0u);
+}
+
+void usb_keyboard_poll(void)
+{
+    tuh_task();
+}
+
+int usb_keyboard_count(void)
+{
+    int count = 0;
+
+    for (size_t i = 0u; i < MAX_KEYBOARDS; i++)
+    {
+        count += s_keyboards[i].used ? 1 : 0;
+    }
+    return count;
+}

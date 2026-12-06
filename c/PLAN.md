@@ -327,7 +327,11 @@ Then the board:
        blink); runs on the board (6 December 2026). USB serial (CDC) beside UART0. HDMI:
        640 x 480 at 60 Hz from the 1-bit picture through HSTX (`c/ports/rp2350pc/hdmi.c`),
        the terminal's text seen on a monitor, 59.87 frames a second measured on the board.
-       Still to do: the USB keyboard, UART1 as the main line, settings in flash, the F12 menu.
+       Modes 640 x 480 and 720 x 400 (80 x 25 with a margin, edge test box). USB keyboard
+       through the hub (`c/ports/rp2350pc/usb_keyboard.c`, TinyUSB host, US layout), keys seen
+       on the screen; works only with no cable in USB-PGM1 (build option RP2350PC_USB_KEYBOARD,
+       USB serial when OFF). Still to do: the Norwegian layout from Ronny's keyboard, UART1 as
+       the main line, following the cable, settings in flash, the F12 menu.
 6. [x] `make c-rp2350pc` (build folder `c/build-rp2350pc`) and a `build-rp2350pc` job in
        `.github/workflows/build-release.yml` that puts the `.uf2` in the release.
        Done: `make c-rp2350pc` and the job `build-rp2350pc` (the .uf2 and flashing.md go in the

@@ -34,12 +34,27 @@ target_compile_definitions(retroterm PUBLIC RT_MAX_COLS=${RT_MAX_COLS})
 target_compile_options(retroterm PRIVATE -Wall -Wextra -Wformat=2 -Wstrict-prototypes
     -Wmissing-prototypes -Wshadow -Wvla)
 
+# The RP2350 has ONE USB controller: it is either host (a keyboard through the hub) or device
+# (USB serial to a PC through USB-PGM1), and a cable in USB-PGM1 holds the hub in reset
+# (hardware.md, "USB"). Until the program follows the cable (PLAN.md phase 9) the build picks:
+# ON = keyboard (load builds with BOOT1 and RST1), OFF = USB serial (load with the 1200 baud
+# reset, c/docs/rp2350pc/flashing.md). The status line is on UART0 in both.
+option(RP2350PC_USB_KEYBOARD "USB host for a keyboard instead of USB serial" ON)
+
 add_executable(ndtermx_rp2350pc main.c hdmi.c)
 target_link_libraries(ndtermx_rp2350pc PRIVATE retroterm pico_stdlib hardware_dma)
 target_compile_options(ndtermx_rp2350pc PRIVATE -Wall -Wextra)
-# Text output (printf) on both UART0 (UEXT1 pins 3/4) and USB serial (CDC) on USB-PGM1. The USB
-# one also lets picotool reboot the board into BOOTSEL without the BOOT1 button. USB serial works
-# only with a cable in USB-PGM1, which holds the hub in reset (hardware.md, "USB").
 pico_enable_stdio_uart(ndtermx_rp2350pc 1)
-pico_enable_stdio_usb(ndtermx_rp2350pc 1)
+if(RP2350PC_USB_KEYBOARD)
+    target_sources(ndtermx_rp2350pc PRIVATE usb_keyboard.c)
+    # keys_in.h: the shared KeyEvent of c/apps/common; tusb_config.h is in this folder.
+    target_include_directories(ndtermx_rp2350pc PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_LIST_DIR}/../../apps/common)
+    target_link_libraries(ndtermx_rp2350pc PRIVATE tinyusb_host tinyusb_board)
+    target_compile_definitions(ndtermx_rp2350pc PRIVATE RP2350PC_USB_KEYBOARD=1)
+    pico_enable_stdio_usb(ndtermx_rp2350pc 0)
+else()
+    target_compile_definitions(ndtermx_rp2350pc PRIVATE RP2350PC_USB_KEYBOARD=0)
+    pico_enable_stdio_usb(ndtermx_rp2350pc 1)
+endif()
 pico_add_extra_outputs(ndtermx_rp2350pc)
