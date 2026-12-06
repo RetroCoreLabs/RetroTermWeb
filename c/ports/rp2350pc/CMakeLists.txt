@@ -9,22 +9,32 @@ file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/pico-sdk-version.txt" RT_PICO_SDK_VERSIO
 if(NOT DEFINED ENV{PICO_SDK_PATH})
     message(FATAL_ERROR "PICO_SDK_PATH is not set: see c/ports/rp2350pc/README.md")
 endif()
-# TinyUSB at the release in tinyusb-version.txt, not the older one inside pico-sdk 2.3.1
-# (0.18.0): from 0.19.0 TinyUSB has a host driver for Prolific PL2303 USB serial adapters beside
-# CDC-ACM, FTDI, CP210x and CH34x (Ronny, 6 December 2026: support all). Fetched once into the
-# build folder; nothing outside it is changed. PICO_TINYUSB_PATH is read by the pico-sdk
-# (src/rp2_common/tinyusb/CMakeLists.txt).
+# TinyUSB at the commit in tinyusb-version.txt, not the older one inside pico-sdk 2.3.1 (0.18.0):
+# - from 0.19.0 it has host drivers for PL2303 beside CDC-ACM, FTDI, CP210x and CH34x
+#   (Ronny, 6 December 2026: support all);
+# - a master commit, not release 0.21.0 (30 June 2026): 0.21.0 panicked on the board with
+#   "buf_ctrl @ 0x50100080 already available" when one FTDI adapter (0403:6001) was plugged in,
+#   TinyUSB issue #3874, fixed by commit e20482387575 (PR #4166, 8 October 2026), after 0.21.0.
+# Fetched once into the build folder; nothing outside it is changed. PICO_TINYUSB_PATH is read
+# by the pico-sdk (src/rp2_common/tinyusb/CMakeLists.txt).
 file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/tinyusb-version.txt" RT_TINYUSB_VERSION LIMIT_COUNT 1)
 set(RT_TINYUSB_DIR "${CMAKE_BINARY_DIR}/tinyusb-${RT_TINYUSB_VERSION}")
 if(NOT EXISTS "${RT_TINYUSB_DIR}/src/tusb.h")
     find_package(Git REQUIRED)
-    execute_process(
-        COMMAND "${GIT_EXECUTABLE}" clone --quiet --depth 1 --branch "${RT_TINYUSB_VERSION}"
-                https://github.com/hathach/tinyusb.git "${RT_TINYUSB_DIR}"
-        RESULT_VARIABLE RT_TINYUSB_CLONE)
-    if(NOT RT_TINYUSB_CLONE EQUAL 0)
-        message(FATAL_ERROR "could not get TinyUSB ${RT_TINYUSB_VERSION} into ${RT_TINYUSB_DIR}")
-    endif()
+    # One commit by its hash: init, fetch that commit only, check it out.
+    foreach(RT_STEP IN ITEMS
+            "init --quiet"
+            "remote add origin https://github.com/hathach/tinyusb.git"
+            "fetch --quiet --depth 1 origin ${RT_TINYUSB_VERSION}"
+            "checkout --quiet FETCH_HEAD")
+        separate_arguments(RT_ARGS UNIX_COMMAND "${RT_STEP}")
+        file(MAKE_DIRECTORY "${RT_TINYUSB_DIR}")
+        execute_process(COMMAND "${GIT_EXECUTABLE}" ${RT_ARGS} WORKING_DIRECTORY "${RT_TINYUSB_DIR}"
+                        RESULT_VARIABLE RT_TINYUSB_STEP)
+        if(NOT RT_TINYUSB_STEP EQUAL 0)
+            message(FATAL_ERROR "could not get TinyUSB ${RT_TINYUSB_VERSION}: git ${RT_STEP}")
+        endif()
+    endforeach()
 endif()
 set(PICO_TINYUSB_PATH "${RT_TINYUSB_DIR}")
 
@@ -60,10 +70,13 @@ target_compile_options(retroterm PRIVATE -Wall -Wextra -Wformat=2 -Wstrict-proto
 # reset, c/docs/rp2350pc/flashing.md). The status line is on UART0 in both.
 option(RP2350PC_USB_KEYBOARD "USB host for a keyboard instead of USB serial" ON)
 
-add_executable(ndtermx_rp2350pc main.c hdmi.c)
-target_link_libraries(ndtermx_rp2350pc PRIVATE retroterm pico_stdlib hardware_dma)
+add_executable(ndtermx_rp2350pc main.c hdmi.c fault.c)
+target_link_libraries(ndtermx_rp2350pc PRIVATE retroterm pico_stdlib hardware_dma hardware_watchdog pico_multicore)
 target_compile_options(ndtermx_rp2350pc PRIVATE -Wall -Wextra)
 pico_enable_stdio_uart(ndtermx_rp2350pc 1)
+# panic() (pico-sdk, and TinyUSB's host driver) goes to __wrap_panic in fault.c, which keeps the
+# message across the restart.
+target_link_options(ndtermx_rp2350pc PRIVATE -Wl,--wrap=panic)
 if(RP2350PC_USB_KEYBOARD)
     target_sources(ndtermx_rp2350pc PRIVATE usb_keyboard.c usb_serial.c)
     # keys_in.h: the shared KeyEvent of c/apps/common; tusb_config.h is in this folder.

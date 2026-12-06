@@ -17,6 +17,14 @@
  * GPIO12/13, CLK GPIO14/15, D2 GPIO16/17, D1 GPIO18/19 (c/docs/rp2350pc/hardware.md, KICAD),
  * the same order as the Pico DVI Sock the example was written for.
  *
+ * Core 1 runs the video: its DMA interrupt comes once a line (about 31,000 times a second) and
+ * makes the next line, so on core 0 it held up the USB host interrupt every time. Both
+ * known-good programs that run video and the USB host together on this kind of chip do the
+ * same split: Paul Robson's rp2350-modules for this board (modules/dvi/library/setup.c,
+ * multicore_launch_core1(dvi_core1_main)) and reload-emulator (platforms/rp2040/systems/oric/
+ * src/oric.c, video interrupt registered from core 1). Seen on the board before the change
+ * (6 December 2026): TinyUSB hung while setting up the keyboard and the watchdog restarted it.
+ *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  */
@@ -31,6 +39,7 @@
 #include "hardware/structs/bus_ctrl.h"
 #include "hardware/structs/hstx_ctrl.h"
 #include "hardware/structs/hstx_fifo.h"
+#include "pico/multicore.h"
 
 /* TMDS control symbols of lane 0, indexed by (vsync level << 1) | hsync level (DVI 1.0, as in
  * the example); lanes 1 and 2 send symbol 00. */
@@ -50,8 +59,10 @@ static const HdmiTiming k_timings[2] = {
 #define HSTX_CMD_TMDS       (0x2u << 12u)
 #define HSTX_CMD_NOP        (0xfu << 12u)
 
-#define DMACH_PING 0u
-#define DMACH_PONG 1u
+/* The two DMA channels, claimed from the pico-sdk (dma_claim_unused_channel) so nothing else
+ * gets them. */
+static uint32_t s_ch_ping;
+static uint32_t s_ch_pong;
 
 /* Command lists of a blank line (vsync off and on) and the head of an active line, made for the
  * mode by build_lists. */
@@ -94,7 +105,7 @@ static uint8_t rgb332(uint32_t rgb)
 }
 
 /* Line y of the picture into a line buffer. */
-static void __scratch_x("") expand_line(uint32_t y, uint32_t *line)
+static void __not_in_flash_func(expand_line)(uint32_t y, uint32_t *line)
 {
     const uint8_t *in = &s_picture[y * s_stride];
     uint32_t *const out = &line[VACTIVE_WORDS];
@@ -108,9 +119,9 @@ static void __scratch_x("") expand_line(uint32_t y, uint32_t *line)
 
 /* A DMA channel finished: give it the line after the one the other channel is sending now.
  * An active line y is made into buffer y & 1 here; the other buffer is being sent. */
-static void __scratch_x("") dma_irq_handler(void)
+static void __not_in_flash_func(dma_irq_handler)(void)
 {
-    const uint32_t ch_num = s_pong ? DMACH_PONG : DMACH_PING;
+    const uint32_t ch_num = s_pong ? s_ch_pong : s_ch_ping;
     dma_channel_hw_t *const ch = &dma_hw->ch[ch_num];
 
     dma_hw->intr = 1u << ch_num;
@@ -201,24 +212,39 @@ static void setup_hstx(void)
 }
 
 /* Two channels, each one transfer and then the other; the interrupt reloads the one that
- * finished. */
+ * finished. The interrupt itself is switched on by core 1 (video_core1). */
 static void setup_dma(void)
 {
-    for (uint32_t ch = DMACH_PING; ch <= DMACH_PONG; ch++)
+    s_ch_ping = (uint32_t)dma_claim_unused_channel(true);
+    s_ch_pong = (uint32_t)dma_claim_unused_channel(true);
+    for (uint32_t i = 0u; i < 2u; i++)
     {
+        const uint32_t ch = (i == 0u) ? s_ch_ping : s_ch_pong;
         dma_channel_config c = dma_channel_get_default_config(ch);
 
-        channel_config_set_chain_to(&c, (ch == DMACH_PING) ? DMACH_PONG : DMACH_PING);
+        channel_config_set_chain_to(&c, (i == 0u) ? s_ch_pong : s_ch_ping);
         channel_config_set_dreq(&c, DREQ_HSTX);
         dma_channel_configure(ch, &c, &hstx_fifo_hw->fifo, s_vblank_vsync_off, BLANK_WORDS,
                               false);
     }
-    dma_hw->ints0 = (1u << DMACH_PING) | (1u << DMACH_PONG);
-    dma_hw->inte0 = (1u << DMACH_PING) | (1u << DMACH_PONG);
-    irq_set_exclusive_handler(DMA_IRQ_0, dma_irq_handler);
-    irq_set_priority(DMA_IRQ_0, 0u); /* highest: nothing else may delay the reload */
-    irq_set_enabled(DMA_IRQ_0, true);
+    dma_hw->ints0 = (1u << s_ch_ping) | (1u << s_ch_pong);
+    dma_hw->inte0 = (1u << s_ch_ping) | (1u << s_ch_pong);
     bus_ctrl_hw->priority = BUSCTRL_BUS_PRIORITY_DMA_W_BITS | BUSCTRL_BUS_PRIORITY_DMA_R_BITS;
+}
+
+/* Core 1: the DMA interrupt is enabled in this core's interrupt controller only (each core has
+ * its own NVIC), so the line work never runs on core 0. Then core 1 sleeps between
+ * interrupts. */
+static void video_core1(void)
+{
+    irq_set_exclusive_handler(DMA_IRQ_0, dma_irq_handler);
+    irq_set_priority(DMA_IRQ_0, 0u); /* highest on this core: nothing may delay the reload */
+    irq_set_enabled(DMA_IRQ_0, true);
+    dma_channel_start(s_ch_ping);
+    for (;;)
+    {
+        __wfi();
+    }
 }
 
 uint32_t hdmi_frames(void)
@@ -301,5 +327,5 @@ void hdmi_start(HdmiMode mode, const uint8_t *picture, uint32_t foreground)
     make_table(foreground);
     setup_hstx();
     setup_dma();
-    dma_channel_start(DMACH_PING);
+    multicore_launch_core1(video_core1);
 }

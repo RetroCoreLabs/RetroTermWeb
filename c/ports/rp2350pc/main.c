@@ -16,6 +16,7 @@
 
 #include "hardware/clocks.h"
 #include "hardware/gpio.h"
+#include "hardware/watchdog.h"
 #include "hardware/structs/hstx_fifo.h"
 #include "pico/stdlib.h"
 #include "retroterm/rt_keys.h"
@@ -23,6 +24,7 @@
 #include "retroterm/rt_screen.h"
 #include "retroterm/rt_term.h"
 
+#include "fault.h"
 #include "hdmi.h"
 #if RP2350PC_USB_KEYBOARD
 #include "usb_keyboard.h"
@@ -71,6 +73,7 @@ static void on_usb_line(const char *line, void *context)
 {
     RtTerm *const term = (RtTerm *)context;
 
+    fault_note(line);
     rt_term_feed(term, (const uint8_t *)"\r\n", 2u);
     rt_term_feed(term, (const uint8_t *)line, strlen(line));
     rt_term_feed(term, (const uint8_t *)"\r\n", 2u);
@@ -246,11 +249,30 @@ int main(void)
 
     if (term != NULL)
     {
+        static char s_report[640];
+
         rt_term_feed(term, (const uint8_t *)k_hello, sizeof k_hello - 1u);
+        if (fault_take_report(s_report, sizeof s_report))
+        {
+            rt_term_feed(term, (const uint8_t *)s_report, strlen(s_report));
+            printf("%s", s_report);
+        }
         fits = make_surface(term, &look, timing, &surface);
     }
 #if RP2350PC_USB_KEYBOARD
-    if (term != NULL)
+    /* After two restarts in a row from a fault, a panic or a hang, USB is left off so the
+       report stays on the screen instead of the board restarting again and again. */
+    const bool usb_held = fault_restarts() >= 2u;
+
+    if ((term != NULL) && usb_held)
+    {
+        static const char k_held[] = "USB NOT STARTED: two restarts in a row (see above). "
+                                     "Switch the power off and on to try again.\r\n";
+
+        rt_term_feed(term, (const uint8_t *)k_held, sizeof k_held - 1u);
+        printf("%s", k_held);
+    }
+    if ((term != NULL) && !usb_held)
     {
         usb_keyboard_set_log(on_usb_line, term);
         usb_serial_setup(on_line_bytes, term, LINE_BAUD);
@@ -264,15 +286,29 @@ int main(void)
     uint32_t next_paint_ms = 0u;
     uint32_t next_status_ms = 2000u;
     bool led = false;
+    bool ran_ok = false;
+
+    /* A hang restarts the board after 2 s, and the reason is shown after the restart
+       (fault.c). Paused while a debugger halts the chip. */
+    watchdog_enable(2000u, true);
 
     /* USB must be run every few milliseconds, so the loop never sleeps long. */
     for (;;)
     {
+        watchdog_update();
         const uint32_t now_ms = to_ms_since_boot(get_absolute_time());
 
 #if RP2350PC_USB_KEYBOARD
-        usb_keyboard_poll();
+        if (!usb_held)
+        {
+            usb_keyboard_poll();
+        }
 #endif
+        if (!ran_ok && (now_ms >= 10000u))
+        {
+            ran_ok = true;
+            fault_running_ok(); /* 10 s without trouble */
+        }
         if (fits && (now_ms >= next_paint_ms))
         {
             next_paint_ms = now_ms + 20u; /* a copy of the screen at most 50 times a second */

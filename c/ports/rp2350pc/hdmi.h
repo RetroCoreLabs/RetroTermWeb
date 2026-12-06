@@ -48,7 +48,7 @@ const HdmiTiming *hdmi_timing(HdmiMode mode);
 /**
  * @brief Start sending; from then on the picture is read every frame by DMA. clk_sys must
  *        already be hdmi_timing(mode)->sys_clock_khz (set_sys_clock_khz), as the HSTX runs
- *        from it.
+ *        from it. Takes core 1 (multicore_launch_core1) and two DMA channels; call once.
  * @param mode       The signal.
  * @param picture    width / 8 * height bytes of the mode, 1 bit a dot, leftmost dot in the
  *                   highest bit of a byte (RT_PIXEL_MONO1); kept, not owned. Draw into it at any
