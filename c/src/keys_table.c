@@ -41,8 +41,10 @@ const RtKeyDef g_rt_key_defs[] =
      NULL, NULL, NULL, NULL, NULL, NULL},
     {{"G8", "P8", 'G', 8, RT_KEY_BROWN, RT_KEY_PUSH, 0},
      NULL, NULL, NULL, NULL, NULL, NULL},
+    /* Measured on the 2200/9 S firmware (EPROMs U93/U32, keyboard ROM 965313), 2026-12-06: 0E
+       with Extended Control Mode off, also with Shift; TypeScript has no code there. */
     {{"G9", "MERK", 'G', 9, RT_KEY_ORANGE, 0, 0},
-     "\033[00_", "\033[01_", NULL, NULL, NULL, NULL},
+     "\033[00_", "\033[01_", NULL, "\016", NULL, NULL},
     {{"G10", "FELT", 'G', 10, RT_KEY_ORANGE, 0, 0},
      "\033[02_", "\033[03_", NULL, "\002", NULL, NULL},
     {{"G11", "AVSN", 'G', 11, RT_KEY_ORANGE, 0, 0},

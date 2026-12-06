@@ -3,3 +3,4 @@
 key:G47  PC Delete (46) no longer presses STRYK: the real DEL sends 7F (Ronny, 6 December 2026)
 key:E14  PC Delete (46) presses DEL: keys_table.c
 vk:46    PC Delete is E14 DEL, not G47 STRYK
+seq:G9   MERK sends 0E with the mode off, measured on the 2200/9 S firmware 2026-12-06

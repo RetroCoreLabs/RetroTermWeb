@@ -300,10 +300,13 @@ RtKeyPress rt_keys_tdv_host(int host, unsigned mods, const RtKeyModes *modes, ui
        measured 6 December 2026) sends the plain code with Shift held (F47 and A49 09, E13 08,
        G9 0E, G10 02) and nothing at all with Ctrl or Ctrl+Shift held: the keyboard ROM has no
        Ctrl code for those keys. So neither Shift nor Ctrl picks the extended code; Alt and Meta
-       still do (not measured). */
+       still do (not measured). A key without a plain code sends nothing with the mode off (G13
+       ORD, G52 SKRIV, G53 HJELP, G54 SLUTT, F54 F4, measured the same day), so the lack of one
+       does not pick the extended code either, as it does in TypeScript; G0 ESC is a fixed key
+       and gives 1B in both modes (function_code). */
     const unsigned picks = held & ~((unsigned)RT_MOD_SHIFT | (unsigned)RT_MOD_CTRL);
 
-    used.extended = modes->extended || (picks != 0u) || (g_rt_key_defs[press.key].simple == NULL);
+    used.extended = modes->extended || (picks != 0u);
     press.bytes = rt_keys_tdv_code(press.key, mods, &used, out, cap);
     if (press.bytes == RT_KEYS_E_LOCAL)
     {

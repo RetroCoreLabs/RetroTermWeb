@@ -20,9 +20,12 @@
 /* Answers that differ from TypeScript. */
 /* 96: the pad in Function mode (KeyboardMapper.cs gives the PC pad its text); 218: Shift and Ctrl
    with Extended Control Mode off, where TypeScript sends the extended code and the real 2200/9 S
-   the plain code or nothing (want_tdv_host); 22: PC Delete is DEL (7F), STRYK in TypeScript. */
-#define DIFFER_TDV   (96 + 218 + 22)
+   the plain code or nothing (want_tdv_host); 22: PC Delete is DEL (7F), STRYK in TypeScript; 12:
+   with the mode off a key without a plain code sends nothing and G9 MERK 0E, where TypeScript
+   sends the extended code (measured 2026-12-06). */
+#define DIFFER_TDV   (96 + 218 + 22 + 12)
 #define DIFFER_VT    0
+#define DIFFER_GRID  8 /* G9 MERK sends 0E with the mode off (want_grid); TypeScript nothing */
 #define DIFFER_PRESS 136 /* D54, and a character without a 7-bit code is one byte */
 
 static int g_checks;
@@ -102,6 +105,11 @@ static Want want_grid(const GridCase *row, int bits)
 {
     const bool white = row->color == 0;
 
+    if ((strcmp(row->grid, "G9") == 0) && ((bits & 8) == 0))
+    {
+        return want_code("0e"); /* MERK, mode off: measured on the 2200/9 S firmware 2026-12-06 */
+    }
+
     if (((row->flags & 3) != 0) || (strcmp(row->grid, "G14") == 0))
     {
         return want_error(RT_KEYS_E_LOCAL);
@@ -155,7 +163,7 @@ static void test_grid(void)
         }
     }
     printf("grid: %d keys, %d answers differ from TypeScript\n", ROWS(s_grid_cases), differ);
-    check(differ == 0, "grid", "number of differences", differ, 0);
+    check(differ == DIFFER_GRID, "grid", "number of differences", differ, DIFFER_GRID);
 }
 
 static const char *alt_target(int vk, bool shift)
@@ -221,12 +229,12 @@ static Want want_tdv_host(int vk, int mods, int modes)
         return (vk == 8) ? want_code("08") : want_error(RT_KEYS_E_UNKNOWN);
     }
     const GridCase *row = grid_case(grid);
-    const bool has_simple = row->codes[0] != NULL;
     const bool mode_on = (modes & 1) != 0;
     /* Not as TypeScript: with Extended Control Mode off neither Shift (1) nor Ctrl (2) picks the
        extended code, and Ctrl sends nothing at all; measured on the 2200/9 S firmware (EPROMs
        U93/U32, keyboard ROM 965313), 6 December 2026. keys_tdv.c, rt_keys_tdv_host. */
-    const bool picks = mode_on || ((mods & ~3) != 0) || !has_simple;
+    /* nor does the lack of a plain code: those keys send nothing with the mode off */
+    const bool picks = mode_on || ((mods & ~3) != 0);
     const Want want = want_grid(row, (mods & 3) | (picks ? 8 : 0));
 
     const bool function_key = row->codes[8] != NULL; /* has an extended code */
