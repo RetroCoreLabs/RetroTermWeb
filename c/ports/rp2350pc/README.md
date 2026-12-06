@@ -1,6 +1,6 @@
 # ndtermx for the Olimex RP2350pc: the board build
 
-Design and board facts: `c/docs/rp2350pc/README.md`. Plan: `c/PLAN.md`, phase 9.
+Design and board facts: `c/docs/rp2350pc/README.md`. Loading the .uf2 onto the board: `c/docs/rp2350pc/flashing.md`. Plan: `c/PLAN.md`, phase 9.
 
 ## What the build needs
 

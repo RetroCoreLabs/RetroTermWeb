@@ -1,0 +1,59 @@
+# Loading a program (firmware) onto the Olimex RP2350pc
+
+Source of every step: the Olimex user manual `RP2350pc-user-manual.pdf` in this folder,
+page 11 ("USB-C programming connector") and page 14 ("Programming RP2350pc"), and the board
+schematic (`kicad-RevA1/`, see `hardware.md`, section "USB").
+
+## The parts on the board you need
+
+| Part | Name on board | What it does |
+|---|---|---|
+| USB-C socket for programming | USB-PGM1 | Data AND power. Wired straight to the RP2350's USB pins. The ONLY socket a computer can talk to. A cable here also switches off the four USB-A sockets (the hub is held in reset). |
+| USB-C socket for power | USB-PWR1 | Power only. Its data pins are not connected, so a computer sees nothing through it. |
+| Boot button | BOOT1 | Held while the power comes on: the RP2350 starts its built-in loader instead of the program. In the manual's board picture (page 8) it is near UEXT2 and the SD card slot, the other side from USB-PGM1. |
+| Reset button | RST1 | Restarts the chip. |
+| Power switch | PWR_ON/OFF1 | Switches the board's power on and off. |
+
+The file to load is a `.uf2` file. The ndtermx test build is made with
+`PICO_SDK_PATH=<pico-sdk folder> make c-rp2350pc` in the main folder of the repository and ends up
+in `c/build-rp2350pc/ndtermx_rp2350pc.uf2`.
+
+## Steps
+
+You need a cable from the computer (USB-A or USB-C) to USB-C.
+
+1. Switch the board OFF with PWR_ON/OFF1.
+2. Take any cable out of USB-PWR1. Put the cable from the computer into **USB-PGM1**.
+3. Hold down **BOOT1**.
+4. Switch the board ON with PWR_ON/OFF1, still holding BOOT1.
+5. Let go of BOOT1.
+6. A new drive appears on the computer, named `RP2350` (the RP2350 boot ROM's default volume
+   label, `datasheets/rp2350-datasheet.pdf` section 5.7; the Olimex manual says `RPI-RP2`, the
+   name the older RP2040 used). It holds a file `INFO_UF2.TXT`.
+7. Copy the `.uf2` file onto that drive. When the copy is finished the drive disappears by itself
+   and the board starts the new program.
+8. To run from the power socket instead: switch OFF, move the cable from USB-PGM1 to USB-PWR1,
+   switch ON. (Needed for the USB keyboard: with a cable in USB-PGM1 the USB-A sockets are off.)
+
+On Windows with WSL: the drive shows up in Windows (for example `F:\`), not in WSL. Copy from
+Windows, or from WSL with the drive's letter: `cp c/build-rp2350pc/ndtermx_rp2350pc.uf2 /mnt/f/`
+once the drive is mounted in WSL (`sudo mount -t drvfs F: /mnt/f`).
+
+## Instead of switching the power: BOOT1 and RST1
+
+With the board already ON and the cable in USB-PGM1: hold BOOT1, press and let go of RST1, then
+let go of BOOT1. The RP2350 restarts into the same loader: the boot button pulls QSPI_SS low,
+and a reset by the RUN pin then starts BOOTSEL mode (`datasheets/hardware-design-with-rp2350.pdf`;
+on this board RST1 is on RUN and BOOT1 on BOOTSEL#, `hardware.md`). The Olimex manual only gives
+the power-switch way.
+
+## What the ndtermx test build shows
+
+The first test build only blinks the user LED on GPIO25: slow (once a second) = running,
+fast = no room for the terminal in memory. HDMI, keyboard and serial lines are not in it yet.
+
+## If no drive appears
+
+- Check the cable is in USB-PGM1, not USB-PWR1.
+- Some USB-C cables carry power only; try another cable.
+- BOOT1 must be held while the power comes on (or while RST1 is let go), not pressed after.
