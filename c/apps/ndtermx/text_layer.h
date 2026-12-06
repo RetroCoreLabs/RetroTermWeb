@@ -1,0 +1,109 @@
+/*
+ * text_layer.h - the status bar and the menu box of ndtermx, drawn without SDL. A text layer is
+ * a copy of a VT100 of the library (the one terminal both layers share; each paint clears it and
+ * writes the layer's whole text) drawn with the TDV ROM font (8 x 14) into its own RtSurface, so
+ * that the menu, the status line and the buttons match the terminal screen (Ronny, 4 December
+ * 2026). The VT100 reads the ANSI text of menu.c; the TDV font has every box drawing character
+ * that text uses. The window code shows the surfaces: main.c with SDL, later the RP2350pc build.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ */
+#ifndef TEXT_LAYER_H
+#define TEXT_LAYER_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "app.h"
+#include "retroterm/rt_render.h"
+#include "retroterm/rt_screen.h"
+#include "retroterm/rt_term.h"
+
+/** The second row of the status bar; text_layer_button_at finds a button in it by column. */
+#define TEXT_LAYER_BUTTONS " [ Menu F12 ]  [ Keyboard F11 ]  [ Disconnect ]  [ Quit Ctrl+F12 ]"
+
+/** The buttons of the second row of the status bar. */
+typedef enum
+{
+    TEXT_LAYER_BUTTON_NONE,
+    TEXT_LAYER_BUTTON_MENU,
+    TEXT_LAYER_BUTTON_KEYBOARD,
+    TEXT_LAYER_BUTTON_DISCONNECT,
+    TEXT_LAYER_BUTTON_QUIT
+} TextLayerButton;
+
+/** A layer: the shared VT100, its copy, and the picture drawn from it. */
+typedef struct
+{
+    RtTerm *term;      /**< shared by the layers; owned by the window, not by the layer */
+    RtScreen screen;   /**< copy of term at the last paint */
+    RtPainter painter; /**< state of the drawing; the layer is drawn whole each time */
+    RtLook look;       /**< the TDV 2200 look: its ROM font and colours */
+    RtSurface surface; /**< the picture, 4 bytes a pixel, owned by the layer */
+} TextLayer;
+
+/**
+ * @brief A zeroed surface of 4-byte pixels (ARGB32).
+ * @param width  Pixels across.
+ * @param height Pixels down.
+ * @return The surface; its pixels are NULL without memory. Free the pixels with free().
+ */
+RtSurface text_layer_make_surface(int width, int height);
+
+/**
+ * @brief Make a layer drawn from a VT100.
+ * @param layer Set.
+ * @param term  The shared VT100; kept, not owned.
+ * @return true, or false for a NULL pointer or without memory.
+ */
+bool text_layer_init(TextLayer *layer, RtTerm *term);
+
+/**
+ * @brief Free the layer's picture; the shared VT100 stays.
+ * @param layer The layer, or NULL.
+ */
+void text_layer_free(TextLayer *layer);
+
+/**
+ * @brief Clear the VT100, write ANSI text into it and draw the layer whole.
+ * @param layer  The layer.
+ * @param text   The text.
+ * @param length Bytes of text.
+ */
+void text_layer_paint(TextLayer *layer, const char *text, size_t length);
+
+/**
+ * @brief Make every cell with the default background and no inverse clear (alpha 0), so that
+ *        only the menu box shows and the terminal screen shows through around it.
+ * @param layer The layer.
+ */
+void text_layer_clear_around_box(TextLayer *layer);
+
+/**
+ * @brief The button at a column of the second row of the status bar.
+ * @param col Column, from 0.
+ * @return The button, or TEXT_LAYER_BUTTON_NONE.
+ */
+TextLayerButton text_layer_button_at(int col);
+
+/**
+ * @brief Draw the status bar: the status line of app_status in reverse, with lines in place of
+ *        its "|" and round lamps, and the buttons below it.
+ * @param layer  The bar's layer.
+ * @param app    The program.
+ * @param lamps  The terminal's lamps.
+ * @param now_ms Clock, for a blinking lamp.
+ */
+void text_layer_paint_bar(TextLayer *layer, const App *app, const RtLampState lamps[RT_LAMPS],
+                          uint32_t now_ms);
+
+/**
+ * @brief Draw the menu box of app.c (menu_draw), clear around the box.
+ * @param layer The menu's layer.
+ * @param app   The program; app_prepare_menu is called first.
+ */
+void text_layer_paint_menu(TextLayer *layer, App *app);
+
+#endif

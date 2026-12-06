@@ -30,6 +30,7 @@
 #include "app.h"
 #include "key_font.h"
 #include "screen_font.h"
+#include "text_layer.h"
 #include "retroterm/rt_colours.h"
 #include "retroterm/rt_render.h"
 #include "retroterm/rt_vk_render.h"
@@ -38,17 +39,9 @@
 
 #define PROGRAM      "ndtermx"
 #define WAIT_MS      10 /* longest wait for an event; the line is read this often */
-#define PIXEL_BYTES  4u
 #define BAR_ROWS     2  /* rows of the status bar */
-#define OVERLAY_ROWS 24 /* rows of the VT100 that the menu box is drawn on */
-#define MENU_BYTES   32768u
-#define BAR_BYTES    1024u
 #define COPY_BYTES   16384u
 #define KEY_KEYBOARD (RT_HOST_F1 + 10) /* F11 */
-#define LED_ON       0xFF40FF40u       /* lamp lit: bright green, 0xAARRGGBB as the surfaces */
-#define LED_OFF      0xFF1C3C1Cu       /* lamp out: dark green */
-#define LED_RING     0xFF101010u       /* the ring round a lamp: near black */
-#define LED_CELL_W   8                 /* width of a cell of the TDV font, in pixels at scale 1 */
 /* The smallest keyboard where every label of every language fits whole in DejaVu Sans, measured
  * 4 December 2026 (test_key_font). PC keys held at once that light drawn keys, and the time after
  * which all lit keys go back without a key-up (EnsureMirrorReleaseTimer of the C# RetroTerm). */
@@ -56,29 +49,10 @@
 #define LIT_MAX          16
 #define LIT_MS           2000u
 
-/* The buttons of the second row of the status bar, with their columns, from 0. */
-typedef enum
-{
-    BUTTON_NONE,
-    BUTTON_MENU,
-    BUTTON_KEYBOARD,
-    BUTTON_DISCONNECT,
-    BUTTON_QUIT
-} Button;
-
-#define BUTTONS_TEXT " [ Menu F12 ]  [ Keyboard F11 ]  [ Disconnect ]  [ Quit Ctrl+F12 ]"
-
-/* A VT100 of the library that some text is written into, drawn with the TDV ROM font (8 x 14)
- * so that the menu, the status line and the buttons match the terminal screen (Ronny,
- * 4 December 2026; a TrueType font may come later). The VT100 reads the ANSI text of menu.c; the
- * TDV font has every box drawing character that text uses. */
+/* A text layer (text_layer.h) and the SDL texture it is shown with. */
 typedef struct
 {
-    RtTerm *term; /* Window.text_term, shared by both layers; not owned */
-    RtScreen screen;
-    RtPainter painter;
-    RtLook look;
-    RtSurface surface;
+    TextLayer text;
     SDL_Texture *texture;
 } Layer;
 
@@ -97,7 +71,7 @@ typedef struct
     RtSelection selection;
     bool selecting;
     /* The status bar and the menu box. They share one VT100 (Ronny, 5 December 2026: a whole
-       terminal each is about 122 KB on the RP2350pc): every paint_layer clears it and writes the
+       terminal each is about 122 KB on the RP2350pc): every text_layer_paint clears it and writes the
        layer's whole text, so nothing of one layer is left in it for the other. */
     RtTerm *text_term;
     Layer bar;
@@ -190,16 +164,6 @@ static void set_icon(SDL_Window *window)
     }
 }
 
-/* Large: kept out of the stack. */
-static char s_bytes[MENU_BYTES];
-
-static RtSurface make_surface(int width, int height)
-{
-    RtSurface s = {NULL, width, height, (size_t)width * PIXEL_BYTES, RT_PIXEL_ARGB32};
-
-    s.pixels = calloc((size_t)width * (size_t)height, PIXEL_BYTES);
-    return s;
-}
 
 static SDL_Texture *make_texture(SDL_Renderer *renderer, const RtSurface *surface)
 {
@@ -214,32 +178,13 @@ static SDL_Texture *make_texture(SDL_Renderer *renderer, const RtSurface *surfac
     return texture;
 }
 
-/* Draw the copy of a layer's VT100 with the TDV font: the renderer takes the font of the model
- * in the copy, and the TDV font finds a glyph by the Unicode character of each cell. */
-static void use_tdv_font(Layer *layer)
-{
-    layer->screen.model = RT_MODEL_TDV2200;
-}
-
-/* A layer drawn from the shared text VT100 with the TDV font; false without memory or
+/* A layer drawn from the shared text VT100, and its texture; false without memory or
  * texture. */
 static bool make_layer(SDL_Renderer *renderer, Layer *layer, RtTerm *term)
 {
-    int width = 0;
-    int height = 0;
-
-    layer->term = term;
-    if (layer->term == NULL)
-    {
-        return false;
-    }
-    layer->look = rt_render_look(RT_MODEL_TDV2200);
-    (void)rt_term_copy(layer->term, &layer->screen);
-    use_tdv_font(layer);
-    rt_render_size(&layer->screen, &layer->look, &width, &height);
-    layer->surface = make_surface(width, height);
-    layer->texture =
-        (layer->surface.pixels != NULL) ? make_texture(renderer, &layer->surface) : NULL;
+    layer->texture = text_layer_init(&layer->text, term)
+                         ? make_texture(renderer, &layer->text.surface)
+                         : NULL;
     return layer->texture != NULL;
 }
 
@@ -249,54 +194,7 @@ static void free_layer(Layer *layer)
     {
         SDL_DestroyTexture(layer->texture);
     }
-    free(layer->surface.pixels);
-    layer->term = NULL; /* Window.text_term: freed by close_window */
-}
-
-/* Write ANSI text on a clean layer and draw it all. */
-static void paint_layer(Layer *layer, const char *text, size_t length)
-{
-    static const char k_clear[] = "\x1b[0m\x1b[H\x1b[2J\x1b[?25l";
-
-    rt_term_feed(layer->term, (const uint8_t *)k_clear, sizeof k_clear - 1u);
-    rt_term_feed(layer->term, (const uint8_t *)text, length);
-    (void)rt_term_copy(layer->term, &layer->screen);
-    use_tdv_font(layer);
-    memset(&layer->painter, 0, sizeof layer->painter); /* small: drawn whole each time */
-    (void)rt_render_paint(&layer->painter, &layer->screen, &layer->look, &layer->surface, NULL);
-}
-
-/* The menu layer shows only the box: every cell with the default background and no inverse is
-   made clear, so that the screen of the terminal shows through it. */
-static void clear_around_box(Layer *layer)
-{
-    const int cell_w = 8 * layer->look.scale_x;
-    const int cell_h = layer->surface.height / layer->screen.rows;
-
-    for (int row = 0; row < layer->screen.rows; row++)
-    {
-        for (int col = 0; col < layer->screen.cols; col++)
-        {
-            const RtCell *cell = &layer->screen.cells[row][col];
-
-            if ((cell->bg != 0u) || ((cell->attrs & RT_ATTR_REVERSE) != 0u))
-            {
-                continue;
-            }
-            for (int y = row * cell_h; y < ((row + 1) * cell_h); y++)
-            {
-                uint8_t *line =
-                    (uint8_t *)layer->surface.pixels + ((size_t)y * layer->surface.stride);
-                uint32_t *pixel =
-                    (uint32_t *)(void *)&line[(size_t)col * (size_t)cell_w * PIXEL_BYTES];
-
-                for (int x = 0; x < cell_w; x++)
-                {
-                    pixel[x] &= 0x00FFFFFFu; /* alpha 0 */
-                }
-            }
-        }
-    }
+    text_layer_free(&layer->text);
 }
 
 /* The keyboard drawn at a width in pixels of the window (not of the picture, which SDL scales),
@@ -323,7 +221,7 @@ static void size_keyboard(Window *w, int pixels_wide)
     }
     free(w->keyboard_surface.pixels);
     rt_vk_render_size(percent, &width, &height);
-    w->keyboard_surface = make_surface(width, height);
+    w->keyboard_surface = text_layer_make_surface(width, height);
     w->keyboard_percent = percent;
     w->keyboard_dirty = true;
     if (w->keyboard_surface.pixels != NULL)
@@ -359,7 +257,7 @@ static bool shoot(Window *w, const char *path)
     memset(&painter, 0, sizeof painter);
     (void)rt_term_copy(w->app.session.term, &w->screen);
     rt_render_size(&w->screen, &w->look, &width, &height);
-    RtSurface surface = make_surface(width, height);
+    RtSurface surface = text_layer_make_surface(width, height);
     FILE *f = (surface.pixels != NULL) ? fopen(path, "wb") : NULL;
 
     if ((f != NULL) && (rt_render_paint(&painter, &w->screen, &w->look, &surface, &job) >= 0))
@@ -399,7 +297,7 @@ static bool open_window(Window *w)
     make_look(w);
     w->ttf = (key_font_open() == 0); /* without it the labels are in the ROM font */
     /* Room for 132 columns of a VT100 (8 x 20 cells) and for 25 rows of a TDV (8 x 14). */
-    w->surface = make_surface(RT_MAX_COLS * 8, 25 * 20);
+    w->surface = text_layer_make_surface(RT_MAX_COLS * 8, 25 * 20);
     w->window = SDL_CreateWindow(PROGRAM, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640 * 2,
                                  (350 + (BAR_ROWS * 14)) * 2, SDL_WINDOW_RESIZABLE);
     if (w->window != NULL)
@@ -473,7 +371,7 @@ static Layout layout_of(const Window *w)
     const bool keys = w->keyboard_shown;
 
     rt_render_size(&w->screen, &w->look, &l.screen_w, &l.screen_h);
-    l.bar_h = w->bar.surface.height / w->bar.screen.rows * BAR_ROWS;
+    l.bar_h = w->bar.text.surface.height / w->bar.text.screen.rows * BAR_ROWS;
     /* The keyboard is as wide as the screen in the picture, with its own shape. */
     int kw = 0;
     int kh = 0;
@@ -494,57 +392,31 @@ static unsigned mods_of(unsigned mod)
            (((mod & KMOD_CAPS) != 0) ? RT_MOD_CAPS : 0u);
 }
 
-/* The button at a column of the second row of the status bar. */
-static Button button_at(int col)
-{
-    static const struct
-    {
-        const char *label;
-        Button button;
-    } k_buttons[] = {{"[ Menu", BUTTON_MENU},
-                     {"[ Keyboard", BUTTON_KEYBOARD},
-                     {"[ Disconnect", BUTTON_DISCONNECT},
-                     {"[ Quit", BUTTON_QUIT}};
-
-    for (size_t i = 0u; i < (sizeof k_buttons / sizeof k_buttons[0]); i++)
-    {
-        const char *start = strstr(BUTTONS_TEXT, k_buttons[i].label);
-        const char *end = (start != NULL) ? strchr(start, ']') : NULL;
-
-        if ((end != NULL) && (col >= (int)(start - BUTTONS_TEXT)) &&
-            (col <= (int)(end - BUTTONS_TEXT)))
-        {
-            return k_buttons[i].button;
-        }
-    }
-    return BUTTON_NONE;
-}
-
 static void toggle_keyboard(Window *w)
 {
     w->keyboard_shown = !w->keyboard_shown;
     w->keyboard_dirty = true;
 }
 
-static void press_button(Window *w, Button button)
+static void press_button(Window *w, TextLayerButton button)
 {
     const KeyEvent f12 = {.kind = KEY_EVENT_KEY, .host = RT_HOST_F1 + 11};
 
     switch (button)
     {
-    case BUTTON_MENU:
+    case TEXT_LAYER_BUTTON_MENU:
         (void)app_event(&w->app, &f12);
         break;
-    case BUTTON_KEYBOARD:
+    case TEXT_LAYER_BUTTON_KEYBOARD:
         toggle_keyboard(w);
         break;
-    case BUTTON_DISCONNECT:
+    case TEXT_LAYER_BUTTON_DISCONNECT:
         app_disconnect(&w->app);
         break;
-    case BUTTON_QUIT:
+    case TEXT_LAYER_BUTTON_QUIT:
         app_ask_quit(&w->app);
         break;
-    case BUTTON_NONE:
+    case TEXT_LAYER_BUTTON_NONE:
     default:
         break;
     }
@@ -628,7 +500,7 @@ static void mouse(Window *w, int x, int y, bool down, bool move)
     }
     if (!move && (y >= (l.screen_h + (l.bar_h / 2))) && (y < (l.screen_h + l.bar_h)))
     {
-        press_button(w, button_at(x / (8 * w->bar.look.scale_x)));
+        press_button(w, text_layer_button_at(x / (8 * w->bar.text.look.scale_x)));
         return;
     }
     if (!move && (l.keys_h > 0) && (y >= (l.screen_h + l.bar_h)))
@@ -823,133 +695,14 @@ static void handle(Window *w, const SDL_Event *event)
     }
 }
 
-/* Mix two colours 0xAARRGGBB: part of 16 parts of a, the rest of b. */
-static uint32_t mix(uint32_t a, uint32_t b, int part)
-{
-    uint32_t out = 0xFF000000u;
-
-    for (unsigned shift = 0u; shift < 24u; shift += 8u)
-    {
-        const int ca = (int)((a >> shift) & 0xFFu);
-        const int cb = (int)((b >> shift) & 0xFFu);
-
-        out |= (uint32_t)(((ca * part) + (cb * (16 - part))) / 16) << shift;
-    }
-    return out;
-}
-
-/* A round lamp in one cell of the status line: bright green when on, dark when off, with a
- * dark ring round it and smooth edges (each pixel is cut in 4 x 4 points and mixed with what is
- * under it by how many fall inside). A blinking lamp is on in the first half of each second. */
-static void draw_led(Layer *layer, int col, RtLampState state, uint32_t now_ms)
-{
-    const bool on =
-        (state == RT_LAMP_ON) || ((state == RT_LAMP_BLINK) && ((now_ms % 1000u) < 500u));
-    const uint32_t colour = on ? LED_ON : LED_OFF;
-    const int cell_w = LED_CELL_W * layer->look.scale_x;
-    const int cell_h = layer->surface.height / layer->screen.rows;
-    const int size = ((cell_w < cell_h) ? cell_w : cell_h) - 2; /* across, in pixels */
-    const int r4 = size * 2;                                    /* radius in quarter pixels */
-    const int cx4 = ((col * cell_w) * 4) + (cell_w * 2);
-    const int cy4 = cell_h * 2;
-
-    for (int y = (cy4 - r4) / 4; y <= ((cy4 + r4) / 4); y++)
-    {
-        uint32_t *row =
-            (uint32_t *)((uint8_t *)layer->surface.pixels + ((size_t)y * layer->surface.stride));
-
-        for (int x = (cx4 - r4) / 4; (y >= 0) && (y < cell_h) && (x <= ((cx4 + r4) / 4)); x++)
-        {
-            int inside = 0;
-            int core = 0;
-
-            for (int sy = 0; sy < 4; sy++)
-            {
-                for (int sx = 0; sx < 4; sx++)
-                {
-                    const int dx = ((x * 4) + sx) - cx4;
-                    const int dy = ((y * 4) + sy) - cy4;
-                    const int d = (dx * dx) + (dy * dy);
-
-                    inside += (d <= (r4 * r4)) ? 1 : 0;
-                    core += (d <= ((r4 - 4) * (r4 - 4))) ? 1 : 0; /* one pixel in from the edge */
-                }
-            }
-            if ((inside > 0) && (x >= 0) && (x < layer->surface.width))
-            {
-                const uint32_t lamp = mix(colour, LED_RING, core);
-
-                row[x] = mix(lamp, row[x], inside);
-            }
-        }
-    }
-}
-
-/* A line down the middle of a cell of the first row of the bar, in place of a "|" of the font:
- * one pixel of the font wide, the full height of the row, in the colour of the text. */
-static void draw_bar_line(Layer *layer, int col, uint32_t colour)
-{
-    const int cell_w = LED_CELL_W * layer->look.scale_x;
-    const int cell_h = layer->surface.height / layer->screen.rows;
-    const int x0 = (col * cell_w) + ((cell_w - layer->look.scale_x) / 2);
-
-    for (int y = 0; y < cell_h; y++)
-    {
-        uint32_t *row =
-            (uint32_t *)((uint8_t *)layer->surface.pixels + ((size_t)y * layer->surface.stride));
-
-        for (int x = x0; (x < (x0 + layer->look.scale_x)) && (x < layer->surface.width); x++)
-        {
-            row[x] = colour;
-        }
-    }
-}
-
 static void paint_bar(Window *w, uint32_t now_ms)
 {
-    char status[APP_STATUS_MAX + 1u];
-    char text[BAR_BYTES];
-    AppLeds leds;
-    int lines[APP_STATUS_MAX];
-    int line_count = 0;
-
-    /* As wide as the bar is: parts that do not fit drop out (app_status). */
-    app_status(&w->app, w->screen.lamps, &leds, w->bar.screen.cols, status, sizeof status);
-    for (int i = 0; status[i] != '\0'; i++)
-    {
-        if (status[i] == '|')
-        {
-            status[i] = ' '; /* drawn as a line below */
-            lines[line_count] = i;
-            line_count++;
-        }
-    }
-    (void)snprintf(text, sizeof text, "\x1b[1;1H\x1b[7m%-*s\x1b[2;1H\x1b[0m%s", w->bar.screen.cols,
-                   status, BUTTONS_TEXT);
-    paint_layer(&w->bar, text, strlen(text));
-    for (int i = 0; i < line_count; i++)
-    {
-        /* the row is in reverse: its text has the colour of the background */
-        draw_bar_line(&w->bar, lines[i], w->bar.look.background);
-    }
-    for (int i = 0; i < leds.count; i++)
-    {
-        if (leds.col[i] < w->bar.screen.cols)
-        {
-            draw_led(&w->bar, leds.col[i], leds.state[i], now_ms);
-        }
-    }
+    text_layer_paint_bar(&w->bar.text, &w->app, w->screen.lamps, now_ms);
 }
 
 static void paint_menu(Window *w)
 {
-    App *app = &w->app;
-
-    app_prepare_menu(app);
-    paint_layer(
-        &w->overlay, s_bytes,
-        menu_draw(&app->menu, OVERLAY_ROWS, w->overlay.screen.cols, s_bytes, sizeof s_bytes));
-    clear_around_box(&w->overlay);
+    text_layer_paint_menu(&w->overlay.text, &w->app);
 }
 
 /* Bring the pixels up to date. Returns false on a failure of SDL. */
@@ -979,7 +732,7 @@ static bool size_screen(Window *w, int k)
         w->texture = NULL;
     }
     free(w->surface.pixels);
-    w->surface = make_surface(RT_MAX_COLS * 8 * k, 25 * 20 * k);
+    w->surface = text_layer_make_surface(RT_MAX_COLS * 8 * k, 25 * 20 * k);
     w->texture = (w->surface.pixels != NULL) ? make_texture(w->renderer, &w->surface) : NULL;
     if (w->texture != NULL)
     {
@@ -1018,7 +771,7 @@ static bool use_screen_font(Window *w)
  * password) and the keys that end it. Drawn as inverse rows, as the menu box, in the overlay. */
 static void paint_question(Window *w, const char *text, const char *answer, bool hidden)
 {
-    const int width = w->overlay.screen.cols - 8; /* 4 columns of margin each side */
+    const int width = w->overlay.text.screen.cols - 8; /* 4 columns of margin each side */
     char bytes[2048];
     size_t used = 0u;
     int row = 8;
@@ -1060,8 +813,8 @@ static void paint_question(Window *w, const char *text, const char *answer, bool
                  hidden ? "Return: send   Esc: none" : "Type yes and Return; Esc: no");
 
     used += ((n > 0) && ((size_t)n < (sizeof bytes - used))) ? (size_t)n : 0u;
-    paint_layer(&w->overlay, bytes, used);
-    clear_around_box(&w->overlay);
+    text_layer_paint(&w->overlay.text, bytes, used);
+    text_layer_clear_around_box(&w->overlay.text);
 }
 
 static bool update(Window *w, uint32_t now_ms);
@@ -1093,8 +846,8 @@ static int ask_user(void *ctx, RtConnAsk kind, const char *text, char *answer, s
 
         paint_question(w, text, answer, hidden);
         if (!update(w, SDL_GetTicks()) ||
-            (SDL_UpdateTexture(w->overlay.texture, NULL, w->overlay.surface.pixels,
-                               (int)w->overlay.surface.stride) != 0) ||
+            (SDL_UpdateTexture(w->overlay.texture, NULL, w->overlay.text.surface.pixels,
+                               (int)w->overlay.text.surface.stride) != 0) ||
             !present(w))
         {
             result = -1;
@@ -1178,13 +931,13 @@ static bool update(Window *w, uint32_t now_ms)
         ok = SDL_UpdateTexture(w->texture, NULL, w->surface.pixels, (int)w->surface.stride) == 0;
     }
     paint_bar(w, now_ms);
-    ok = ok && (SDL_UpdateTexture(w->bar.texture, NULL, w->bar.surface.pixels,
-                                  (int)w->bar.surface.stride) == 0);
+    ok = ok && (SDL_UpdateTexture(w->bar.texture, NULL, w->bar.text.surface.pixels,
+                                  (int)w->bar.text.surface.stride) == 0);
     if (app->menu.open)
     {
         paint_menu(w);
-        ok = ok && (SDL_UpdateTexture(w->overlay.texture, NULL, w->overlay.surface.pixels,
-                                      (int)w->overlay.surface.stride) == 0);
+        ok = ok && (SDL_UpdateTexture(w->overlay.texture, NULL, w->overlay.text.surface.pixels,
+                                      (int)w->overlay.text.surface.stride) == 0);
     }
     /* The keys show the labels of the language and the lamps of the terminal: a change of
        either, or a blinking lamp, draws the keyboard again. */
@@ -1233,10 +986,10 @@ static bool present(Window *w)
     const SDL_Rect screen_part = {0, 0, l.screen_w * w->screen_k, l.screen_h * w->screen_k};
     const SDL_Rect screen_at = {0, 0, l.screen_w, l.screen_h};
     const SDL_Rect bar_part = {
-        0, 0, (l.width < w->bar.surface.width) ? l.width : w->bar.surface.width, l.bar_h};
-    const SDL_Rect overlay_at = {(l.screen_w - w->overlay.surface.width) / 2,
-                                 (l.screen_h - w->overlay.surface.height) / 2,
-                                 w->overlay.surface.width, w->overlay.surface.height};
+        0, 0, (l.width < w->bar.text.surface.width) ? l.width : w->bar.text.surface.width, l.bar_h};
+    const SDL_Rect overlay_at = {(l.screen_w - w->overlay.text.surface.width) / 2,
+                                 (l.screen_h - w->overlay.text.surface.height) / 2,
+                                 w->overlay.text.surface.width, w->overlay.text.surface.height};
     const SDL_Rect bar_at = {0, l.screen_h, bar_part.w, l.bar_h};
     const SDL_Rect keys_at = {0, l.screen_h + l.bar_h, l.width, l.keys_h};
 

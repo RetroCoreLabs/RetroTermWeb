@@ -48,7 +48,8 @@ install(TARGETS ndterm RUNTIME DESTINATION bin COMPONENT programs)
 # examples, c/examples/common/sdl_keys.h.
 find_package(SDL2 QUIET CONFIG)
 if(SDL2_FOUND)
-    add_executable(ndtermx ndtermx/main.c ndtermx/key_font.c ndtermx/screen_font.c)
+    add_executable(ndtermx ndtermx/main.c ndtermx/text_layer.c ndtermx/key_font.c
+        ndtermx/screen_font.c)
     target_include_directories(ndtermx PRIVATE ${PROJECT_SOURCE_DIR}/examples/common)
     # On Windows SDL renames main and gives the real one in SDL2main (SDL_main.h). It comes
     # before SDL2 itself: MinGW needs the order -lmingw32 -lSDL2main -lSDL2 (sdl2-config.cmake).
