@@ -26,11 +26,16 @@
 #include "hdmi.h"
 #if RP2350PC_USB_KEYBOARD
 #include "usb_keyboard.h"
+#include "usb_serial.h"
 #endif
 
 /* Memory of the terminal: rt_term_size() at 80 columns is 123,620 bytes (measured on the board,
  * 6 December 2026). */
 #define TERM_BYTES (160u * 1024u)
+
+/* The line's speed on a USB serial adapter. TODO(ronny): an F12 menu setting; 9600 is a
+ * starting value, not from an ND manual. */
+#define LINE_BAUD 9600u
 
 /* The lit colour on the screen: the green of the TDV look. A choice, not from a manual. */
 #define SCREEN_GREEN 0x33FF66u
@@ -56,7 +61,9 @@ static const char k_hello[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789\r\n"
     "\x1b[7m reverse \x1b[0m  \x1b[4munderline\x1b[0m\r\n"
     "\r\n"
-    "Type on the USB keyboard: text appears here, other keys as [host H mods M usage U].\r\n";
+    "Without a USB serial adapter: type on the USB keyboard, text appears here, other keys as\r\n"
+    "[host H mods M usage U]. With an adapter (CDC-ACM, FTDI, CP210x, CH34x, PL2303) the keys\r\n"
+    "go out on it and what comes back is shown.\r\n";
 
 #if RP2350PC_USB_KEYBOARD
 /* A line about USB on the screen, and on UART0. */
@@ -70,13 +77,78 @@ static void on_usb_line(const char *line, void *context)
     printf("%s\n", line);
 }
 
-/* The keyboard test: a typed character is written as it is, Return starts a new line,
- * Backspace rubs out, any other key is written as its numbers so a layout can be checked. */
+/* The bytes of a key on the line: characters as they are, Return CR, Backspace BS, Escape ESC
+ * (1B, as the TDV session found), Tab, CTRL and a letter its control code. A first step: the
+ * TDV codes of the other keys come with the shared program code (c/apps/common/app.c,
+ * app_event). Returns the number of bytes, 0 for a key not sent yet. */
+static size_t line_bytes(const KeyEvent *event, uint8_t *out)
+{
+    if (event->kind == KEY_EVENT_TEXT)
+    {
+        out[0] = (uint8_t)event->codepoint; /* US layout: ASCII only */
+        return 1u;
+    }
+    if (((event->mods & (unsigned)RT_MOD_CTRL) != 0u) && (event->host >= 'A') &&
+        (event->host <= 'Z'))
+    {
+        out[0] = (uint8_t)(event->host & 0x1F);
+        return 1u;
+    }
+    switch (event->host)
+    {
+    case RT_HOST_RETURN:
+        out[0] = 0x0Du;
+        return 1u;
+    case RT_HOST_BACKSPACE:
+        out[0] = 0x08u;
+        return 1u;
+    case RT_HOST_ESCAPE:
+        out[0] = 0x1Bu;
+        return 1u;
+    case RT_HOST_TAB:
+        out[0] = 0x09u;
+        return 1u;
+    case RT_HOST_SPACE:
+        out[0] = 0x20u;
+        return 1u;
+    default:
+        return 0u;
+    }
+}
+
+/* Bytes from the line into the terminal. */
+static void on_line_bytes(const uint8_t *bytes, size_t length, void *context)
+{
+    rt_term_feed((RtTerm *)context, bytes, length);
+}
+
+/* The terminal's own answers (reports) out on the line. */
+static void on_term_send(void *ctx, const uint8_t *data, size_t length)
+{
+    (void)ctx;
+    (void)usb_serial_write(data, length);
+}
+
+/* A key: out on the line when there is one; otherwise the keyboard test: a typed character is
+ * written as it is, Return starts a new line, Backspace rubs out, any other key is written as
+ * its numbers so a layout can be checked. */
 static void on_key(const KeyEvent *event, uint8_t usage, void *context)
 {
     RtTerm *const term = (RtTerm *)context;
     char text[48];
     int length = 0;
+
+    if (usb_serial_is_open())
+    {
+        uint8_t out[1];
+        const size_t n = line_bytes(event, out);
+
+        if (n > 0u)
+        {
+            (void)usb_serial_write(out, n); /* a full adapter buffer drops the key */
+        }
+        return;
+    }
 
     if (event->kind == KEY_EVENT_TEXT)
     {
@@ -161,8 +233,13 @@ int main(void)
     gpio_init(21u);
     gpio_set_dir(21u, GPIO_IN);
 
+#if RP2350PC_USB_KEYBOARD
+    const RtCallbacks callbacks = {.send = on_term_send};
+#else
+    const RtCallbacks callbacks = {0};
+#endif
     RtTerm *const term = rt_term_init(s_term_memory, sizeof s_term_memory, RT_MODEL_TDV2200,
-                                      NULL, NULL);
+                                      NULL, &callbacks);
     const RtLook look = rt_render_look(RT_MODEL_TDV2200);
     RtSurface surface;
     bool fits = false;
@@ -176,6 +253,8 @@ int main(void)
     if (term != NULL)
     {
         usb_keyboard_set_log(on_usb_line, term);
+        usb_serial_setup(on_line_bytes, term, LINE_BAUD);
+        usb_serial_set_log(on_usb_line, term);
         usb_keyboard_start(on_key, term);
     }
 #endif
@@ -233,7 +312,8 @@ int main(void)
             s_last_frames = frames;
             s_last_us = now_us;
 #if RP2350PC_USB_KEYBOARD
-            printf("usb: %d keyboard(s)\n", usb_keyboard_count());
+            printf("usb: %d keyboard(s), serial adapter %s\n", usb_keyboard_count(),
+                   usb_serial_is_open() ? "open" : "none");
 #endif
             printf("hdmi: frames %u, clk_hstx measured %u kHz, hot plug GPIO21 %d\n",
                    (unsigned)frames,

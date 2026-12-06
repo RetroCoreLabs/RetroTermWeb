@@ -9,6 +9,25 @@ file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/pico-sdk-version.txt" RT_PICO_SDK_VERSIO
 if(NOT DEFINED ENV{PICO_SDK_PATH})
     message(FATAL_ERROR "PICO_SDK_PATH is not set: see c/ports/rp2350pc/README.md")
 endif()
+# TinyUSB at the release in tinyusb-version.txt, not the older one inside pico-sdk 2.3.1
+# (0.18.0): from 0.19.0 TinyUSB has a host driver for Prolific PL2303 USB serial adapters beside
+# CDC-ACM, FTDI, CP210x and CH34x (Ronny, 6 December 2026: support all). Fetched once into the
+# build folder; nothing outside it is changed. PICO_TINYUSB_PATH is read by the pico-sdk
+# (src/rp2_common/tinyusb/CMakeLists.txt).
+file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/tinyusb-version.txt" RT_TINYUSB_VERSION LIMIT_COUNT 1)
+set(RT_TINYUSB_DIR "${CMAKE_BINARY_DIR}/tinyusb-${RT_TINYUSB_VERSION}")
+if(NOT EXISTS "${RT_TINYUSB_DIR}/src/tusb.h")
+    find_package(Git REQUIRED)
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" clone --quiet --depth 1 --branch "${RT_TINYUSB_VERSION}"
+                https://github.com/hathach/tinyusb.git "${RT_TINYUSB_DIR}"
+        RESULT_VARIABLE RT_TINYUSB_CLONE)
+    if(NOT RT_TINYUSB_CLONE EQUAL 0)
+        message(FATAL_ERROR "could not get TinyUSB ${RT_TINYUSB_VERSION} into ${RT_TINYUSB_DIR}")
+    endif()
+endif()
+set(PICO_TINYUSB_PATH "${RT_TINYUSB_DIR}")
+
 set(PICO_BOARD olimex_rp2350pc)
 set(PICO_BOARD_HEADER_DIRS "${CMAKE_CURRENT_LIST_DIR}/boards")
 include("$ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake")
@@ -46,7 +65,7 @@ target_link_libraries(ndtermx_rp2350pc PRIVATE retroterm pico_stdlib hardware_dm
 target_compile_options(ndtermx_rp2350pc PRIVATE -Wall -Wextra)
 pico_enable_stdio_uart(ndtermx_rp2350pc 1)
 if(RP2350PC_USB_KEYBOARD)
-    target_sources(ndtermx_rp2350pc PRIVATE usb_keyboard.c)
+    target_sources(ndtermx_rp2350pc PRIVATE usb_keyboard.c usb_serial.c)
     # keys_in.h: the shared KeyEvent of c/apps/common; tusb_config.h is in this folder.
     target_include_directories(ndtermx_rp2350pc PRIVATE
         ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_LIST_DIR}/../../apps/common)

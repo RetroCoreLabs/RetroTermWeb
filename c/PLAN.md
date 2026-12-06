@@ -330,7 +330,11 @@ Then the board:
        Modes 640 x 480 and 720 x 400 (80 x 25 with a margin, edge test box). USB keyboard
        through the hub (`c/ports/rp2350pc/usb_keyboard.c`, TinyUSB host, US layout), keys seen
        on the screen; works only with no cable in USB-PGM1 (build option RP2350PC_USB_KEYBOARD,
-       USB serial when OFF). Still to do: the Norwegian layout from Ronny's keyboard, UART1 as
+       USB serial when OFF). USB serial adapters as the line through the hub, beside the keyboard
+       (`c/ports/rp2350pc/usb_serial.c`; TinyUSB 0.21.0 from `tinyusb-version.txt` for its
+       CDC-ACM, FTDI, CP210x, CH34x and PL2303 drivers): an FTDI 0403:6001 opens at 9600 8N1
+       with DTR/RTS on the board; keys out on it, bytes in to the terminal (keys beyond plain
+       text, Return, Backspace, ESC, Tab and CTRL+letter wait for app_event). Still to do: the Norwegian layout from Ronny's keyboard, UART1 as
        the main line, following the cable, settings in flash, the F12 menu.
 6. [x] `make c-rp2350pc` (build folder `c/build-rp2350pc`) and a `build-rp2350pc` job in
        `.github/workflows/build-release.yml` that puts the `.uf2` in the release.

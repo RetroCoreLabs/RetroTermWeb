@@ -1,6 +1,7 @@
 /*
  * tusb_config.h - TinyUSB settings of the RP2350pc build, keyboard mode: USB host through the
- * board's FE1.1s hub (c/docs/rp2350pc/hardware.md, "USB"). Made after TinyUSB's
+ * board's FE1.1s hub (c/docs/rp2350pc/hardware.md, "USB") for keyboards and USB serial adapters.
+ * Made after TinyUSB's
  * examples/host/hid_controller/src/tusb_config.h.
  *
  * SPDX-License-Identifier: MIT
@@ -28,7 +29,13 @@
 /* The hub chip is between the RP2350 and the four USB-A sockets, so hub support is needed. */
 #define CFG_TUH_HUB          1
 #define CFG_TUH_DEVICE_MAX   (4u + 1u) /* four sockets and the hub */
-#define CFG_TUH_CDC          0
+/* USB serial adapters (CDC-ACM and the vendor chips), Ronny 6 December 2026: "support all".
+ * The four vendor drivers are in TinyUSB from 0.19.0 (tinyusb-version.txt). */
+#define CFG_TUH_CDC          2
+#define CFG_TUH_CDC_FTDI     1
+#define CFG_TUH_CDC_CP210X   1
+#define CFG_TUH_CDC_CH34X    1
+#define CFG_TUH_CDC_PL2303   1
 #define CFG_TUH_HID          8 /* a keyboard can have 2 to 4 HID interfaces */
 #define CFG_TUH_MSC          0
 #define CFG_TUH_VENDOR       0

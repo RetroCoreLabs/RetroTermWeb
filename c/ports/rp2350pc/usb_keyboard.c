@@ -245,8 +245,9 @@ void usb_keyboard_start(UsbKeyboardHandler handler, void *context)
     s_context = context;
     memset(s_keyboards, 0, sizeof s_keyboards);
     say("usb: host start ", 0u, 0u, 0u);
-    say(tuh_init(BOARD_TUH_RHPORT) ? "usb: host running" : "usb: host FAILED", 0u, 0u,
-        0u);
+    const tusb_rhport_init_t host = {.role = TUSB_ROLE_HOST, .speed = TUSB_SPEED_AUTO};
+
+    say(tusb_init(BOARD_TUH_RHPORT, &host) ? "usb: host running" : "usb: host FAILED", 0u, 0u, 0u);
 }
 
 void usb_keyboard_poll(void)
