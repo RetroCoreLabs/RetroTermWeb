@@ -8,16 +8,18 @@
  * The window, from the top:
  *
  *   the screen     drawn by rt_render_paint with the fonts of the terminal (8 x 14 TDV ROM font)
- *   the status bar two rows: the status line of app.c, and the buttons Menu, Keyboard,
- *                  Disconnect and Quit
- *   the keyboard   the TDV 2200 keyboard of rt_vk_render_font, shown and hidden with F11 or
- *                  the Keyboard button; in VT100 mode too, where a key types the character of
+ *   the status bar two rows: the status line of app.c, and the buttons Menu, Keyboard and
+ *                  Quit; left out with "statusbar = off" in the settings, and in fullscreen
+ *   the keyboard   the TDV 2200 keyboard of rt_vk_render_font, shown and hidden with
+ *                  Shift+F11, the Keyboard button or the menu; in VT100 mode too, where a key
+ *                  types the character of
  *                  its label (rt_vkeyboard.h has no VT100 keyboard). It
  *                  is as wide as the screen and drawn at the pixels it has in the window, so it
  *                  stays sharp at any window size; its labels are DejaVu Sans (key_font.c).
  *
  * The window can be made any size; the picture is scaled to it, without blur, keeping its
- * shape. F12 opens the menu of app.c, drawn over the screen. The menu box and the status bar
+ * shape. F11 makes it fill the PC screen, without the status bar, and back. F12 opens the menu
+ * of app.c, drawn over the screen. The menu box and the status bar
  * are not drawn by code of their own: their ANSI text goes into small VT100 terminals of the
  * library (the menu box is made by menu_draw, the same as in ndterm) and those are drawn by
  * rt_render_paint too. Text marked with the mouse is copied to the clipboard.
@@ -42,7 +44,7 @@
 #define WAIT_MS      10 /* longest wait for an event; the line is read this often */
 #define BAR_ROWS     2  /* rows of the status bar */
 #define COPY_BYTES   16384u
-#define KEY_KEYBOARD (RT_HOST_F1 + 10) /* F11 */
+#define KEY_F11      (RT_HOST_F1 + 10) /* fullscreen; with Shift the keyboard */
 /* The smallest keyboard where every label of every language fits whole in DejaVu Sans, measured
  * 4 December 2026 (test_key_font). PC keys held at once that light drawn keys, and the time after
  * which all lit keys go back without a key-up (EnsureMirrorReleaseTimer of the C# RetroTerm). */
@@ -80,6 +82,7 @@ typedef struct
     SDL_Texture *keyboard_texture;
     int keyboard_percent;
     bool keyboard_shown;
+    bool fullscreen; /* F11: the window fills the PC screen and the status bar is left out */
     bool asking; /* the question box of ask_user is shown in the overlay */
     bool keyboard_dirty;
     bool ttf;          /* SDL_ttf started: labels in DejaVu Sans, else the ROM font */
@@ -351,6 +354,12 @@ typedef struct
     int height;
 } Layout;
 
+/* The status bar is drawn unless the settings say "statusbar = off" or F11 made it fullscreen. */
+static bool bar_shown(const Window *w)
+{
+    return w->app.session.settings.statusbar && !w->fullscreen;
+}
+
 static Layout layout_of(const Window *w)
 {
     Layout l = {0};
@@ -358,7 +367,8 @@ static Layout layout_of(const Window *w)
     const bool keys = w->keyboard_shown;
 
     rt_render_size(&w->view.screen, &w->view.look, &l.screen_w, &l.screen_h);
-    l.bar_h = w->bar.text.surface.height / w->bar.text.screen.rows * BAR_ROWS;
+    l.bar_h =
+        bar_shown(w) ? ((w->bar.text.surface.height / w->bar.text.screen.rows) * BAR_ROWS) : 0;
     /* The keyboard is as wide as the screen in the picture, with its own shape. */
     int kw = 0;
     int kh = 0;
@@ -383,6 +393,19 @@ static void toggle_keyboard(Window *w)
 {
     w->keyboard_shown = !w->keyboard_shown;
     w->keyboard_dirty = true;
+    w->app.menu.keyboard_shown = w->keyboard_shown; /* the menu row says Show or Hide */
+}
+
+/* F11: fill the PC screen (SDL's desktop fullscreen, no change of video mode) or go back to
+ * the window. The status bar goes with it (bar_shown). */
+static void toggle_fullscreen(Window *w)
+{
+    const bool full = !w->fullscreen;
+
+    if (SDL_SetWindowFullscreen(w->window, full ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0u) == 0)
+    {
+        w->fullscreen = full;
+    }
 }
 
 static void press_button(Window *w, TextLayerButton button)
@@ -396,9 +419,6 @@ static void press_button(Window *w, TextLayerButton button)
         break;
     case TEXT_LAYER_BUTTON_KEYBOARD:
         toggle_keyboard(w);
-        break;
-    case TEXT_LAYER_BUTTON_DISCONNECT:
-        app_disconnect(&w->app);
         break;
     case TEXT_LAYER_BUTTON_QUIT:
         app_ask_quit(&w->app);
@@ -617,9 +637,16 @@ static void key_down(Window *w, const SDL_KeyboardEvent *key)
     {
         return;
     }
-    if ((host == KEY_KEYBOARD) && !w->app.menu.open)
+    if ((host == KEY_F11) && !w->app.menu.open)
     {
-        toggle_keyboard(w);
+        if ((event.mods & RT_MOD_SHIFT) != 0u)
+        {
+            toggle_keyboard(w);
+        }
+        else
+        {
+            toggle_fullscreen(w);
+        }
         w->swallow_text = true;
         return;
     }
@@ -898,6 +925,11 @@ static bool update(Window *w, uint32_t now_ms)
     const RtCellFont cell_font = {screen_font_draw, NULL};
     bool ok = use_screen_font(w);
 
+    if (app->toggle_keyboard) /* Show or Hide keyboard in the menu */
+    {
+        app->toggle_keyboard = false;
+        toggle_keyboard(w);
+    }
     if (screen_view_is_new(&w->view, app))
     {
         w->selection.on = false; /* the text it marked is gone */
@@ -985,7 +1017,8 @@ static bool present(Window *w)
            (SDL_RenderCopy(w->renderer, w->texture, &screen_part, &screen_at) == 0) &&
            (!(w->app.menu.open || w->asking) ||
             (SDL_RenderCopy(w->renderer, w->overlay.texture, NULL, &overlay_at) == 0)) &&
-           (SDL_RenderCopy(w->renderer, w->bar.texture, &bar_part, &bar_at) == 0) &&
+           ((l.bar_h == 0) ||
+            (SDL_RenderCopy(w->renderer, w->bar.texture, &bar_part, &bar_at) == 0)) &&
            ((l.keys_h == 0) ||
             (SDL_RenderCopy(w->renderer, w->keyboard_texture, NULL, &keys_at) == 0));
 }

@@ -27,6 +27,7 @@ void settings_defaults(AppSettings *settings)
     settings->language = RT_LANG_USASCII;
     settings->last[0] = '\0';
     settings->host_count = 0;
+    settings->statusbar = true;
     rt_keymap_defaults(&settings->keys);
     rt_colours_defaults(&settings->colours);
     (void)snprintf(settings->font, sizeof settings->font, "rom");
@@ -141,6 +142,22 @@ static bool take_host(AppSettings *settings, char *value)
     return true;
 }
 
+/* "on" or "off", in any case; false for anything else. */
+static bool on_off_of(const char *value, bool *on)
+{
+    if (strcasecmp(value, "on") == 0)
+    {
+        *on = true;
+        return true;
+    }
+    if (strcasecmp(value, "off") == 0)
+    {
+        *on = false;
+        return true;
+    }
+    return false;
+}
+
 /* One line "name = value". Returns false when it can not be read. */
 static bool take_line(AppSettings *settings, const char *name, char *value)
 {
@@ -169,6 +186,10 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     if (strcmp(name, "language") == 0)
     {
         return language_of(value, &settings->language);
+    }
+    if (strcmp(name, "statusbar") == 0)
+    {
+        return on_off_of(value, &settings->statusbar);
     }
     return rt_keymap_take(&settings->keys, name, value) == 0; /* alt.H = G53 */
 }
@@ -274,6 +295,10 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
     if (ok && (settings->last[0] != '\0'))
     {
         ok = add_text(buffer, cap, &used, "last = %s\n", settings->last);
+    }
+    if (ok && !settings->statusbar)
+    {
+        ok = add_text(buffer, cap, &used, "statusbar = off\n"); /* on is the default */
     }
     for (int i = 0; ok && (i < settings->host_count) && (i < SETTINGS_HOSTS_MAX); i++)
     {

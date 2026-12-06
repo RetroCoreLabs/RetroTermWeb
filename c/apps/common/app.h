@@ -31,12 +31,19 @@
 #define APP_PATH_MAX   512u /**< longest path of the settings file, with the NUL */
 #define APP_STATUS_MAX 255u /**< longest status line, without the NUL */
 
+/* The key row below the status line. Shared parts, so both programs name the keys the same
+   way; ndtermx adds its keyboard between them (text_layer.h). Both start with a blank. */
+#define APP_KEY_MENU " [ Menu F12 ]"
+#define APP_KEY_QUIT "  [ Quit Ctrl+F12 ]"
+/** The key row of ndterm. */
+#define APP_KEY_ROW APP_KEY_MENU APP_KEY_QUIT
+
 struct Mcp;
 
 /** The program between its window and its terminal. Zero it, then app_start. */
 typedef struct
 {
-    const char *program; /**< "ndterm" or "ndtermx": status line, settings folder */
+    const char *program; /**< "ndterm" or "ndtermx", for the status line */
     Session session;
     Menu menu;
     char settings_file[APP_PATH_MAX]; /**< empty: the settings are not kept */
@@ -46,6 +53,8 @@ typedef struct
     bool text_from_window; /**< the window gives typed text itself (ndtermx); see app_event */
     bool quit;             /**< the program is to end */
     bool menu_changed;     /**< the menu box must be drawn again; the program sets it false */
+    bool toggle_keyboard;  /**< the menu asked to show or hide the drawn keyboard; the program
+                                does it and sets it false */
     bool model_changed;    /**< the terminal was made again: its screen copy must be zeroed;
                                 the program sets it false */
     uint64_t now_ms;       /**< of the last app_tick */

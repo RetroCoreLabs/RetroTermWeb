@@ -62,6 +62,7 @@ typedef enum
     MENU_CONNECT_HOST, /**< connect to host number slot, with its model and language */
     MENU_SET_COLOURS,  /**< use colours (rt_colours.h) */
     MENU_SET_FONT,     /**< use the screen font in font */
+    MENU_KEYBOARD,     /**< show or hide the drawn keyboard (ndtermx); the menu closed */
     MENU_QUIT          /**< end the program */
 } MenuAction;
 
@@ -77,7 +78,9 @@ typedef struct
     /* How things stand, from menu_sync. */
     AppSettings settings;
     bool connected;
-    bool has_colours; /**< the program draws itself (ndtermx): Colours and Screen font show */
+    bool has_colours;    /**< the program draws itself (ndtermx): Colours, Screen font and
+                              Keyboard show */
+    bool keyboard_shown; /**< the drawn keyboard is shown; set by the program */
     /* The values of the action that was given back. */
     RtModel model;
     RtLanguage language;

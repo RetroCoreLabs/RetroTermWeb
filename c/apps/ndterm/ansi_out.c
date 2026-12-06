@@ -155,23 +155,30 @@ static void write_row(Writer *w, const RtScreen *screen, int row, int win_cols)
     }
 }
 
-static void write_status(Writer *w, const char *status, int row, int win_cols)
+static void write_status(Writer *w, const char *status, int row, int win_rows, int win_cols)
 {
-    int col = 0;
-
-    writer_cursor(w, row, 0);
-    writer_text(w, "\x1b#5\x1b[0;7m");
-    for (; (status[col] != '\0') && (col < win_cols); col++)
+    /* One window row for each line of the text (lines end with LF), as many as fit below the
+       screen: the status line and the key row (Ronny, 6 December 2026). */
+    for (const char *line = status; (line != NULL) && (row < win_rows); row++)
     {
-        const char c = status[col];
+        int col = 0;
 
-        writer_utf8(w, ((c >= 0x20) && (c <= 0x7E)) ? (uint32_t)c : (uint32_t)'?');
+        writer_cursor(w, row, 0);
+        writer_text(w, "\x1b#5\x1b[0;7m");
+        for (; (line[col] != '\0') && (line[col] != '\n') && (col < win_cols); col++)
+        {
+            const char c = line[col];
+
+            writer_utf8(w, ((c >= 0x20) && (c <= 0x7E)) ? (uint32_t)c : (uint32_t)'?');
+        }
+        for (int fill = col; fill < win_cols; fill++)
+        {
+            writer_text(w, " ");
+        }
+        writer_text(w, "\x1b[0m");
+        line = strchr(line, '\n');
+        line = (line != NULL) ? (line + 1) : NULL;
     }
-    for (; col < win_cols; col++)
-    {
-        writer_text(w, " ");
-    }
-    writer_text(w, "\x1b[0m");
 }
 
 /* DECSCUSR: 1 blinking block, 2 block, 3 blinking underline, 4 underline, 5 and 6 the bar. */
@@ -277,7 +284,7 @@ size_t ansi_out_frame(AnsiOut *out, const RtScreen *screen, const char *status, 
     out->valid = true;
     if (has_status && (strncmp(status, out->status, ANSI_STATUS_MAX) != 0) && !w.full)
     {
-        write_status(&w, status, screen->rows, win_cols);
+        write_status(&w, status, screen->rows, win_rows, win_cols);
         if (!w.full)
         {
             (void)snprintf(out->status, sizeof out->status, "%s", status);

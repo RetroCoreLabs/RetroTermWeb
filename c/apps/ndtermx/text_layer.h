@@ -21,8 +21,10 @@
 #include "retroterm/rt_screen.h"
 #include "retroterm/rt_term.h"
 
-/** The second row of the status bar; text_layer_button_at finds a button in it by column. */
-#define TEXT_LAYER_BUTTONS " [ Menu F12 ]  [ Keyboard F11 ]  [ Disconnect ]  [ Quit Ctrl+F12 ]"
+/** The second row of the status bar; text_layer_button_at finds a button in it by column. No
+ *  Disconnect button: the line above shows the connection, and the menu disconnects (Ronny,
+ *  6 December 2026). */
+#define TEXT_LAYER_BUTTONS APP_KEY_MENU "  [ Keyboard Shift+F11 ]" APP_KEY_QUIT
 
 /** The buttons of the second row of the status bar. */
 typedef enum
@@ -30,7 +32,6 @@ typedef enum
     TEXT_LAYER_BUTTON_NONE,
     TEXT_LAYER_BUTTON_MENU,
     TEXT_LAYER_BUTTON_KEYBOARD,
-    TEXT_LAYER_BUTTON_DISCONNECT,
     TEXT_LAYER_BUTTON_QUIT
 } TextLayerButton;
 

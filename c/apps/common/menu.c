@@ -16,8 +16,9 @@
 #define BOX_WIDTH   76 /* columns of the box with its frame, when the window is wide enough */
 #define TEXT_MAX    160u
 #define PAGE_STEP   10 /* items moved by Page Up and Page Down */
-#define MAIN_ITEMS  12 /* with Colours and Screen font; ndterm shows two rows less */
-#define DRAWN_ITEMS 2  /* the rows of a program that draws itself: Colours and Screen font */
+#define MAIN_ITEMS  13 /* with Colours, Screen font and Keyboard; ndterm shows three rows less */
+/* The rows of a program that draws itself (ndtermx): Colours, Screen font and Keyboard */
+#define DRAWN_ITEMS 3
 #define HOST_ITEMS  6
 #define PICK_EXTRA  2 /* the first items of the key pick page: the key at first, and none */
 #define ESC_TEXT    "\x1b"
@@ -48,6 +49,7 @@ enum
     ITEM_LANGUAGE,
     ITEM_COLOURS,
     ITEM_FONT,
+    ITEM_KEYBOARD, /* the drawn keyboard of ndtermx; also Shift+F11 */
     ITEM_SEND,
     ITEM_BREAK,
     ITEM_CLEAR,
@@ -127,7 +129,8 @@ void menu_message(Menu *menu, const char *text)
     }
 }
 
-/* The first page leaves out Colours and Screen font (ITEM_COLOURS and the item after it) in a
+/* The first page leaves out Colours, Screen font and Keyboard (ITEM_COLOURS and the
+   DRAWN_ITEMS - 1 items after it) in a
    program that does not draw itself (ndterm), so there a row of the page is not the item:
    these two turn one into the other. */
 static int main_item_of(const Menu *menu, int row)
@@ -266,6 +269,10 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
                        (strcmp(menu->settings.font, "rom") == 0)        ? "ROM"
                        : (strcmp(menu->settings.font, "truetype") == 0) ? "TrueType"
                                                                         : menu->settings.font);
+        break;
+    case ITEM_KEYBOARD:
+        (void)snprintf(text, cap, "%s keyboard (Shift+F11)",
+                       menu->keyboard_shown ? "Hide" : "Show");
         break;
     case ITEM_SEND:
         (void)snprintf(text, cap, "Send a TDV key ...");
@@ -484,6 +491,9 @@ static MenuAction take_main(Menu *menu)
         settings_next_font(menu->font, sizeof menu->font);
         memcpy(menu->settings.font, menu->font, sizeof menu->settings.font);
         return MENU_SET_FONT;
+    case ITEM_KEYBOARD:
+        menu->open = false; /* the keyboard is seen at once */
+        return MENU_KEYBOARD;
     case ITEM_SEND:
         go(menu, MENU_PAGE_SEND, 0);
         return MENU_NONE;

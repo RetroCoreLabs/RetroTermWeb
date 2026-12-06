@@ -503,13 +503,15 @@ static void test_status(void)
     CHECK_INT(app_start(&app, "test_apps", &options, error, sizeof error), 0);
     app_status(&app, none, NULL, 200, text, sizeof text);
     CHECK(strstr(text, "| - |") == NULL);
-    CHECK(strstr(text, "| not connected | tx ( ) rx ( ) | F12 menu") != NULL);
+    /* The line ends with the lamps: "F12 menu" is on the key row now (APP_KEY_ROW). */
+    CHECK(strstr(text, "| not connected | tx ( ) rx ( )") != NULL);
+    CHECK(strstr(text, "F12") == NULL);
     CHECK(strstr(text, "disconnected") == NULL);
     app_status(&app, msg, NULL, 200, text, sizeof text);
-    CHECK(strstr(text, "rx ( ) | MSG | F12 menu") != NULL);
+    CHECK(strstr(text, "rx ( ) | MSG") != NULL);
     app_status(&app, none, &leds, 200, text, sizeof text);
     CHECK_INT(leds.count, 2);
-    CHECK(strstr(text, "   tx   rx | F12 menu") != NULL); /* the lamps are on the keyboard */
+    CHECK(strstr(text, "   tx   rx") != NULL); /* the lamps are on the keyboard */
     for (int i = 0; i < leds.count; i++)
     {
         CHECK(text[leds.col[i]] == ' '); /* the cell the window draws the lamp in */
@@ -522,7 +524,6 @@ static void test_status(void)
     {
         app_status(&app, none, &leds, width, text, sizeof text);
         CHECK((int)strlen(text) <= width);
-        CHECK((strstr(text, "F12") == NULL) || (strstr(text, "F12 menu") != NULL));
     }
     app_stop(&app);
 }

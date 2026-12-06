@@ -188,7 +188,6 @@ TextLayerButton text_layer_button_at(int col)
         TextLayerButton button;
     } k_buttons[] = {{"[ Menu", TEXT_LAYER_BUTTON_MENU},
                      {"[ Keyboard", TEXT_LAYER_BUTTON_KEYBOARD},
-                     {"[ Disconnect", TEXT_LAYER_BUTTON_DISCONNECT},
                      {"[ Quit", TEXT_LAYER_BUTTON_QUIT}};
 
     for (size_t i = 0u; i < (sizeof k_buttons / sizeof k_buttons[0]); i++)

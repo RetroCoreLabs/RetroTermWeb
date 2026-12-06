@@ -14,14 +14,40 @@
 #include "mcp.h"
 #include "settings_file.h"
 
+/* ndterm and ndtermx keep one settings file, so a host saved in one shows in the other (Ronny,
+ * 6 December 2026). Before that each had its own, named after the program. */
+#define SHARED_SETTINGS "ndterm"
+#define OLD_SETTINGS    "ndtermx"
+
+/* true when a file can be opened for reading. */
+static bool file_exists(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+
+    if (file == NULL)
+    {
+        return false;
+    }
+    (void)fclose(file); /* opened only to look */
+    return true;
+}
+
 void app_host_settings_load(App *app, AppSettings *settings, char *error, size_t cap)
 {
-    if (settings_path(app->program, app->settings_file, sizeof app->settings_file) != 0)
+    char old[APP_PATH_MAX];
+
+    if (settings_path(SHARED_SETTINGS, app->settings_file, sizeof app->settings_file) != 0)
     {
         app->settings_file[0] = '\0'; /* no home folder: the settings are not kept */
         return;
     }
-    (void)settings_load(settings, app->settings_file, error, cap); /* bad lines left out */
+    /* No shared file yet: the settings of ndtermx's own file, if any, are taken; the next save
+       writes them to the shared file. */
+    const bool use_old = !file_exists(app->settings_file) &&
+                         (settings_path(OLD_SETTINGS, old, sizeof old) == 0) && file_exists(old);
+
+    /* bad lines left out */
+    (void)settings_load(settings, use_old ? old : app->settings_file, error, cap);
 }
 
 int app_host_settings_save(App *app, const AppSettings *settings)

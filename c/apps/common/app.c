@@ -266,6 +266,9 @@ static void menu_action(App *app, MenuAction action)
         memcpy(app->saved.font, app->menu.font, sizeof app->saved.font);
         save_settings(app);
         break;
+    case MENU_KEYBOARD:
+        app->toggle_keyboard = true; /* the window shows or hides it (ndtermx) */
+        break;
     case MENU_SET_COLOURS:
         /* The program draws with session->settings.colours (rt_colours_apply). */
         session->settings.colours = app->menu.colours;
@@ -561,9 +564,7 @@ void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds
         }
     }
     add_part(line, width, leds, &part);
-    memset(&part, 0, sizeof part);
-    (void)snprintf(part.text, sizeof part.text, " F12 menu");
-    add_part(line, width, leds, &part);
+    /* No "F12 menu" here: the key row below says it (APP_KEY_ROW, Ronny, 6 December 2026). */
     (void)snprintf(text, cap, "%s", line);
 }
 

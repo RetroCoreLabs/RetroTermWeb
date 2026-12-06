@@ -68,9 +68,9 @@ void ansi_out_reset(AnsiOut *out);
  * @brief Write what changed since the last frame.
  * @param out      The state; changed.
  * @param screen   Copy of the screen.
- * @param status   Status line, written in inverse on the row below the screen when the window
- *                 has that row; printable ASCII only, other bytes are written as '?'. May be
- *                 NULL.
+ * @param status   Status rows, written in inverse on the rows below the screen that the window
+ *                 has; rows are separated by LF (the status line, then the key row). Printable
+ *                 ASCII only, other bytes are written as '?'. May be NULL.
  * @param win_rows Rows of the window; rows of the screen below it are not written.
  * @param win_cols Columns of the window; the rest of a longer row is not written.
  * @param buf      Gets the bytes.

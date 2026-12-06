@@ -6,7 +6,8 @@
  * Copyright (c) 2026 RetroTerm Contributors
  *
  * The screen of the emulated terminal is drawn with ANSI codes and UTF-8 (ansi_out.c), with a
- * status line on the row below it. Keys come as the bytes the window sends (keys_in.c); ESC and
+ * status line and a key row on the rows below it. Keys come as the bytes the window sends
+ * (keys_in.c); ESC and
  * a letter is ALT and that letter, so Alt+H is HJELP. What the program does with the keys, the
  * menu and the settings is in app.c, shared with ndtermx. When the host closes the connection
  * the program stays, with the last screen, until F12 connects again or quits.
@@ -90,7 +91,12 @@ static void draw(Shell *shell)
     }
     (void)rt_term_copy(app->session.term, &s_screen);
     tty_size(&rows, &cols);
-    app_status(app, s_screen.lamps, NULL, cols, status, sizeof status);
+    /* The status line and, on the row below it, the key row, as ndtermx has them; neither with
+       "statusbar = off". The line is kept short enough that the key row always fits after it. */
+    const int room = (int)(ANSI_STATUS_MAX - sizeof "\n" APP_KEY_ROW) + 1;
+
+    app_status(app, s_screen.lamps, NULL, (cols < room) ? cols : room, status, sizeof status);
+    (void)snprintf(&status[strlen(status)], sizeof status - strlen(status), "\n%s", APP_KEY_ROW);
     /* The box covered rows of the screen: when it closes, or a page of another size comes,
        all are written again under it. */
     const bool new_page = shell->menu_seen && app->menu.open && (app->menu.page != shell->page);
@@ -100,7 +106,8 @@ static void draw(Shell *shell)
         ansi_out_reset(&s_out);
     }
     const size_t length =
-        ansi_out_frame(&s_out, &s_screen, status, rows, cols, s_frame, sizeof s_frame);
+        ansi_out_frame(&s_out, &s_screen, app->session.settings.statusbar ? status : NULL, rows,
+                       cols, s_frame, sizeof s_frame);
 
     if (app->session.bells > 0u)
     {
