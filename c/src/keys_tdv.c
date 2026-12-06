@@ -251,6 +251,17 @@ static RtKeyPress alt_press(int host, unsigned mods, const RtKeyModes *modes, ui
     return press;
 }
 
+int rt_keys_mode_off_ctrl(int key, int bytes, unsigned mods, bool extended)
+{
+    const bool function_key = (key >= 0) && (key < rt_keys_count()) &&
+                              (g_rt_key_defs[key].ext_normal != NULL);
+
+    /* the bytes put in out are then not sent */
+    return (function_key && !extended && ((mods & RT_MOD_CTRL) != 0u) && (bytes > 0))
+               ? RT_KEYS_E_NOTHING
+               : bytes;
+}
+
 RtKeyPress rt_keys_tdv_host(int host, unsigned mods, const RtKeyModes *modes, uint8_t *out,
                             size_t cap)
 {
@@ -285,11 +296,23 @@ RtKeyPress rt_keys_tdv_host(int host, unsigned mods, const RtKeyModes *modes, ui
     RtKeyModes used = *modes;
 
     used.app_keypad = false;
-    used.extended = modes->extended || (held != 0u) || (g_rt_key_defs[press.key].simple == NULL);
+    /* With Extended Control Mode off, the real 2200/9 S (EPROMs U93/U32, keyboard ROM 965313,
+       measured 6 December 2026) sends the plain code with Shift held (F47 and A49 09, E13 08,
+       G9 0E, G10 02) and nothing at all with Ctrl or Ctrl+Shift held: the keyboard ROM has no
+       Ctrl code for those keys. So neither Shift nor Ctrl picks the extended code; Alt and Meta
+       still do (not measured). */
+    const unsigned picks = held & ~((unsigned)RT_MOD_SHIFT | (unsigned)RT_MOD_CTRL);
+
+    used.extended = modes->extended || (picks != 0u) || (g_rt_key_defs[press.key].simple == NULL);
     press.bytes = rt_keys_tdv_code(press.key, mods, &used, out, cap);
     if (press.bytes == RT_KEYS_E_LOCAL)
     {
+        /* Kept with Ctrl too: Ctrl+HJELP is MODE, a function of the terminal itself. */
         press.local = rt_keys_local(press.key, 0u);
+    }
+    else
+    {
+        press.bytes = rt_keys_mode_off_ctrl(press.key, press.bytes, held, modes->extended);
     }
     return press;
 }

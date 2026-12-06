@@ -18,7 +18,10 @@
 #define ROWS(table) ((int)(sizeof(table) / sizeof((table)[0])))
 
 /* Answers that differ from TypeScript. */
-#define DIFFER_TDV   96 /* the pad in Function mode: KeyboardMapper.cs gives the PC pad its text */
+/* 96: the pad in Function mode (KeyboardMapper.cs gives the PC pad its text); 218: Shift and Ctrl
+   with Extended Control Mode off, where TypeScript sends the extended code and the real 2200/9 S
+   the plain code or nothing (want_tdv_host); 22: PC Delete is DEL (7F), STRYK in TypeScript. */
+#define DIFFER_TDV   (96 + 218 + 22)
 #define DIFFER_VT    0
 #define DIFFER_PRESS 136 /* D54, and a character without a 7-bit code is one byte */
 
@@ -188,11 +191,18 @@ static const char *universal_control(int vk, int mods)
     return ((vk == 32) || (vk == 8)) ? "00" : (vk == 226) ? "1c" : (vk == 221) ? "1d" : NULL;
 }
 
+/* The TDV key of a PC key: that of TypeScript, except PC Delete, which is DEL here and STRYK
+   there (keys_table.c, Ronny, 6 December 2026). */
+static const char *vk_grid(int vk)
+{
+    return (vk == 46) ? "E14" : s_vk_grid[vk];
+}
+
 /* TDV2200KeyboardMapper.MapKey. */
 static Want want_tdv_host(int vk, int mods, int modes)
 {
     const bool alt = (mods & 4) != 0;
-    const char *grid = alt ? alt_target(vk, (mods & 1) != 0) : s_vk_grid[vk];
+    const char *grid = alt ? alt_target(vk, (mods & 1) != 0) : vk_grid(vk);
 
     if (((mods == 4) || (mods == 5)) && (grid != NULL))
     {
@@ -212,9 +222,18 @@ static Want want_tdv_host(int vk, int mods, int modes)
     }
     const GridCase *row = grid_case(grid);
     const bool has_simple = row->codes[0] != NULL;
+    const bool mode_on = (modes & 1) != 0;
+    /* Not as TypeScript: with Extended Control Mode off neither Shift (1) nor Ctrl (2) picks the
+       extended code, and Ctrl sends nothing at all; measured on the 2200/9 S firmware (EPROMs
+       U93/U32, keyboard ROM 965313), 6 December 2026. keys_tdv.c, rt_keys_tdv_host. */
+    const bool picks = mode_on || ((mods & ~3) != 0) || !has_simple;
+    const Want want = want_grid(row, (mods & 3) | (picks ? 8 : 0));
 
-    return want_grid(row,
-                     (mods & 3) | ((((modes & 1) != 0) || (mods != 0) || !has_simple) ? 8 : 0));
+    const bool function_key = row->codes[8] != NULL; /* has an extended code */
+
+    return (function_key && !mode_on && ((mods & 2) != 0) && (want.code != NULL))
+               ? want_error(RT_KEYS_E_NOTHING)
+               : want;
 }
 
 static void test_tdv_host(void)
@@ -295,7 +314,7 @@ static void test_lookups(void)
 {
     for (int vk = 0; vk < 256; vk++)
     {
-        const char *grid = s_vk_grid[vk];
+        const char *grid = vk_grid(vk);
         const RtKeyInfo *info = rt_keys_info(rt_keys_find_host(vk));
         check((grid == NULL) ? info == NULL : (info != NULL) && (strcmp(info->grid, grid) == 0),
               "find host", "", vk, 0);
@@ -504,7 +523,8 @@ static void press_row(const PressCase *row, int language, int *differ)
         RtVKeyboard keyboard = {.language = (RtLanguage)language,
                                 .shift = (bits & 1) != 0,
                                 .ctrl = (bits & 2) != 0,
-                                .caps = (bits & 4) != 0};
+                                .caps = (bits & 4) != 0,
+                                .extended = true}; /* the TypeScript answers are of mode on */
         const unsigned mods = rt_vkeyboard_mods(&keyboard);
         const RtKeyPress press =
             rt_vkeyboard_press(&keyboard, vkey_index(row->grid), 0u, out, sizeof out);
@@ -823,6 +843,21 @@ static void test_keyboard_state(void)
     check(click(&keyboard, "G2", out) == RT_KEYS_E_PUSH, "state", "push", 0, 0);
     check(rt_vkeyboard_press(&keyboard, 999, 0u, out, sizeof out).bytes == RT_KEYS_E_ARGUMENT,
           "state", "index", 0, 0);
+    /* The terminal's Extended Control Mode, as the real 2200/9 S (measured 6 December 2026):
+       TAB is 09 with the mode off, also with SHIFT, and nothing with CTRL; ESC [ 16 _ with it
+       on. Ctrl+A stays 01 with the mode off. */
+    RtVKeyboard modal = {.language = RT_LANG_NORWEGIAN};
+
+    check((click(&modal, "F47", out) == 1) && (out[0] == 0x09u), "mode off", "TAB", out[0], 0);
+    modal.shift = true;
+    check((click(&modal, "F47", out) == 1) && (out[0] == 0x09u), "mode off", "SHIFT TAB", 0, 0);
+    modal.ctrl = true;
+    check(click(&modal, "F47", out) == RT_KEYS_E_NOTHING, "mode off", "CTRL TAB", 0, 0);
+    modal.ctrl = true;
+    check((click(&modal, "C1", out) == 1) && (out[0] == 1u), "mode off", "CTRL A", out[0], 0);
+    modal.extended = true;
+    check((click(&modal, "F47", out) == 5) && (memcmp(out, "\033[16_", 5u) == 0), "mode on",
+          "TAB", 0, 0);
 }
 
 static void test_modes(void)

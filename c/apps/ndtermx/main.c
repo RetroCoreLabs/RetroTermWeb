@@ -432,9 +432,13 @@ static void vk_press(Window *w, int index, uint8_t *bytes)
     const bool shift = w->keyboard.shift;
     const bool ctrl = w->keyboard.ctrl;
     const bool caps = w->keyboard.caps;
-    const RtKeyPress press = rt_vkeyboard_press(&w->keyboard, index, 0u, bytes, RT_KEYS_MAX);
     Session *session = &w->app.session;
+    RtState state;
     RtVKey vkey;
+
+    rt_term_state(session->term, &state); /* the key gives the codes of the terminal's mode */
+    w->keyboard.extended = rt_keys_modes(&state, session->settings.language).extended;
+    const RtKeyPress press = rt_vkeyboard_press(&w->keyboard, index, 0u, bytes, RT_KEYS_MAX);
 
     w->keyboard.held = index + 1;
     w->keyboard_dirty = true;

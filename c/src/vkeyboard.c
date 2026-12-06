@@ -10,6 +10,8 @@
 
 #include <string.h>
 
+#include "keys_internal.h"
+
 /* Keys with consecutive numbers in a row, STEP units apart. */
 typedef struct
 {
@@ -242,12 +244,15 @@ RtKeyPress rt_vkeyboard_press(RtVKeyboard *keyboard, int index, unsigned mods, u
         press.local = rt_keys_local(vkey.key, 0u);
         return press;
     }
-    /* Extended codes in both modes, VirtualKeyboardPanel.axaml.cs. */
-    const RtKeyModes modes = {.extended = true, .language = keyboard->language};
+    /* The codes of the terminal's Extended Control Mode, as the real 2200/9 S sends them (not
+       VirtualKeyboardPanel.axaml.cs of the C# emulator, which gives the extended codes in both
+       modes; Ronny, 6 December 2026). */
+    const RtKeyModes modes = {.extended = keyboard->extended, .language = keyboard->language};
 
     keyboard->shift = false;
     keyboard->ctrl = false;
     press.bytes = rt_keys_tdv_press(vkey.key, press.mods, &modes, out, cap);
+    press.bytes = rt_keys_mode_off_ctrl(vkey.key, press.bytes, press.mods, modes.extended);
     if (press.bytes == RT_KEYS_E_LOCAL)
     {
         press.local = rt_keys_local(vkey.key, 0u);

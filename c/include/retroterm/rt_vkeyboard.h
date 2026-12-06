@@ -59,6 +59,7 @@ typedef struct
     bool ctrl;  /**< held until the next key */
     bool caps;
     bool lock;
+    bool extended; /**< set by the host before a press: the terminal's Extended Control Mode */
     int held; /**< set by the host: index + 1 of the key that is held down, 0 for none */
     /** Set by the host with rt_vkeyboard_light: keys drawn as pressed because a key of the PC
      *  that reaches them is down, as RetroTerm shows typed keys (MirrorKeyEvent). */
@@ -104,8 +105,9 @@ int rt_vkeyboard_lamp(int lamp, int *x, int *y, const char **label);
 
 /**
  * @brief Press a key. SHIFT and CTRL stay on until the next other key; CAPS and LOCK until they
- *        are pressed again. Function keys give their extended codes also when the terminal has
- *        Extended Control Mode off, and the numeric pad types, as on the C# emulator.
+ *        are pressed again. Keys give the codes of the terminal's Extended Control Mode, which
+ *        the host puts in keyboard->extended first; with the mode off, CTRL and a key sends
+ *        nothing, as on the real 2200/9 S.
  * @param keyboard State, changed.
  * @param index    Key from 0.
  * @param mods     RT_MOD_ bits held on the host's keyboard, added to the state.

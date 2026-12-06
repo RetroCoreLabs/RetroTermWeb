@@ -226,6 +226,10 @@ static void press_drawn_key(Host *host, int x, int y)
 
     if (index >= 0)
     {
+        RtState state;
+
+        rt_term_state(host->term, &state); /* the key gives the codes of the terminal's mode */
+        host->keyboard.extended = rt_keys_modes(&state, host->keyboard.language).extended;
         const RtKeyPress press =
             rt_vkeyboard_press(&host->keyboard, index, 0u, bytes, sizeof bytes);
 

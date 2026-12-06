@@ -14,6 +14,9 @@
  *   B0 to B9, host codes                    the PC key with the same label; TS is one key off
  *   D54, host code                          none; TS has the space bar's
  *   G11, name                               AVSN; TS has AVSH
+ *   PC Delete (host code 46)                E14 DEL (7F); TS has G47 STRYK (04). The real DEL
+ *                                           sends 7F (Ronny, 6 December 2026); STRYK stays on
+ *                                           Alt+Delete (keys.c)
  */
 #include "keys_internal.h"
 
@@ -50,7 +53,7 @@ const RtKeyDef g_rt_key_defs[] =
      "\033[08_", "\033[09_", NULL, NULL, NULL, NULL},
     {{"G14", "LOKAL", 'G', 14, RT_KEY_BROWN, 0, 0},
      NULL, NULL, NULL, NULL, NULL, NULL},
-    {{"G47", "STRYK", 'G', 47, RT_KEY_ORANGE, 0, 46},
+    {{"G47", "STRYK", 'G', 47, RT_KEY_ORANGE, 0, 0},
      "\033[10_", "\033[11_", NULL, "\004", NULL, NULL},
     {{"G48", "KOPI", 'G', 48, RT_KEY_ORANGE, 0, 0},
      "\033[12_", "\033[13_", NULL, "\020", NULL, NULL},
@@ -64,6 +67,7 @@ const RtKeyDef g_rt_key_defs[] =
      "\033[46_", "\033[47_", NULL, NULL, NULL, NULL},
     {{"G54", "SLUTT", 'G', 54, RT_KEY_ORANGE, 0, 35},
      "\033[48_", "\033[49_", NULL, NULL, NULL, NULL},
+    /* Measured on the 2200/9 S firmware (EPROMs U93/U32, keyboard ROM 965313), 2026-12-06. */
     {{"F47", "TAB", 'F', 47, RT_KEY_ORANGE, 0, 9},
      "\033[16_", "\033[17_", NULL, "\011", NULL, NULL},
     {{"F48", "SEARCH", 'F', 48, RT_KEY_ORANGE, 0, 0},
@@ -104,9 +108,10 @@ const RtKeyDef g_rt_key_defs[] =
      NULL, NULL, NULL, NULL, NULL, NULL},
     {{"E12", "PIPE", 'E', 12, RT_KEY_WHITE, RT_KEY_TYPEWRITER, 187},
      NULL, NULL, NULL, NULL, NULL, NULL},
+    /* Measured on the 2200/9 S firmware (EPROMs U93/U32, keyboard ROM 965313), 2026-12-06. */
     {{"E13", "NEWPARA", 'E', 13, RT_KEY_ORANGE, 0, 192},
      "\033[86_", "\033[87_", NULL, "\010", NULL, NULL},
-    {{"E14", "DEL", 'E', 14, RT_KEY_ORANGE, RT_KEY_FIXED, 0},
+    {{"E14", "DEL", 'E', 14, RT_KEY_ORANGE, RT_KEY_FIXED, 46},
      "\177", NULL, NULL, "\177", NULL, NULL},
     {{"E47", "GUILLEMETS", 'E', 47, RT_KEY_ORANGE, 0, 0},
      "\033[22_", "\033[23_", NULL, "\032", NULL, NULL},
@@ -256,6 +261,7 @@ const RtKeyDef g_rt_key_defs[] =
      "\033[38_", "\033[39_", NULL, "\025", NULL, NULL},
     {{"A48", "DOWN", 'A', 48, RT_KEY_BROWN, RT_KEY_FIXED, 40},
      "\013", "\013", NULL, "\013", NULL, NULL},
+    /* Measured on the 2200/9 S firmware (EPROMs U93/U32, keyboard ROM 965313), 2026-12-06. */
     {{"A49", "TABRIGHT", 'A', 49, RT_KEY_BROWN, 0, 0},
      "\033[40_", "\033[41_", NULL, "\011", NULL, NULL},
     {{"A51", "KP0", 'A', 51, RT_KEY_WHITE, RT_KEY_PAD, 96},
