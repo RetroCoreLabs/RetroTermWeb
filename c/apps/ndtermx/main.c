@@ -74,7 +74,7 @@ typedef enum
  * TDV font has every box drawing character that text uses. */
 typedef struct
 {
-    RtTerm *term;
+    RtTerm *term; /* Window.text_term, shared by both layers; not owned */
     RtScreen screen;
     RtPainter painter;
     RtLook look;
@@ -96,7 +96,10 @@ typedef struct
     SDL_Texture *texture;
     RtSelection selection;
     bool selecting;
-    /* The status bar and the menu box. */
+    /* The status bar and the menu box. They share one VT100 (Ronny, 5 December 2026: a whole
+       terminal each is about 122 KB on the RP2350pc): every paint_layer clears it and writes the
+       layer's whole text, so nothing of one layer is left in it for the other. */
+    RtTerm *text_term;
     Layer bar;
     Layer overlay;
     /* The drawn keyboard. */
@@ -218,13 +221,14 @@ static void use_tdv_font(Layer *layer)
     layer->screen.model = RT_MODEL_TDV2200;
 }
 
-/* A VT100 for text, drawn with the TDV font; false without memory or texture. */
-static bool make_layer(SDL_Renderer *renderer, Layer *layer)
+/* A layer drawn from the shared text VT100 with the TDV font; false without memory or
+ * texture. */
+static bool make_layer(SDL_Renderer *renderer, Layer *layer, RtTerm *term)
 {
     int width = 0;
     int height = 0;
 
-    layer->term = rt_term_create(RT_MODEL_VT100, NULL, NULL);
+    layer->term = term;
     if (layer->term == NULL)
     {
         return false;
@@ -246,7 +250,7 @@ static void free_layer(Layer *layer)
         SDL_DestroyTexture(layer->texture);
     }
     free(layer->surface.pixels);
-    rt_term_destroy(layer->term);
+    layer->term = NULL; /* Window.text_term: freed by close_window */
 }
 
 /* Write ANSI text on a clean layer and draw it all. */
@@ -409,8 +413,9 @@ static bool open_window(Window *w)
     }
     w->texture = make_texture(w->renderer, &w->surface);
     w->screen_k = 1;
-    if ((w->texture == NULL) || !make_layer(w->renderer, &w->bar) ||
-        !make_layer(w->renderer, &w->overlay) ||
+    w->text_term = rt_term_create(RT_MODEL_VT100, NULL, NULL);
+    if ((w->texture == NULL) || !make_layer(w->renderer, &w->bar, w->text_term) ||
+        !make_layer(w->renderer, &w->overlay, w->text_term) ||
         (SDL_SetTextureBlendMode(w->overlay.texture, SDL_BLENDMODE_BLEND) != 0))
     {
         return false;
@@ -425,6 +430,8 @@ static void close_window(Window *w)
 {
     free_layer(&w->bar);
     free_layer(&w->overlay);
+    rt_term_destroy(w->text_term);
+    w->text_term = NULL;
     if (w->keyboard_texture != NULL)
     {
         SDL_DestroyTexture(w->keyboard_texture);
