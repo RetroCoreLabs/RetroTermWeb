@@ -1,1 +1,3 @@
 c/apps/tests/shot_input.txt binary
+# Byte streams from terminals and hosts: never change line ends in them.
+c/tests/tek/**/*.bin binary
