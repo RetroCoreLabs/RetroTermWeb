@@ -1,0 +1,20 @@
+# ndtermx for the Olimex RP2350pc: the board build
+
+Design and board facts: `c/docs/rp2350pc/README.md`. Plan: `c/PLAN.md`, phase 9.
+
+## What the build needs
+
+- The pico-sdk at the version in `pico-sdk-version.txt` (one line, a release tag of
+  https://github.com/raspberrypi/pico-sdk). The local build finds it through the environment
+  variable `PICO_SDK_PATH` and refuses another version; the GitHub release job clones the same
+  tag. To get it:
+
+      git clone --branch $(cat c/ports/rp2350pc/pico-sdk-version.txt) \
+          https://github.com/raspberrypi/pico-sdk.git <folder>
+      git -C <folder> submodule update --init
+      export PICO_SDK_PATH=<folder>
+
+- The Arm compiler: `sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi` on Debian and
+  Ubuntu.
+
+The board build itself is not written yet (phase 9, item 5).
