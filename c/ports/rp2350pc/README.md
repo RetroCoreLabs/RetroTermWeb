@@ -17,4 +17,4 @@ Design and board facts: `c/docs/rp2350pc/README.md`. Plan: `c/PLAN.md`, phase 9.
 - The Arm compiler: `sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi` on Debian and
   Ubuntu.
 
-The board build itself is not written yet (phase 9, item 5).
+Build: `make c-rp2350pc` in the main folder gives `c/build-rp2350pc/ndtermx_rp2350pc.uf2`. The program is a first step: the terminal library in fixed memory and the LED blinking (slow: running, fast: no room for the terminal); HDMI, keyboard and serial lines come next.

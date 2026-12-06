@@ -1,5 +1,5 @@
 .PHONY: all build test test-ui test-e2e test-all run serve clean typecheck
-.PHONY: c c-test c-release c-sanitize c-clean programs install help release debug
+.PHONY: c c-test c-release c-sanitize c-clean c-rp2350pc programs install help release debug
 
 # The C library and its programs in c/ are built with CMake, each kind of build in its own folder.
 # The full path: GNU Make 4.3 runs a plain "cmake" itself, without the shell, and then takes a
@@ -9,6 +9,7 @@ C_JOBS := $(shell nproc 2>/dev/null || echo 4)
 C_BUILD_DEBUG = c/build
 C_BUILD_RELEASE = c/build-release
 C_BUILD_SANITIZE = c/build-sanitize
+C_BUILD_RP2350PC = c/build-rp2350pc
 PREFIX ?= /usr/local
 
 # "make": the web terminal and the RELEASE build of the C programs ndterm and ndtermx
@@ -67,9 +68,16 @@ c-sanitize:
 	$(CMAKE) --build $(C_BUILD_SANITIZE) -- -j$(C_JOBS)
 	cd $(C_BUILD_SANITIZE) && ctest --output-on-failure </dev/null
 
-# Removes only the three build folders named above.
+# Removes only the build folders named above.
 c-clean:
-	rm -rf $(C_BUILD_DEBUG) $(C_BUILD_RELEASE) $(C_BUILD_SANITIZE)
+	rm -rf $(C_BUILD_DEBUG) $(C_BUILD_RELEASE) $(C_BUILD_SANITIZE) $(C_BUILD_RP2350PC)
+
+# ndtermx for the Olimex RP2350pc: c/build-rp2350pc/ndtermx_rp2350pc.uf2. Needs PICO_SDK_PATH at
+# the version in c/ports/rp2350pc/pico-sdk-version.txt and arm-none-eabi-gcc
+# (c/ports/rp2350pc/README.md).
+c-rp2350pc:
+	$(CMAKE) -S c/ports/rp2350pc -B $(C_BUILD_RP2350PC) -DCMAKE_BUILD_TYPE=Release
+	$(CMAKE) --build $(C_BUILD_RP2350PC) -- -j$(C_JOBS)
 
 # The programs ndterm and ndtermx, release build: c/build-release/apps (ndtermx where SDL 2 is
 # found; CMake says so when it is not). The same build as c-release.
@@ -103,7 +111,8 @@ help:
 	@echo "  c-test        - Debug build and all C tests (ctest)"
 	@echo "  c-release     - C library, ndterm and ndtermx, release build (c/build-release)"
 	@echo "  c-sanitize    - C build with address and undefined behaviour sanitizers, and tests"
-	@echo "  c-clean       - Remove the three C build folders"
+	@echo "  c-rp2350pc    - ndtermx for the Olimex RP2350pc (c/build-rp2350pc/*.uf2; needs PICO_SDK_PATH)"
+	@echo "  c-clean       - Remove the C build folders"
 	@echo "  programs      - ndterm and ndtermx, release build (c/build-release/apps)"
 	@echo "  install       - Copy the programs of 'make programs' to PREFIX/bin; builds nothing"
 	@echo "                  (PREFIX=/usr/local: sudo make install, or"

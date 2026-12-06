@@ -322,8 +322,12 @@ Then the board:
        `RT_PIXEL_GREY2` (`c/include/retroterm/rt_render.h`), test `packed` in `c/tests/test_render.c`.
 5. [ ] `c/ports/rp2350pc`: pico-sdk build, HDMI output on the HSTX pins, USB keyboard through the
        hub, UART1 on UEXT2 and UART0 on UEXT1, USB CDC, settings in flash, the F12 menu.
+       Done: the pico-sdk build (board header `c/ports/rp2350pc/boards/olimex_rp2350pc.h`, the
+       library from `c/cmake/sources.cmake` at 80 columns, a terminal in fixed memory, LED
+       blink); 45,780 bytes of flash, 164,696 bytes of RAM. Not yet run on a board.
 6. [ ] `make c-rp2350pc` (build folder `c/build-rp2350pc`) and a `build-rp2350pc` job in
        `.github/workflows/build-release.yml` that puts the `.uf2` in the release.
+       Done: `make c-rp2350pc`. Still to do: the release job.
 7. [ ] A picture test: a byte file in, the 1-bit picture out, compared with a stored picture.
 8. [ ] By hand (Ronny): on the board, against the ND-120 on FPGA and a TTL-to-USB cable.
 
