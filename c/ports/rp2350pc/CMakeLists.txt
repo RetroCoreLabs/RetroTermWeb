@@ -37,4 +37,9 @@ target_compile_options(retroterm PRIVATE -Wall -Wextra -Wformat=2 -Wstrict-proto
 add_executable(ndtermx_rp2350pc main.c)
 target_link_libraries(ndtermx_rp2350pc PRIVATE retroterm pico_stdlib)
 target_compile_options(ndtermx_rp2350pc PRIVATE -Wall -Wextra)
+# Text output (printf) on both UART0 (UEXT1 pins 3/4) and USB serial (CDC) on USB-PGM1. The USB
+# one also lets picotool reboot the board into BOOTSEL without the BOOT1 button. USB serial works
+# only with a cable in USB-PGM1, which holds the hub in reset (hardware.md, "USB").
+pico_enable_stdio_uart(ndtermx_rp2350pc 1)
+pico_enable_stdio_usb(ndtermx_rp2350pc 1)
 pico_add_extra_outputs(ndtermx_rp2350pc)

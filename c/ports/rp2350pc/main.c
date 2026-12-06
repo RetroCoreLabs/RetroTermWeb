@@ -31,6 +31,8 @@ int main(void)
     RtTerm *const term = rt_term_init(s_term_memory, sizeof s_term_memory, RT_MODEL_TDV2200,
                                       NULL, NULL);
 
+    /* The line is printed again every 2 seconds below, so that a COM port opened after the
+       start of the program (USB serial) still sees it. */
     if (term == NULL)
     {
         printf("terminal needs %u bytes, has %u\n", (unsigned)rt_term_size(),
@@ -45,11 +47,16 @@ int main(void)
     /* Fast blink: no terminal; slow blink: running. */
     const uint32_t half_ms = (term == NULL) ? 100u : 500u;
 
-    for (;;)
+    for (uint32_t blink = 0u;; blink++)
     {
         gpio_put(PICO_DEFAULT_LED_PIN, true);
         sleep_ms(half_ms);
         gpio_put(PICO_DEFAULT_LED_PIN, false);
         sleep_ms(half_ms);
+        if ((blink % 2u) == 1u)
+        {
+            printf("terminal %u bytes needed, %u given: %s\n", (unsigned)rt_term_size(),
+                   (unsigned)sizeof s_term_memory, (term != NULL) ? "running" : "too small");
+        }
     }
 }
