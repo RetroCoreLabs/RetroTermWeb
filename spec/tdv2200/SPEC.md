@@ -1057,6 +1057,8 @@ Each case starts from a screen erased with EM. Cells are `row,col=char/attr` in 
 | Pause |  | G14 LOKAL |  | retrocore |
 | Escape |  | G0 ESC |  | retrocore+nd-120 |
 | Space |  | A5 Space |  | retrocore |
+| PageUp/Prior |  | D47 RollUp RollLeft |  | retrocore |
+| PageDown/Next |  | D49 RollDown RollRight |  | retrocore |
 | Home |  | B48 Home |  | retrocore+nd-120 |
 | Left |  | B47 Left |  | retrocore+nd-120 |
 | Up |  | C48 Up |  | retrocore+nd-120 |
@@ -1112,6 +1114,16 @@ Each case starts from a screen erased with EM. Cells are `row,col=char/attr` in 
 | Subtract |  | C54 - (np) |  | retrocore |
 | Decimal |  | A53 . (np) |  | retrocore |
 | NumPadEnter |  | B54 ENTER (np) |  | retrocore+nd-120 |
+| F1 |  | G1 P1 |  | retrocore |
+| F2 |  | G2 P2 |  | retrocore |
+| F3 |  | G3 P3 |  | retrocore |
+| F4 |  | G4 P4 |  | retrocore |
+| F5 |  | G5 P5 |  | retrocore |
+| F6 |  | G6 P6 |  | retrocore |
+| F7 |  | G7 P7 |  | retrocore |
+| F8 |  | G8 P8 |  | retrocore |
+| F11 |  | G53 HJELP \[MODE] |  | retrocore |
+| F12 |  | G54 SLUTT \[BREAK] |  | retrocore |
 | OemPlus |  | E11 + ? |  | retrocore |
 | OemComma |  | B8 , ; |  | retrocore |
 | OemMinus |  | B10 - \_ |  | retrocore |
@@ -1157,19 +1169,19 @@ Each case starts from a screen erased with EM. Cells are `row,col=char/attr` in 
 | Q | Alt | F49 /aaa aaa |  | nd-120 |
 | Z | Alt | C99 Squiggle |  | nd-120 |
 
-### Conflicts for the owner
+### Conflicts, decided by the owner
 
-| PC key | PC modifiers | RetroCore | nd-120 |
-|---|---|---|---|
-| PageUp/Prior |  | D47 RollUp RollLeft | D49 RollDown RollRight |
-| PageDown/Next |  | D49 RollDown RollRight | D47 RollUp RollLeft |
-| F1 |  | G1 P1 | F51 F1 |
-| F2 |  | G2 P2 | F52 F2 \[SI] |
-| F3 |  | G3 P3 | F53 F3 \[SO] |
-| F4 |  | G4 P4 | F54 F4 \[CLEAR] |
-| F5 |  | G5 P5 | E51 F5 |
-| F6 |  | G6 P6 | E52 F6 |
-| F7 |  | G7 P7 | E53 F7 |
-| F8 |  | G8 P8 | E54 F8 |
-| F11 |  | G53 HJELP \[MODE] | G52 SKRIV \[START PRINT] |
-| F12 |  | G54 SLUTT \[BREAK] | D48 ANGRE |
+| PC key | PC modifiers | RetroCore | nd-120 | decided | by |
+|---|---|---|---|---|---|
+| PageUp/Prior |  | D47 RollUp RollLeft | D49 RollDown RollRight | RetroCore | owner 2026-12-07 |
+| PageDown/Next |  | D49 RollDown RollRight | D47 RollUp RollLeft | RetroCore | owner 2026-12-07 |
+| F1 |  | G1 P1 | F51 F1 | RetroCore | owner 2026-12-07 |
+| F2 |  | G2 P2 | F52 F2 \[SI] | RetroCore | owner 2026-12-07 |
+| F3 |  | G3 P3 | F53 F3 \[SO] | RetroCore | owner 2026-12-07 |
+| F4 |  | G4 P4 | F54 F4 \[CLEAR] | RetroCore | owner 2026-12-07 |
+| F5 |  | G5 P5 | E51 F5 | RetroCore | owner 2026-12-07 |
+| F6 |  | G6 P6 | E52 F6 | RetroCore | owner 2026-12-07 |
+| F7 |  | G7 P7 | E53 F7 | RetroCore | owner 2026-12-07 |
+| F8 |  | G8 P8 | E54 F8 | RetroCore | owner 2026-12-07 |
+| F11 |  | G53 HJELP \[MODE] | G52 SKRIV \[START PRINT] | RetroCore | owner 2026-12-07 |
+| F12 |  | G54 SLUTT \[BREAK] | D48 ANGRE | RetroCore | owner 2026-12-07 |

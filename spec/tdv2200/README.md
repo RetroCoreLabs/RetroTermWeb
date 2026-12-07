@@ -30,7 +30,7 @@ Every entry says where it comes from in a `source` field:
 
 The generator lives in RetroCore:
 `Nuget/RetroCore.Machines.TDV2200/tests/Tdv2200SpecTests.cs`, test `GenerateTheTdv2200Spec`.
-It is an explicit test and takes about 55 minutes. To regenerate, run it and copy its output
+It is an explicit test and takes about 55 minutes. The key map and SPEC.md alone can be written again with `RegenerateTheTdv2200KeyMapAndSpecMarkdown` (about half a minute, needs the other spec files in its output folder). To regenerate everything, run the full test and copy its output
 folder here. Two short tests in the same file check that the generator's way of driving the
 terminal gives the same result as a real key press and a plain host send.
 
@@ -53,7 +53,7 @@ terminal's factory set-up is state A. State A stays available, but B is the defa
 |---|---|
 | `keys.json` | All 123 key positions of the 4580. For each: the legend, and the keyboard ROM's flag byte and codes. Then, for each state (A, B) and each modifier (plain, Shift, Ctrl, Ctrl+Shift, LOCK, CAPS): the bytes the keyboard sends, the bytes the terminal sends to the host, whether the key repeats when held, and any change on the screen. |
 | `host-sequences.json` | 653 test cases for bytes from the host (249 in state A, 404 in state B). Each case starts from a screen erased with EM (19h) on a freshly booted terminal. It gives the bytes sent and what to expect: the screen cells that changed, the cursor position, and the bytes the terminal sent back. |
-| `pc-keymap.json` | The owner's decision on which PC key presses which 4580 key, plus the open conflicts between RetroCore's map and the nd-120 terminal's map. |
+| `pc-keymap.json` | The owner's decision (2026-12-07, "RetroCore's map + nd-120's Alt keys") on which PC key presses which 4580 key: RetroCore's PC map, plus the nd-120 terminal's keys where they do not clash. The 12 PC keys the two maps give to different 4580 keys (F1-F8, F11, F12, Page Up, Page Down) are listed under `conflicts`, each decided for RetroCore. |
 | `font/u63-block0.json` | The first 4 KB of the U63 character ROM: 256 glyphs of 16 bytes each, 14 scan lines used, bit 7 is the leftmost dot. It also says how the 9th dot column is handled. |
 | `font/reference-images.json`, `font/png/` | Reference pictures from the RetroCore screen: each attribute, both blink phases, double width, and both cursor types (line and block). Each comes with its pixel size and the cells it shows. Cells are 8 x 14 pixels. |
 | `tdv2200-spec.schema.json` | A JSON Schema covering every JSON file here. |

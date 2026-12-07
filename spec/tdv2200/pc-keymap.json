@@ -3,8 +3,8 @@
   "file": "pc-keymap",
   "specVersion": "1.0.0",
   "generatedOn": "2026-12-07",
-  "generator": "RetroCore Nuget/RetroCore.Machines.TDV2200/tests/Tdv2200SpecTests.cs GenerateTheTdv2200Spec",
-  "retroCoreCommit": "f313dfb0fc4be2817168b6efcb7be376b818d911",
+  "generator": "RetroCore Nuget/RetroCore.Machines.TDV2200/tests/Tdv2200SpecTests.cs GenerateTheTdv2200Spec (pc-keymap.json and SPEC.md also by RegenerateTheTdv2200KeyMapAndSpecMarkdown)",
+  "retroCoreCommit": "ad5cc9bb49587aec52d715694daf0a860746ca14",
   "retroCoreHadUncommittedChanges": true,
   "firmware": "main board U93 965090-24 and U32 965094-24 (Rev. Lev. 24), keyboard ROM 965313, character ROM U63 965115, attribute PROM U55 961127; graphics board U61/U53 fitted",
   "setupStates": {
@@ -22,7 +22,7 @@
     }
   },
   "source": "decision",
-  "decision": "Owner\u0027s decision 2026-12-07: start from RetroCore\u0027s PC map and add the nd-120 terminal\u0027s keys for TDV keys a PC lacks. Where the two disagree on a PC key, both are listed under conflicts and the owner chooses.",
+  "decision": "Owner\u0027s decision 2026-12-07: \u0022RetroCore\u0027s map \u002B nd-120\u0027s Alt keys\u0022. RetroCore\u0027s PC map, plus the nd-120 terminal\u0027s keys where they do not clash with it. Where the two give the same PC key to different 4580 keys, RetroCore\u0027s key is in keys and both are listed under conflicts, decided for RetroCore.",
   "modifierRule": "PC Shift and Ctrl are the 4580\u0027s Shift and Ctrl on every mapped key (RetroCore Tdv4580Keyboard: modifiers pass through). Alt is used only by the nd-120 Alt\u002Bletter keys.",
   "keyNames": "PC key names are RetroCore HostKey names (Windows virtual-key names); names that share a value are joined with /. Back = Backspace, Return = Enter, Scroll = Scroll Lock, LWin = left Windows key.",
   "keys": [
@@ -76,6 +76,24 @@
       "pcModifiers": "",
       "position": "A5",
       "legend": "Space",
+      "positionModifiers": "",
+      "from": "retrocore",
+      "source": "decision"
+    },
+    {
+      "pcKey": "PageUp/Prior",
+      "pcModifiers": "",
+      "position": "D47",
+      "legend": "RollUp RollLeft",
+      "positionModifiers": "",
+      "from": "retrocore",
+      "source": "decision"
+    },
+    {
+      "pcKey": "PageDown/Next",
+      "pcModifiers": "",
+      "position": "D49",
+      "legend": "RollDown RollRight",
       "positionModifiers": "",
       "from": "retrocore",
       "source": "decision"
@@ -576,6 +594,96 @@
       "source": "decision"
     },
     {
+      "pcKey": "F1",
+      "pcModifiers": "",
+      "position": "G1",
+      "legend": "P1",
+      "positionModifiers": "",
+      "from": "retrocore",
+      "source": "decision"
+    },
+    {
+      "pcKey": "F2",
+      "pcModifiers": "",
+      "position": "G2",
+      "legend": "P2",
+      "positionModifiers": "",
+      "from": "retrocore",
+      "source": "decision"
+    },
+    {
+      "pcKey": "F3",
+      "pcModifiers": "",
+      "position": "G3",
+      "legend": "P3",
+      "positionModifiers": "",
+      "from": "retrocore",
+      "source": "decision"
+    },
+    {
+      "pcKey": "F4",
+      "pcModifiers": "",
+      "position": "G4",
+      "legend": "P4",
+      "positionModifiers": "",
+      "from": "retrocore",
+      "source": "decision"
+    },
+    {
+      "pcKey": "F5",
+      "pcModifiers": "",
+      "position": "G5",
+      "legend": "P5",
+      "positionModifiers": "",
+      "from": "retrocore",
+      "source": "decision"
+    },
+    {
+      "pcKey": "F6",
+      "pcModifiers": "",
+      "position": "G6",
+      "legend": "P6",
+      "positionModifiers": "",
+      "from": "retrocore",
+      "source": "decision"
+    },
+    {
+      "pcKey": "F7",
+      "pcModifiers": "",
+      "position": "G7",
+      "legend": "P7",
+      "positionModifiers": "",
+      "from": "retrocore",
+      "source": "decision"
+    },
+    {
+      "pcKey": "F8",
+      "pcModifiers": "",
+      "position": "G8",
+      "legend": "P8",
+      "positionModifiers": "",
+      "from": "retrocore",
+      "source": "decision"
+    },
+    {
+      "pcKey": "F11",
+      "pcModifiers": "",
+      "position": "G53",
+      "legend": "HJELP [MODE]",
+      "positionModifiers": "",
+      "from": "retrocore",
+      "source": "decision"
+    },
+    {
+      "pcKey": "F12",
+      "pcModifiers": "",
+      "position": "G54",
+      "legend": "SLUTT [BREAK]",
+      "positionModifiers": "",
+      "from": "retrocore",
+      "source": "decision"
+    },
+    {
       "pcKey": "OemPlus",
       "pcModifiers": "",
       "position": "E11",
@@ -984,7 +1092,8 @@
         "position": "D49",
         "legend": "RollDown RollRight"
       },
-      "status": "open: the owner chooses"
+      "decided": "RetroCore",
+      "by": "owner 2026-12-07"
     },
     {
       "pcKey": "PageDown/Next",
@@ -997,7 +1106,8 @@
         "position": "D47",
         "legend": "RollUp RollLeft"
       },
-      "status": "open: the owner chooses"
+      "decided": "RetroCore",
+      "by": "owner 2026-12-07"
     },
     {
       "pcKey": "F1",
@@ -1010,7 +1120,8 @@
         "position": "F51",
         "legend": "F1"
       },
-      "status": "open: the owner chooses"
+      "decided": "RetroCore",
+      "by": "owner 2026-12-07"
     },
     {
       "pcKey": "F2",
@@ -1023,7 +1134,8 @@
         "position": "F52",
         "legend": "F2 [SI]"
       },
-      "status": "open: the owner chooses"
+      "decided": "RetroCore",
+      "by": "owner 2026-12-07"
     },
     {
       "pcKey": "F3",
@@ -1036,7 +1148,8 @@
         "position": "F53",
         "legend": "F3 [SO]"
       },
-      "status": "open: the owner chooses"
+      "decided": "RetroCore",
+      "by": "owner 2026-12-07"
     },
     {
       "pcKey": "F4",
@@ -1049,7 +1162,8 @@
         "position": "F54",
         "legend": "F4 [CLEAR]"
       },
-      "status": "open: the owner chooses"
+      "decided": "RetroCore",
+      "by": "owner 2026-12-07"
     },
     {
       "pcKey": "F5",
@@ -1062,7 +1176,8 @@
         "position": "E51",
         "legend": "F5"
       },
-      "status": "open: the owner chooses"
+      "decided": "RetroCore",
+      "by": "owner 2026-12-07"
     },
     {
       "pcKey": "F6",
@@ -1075,7 +1190,8 @@
         "position": "E52",
         "legend": "F6"
       },
-      "status": "open: the owner chooses"
+      "decided": "RetroCore",
+      "by": "owner 2026-12-07"
     },
     {
       "pcKey": "F7",
@@ -1088,7 +1204,8 @@
         "position": "E53",
         "legend": "F7"
       },
-      "status": "open: the owner chooses"
+      "decided": "RetroCore",
+      "by": "owner 2026-12-07"
     },
     {
       "pcKey": "F8",
@@ -1101,7 +1218,8 @@
         "position": "E54",
         "legend": "F8"
       },
-      "status": "open: the owner chooses"
+      "decided": "RetroCore",
+      "by": "owner 2026-12-07"
     },
     {
       "pcKey": "F11",
@@ -1114,7 +1232,8 @@
         "position": "G52",
         "legend": "SKRIV [START PRINT]"
       },
-      "status": "open: the owner chooses"
+      "decided": "RetroCore",
+      "by": "owner 2026-12-07"
     },
     {
       "pcKey": "F12",
@@ -1127,7 +1246,8 @@
         "position": "D48",
         "legend": "ANGRE"
       },
-      "status": "open: the owner chooses"
+      "decided": "RetroCore",
+      "by": "owner 2026-12-07"
     }
   ],
   "sources": {
