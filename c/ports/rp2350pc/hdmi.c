@@ -39,6 +39,7 @@
 #include "hardware/structs/bus_ctrl.h"
 #include "hardware/structs/hstx_ctrl.h"
 #include "hardware/structs/hstx_fifo.h"
+#include "pico/flash.h"
 #include "pico/multicore.h"
 
 /* TMDS control symbols of lane 0, indexed by (vsync level << 1) | hsync level (DVI 1.0, as in
@@ -237,6 +238,9 @@ static void setup_dma(void)
  * interrupts. */
 static void video_core1(void)
 {
+    /* Lets core 0 hold this core in RAM while it erases and writes the flash (flash_store.c,
+       pico/flash.h); without it flash_safe_execute refuses. The picture can jump then. */
+    (void)flash_safe_execute_core_init(); /* false only when out of resources: then saving fails */
     irq_set_exclusive_handler(DMA_IRQ_0, dma_irq_handler);
     irq_set_priority(DMA_IRQ_0, 0u); /* highest on this core: nothing may delay the reload */
     irq_set_enabled(DMA_IRQ_0, true);

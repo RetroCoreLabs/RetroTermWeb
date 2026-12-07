@@ -26,6 +26,17 @@
 #define RING_BYTES  1024u /* a power of two: the indices wrap with a mask */
 #define BREAK_MS    250u  /* longer than one character at 300 baud (33 ms): a choice */
 
+/* The log (stdio, debug_log.c) must never share the line's UART or pins (Ronny, 7 December
+   2026). It is on UART0, GPIO0/1 on UEXT1 (boards/olimex_rp2350pc.h); a board header that moved
+   it onto UART1 or these pins stops the build here. */
+#if defined(PICO_DEFAULT_UART) && (PICO_DEFAULT_UART == 1)
+#error "stdio (the log) is on UART1, the terminal's line: put it back on UART0"
+#endif
+#if (PICO_DEFAULT_UART_TX_PIN == 38) || (PICO_DEFAULT_UART_TX_PIN == 39) || \
+    (PICO_DEFAULT_UART_RX_PIN == 38) || (PICO_DEFAULT_UART_RX_PIN == 39)
+#error "stdio (the log) uses GPIO38 or GPIO39, the terminal's line pins"
+#endif
+
 typedef struct
 {
     uint8_t data[RING_BYTES];

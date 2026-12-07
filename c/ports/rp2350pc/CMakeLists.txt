@@ -94,12 +94,12 @@ target_include_directories(rtnet PUBLIC ${RTNET_INCLUDE_DIR} PRIVATE ${RT_SOURCE
 target_compile_options(rtnet PRIVATE -Wall -Wextra -Wformat=2 -Wstrict-prototypes
     -Wmissing-prototypes -Wshadow -Wvla)
 
-add_executable(ndtermx_rp2350pc main.c hdmi.c fault.c serial_rp2350pc.c uart_line.c)
+add_executable(ndtermx_rp2350pc main.c hdmi.c fault.c serial_rp2350pc.c uart_line.c flash_store.c)
 # conn_internal.h of rtnet, for serial_rp2350pc.c. This folder is not added here: it holds the
 # USB host tusb_config.h, which the USB serial build's stdio_usb must not take.
 target_include_directories(ndtermx_rp2350pc PRIVATE ${RT_SOURCE_ROOT}/net/src)
 target_link_libraries(ndtermx_rp2350pc PRIVATE retroterm rtnet pico_stdlib hardware_dma hardware_watchdog
-    hardware_uart pico_multicore)
+    hardware_uart hardware_flash pico_flash pico_multicore)
 target_compile_options(ndtermx_rp2350pc PRIVATE -Wall -Wextra)
 pico_enable_stdio_uart(ndtermx_rp2350pc 1)
 # panic() (pico-sdk, and TinyUSB's host driver) goes to __wrap_panic in fault.c, which keeps the
