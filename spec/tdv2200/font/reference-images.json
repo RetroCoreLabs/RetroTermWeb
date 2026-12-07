@@ -1,0 +1,30 @@
+{
+  "spec": "TDV 2200/9 S terminal",
+  "file": "reference-images",
+  "specVersion": "1.0.0",
+  "generatedOn": "2026-12-07",
+  "generator": "RetroCore Nuget/RetroCore.Machines.TDV2200/tests/Tdv2200SpecTests.cs GenerateTheTdv2200Spec",
+  "retroCoreCommit": "f313dfb0fc4be2817168b6efcb7be376b818d911",
+  "retroCoreHadUncommittedChanges": true,
+  "firmware": "main board U93 965090-24 and U32 965094-24 (Rev. Lev. 24), keyboard ROM 965313, character ROM U63 965115, attribute PROM U55 961127; graphics board U61/U53 fitted",
+  "setupStates": {
+    "A": {
+      "description": "factory set-up (Graphic Rendition Mode Attr., Extended Control Mode Off, Nationality Norwegian) with the Online switch on",
+      "setupBytes": "00 8B 10 21 80 00 00 20 10 00 00",
+      "source": "rom",
+      "reference": "RetroCore TDV2200Machine.FactoryParameters with byte 3 = 21h (Online), as every host-line test boots"
+    },
+    "B": {
+      "description": "state A with Graphic Rendition Mode SGR and Extended Control Mode On, set in the terminal\u0027s own set-up menu (Function Switches) and made permanent; the owner\u0027s chosen default for emulators",
+      "setupBytes": "00 8B 10 21 80 00 0A 20 10 00 00",
+      "source": "firmware",
+      "reference": "the bytes the firmware wrote to the set-up chip after Make Switches Permanent; menu rows then read: Graphic Rendition Mode......*.SGR / Extended Control Mode.......*.On"
+    }
+  },
+  "source": "firmware",
+  "method": "State B terminal; the text is put on screen by the host bytes given, then RetroCore\u0027s text display (TdvDisplay, through the U55 attribute PROM and the U63 character ROM) renders one frame at the blink phase given, and whole cells are cut out. 8 pixels per cell across (the 9th dot is not drawn, see u63-block0.json), scan lines per cell as the firmware set the video timer. Colours are RetroCore\u0027s: foreground 8FBC8F, low intensity 485E48, background 000000.",
+  "cellWidth": 8,
+  "cellHeight": 14,
+  "images": [{"file":"png/attr-normal.png","width":24,"height":14,"hostBytes":"CSI 1;1 H, CSI 0 m, Ag_, CSI 0 m","frame":"blink phase high (BLKFRQ)","cells":[{"col":0,"char":"41","attr":"00"},{"col":1,"char":"67","attr":"00"},{"col":2,"char":"37","attr":"40"}],"cursor":{"row":24,"col":39}},{"file":"png/attr-inverse.png","width":24,"height":14,"hostBytes":"CSI 3;1 H, CSI 7 m, Ag_, CSI 0 m","frame":"blink phase high (BLKFRQ)","cells":[{"col":0,"char":"41","attr":"01"},{"col":1,"char":"67","attr":"01"},{"col":2,"char":"37","attr":"41"}],"cursor":{"row":24,"col":39}},{"file":"png/attr-underline.png","width":24,"height":14,"hostBytes":"CSI 5;1 H, CSI 4 m, Ag_, CSI 0 m","frame":"blink phase high (BLKFRQ)","cells":[{"col":0,"char":"41","attr":"04"},{"col":1,"char":"67","attr":"04"},{"col":2,"char":"37","attr":"44"}],"cursor":{"row":24,"col":39}},{"file":"png/attr-blink-phase-on.png","width":24,"height":14,"hostBytes":"CSI 7;1 H, CSI 5 m, Ag_, CSI 0 m","frame":"blink phase high (BLKFRQ)","cells":[{"col":0,"char":"41","attr":"08"},{"col":1,"char":"67","attr":"08"},{"col":2,"char":"37","attr":"48"}],"cursor":{"row":24,"col":39}},{"file":"png/attr-low-intensity.png","width":24,"height":14,"hostBytes":"CSI 9;1 H, CSI 2 m, Ag_, CSI 0 m","frame":"blink phase high (BLKFRQ)","cells":[{"col":0,"char":"41","attr":"02"},{"col":1,"char":"67","attr":"02"},{"col":2,"char":"37","attr":"42"}],"cursor":{"row":24,"col":39}},{"file":"png/attr-invisible.png","width":24,"height":14,"hostBytes":"CSI 11;1 H, CSI 8 m, Ag_, CSI 0 m","frame":"blink phase high (BLKFRQ)","cells":[{"col":0,"char":"41","attr":"0F"},{"col":1,"char":"67","attr":"0F"},{"col":2,"char":"37","attr":"4F"}],"cursor":{"row":24,"col":39}},{"file":"png/attr-double-width.png","width":48,"height":14,"hostBytes":"CSI 13;1 H, ESC # 6, CSI 0 m, Ag_, CSI 0 m","frame":"blink phase high (BLKFRQ)","cells":[{"col":0,"char":"41","attr":"0E"},{"col":1,"char":"20","attr":"0E"},{"col":2,"char":"67","attr":"0E"},{"col":3,"char":"20","attr":"0E"},{"col":4,"char":"37","attr":"4E"},{"col":5,"char":"20","attr":"0E"}],"cursor":{"row":24,"col":39}},{"file":"png/attr-blink-phase-off.png","width":24,"height":14,"hostBytes":"CSI 7;1 H, CSI 5 m, Ag_, CSI 0 m","frame":"blink phase low","cells":[{"col":0,"char":"41","attr":"08"},{"col":1,"char":"67","attr":"08"},{"col":2,"char":"37","attr":"48"}],"cursor":{"row":24,"col":39}},{"file":"png/cursor-line-on-A-phase-on.png","width":16,"height":14,"hostBytes":"Cursor Type Line (Convenience Switches), EM, CSI 20;1 H, A, CSI 20;1 H: the cursor on the A in column 0, column 1 blank","frame":"blink phase high","cells":[{"col":0,"char":"41","attr":"00"},{"col":1,"char":"00","attr":"00"}],"cursor":{"row":19,"col":0}},{"file":"png/cursor-line-on-A-phase-off.png","width":16,"height":14,"hostBytes":"Cursor Type Line (Convenience Switches), EM, CSI 20;1 H, A, CSI 20;1 H: the cursor on the A in column 0, column 1 blank","frame":"blink phase low","cells":[{"col":0,"char":"41","attr":"00"},{"col":1,"char":"00","attr":"00"}],"cursor":{"row":19,"col":0}},{"file":"png/cursor-block-on-A-phase-on.png","width":16,"height":14,"hostBytes":"Cursor Type Block (Convenience Switches), EM, CSI 20;1 H, A, CSI 20;1 H: the cursor on the A in column 0, column 1 blank","frame":"blink phase high","cells":[{"col":0,"char":"41","attr":"00"},{"col":1,"char":"00","attr":"00"}],"cursor":{"row":19,"col":0}},{"file":"png/cursor-block-on-A-phase-off.png","width":16,"height":14,"hostBytes":"Cursor Type Block (Convenience Switches), EM, CSI 20;1 H, A, CSI 20;1 H: the cursor on the A in column 0, column 1 blank","frame":"blink phase low","cells":[{"col":0,"char":"41","attr":"00"},{"col":1,"char":"00","attr":"00"}],"cursor":{"row":19,"col":0}}
+  ]
+}
