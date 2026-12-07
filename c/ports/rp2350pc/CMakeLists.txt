@@ -85,8 +85,21 @@ target_compile_options(retroterm PRIVATE -Wall -Wextra -Wformat=2 -Wstrict-proto
 # reset, c/docs/rp2350pc/flashing.md). The status line is on UART0 in both.
 option(RP2350PC_USB_KEYBOARD "USB host for a keyboard instead of USB serial" ON)
 
-add_executable(ndtermx_rp2350pc main.c hdmi.c fault.c)
-target_link_libraries(ndtermx_rp2350pc PRIVATE retroterm pico_stdlib hardware_dma hardware_watchdog pico_multicore)
+# rtnet: the same connection code as the PC programs (c/cmake/sources.cmake), with the board's
+# lines: serial_rp2350pc.c (USB adapter and UART1) in the program, and no network
+# (tcp_none.c, ssh_none.c).
+add_library(rtnet STATIC ${RTNET_COMMON_SOURCES} ${RT_SOURCE_ROOT}/net/src/tcp_none.c
+    ${RT_SOURCE_ROOT}/net/src/ssh_none.c)
+target_include_directories(rtnet PUBLIC ${RTNET_INCLUDE_DIR} PRIVATE ${RT_SOURCE_ROOT}/net/src)
+target_compile_options(rtnet PRIVATE -Wall -Wextra -Wformat=2 -Wstrict-prototypes
+    -Wmissing-prototypes -Wshadow -Wvla)
+
+add_executable(ndtermx_rp2350pc main.c hdmi.c fault.c serial_rp2350pc.c uart_line.c)
+# conn_internal.h of rtnet, for serial_rp2350pc.c. This folder is not added here: it holds the
+# USB host tusb_config.h, which the USB serial build's stdio_usb must not take.
+target_include_directories(ndtermx_rp2350pc PRIVATE ${RT_SOURCE_ROOT}/net/src)
+target_link_libraries(ndtermx_rp2350pc PRIVATE retroterm rtnet pico_stdlib hardware_dma hardware_watchdog
+    hardware_uart pico_multicore)
 target_compile_options(ndtermx_rp2350pc PRIVATE -Wall -Wextra)
 pico_enable_stdio_uart(ndtermx_rp2350pc 1)
 # panic() (pico-sdk, and TinyUSB's host driver) goes to __wrap_panic in fault.c, which keeps the

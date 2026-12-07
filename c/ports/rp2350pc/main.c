@@ -24,6 +24,7 @@
 #include "retroterm/rt_render.h"
 #include "retroterm/rt_screen.h"
 #include "retroterm/rt_term.h"
+#include "rtnet/rt_conn.h"
 
 #include "debug_log.h"
 #include "fault.h"
@@ -41,9 +42,14 @@
  * 6 December 2026). */
 #define TERM_BYTES (160u * 1024u)
 
-/* The line's speed on a USB serial adapter. TODO(ronny): an F12 menu setting; 9600 is a
- * starting value, not from an ND manual. */
-#define LINE_BAUD 9600u
+/* The line, in rtnet's address form (serial_rp2350pc.c): the USB adapter in the keyboard build,
+ * UART1 in the USB serial build (no USB host there). TODO(ronny): the F12 menu's Line, Speed and
+ * Frame, kept in flash (phases 2 to 4); 9600 8N1 is a starting value, not from an ND manual. */
+#if RP2350PC_USB_KEYBOARD
+static const char k_line_address[] = "serial:usb,9600,8N1";
+#else
+static const char k_line_address[] = "serial:uart1,9600,8N1";
+#endif
 
 /* The lit colour on the screen: the green of the TDV look. A choice, not from a manual. */
 #define SCREEN_GREEN 0x33FF66u
@@ -114,6 +120,9 @@ static bool debug_key(const KeyEvent *event, uint8_t usage)
     return false;
 }
 
+#endif
+
+#if RP2350PC_DEBUG
 /* The bytes of the line in hex, at most 16 of each piece, when the line category traces. */
 static void trace_line(const char *way, const uint8_t *bytes, size_t length)
 {
@@ -134,6 +143,79 @@ static void trace_line(const char *way, const uint8_t *bytes, size_t length)
         (length > 16u) ? "..." : "");
 }
 #endif
+
+/* The open line, or NULL (rt_conn_open failed). */
+static RtConn *s_conn;
+
+/* Can the line take keys now? The USB line only with an adapter plugged in; without one the
+   keyboard test runs (on_key). */
+static bool line_is_live(void)
+{
+#if RP2350PC_USB_KEYBOARD
+    return (s_conn != NULL) && ((strncmp(k_line_address, "serial:usb", 10u) != 0) ||
+                                usb_serial_is_open());
+#else
+    return s_conn != NULL;
+#endif
+}
+
+/* Bytes out on the line; a full send buffer drops the rest (serial_rp2350pc.c logs it). */
+static void line_send(const char *way, const uint8_t *data, size_t length)
+{
+#if RP2350PC_DEBUG
+    trace_line(way, data, length);
+#else
+    (void)way;
+#endif
+    if (line_is_live())
+    {
+        (void)rt_conn_write(s_conn, data, length); /* never an error on the board's lines */
+    }
+}
+
+/* Bytes that came on the line into the terminal; called every pass of the main loop. */
+static void line_poll(RtTerm *term)
+{
+    uint8_t bytes[256];
+    const int got = (s_conn != NULL) ? rt_conn_read(s_conn, bytes, sizeof bytes) : 0;
+
+    if (got > 0)
+    {
+#if RP2350PC_DEBUG
+        trace_line("in", bytes, (size_t)got);
+#endif
+        rt_term_feed(term, bytes, (size_t)got);
+    }
+}
+
+/* The terminal's own answers (reports) out on the line. */
+static void on_term_send(void *ctx, const uint8_t *data, size_t length)
+{
+    (void)ctx;
+    line_send("out (report)", data, length);
+}
+
+/* Open the line of k_line_address; a failure is shown on the screen. */
+static void line_open(RtTerm *term)
+{
+    RtConnAddress address;
+    const RtConnOptions options = {0};
+    char error[RT_CONN_TEXT_MAX + 1u] = "";
+
+    if (rt_conn_parse(k_line_address, RT_CONN_SERIAL, &address) == 0)
+    {
+        s_conn = rt_conn_open(&address, &options, error, sizeof error);
+    }
+    if (s_conn == NULL)
+    {
+        static const char k_not_open[] = "\r\nLINE NOT OPEN: ";
+
+        rt_term_feed(term, (const uint8_t *)k_not_open, sizeof k_not_open - 1u);
+        rt_term_feed(term, (const uint8_t *)error, strlen(error));
+        rt_term_feed(term, (const uint8_t *)"\r\n", 2u);
+        LOG(LOG_CAT_LINE, LOG_ERROR, "line: %s not open: %s", k_line_address, error);
+    }
+}
 
 #if RP2350PC_USB_KEYBOARD
 /* A line about USB on the screen, and in the log. */
@@ -187,25 +269,6 @@ static size_t line_bytes(const KeyEvent *event, uint8_t *out)
     }
 }
 
-/* Bytes from the line into the terminal. */
-static void on_line_bytes(const uint8_t *bytes, size_t length, void *context)
-{
-#if RP2350PC_DEBUG
-    trace_line("in", bytes, length);
-#endif
-    rt_term_feed((RtTerm *)context, bytes, length);
-}
-
-/* The terminal's own answers (reports) out on the line. */
-static void on_term_send(void *ctx, const uint8_t *data, size_t length)
-{
-    (void)ctx;
-#if RP2350PC_DEBUG
-    trace_line("out (report)", data, length);
-#endif
-    (void)usb_serial_write(data, length);
-}
-
 /* A key: out on the line when there is one; otherwise the keyboard test: a typed character is
  * written as it is, Return starts a new line, Backspace rubs out, any other key is written as
  * its numbers so a layout can be checked. */
@@ -221,17 +284,14 @@ static void on_key(const KeyEvent *event, uint8_t usage, void *context)
         return;
     }
 #endif
-    if (usb_serial_is_open())
+    if (line_is_live())
     {
         uint8_t out[1];
         const size_t n = line_bytes(event, out);
 
         if (n > 0u)
         {
-#if RP2350PC_DEBUG
-            trace_line("out", out, n);
-#endif
-            (void)usb_serial_write(out, n); /* a full adapter buffer drops the key */
+            line_send("out", out, n);
         }
         return;
     }
@@ -367,11 +427,7 @@ int main(void)
     gpio_init(21u);
     gpio_set_dir(21u, GPIO_IN);
 
-#if RP2350PC_USB_KEYBOARD
     const RtCallbacks callbacks = {.send = on_term_send};
-#else
-    const RtCallbacks callbacks = {0};
-#endif
     RtTerm *const term = rt_term_init(s_term_memory, sizeof s_term_memory, RT_MODEL_TDV2200,
                                       NULL, &callbacks);
     const RtLook look = rt_render_look(RT_MODEL_TDV2200);
@@ -417,9 +473,14 @@ int main(void)
     if ((term != NULL) && !usb_held)
     {
         usb_keyboard_set_log(on_usb_line, term);
-        usb_serial_setup(on_line_bytes, term, LINE_BAUD);
         usb_serial_set_log(on_usb_line, term);
         usb_keyboard_start(on_key, term);
+        line_open(term);
+    }
+#else
+    if (term != NULL)
+    {
+        line_open(term);
     }
 #endif
     /* Fast blink: no terminal or no room on the screen; slow blink: running. */
@@ -475,6 +536,10 @@ int main(void)
 #endif
         }
 #endif
+        if (term != NULL)
+        {
+            line_poll(term);
+        }
 #if RP2350PC_DEBUG
         debug_log_poll(now_ms);
 #endif

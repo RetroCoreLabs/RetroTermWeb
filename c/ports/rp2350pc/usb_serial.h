@@ -16,17 +16,30 @@
 /** Called with a line of text about the adapter, for a test screen. */
 typedef void (*UsbSerialLog)(const char *line, void *context);
 
-/** Called from usb_keyboard_poll with bytes that came in on the line. */
-typedef void (*UsbSerialReceive)(const uint8_t *bytes, size_t length, void *context);
+/**
+ * @brief The line's speed and frame. The first adapter that connects is the line; it is set to
+ *        these, with DTR and RTS on. An adapter already there is set again now.
+ * @param baud      Bits a second, more than 0.
+ * @param data_bits 5 to 8.
+ * @param parity    'N', 'E' or 'O'.
+ * @param stop_bits 1 or 2.
+ * @return 0, or -1 for a value outside these.
+ */
+int usb_serial_set_frame(uint32_t baud, int data_bits, char parity, int stop_bits);
 
 /**
- * @brief Where incoming bytes go, and the line's speed. The first adapter that connects is the
- *        line; it is set to baud, 8 data bits, no parity, 1 stop bit, DTR and RTS on.
- * @param receive Called with incoming bytes.
- * @param context Given to it.
- * @param baud    Bits a second.
+ * @brief Bytes that came in on the line, kept from usb_keyboard_poll until read.
+ * @param data Gets them.
+ * @param cap  Room in data.
+ * @return How many, 0 for none.
  */
-void usb_serial_setup(UsbSerialReceive receive, void *context, uint32_t baud);
+size_t usb_serial_read(uint8_t *data, size_t cap);
+
+/**
+ * @brief Bytes lost because the receive buffer was full.
+ * @return The count since start.
+ */
+uint32_t usb_serial_lost(void);
 
 /**
  * @brief Where the lines about the adapter go; NULL for nowhere.

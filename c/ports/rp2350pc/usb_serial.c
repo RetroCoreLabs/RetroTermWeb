@@ -10,10 +10,19 @@
 #include "tusb.h"
 
 #define NO_LINE 0xFFu
+#define RING_BYTES 1024u /* a power of two: the indices wrap with a mask */
 
-static UsbSerialReceive s_receive;
-static void *s_context;
-static uint32_t s_baud = 9600u;
+/* Bytes in, from tuh_cdc_rx_cb (inside tuh_task) to usb_serial_read (the main loop): one
+   thread, so no locking. */
+static uint8_t s_ring[RING_BYTES];
+static uint32_t s_head;
+static uint32_t s_tail;
+static uint32_t s_lost;
+/* The frame for the line; 9600 8N1 until usb_serial_set_frame. */
+static cdc_line_coding_t s_frame = {.bit_rate = 9600u,
+                                    .stop_bits = CDC_LINE_CODING_STOP_BITS_1,
+                                    .parity = CDC_LINE_CODING_PARITY_NONE,
+                                    .data_bits = 8u};
 static uint8_t s_line = NO_LINE; /* TinyUSB CDC index of the line */
 static cdc_line_coding_t s_coding; /* kept: the request is answered after the call returns */
 static UsbSerialLog s_log;
@@ -49,11 +58,22 @@ void usb_serial_set_log(UsbSerialLog log, void *context)
     s_log_context = context;
 }
 
-void usb_serial_setup(UsbSerialReceive receive, void *context, uint32_t baud)
+size_t usb_serial_read(uint8_t *data, size_t cap)
 {
-    s_receive = receive;
-    s_context = context;
-    s_baud = baud;
+    size_t n = 0u;
+
+    while ((data != NULL) && (n < cap) && (s_head != s_tail))
+    {
+        data[n] = s_ring[s_tail & (RING_BYTES - 1u)];
+        s_tail++;
+        n++;
+    }
+    return n;
+}
+
+uint32_t usb_serial_lost(void)
+{
+    return s_lost;
 }
 
 bool usb_serial_is_open(void)
@@ -75,6 +95,54 @@ size_t usb_serial_write(const uint8_t *bytes, size_t length)
     return (size_t)taken;
 }
 
+static void coding_done(tuh_xfer_t *xfer);
+
+/* Ask the adapter for the frame; DTR and RTS follow in coding_done. Every request passes a
+   completion function (see tuh_cdc_mount_cb). */
+static void send_frame(uint8_t idx)
+{
+    s_coding = s_frame;
+    if (!tuh_cdc_set_line_coding(idx, &s_coding, coding_done, (uintptr_t)idx))
+    {
+        say("usb: serial adapter: line format request not taken");
+    }
+}
+
+int usb_serial_set_frame(uint32_t baud, int data_bits, char parity, int stop_bits)
+{
+    uint8_t cdc_parity = CDC_LINE_CODING_PARITY_NONE;
+
+    if ((baud == 0u) || (data_bits < 5) || (data_bits > 8) ||
+        ((stop_bits != 1) && (stop_bits != 2)))
+    {
+        return -1;
+    }
+    switch (parity)
+    {
+    case 'N':
+        cdc_parity = CDC_LINE_CODING_PARITY_NONE;
+        break;
+    case 'E':
+        cdc_parity = CDC_LINE_CODING_PARITY_EVEN;
+        break;
+    case 'O':
+        cdc_parity = CDC_LINE_CODING_PARITY_ODD;
+        break;
+    default:
+        return -1;
+    }
+    s_frame = (cdc_line_coding_t){.bit_rate = baud,
+                                  .stop_bits = (stop_bits == 2) ? CDC_LINE_CODING_STOP_BITS_2
+                                                                : CDC_LINE_CODING_STOP_BITS_1,
+                                  .parity = cdc_parity,
+                                  .data_bits = (uint8_t)data_bits};
+    if (usb_serial_is_open())
+    {
+        send_frame(s_line);
+    }
+    return 0;
+}
+
 /* DTR and RTS are set: the line is ready. */
 static void connect_done(tuh_xfer_t *xfer)
 {
@@ -87,7 +155,7 @@ static void coding_done(tuh_xfer_t *xfer)
 {
     const uint8_t idx = (uint8_t)xfer->user_data;
 
-    say((xfer->result == XFER_RESULT_SUCCESS) ? "usb: serial adapter set to the line's speed, 8N1"
+    say((xfer->result == XFER_RESULT_SUCCESS) ? "usb: serial adapter set to the line's frame"
                                               : "usb: serial adapter refused the line format");
     if (!tuh_cdc_connect(idx, connect_done, (uintptr_t)idx))
     {
@@ -107,16 +175,9 @@ void tuh_cdc_mount_cb(uint8_t idx)
         say("usb: a second serial adapter is not used");
         return;
     }
-    s_coding = (cdc_line_coding_t){.bit_rate = s_baud,
-                                   .stop_bits = CDC_LINE_CODING_STOP_BITS_1,
-                                   .parity = CDC_LINE_CODING_PARITY_NONE,
-                                   .data_bits = 8u};
     s_line = idx;
     say("usb: serial adapter came");
-    if (!tuh_cdc_set_line_coding(idx, &s_coding, coding_done, (uintptr_t)idx))
-    {
-        say("usb: serial adapter: line format request not taken");
-    }
+    send_frame(idx);
 }
 
 void tuh_cdc_umount_cb(uint8_t idx)
@@ -144,9 +205,17 @@ void tuh_cdc_rx_cb(uint8_t idx)
         {
             s_in += n;
         }
-        if ((idx == s_line) && (s_receive != NULL))
+        for (uint32_t i = 0u; (idx == s_line) && (i < n); i++)
         {
-            s_receive(bytes, (size_t)n, s_context);
+            if ((s_head - s_tail) < RING_BYTES)
+            {
+                s_ring[s_head & (RING_BYTES - 1u)] = bytes[i];
+                s_head++;
+            }
+            else
+            {
+                s_lost++;
+            }
         }
     }
 }

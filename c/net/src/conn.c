@@ -193,21 +193,28 @@ int rt_conn_describe(const RtConnAddress *address, char *text, size_t cap)
        2026: no telnet:// on the screen). A long address is cut; the text is for reading. */
     const bool plain_frame =
         (address->data_bits == 8) && (address->parity == 'N') && (address->stop_bits == 1);
+    /* The longest host and user shown, so that every form fits RT_CONN_TEXT_MAX and the
+       compiler can see it (gcc -Wformat-truncation on the RP2350pc build): the cut is here,
+       not at the end of the text. */
+    const int host_shown = 100;
+    const int user_shown = 32;
 
     if ((address->kind == RT_CONN_SERIAL) && plain_frame)
     {
-        (void)snprintf(text, cap, "--serial %s %d", address->host, address->baud);
+        (void)snprintf(text, cap, "--serial %.*s %d", host_shown, address->host,
+                       address->baud);
     }
     else if (address->kind == RT_CONN_SERIAL)
     {
         /* The command line has no word for the frame; this form carries it. */
-        (void)snprintf(text, cap, "serial:%s,%d,%d%c%d", address->host, address->baud,
-                       address->data_bits, address->parity, address->stop_bits);
+        (void)snprintf(text, cap, "serial:%.*s,%d,%d%c%d", host_shown, address->host,
+                       address->baud, address->data_bits, address->parity, address->stop_bits);
     }
     else
     {
-        (void)snprintf(text, cap, "%s%s%s%s %d", (address->kind == RT_CONN_SSH) ? "--ssh " : "",
-                       address->user, (address->user[0] != '\0') ? "@" : "", address->host,
+        (void)snprintf(text, cap, "%s%.*s%s%.*s %d",
+                       (address->kind == RT_CONN_SSH) ? "--ssh " : "", user_shown, address->user,
+                       (address->user[0] != '\0') ? "@" : "", host_shown, address->host,
                        address->port);
     }
     return 0;

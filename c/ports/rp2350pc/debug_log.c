@@ -47,7 +47,9 @@ typedef struct
 static Ring __uninitialized_ram(s_ring);
 static uint8_t s_level[LOG_CAT_COUNT];
 static bool s_flushing; /* the ring's bytes are being written: new lines must not overwrite */
+#if RP2350PC_USB_KEYBOARD
 static unsigned s_next_flush_ms;
+#endif
 
 static const char *const k_category_names[LOG_CAT_COUNT] = {
     [LOG_CAT_MAIN] = "main", [LOG_CAT_FAULT] = "fault", [LOG_CAT_USB] = "usb",
