@@ -1,18 +1,25 @@
 /*
- * main.c - ndtermx on the Olimex RP2350pc. PLAN.md phase 9 item 5, step 3: the terminal in fixed
- * memory, drawn into a 1-bit picture that goes out on HDMI (hdmi.c); a USB keyboard
- * (usb_keyboard.c, build option RP2350PC_USB_KEYBOARD) whose keys are written on the screen as a
- * test; the user LED blinks. The debug build (CMake option RP2350PC_DEBUG, debug_log.h) adds
- * the log with the status every 2 seconds on UART0 and RTT (and on USB serial in the serial
- * build), and in the keyboard build LOG.TXT and Ctrl+Alt+S screenshots on a USB stick.
+ * main.c - ndtermx on the Olimex RP2350pc. The program logic is that of the PC programs
+ * (c/apps/common/app.c: the terminal's session, the keys of each terminal kind, the F12 menu,
+ * the status line) through the board's app_host_rp2350pc.c; this file is the board's window:
+ *
+ * - the terminal drawn into a 1-bit picture that goes out on HDMI (hdmi.c), the menu box drawn
+ *   over it (text_layer.c), the status line in the band under it;
+ * - USB keyboards (usb_keyboard.c, build option RP2350PC_USB_KEYBOARD) as KeyEvents for
+ *   app_event; the line through rtnet (serial_rp2350pc.c);
+ * - the watchdog and the crash report of the last restart (fault.c); the user LED blinks.
+ *
+ * The debug build (CMake option RP2350PC_DEBUG, debug_log.h) adds the log with the status every
+ * 2 seconds, and in the keyboard build LOG.TXT and Ctrl+Alt+S screenshots on a USB stick and
+ * Ctrl+Alt+T tracing.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  */
-#include <stdalign.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "hardware/clocks.h"
@@ -26,9 +33,12 @@
 #include "retroterm/rt_term.h"
 #include "rtnet/rt_conn.h"
 
+#include "app.h"
 #include "debug_log.h"
 #include "fault.h"
 #include "hdmi.h"
+#include "text_layer.h"
+#include "version.h"
 #if RP2350PC_USB_KEYBOARD
 #include "usb_keyboard.h"
 #include "usb_serial.h"
@@ -38,53 +48,49 @@
 #include "usb_storage.h"
 #endif
 
-/* Memory of the terminal: rt_term_size() at 80 columns is 123,620 bytes (measured on the board,
- * 6 December 2026). */
-#define TERM_BYTES (160u * 1024u)
+/* The program's name in the status line and the menu: the same program as on the PC. */
+#define PROGRAM "ndtermx"
 
-/* The line, in rtnet's address form (serial_rp2350pc.c): the USB adapter in the keyboard build,
- * UART1 in the USB serial build (no USB host there). TODO(ronny): the F12 menu's Line, Speed and
- * Frame, kept in flash (phases 2 to 4); 9600 8N1 is a starting value, not from an ND manual. */
+/* The line at the first start, before one is chosen in the menu and kept in flash: the USB
+ * adapter in the keyboard build, UART1 (UEXT2) in the USB serial build, which has no USB host.
+ * 9600 8N1 is a starting value, not from an ND manual. */
 #if RP2350PC_USB_KEYBOARD
-static const char k_line_address[] = "serial:usb,9600,8N1";
+static const char k_first_line[] = "serial:usb,9600,8N1";
 #else
-static const char k_line_address[] = "serial:uart1,9600,8N1";
+static const char k_first_line[] = "serial:uart1,9600,8N1";
 #endif
 
 /* The lit colour on the screen: the green of the TDV look. A choice, not from a manual. */
 #define SCREEN_GREEN 0x33FF66u
 
-/* The screen settings. TODO(ronny): items of the F12 menu (PLAN.md phase 9 item 5) and kept in
- * flash; until that menu exists they are set here. */
+/* Keys from USB wait here for the main loop: app_event can write the flash (a setting kept),
+ * which must not happen inside USB handling, where the keys come from (tuh_task). */
+#define KEY_QUEUE 32u
+
+/* The screen settings. TODO(ronny): items of the F12 menu (phase 4) and kept in flash. */
 static const HdmiMode k_video_mode = HDMI_MODE_720X400;
 /* Edge test: a box on the outermost dots of the signal, to see whether the monitor shows every
  * edge (Ronny, 6 December 2026). */
 static const bool k_edge_box = true;
 
-static alignas(max_align_t) uint8_t s_term_memory[TERM_BYTES];
 static uint8_t s_picture[HDMI_PICTURE_BYTES];
-static RtScreen s_screen;
-static RtPainter s_painter;
+static App s_app;
+static RtScreen s_screen;   /* copy of the terminal at the last paint */
+static RtPainter s_painter; /* zeroed: the next paint draws the whole terminal */
+static RtSurface s_surface; /* the terminal's part of s_picture */
+static bool s_fits;         /* the terminal's picture fits the HDMI picture */
+static RtTerm *s_menu_term; /* the VT100 the menu box is written into (text_layer.h) */
+static TextLayer s_menu_layer;
+static bool s_menu_ready; /* s_menu_term and s_menu_layer were made */
+static bool s_menu_shown; /* the box is on the screen now */
 
-/* The start text. Each line is at most 79 characters: one of 80 would wrap at the right edge
- * and leave an empty line after it. The video mode line is made from the mode (mode_line). */
-static const char k_hello[] =
-    "\x1b[2J\x1b[H"
-    "ndtermx on the Olimex RP2350pc\r\n"
-    "\r\n";
-static const char k_hello_rest[] =
-    "\r\n"
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789\r\n"
-    "\x1b[7m reverse \x1b[0m  \x1b[4munderline\x1b[0m\r\n"
-    "\r\n"
-    "Without a USB serial adapter: type on the USB keyboard; text appears here,\r\n"
-    "other keys as [host H mods M usage U].\r\n"
-    "With an adapter (CDC-ACM, FTDI, CP210x, CH34x, PL2303) the keys go out on it\r\n"
-    "and what comes back is shown.\r\n";
+static KeyEvent s_keys[KEY_QUEUE];
+static uint32_t s_keys_in;
+static uint32_t s_keys_out;
 
 #if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
 /* Ctrl+Alt+S was pressed: the screenshot is taken in the main loop, as writing to the stick runs
-   USB, and on_key is called from inside USB (usb_keyboard_poll). */
+   USB. */
 static bool s_screenshot_wanted;
 
 /* Is this Ctrl+Alt and a letter (upper case host code, usb_keyboard_event)? */
@@ -96,14 +102,13 @@ static bool is_ctrl_alt(const KeyEvent *event, int letter)
            ((event->mods & both) == both);
 }
 
-/* The debug keys, before a key goes anywhere else: Ctrl+Alt+S a screenshot, Ctrl+Alt+T every
+/* The debug keys, before a key goes to the program: Ctrl+Alt+S a screenshot, Ctrl+Alt+T every
    category to LOG_TRACE (each key and the line's bytes) and back to LOG_DEBUG. True when the
    key was one of them. */
-static bool debug_key(const KeyEvent *event, uint8_t usage)
+static bool debug_key(const KeyEvent *event)
 {
-    LOG(LOG_CAT_KEY, LOG_TRACE, "key: kind %d host %d mods %u usage 0x%02X codepoint %lu",
-        (int)event->kind, event->host, event->mods, (unsigned)usage,
-        (unsigned long)event->codepoint);
+    LOG(LOG_CAT_KEY, LOG_TRACE, "key: kind %d host %d mods %u codepoint %lu", (int)event->kind,
+        event->host, event->mods, (unsigned long)event->codepoint);
     if (is_ctrl_alt(event, 'S'))
     {
         s_screenshot_wanted = true;
@@ -119,109 +124,13 @@ static bool debug_key(const KeyEvent *event, uint8_t usage)
     }
     return false;
 }
-
 #endif
-
-#if RP2350PC_DEBUG
-/* The bytes of the line in hex, at most 16 of each piece, when the line category traces. */
-static void trace_line(const char *way, const uint8_t *bytes, size_t length)
-{
-    char hex[16u * 3u + 1u];
-    size_t used = 0u;
-
-    if (!debug_log_is_enabled(LOG_CAT_LINE, LOG_TRACE))
-    {
-        return;
-    }
-    for (size_t i = 0u; (i < length) && (i < 16u); i++)
-    {
-        (void)snprintf(&hex[used], sizeof hex - used, "%02X ", (unsigned)bytes[i]);
-        used += 3u;
-    }
-    hex[used] = '\0';
-    LOG(LOG_CAT_LINE, LOG_TRACE, "line %s %u bytes: %s%s", way, (unsigned)length, hex,
-        (length > 16u) ? "..." : "");
-}
-#endif
-
-/* The open line, or NULL (rt_conn_open failed). */
-static RtConn *s_conn;
-
-/* Can the line take keys now? The USB line only with an adapter plugged in; without one the
-   keyboard test runs (on_key). */
-static bool line_is_live(void)
-{
-#if RP2350PC_USB_KEYBOARD
-    return (s_conn != NULL) && ((strncmp(k_line_address, "serial:usb", 10u) != 0) ||
-                                usb_serial_is_open());
-#else
-    return s_conn != NULL;
-#endif
-}
-
-/* Bytes out on the line; a full send buffer drops the rest (serial_rp2350pc.c logs it). */
-static void line_send(const char *way, const uint8_t *data, size_t length)
-{
-#if RP2350PC_DEBUG
-    trace_line(way, data, length);
-#else
-    (void)way;
-#endif
-    if (line_is_live())
-    {
-        (void)rt_conn_write(s_conn, data, length); /* never an error on the board's lines */
-    }
-}
-
-/* Bytes that came on the line into the terminal; called every pass of the main loop. */
-static void line_poll(RtTerm *term)
-{
-    uint8_t bytes[256];
-    const int got = (s_conn != NULL) ? rt_conn_read(s_conn, bytes, sizeof bytes) : 0;
-
-    if (got > 0)
-    {
-#if RP2350PC_DEBUG
-        trace_line("in", bytes, (size_t)got);
-#endif
-        rt_term_feed(term, bytes, (size_t)got);
-    }
-}
-
-/* The terminal's own answers (reports) out on the line. */
-static void on_term_send(void *ctx, const uint8_t *data, size_t length)
-{
-    (void)ctx;
-    line_send("out (report)", data, length);
-}
-
-/* Open the line of k_line_address; a failure is shown on the screen. */
-static void line_open(RtTerm *term)
-{
-    RtConnAddress address;
-    const RtConnOptions options = {0};
-    char error[RT_CONN_TEXT_MAX + 1u] = "";
-
-    if (rt_conn_parse(k_line_address, RT_CONN_SERIAL, &address) == 0)
-    {
-        s_conn = rt_conn_open(&address, &options, error, sizeof error);
-    }
-    if (s_conn == NULL)
-    {
-        static const char k_not_open[] = "\r\nLINE NOT OPEN: ";
-
-        rt_term_feed(term, (const uint8_t *)k_not_open, sizeof k_not_open - 1u);
-        rt_term_feed(term, (const uint8_t *)error, strlen(error));
-        rt_term_feed(term, (const uint8_t *)"\r\n", 2u);
-        LOG(LOG_CAT_LINE, LOG_ERROR, "line: %s not open: %s", k_line_address, error);
-    }
-}
 
 #if RP2350PC_USB_KEYBOARD
 /* A line about USB on the screen, and in the log. */
 static void on_usb_line(const char *line, void *context)
 {
-    RtTerm *const term = (RtTerm *)context;
+    RtTerm *const term = ((App *)context)->session.term;
 
     fault_note(line);
     rt_term_feed(term, (const uint8_t *)"\r\n", 2u);
@@ -230,96 +139,36 @@ static void on_usb_line(const char *line, void *context)
     LOG(LOG_CAT_USB, LOG_INFO, "%s", line);
 }
 
-/* The bytes of a key on the line: characters as they are, Return CR, Backspace BS, Escape ESC
- * (1B, as the TDV session found), Tab, CTRL and a letter its control code. A first step: the
- * TDV codes of the other keys come with the shared program code (c/apps/common/app.c,
- * app_event). Returns the number of bytes, 0 for a key not sent yet. */
-static size_t line_bytes(const KeyEvent *event, uint8_t *out)
-{
-    if (event->kind == KEY_EVENT_TEXT)
-    {
-        out[0] = (uint8_t)event->codepoint; /* US layout: ASCII only */
-        return 1u;
-    }
-    if (((event->mods & (unsigned)RT_MOD_CTRL) != 0u) && (event->host >= 'A') &&
-        (event->host <= 'Z'))
-    {
-        out[0] = (uint8_t)(event->host & 0x1F);
-        return 1u;
-    }
-    switch (event->host)
-    {
-    case RT_HOST_RETURN:
-        out[0] = 0x0Du;
-        return 1u;
-    case RT_HOST_BACKSPACE:
-        out[0] = 0x08u;
-        return 1u;
-    case RT_HOST_ESCAPE:
-        out[0] = 0x1Bu;
-        return 1u;
-    case RT_HOST_TAB:
-        out[0] = 0x09u;
-        return 1u;
-    case RT_HOST_SPACE:
-        out[0] = 0x20u;
-        return 1u;
-    default:
-        return 0u;
-    }
-}
-
-/* A key: out on the line when there is one; otherwise the keyboard test: a typed character is
- * written as it is, Return starts a new line, Backspace rubs out, any other key is written as
- * its numbers so a layout can be checked. */
+/* A key from USB: into the queue; a full queue drops it (32 keys unread is not typing). */
 static void on_key(const KeyEvent *event, uint8_t usage, void *context)
 {
-    RtTerm *const term = (RtTerm *)context;
-    char text[48];
-    int length = 0;
-
-#if RP2350PC_DEBUG
-    if (debug_key(event, usage))
+    (void)usage;
+    (void)context;
+    if ((s_keys_in - s_keys_out) < KEY_QUEUE)
     {
-        return;
-    }
-#endif
-    if (line_is_live())
-    {
-        uint8_t out[1];
-        const size_t n = line_bytes(event, out);
-
-        if (n > 0u)
-        {
-            line_send("out", out, n);
-        }
-        return;
-    }
-
-    if (event->kind == KEY_EVENT_TEXT)
-    {
-        text[0] = (char)event->codepoint; /* US layout: ASCII only */
-        length = 1;
-    }
-    else if (event->host == RT_HOST_RETURN)
-    {
-        length = snprintf(text, sizeof text, "\r\n");
-    }
-    else if (event->host == RT_HOST_BACKSPACE)
-    {
-        length = snprintf(text, sizeof text, "\b \b");
-    }
-    else
-    {
-        length = snprintf(text, sizeof text, "[host %d mods %u usage 0x%02X]", event->host,
-                          event->mods, (unsigned)usage);
-    }
-    if ((length > 0) && ((size_t)length < sizeof text))
-    {
-        rt_term_feed(term, (const uint8_t *)text, (size_t)length);
+        s_keys[s_keys_in % KEY_QUEUE] = *event;
+        s_keys_in++;
     }
 }
 #endif
+
+/* The keys that came, to the program (app.c: the terminal, F12 for the menu). */
+static void take_keys(void)
+{
+    while (s_keys_out != s_keys_in)
+    {
+        const KeyEvent event = s_keys[s_keys_out % KEY_QUEUE];
+
+        s_keys_out++;
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+        if (debug_key(&event))
+        {
+            continue;
+        }
+#endif
+        (void)app_event(&s_app, &event); /* the USB keyboard gives no text of its own */
+    }
+}
 
 /* Whole frames a second of a mode: the dot clock (clk_sys / 5, hdmi.h) over the dots of a frame,
  * blanking included. 60 for 640 x 480, 70 for 720 x 400. */
@@ -372,11 +221,10 @@ static void draw_edge_box(const HdmiTiming *t)
     }
 }
 
-#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
 /* A line of ASCII in the band under the terminal picture, which the terminal can not draw over
- * (junk from a line can clear the terminal, the band stays). Lined up with the terminal's left
- * edge; the outermost byte at each side is left alone so the edge box stays. Nothing is drawn
- * when the band is lower than a glyph. */
+ * (junk from a line can clear the terminal, the band stays): the status line of app_status.
+ * Lined up with the terminal's left edge; the outermost byte at each side is left alone so the
+ * edge box stays. Nothing is drawn when the band is lower than a glyph. */
 static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const char *text)
 {
     const size_t stride = (size_t)t->width / 8u;
@@ -404,7 +252,253 @@ static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const 
         }
     }
 }
+
+/* The menu's VT100 and its 1-bit picture (text_layer_init_in). Without memory the menu is not
+   drawn; the terminal still works. */
+static void make_menu_layer(void)
+{
+    const RtCallbacks none = {0};
+
+    s_menu_term = rt_term_create(RT_MODEL_VT100, NULL, &none);
+    const size_t bytes = text_layer_bytes(s_menu_term, RT_PIXEL_MONO1);
+    void *const pixels = (bytes > 0u) ? malloc(bytes) : NULL;
+
+    s_menu_ready = (pixels != NULL) &&
+                   text_layer_init_in(&s_menu_layer, s_menu_term, pixels, bytes, RT_PIXEL_MONO1);
+    LOG(LOG_CAT_MAIN, s_menu_ready ? LOG_INFO : LOG_ERROR, "menu: layer %s, %u bytes",
+        s_menu_ready ? "made" : "NOT made (memory)", (unsigned)bytes);
+}
+
+/* The menu box over the terminal's picture: the box's cells copied from the menu layer. A cell
+   of the TDV font is 8 pixels across (text_layer.c, LED_CELL_W) times scale_x, whole bytes in
+   RT_PIXEL_MONO1. */
+static void draw_menu_box(void)
+{
+    int r0 = 0;
+    int r1 = 0;
+    int c0 = 0;
+    int c1 = 0;
+
+    text_layer_paint_menu(&s_menu_layer, &s_app);
+    if (!text_layer_box(&s_menu_layer, &r0, &r1, &c0, &c1))
+    {
+        return;
+    }
+    const RtSurface *const from = &s_menu_layer.surface;
+    const int cell_h = from->height / s_menu_layer.screen.rows;
+    const size_t cell_bytes = (size_t)s_menu_layer.look.scale_x; /* 8 pixels a byte */
+    const size_t first = (size_t)c0 * cell_bytes;
+    size_t count = ((size_t)(c1 - c0) + 1u) * cell_bytes;
+
+    count = ((first + count) <= s_surface.stride) ? count : 0u;
+    for (int y = r0 * cell_h; (y < ((r1 + 1) * cell_h)) && (y < s_surface.height) && (count > 0u);
+         y++)
+    {
+        memcpy((uint8_t *)s_surface.pixels + ((size_t)y * s_surface.stride) + first,
+               (const uint8_t *)from->pixels + ((size_t)y * from->stride) + first, count);
+    }
+}
+
+/* Draw what changed: the terminal, and the menu box over it while it is open. Opening, changing
+   or closing the box draws the whole terminal again, as the box was drawn over it. */
+static void paint(uint32_t now_ms)
+{
+    RtTerm *const term = s_app.session.term;
+    const bool menu_open = s_app.menu.open && s_menu_ready;
+    const bool menu_new = s_app.menu_changed || (menu_open != s_menu_shown);
+
+    if (s_app.model_changed)
+    {
+        s_app.model_changed = false;
+        memset(&s_screen, 0, sizeof s_screen);
+        memset(&s_painter, 0, sizeof s_painter);
+    }
+    if (menu_new)
+    {
+        memset(&s_painter, 0, sizeof s_painter);
+    }
+    s_app.menu_changed = false;
+    if (!rt_term_copy(term, &s_screen) && !menu_new)
+    {
+        return;
+    }
+    const RtLook look = rt_render_look(s_screen.model);
+    const RtPaint job = {.now_ms = now_ms};
+
+    if (menu_open)
+    {
+        memset(&s_painter, 0, sizeof s_painter); /* the box is drawn over the terminal each time */
+    }
+    (void)rt_render_paint(&s_painter, &s_screen, &look, &s_surface, &job);
+    if (menu_open)
+    {
+        draw_menu_box();
+    }
+    s_menu_shown = menu_open;
+}
+
+/* The status line of app.c in the band under the terminal. */
+static void paint_status(const HdmiTiming *timing)
+{
+    char text[APP_STATUS_MAX + 1u];
+    const int cols = (int)(s_surface.width / 8);
+
+    app_status(&s_app, s_screen.lamps, NULL, cols, text, sizeof text);
+    draw_band_text(timing, &s_surface, text);
+}
+
+/* The start text, in the terminal: version, video mode, and the report of a crash before. */
+static void hello(const HdmiTiming *timing)
+{
+    static char s_report[640];
+    char text[160];
+    RtTerm *const term = s_app.session.term;
+    const int n = snprintf(text, sizeof text,
+                           "\x1b[2J\x1b[H" PROGRAM " " APP_VERSION " (" APP_COMMIT ", "
+                           APP_BUILD_DATE ") on the Olimex RP2350pc\r\n"
+                           "%d x %d at %u Hz HDMI. F12: menu.\r\n",
+                           timing->width, timing->height, frame_hz(timing));
+
+    if ((n > 0) && ((size_t)n < sizeof text))
+    {
+        rt_term_feed(term, (const uint8_t *)text, (size_t)n);
+    }
+    if (fault_take_report(s_report, sizeof s_report))
+    {
+        rt_term_feed(term, (const uint8_t *)s_report, strlen(s_report));
+        LOG(LOG_CAT_FAULT, LOG_ERROR, "%s", s_report);
+    }
+}
+
+/* The line kept from the last run (the menu's last address), or the first line. A failure is
+   shown in the menu. */
+static void connect_line(void)
+{
+    RtConnAddress address;
+    char error[RT_CONN_TEXT_MAX + 1u] = "";
+    const char *const last = s_app.session.settings.last;
+    const bool use_last = (last[0] != '\0') &&
+                          (rt_conn_parse(last, RT_CONN_SERIAL, &address) == 0) &&
+                          (address.kind == RT_CONN_SERIAL);
+
+    if (!use_last && (rt_conn_parse(k_first_line, RT_CONN_SERIAL, &address) != 0))
+    {
+        return; /* k_first_line is fixed and parses: not reached */
+    }
+    if (app_connect(&s_app, &address, error, sizeof error) == 0)
+    {
+        s_app.menu.open = false; /* connected: the terminal, not the list of hosts */
+        s_app.menu_changed = true;
+        return;
+    }
+    menu_message(&s_app.menu, error);
+    LOG(LOG_CAT_LINE, LOG_ERROR, "line: not open: %s", error);
+}
+
+/* Start the program: settings from flash, the terminal, the menu's layer, the line. False when
+   the terminal could not be made. */
+static bool start_program(const HdmiTiming *timing)
+{
+    const AppOptions options = {0};
+    char error[RT_CONN_TEXT_MAX + 1u] = "";
+
+    if (app_start(&s_app, PROGRAM, &options, error, sizeof error) != 0)
+    {
+        LOG(LOG_CAT_MAIN, LOG_ERROR, "start: %s", error);
+        return false;
+    }
+    if (error[0] != '\0')
+    {
+        LOG(LOG_CAT_MAIN, LOG_WARN, "settings: %s", error); /* a bad line was left out */
+    }
+    /* The TDV 2200 look sizes the picture: make_surface takes the TDV cell for any model. */
+    const RtLook look = rt_render_look(RT_MODEL_TDV2200);
+
+    s_fits = make_surface(s_app.session.term, &look, timing, &s_surface);
+    make_menu_layer();
+    hello(timing);
+    return true;
+}
+
+#if RP2350PC_DEBUG
+/* The status every 2 seconds, in the log. */
+static void log_status(const HdmiTiming *timing, uint32_t now_ms, uint32_t longest_pass_us)
+{
+    static uint32_t s_last_frames;
+    static uint64_t s_last_us;
+    const uint64_t now_us = time_us_64();
+    const uint32_t frames = hdmi_frames();
+    const uint32_t fifo = hdmi_fifo_status();
+    const unsigned rate = (unsigned)(((uint64_t)(frames - s_last_frames) * 1000000000ull) /
+                                     ((now_us - s_last_us) + 1u));
+    RtConnStatus line;
+
+    session_status(&s_app.session, &line);
+    LOG(LOG_CAT_MAIN, LOG_DEBUG, "up %lu s; clk_sys %u Hz; picture %dx%d %s; menu %s",
+        (unsigned long)(now_ms / 1000u), (unsigned)clock_get_hz(clk_sys),
+        s_fits ? s_surface.width : 0, s_fits ? s_surface.height : 0,
+        s_fits ? "on HDMI" : "does not fit", s_app.menu.open ? "open" : "closed");
+    LOG(LOG_CAT_MAIN, LOG_DEBUG, "loop: slowest pass %lu us, log dropped %u bytes",
+        (unsigned long)longest_pass_us, debug_log_dropped());
+    LOG(LOG_CAT_LINE, LOG_DEBUG, "line: %s, %s, in %lu out %lu", line.text,
+        line.open ? "open" : "closed", (unsigned long)line.received, (unsigned long)line.sent);
+    LOG(LOG_CAT_HDMI, LOG_DEBUG,
+        "hdmi: %dx%d, %u frames/s (x1000), fifo stat 0x%08x (WOF %u), clk_hstx %u kHz, "
+        "hot plug %d",
+        timing->width, timing->height, rate, (unsigned)fifo,
+        ((fifo & HSTX_FIFO_STAT_WOF_BITS) != 0u) ? 1u : 0u,
+        (unsigned)frequency_count_khz(CLOCKS_FC0_SRC_VALUE_CLK_HSTX), gpio_get(21u) ? 1 : 0);
+#if RP2350PC_USB_KEYBOARD
+    LOG(LOG_CAT_USB, LOG_DEBUG, "usb: %d keyboard(s), stick %s", usb_keyboard_count(),
+        usb_storage_is_ready() ? "mounted" : "none");
 #endif
+    s_last_frames = frames;
+    s_last_us = now_us;
+}
+#endif
+
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+/* A screenshot asked for with Ctrl+Alt+S. */
+static void take_screenshot(const HdmiTiming *timing)
+{
+    char name[16];
+
+    if (!s_screenshot_wanted)
+    {
+        return;
+    }
+    s_screenshot_wanted = false;
+    if (screenshot_save(s_picture, timing->width, timing->height, (size_t)timing->width / 8u,
+                        SCREEN_GREEN, name, sizeof name) != 0)
+    {
+        LOG(LOG_CAT_STORE, LOG_WARN, "screenshot: not saved (stick in and FAT?)");
+    }
+}
+#endif
+
+/* USB: keyboards, the USB adapter and the stick. Held off after two restarts in a row from a
+   fault, a panic or a hang, so the report stays on the screen instead of the board restarting
+   again and again. Returns true when USB runs. */
+static bool start_usb(void)
+{
+#if RP2350PC_USB_KEYBOARD
+    if (fault_restarts() >= 2u)
+    {
+        static const char k_held[] = "USB NOT STARTED: two restarts in a row (see above). "
+                                     "Switch the power off and on to try again.\r\n";
+
+        rt_term_feed(s_app.session.term, (const uint8_t *)k_held, sizeof k_held - 1u);
+        LOG(LOG_CAT_USB, LOG_ERROR, "%s", k_held);
+        return false;
+    }
+    usb_keyboard_set_log(on_usb_line, &s_app);
+    usb_serial_set_log(on_usb_line, &s_app);
+    usb_keyboard_start(on_key, &s_app);
+    return true;
+#else
+    return false;
+#endif
+}
 
 int main(void)
 {
@@ -427,68 +521,20 @@ int main(void)
     gpio_init(21u);
     gpio_set_dir(21u, GPIO_IN);
 
-    const RtCallbacks callbacks = {.send = on_term_send};
-    RtTerm *const term = rt_term_init(s_term_memory, sizeof s_term_memory, RT_MODEL_TDV2200,
-                                      NULL, &callbacks);
-    const RtLook look = rt_render_look(RT_MODEL_TDV2200);
-    RtSurface surface;
-    bool fits = false;
+    const bool running = start_program(timing);
+    const bool usb_runs = running && start_usb();
 
-    if (term != NULL)
+    if (running)
     {
-        static char s_report[640];
-
-        char mode_line[80];
-        const int n = snprintf(mode_line, sizeof mode_line,
-                               "%d x %d at %u Hz HDMI from a 1-bit picture, %d x %d characters.\r\n",
-                               timing->width, timing->height, frame_hz(timing), rt_term_cols(term),
-                               rt_term_rows(term));
-
-        rt_term_feed(term, (const uint8_t *)k_hello, sizeof k_hello - 1u);
-        if ((n > 0) && ((size_t)n < sizeof mode_line))
-        {
-            rt_term_feed(term, (const uint8_t *)mode_line, (size_t)n);
-        }
-        rt_term_feed(term, (const uint8_t *)k_hello_rest, sizeof k_hello_rest - 1u);
-        if (fault_take_report(s_report, sizeof s_report))
-        {
-            rt_term_feed(term, (const uint8_t *)s_report, strlen(s_report));
-            LOG(LOG_CAT_FAULT, LOG_ERROR, "%s", s_report);
-        }
-        fits = make_surface(term, &look, timing, &surface);
+        connect_line();
     }
-#if RP2350PC_USB_KEYBOARD
-    /* After two restarts in a row from a fault, a panic or a hang, USB is left off so the
-       report stays on the screen instead of the board restarting again and again. */
-    const bool usb_held = fault_restarts() >= 2u;
-
-    if ((term != NULL) && usb_held)
-    {
-        static const char k_held[] = "USB NOT STARTED: two restarts in a row (see above). "
-                                     "Switch the power off and on to try again.\r\n";
-
-        rt_term_feed(term, (const uint8_t *)k_held, sizeof k_held - 1u);
-        LOG(LOG_CAT_USB, LOG_ERROR, "%s", k_held);
-    }
-    if ((term != NULL) && !usb_held)
-    {
-        usb_keyboard_set_log(on_usb_line, term);
-        usb_serial_set_log(on_usb_line, term);
-        usb_keyboard_start(on_key, term);
-        line_open(term);
-    }
-#else
-    if (term != NULL)
-    {
-        line_open(term);
-    }
-#endif
     /* Fast blink: no terminal or no room on the screen; slow blink: running. */
-    const uint32_t half_ms = ((term == NULL) || !fits) ? 100u : 500u;
+    const uint32_t half_ms = (!running || !s_fits) ? 100u : 500u;
     uint32_t next_blink_ms = 0u;
     uint32_t next_paint_ms = 0u;
+    uint32_t next_status_ms = 0u;
 #if RP2350PC_DEBUG
-    uint32_t next_status_ms = 2000u;
+    uint32_t next_log_ms = 2000u;
     uint64_t pass_start_us = time_us_64();
     uint32_t longest_pass_us = 0u; /* the slowest loop pass since the last status: near the
                                       watchdog's 2 s is a hang about to happen */
@@ -516,29 +562,22 @@ int main(void)
         pass_start_us = pass_now_us;
 #endif
 #if RP2350PC_USB_KEYBOARD
-        if (!usb_held)
+        if (usb_runs)
         {
             usb_keyboard_poll();
 #if RP2350PC_DEBUG
             usb_storage_poll();
-            if (s_screenshot_wanted && fits)
-            {
-                char name[16];
-
-                s_screenshot_wanted = false;
-                if (screenshot_save(s_picture, timing->width, timing->height,
-                                    (size_t)timing->width / 8u, SCREEN_GREEN, name,
-                                    sizeof name) != 0)
-                {
-                    LOG(LOG_CAT_STORE, LOG_WARN, "screenshot: not saved (stick in and FAT?)");
-                }
-            }
+            take_screenshot(timing);
 #endif
         }
+#else
+        (void)usb_runs;
 #endif
-        if (term != NULL)
+        if (running)
         {
-            line_poll(term);
+            take_keys();
+            app_tick(&s_app, now_ms);
+            s_app.quit = false; /* the board has nothing to go back to: Quit does nothing */
         }
 #if RP2350PC_DEBUG
         debug_log_poll(now_ms);
@@ -548,15 +587,15 @@ int main(void)
             ran_ok = true;
             fault_running_ok(); /* 10 s without trouble */
         }
-        if (fits && (now_ms >= next_paint_ms))
+        if (running && s_fits && (now_ms >= next_paint_ms))
         {
             next_paint_ms = now_ms + 20u; /* a copy of the screen at most 50 times a second */
-            if (rt_term_copy(term, &s_screen))
-            {
-                const RtPaint job = {.now_ms = now_ms};
-
-                (void)rt_render_paint(&s_painter, &s_screen, &look, &surface, &job);
-            }
+            paint(now_ms);
+        }
+        if (running && s_fits && (now_ms >= next_status_ms))
+        {
+            next_status_ms = now_ms + 250u; /* the tx and rx lamps go out on time */
+            paint_status(timing);
         }
         if (now_ms >= next_blink_ms)
         {
@@ -565,56 +604,11 @@ int main(void)
             gpio_put(PICO_DEFAULT_LED_PIN, led);
         }
 #if RP2350PC_DEBUG
-        if (now_ms >= next_status_ms)
+        if (running && (now_ms >= next_log_ms))
         {
-            next_status_ms = now_ms + 2000u;
-            static uint32_t s_last_frames;
-            static uint64_t s_last_us;
-            const uint64_t now_us = time_us_64();
-            const uint32_t frames = hdmi_frames();
-            const uint32_t fifo = hdmi_fifo_status();
-            const unsigned rate = (unsigned)(((uint64_t)(frames - s_last_frames) * 1000000000ull) /
-                                             ((now_us - s_last_us) + 1u));
-
-            LOG(LOG_CAT_MAIN, LOG_DEBUG,
-                "terminal %u bytes needed, %u given: %s; clk_sys %u Hz; picture %dx%d %s",
-                (unsigned)rt_term_size(), (unsigned)sizeof s_term_memory,
-                (term != NULL) ? "running" : "too small", (unsigned)clock_get_hz(clk_sys),
-                fits ? surface.width : 0, fits ? surface.height : 0,
-                fits ? "on HDMI" : "does not fit");
-            LOG(LOG_CAT_MAIN, LOG_DEBUG, "loop: slowest pass %lu us, log dropped %u bytes",
-                (unsigned long)longest_pass_us, debug_log_dropped());
+            next_log_ms = now_ms + 2000u;
+            log_status(timing, now_ms, longest_pass_us);
             longest_pass_us = 0u;
-            LOG(LOG_CAT_HDMI, LOG_DEBUG,
-                "hdmi: %dx%d, %u frames/s (x1000), fifo stat 0x%08x (WOF %u)", timing->width,
-                timing->height, rate, (unsigned)fifo,
-                ((fifo & HSTX_FIFO_STAT_WOF_BITS) != 0u) ? 1u : 0u);
-#if RP2350PC_USB_KEYBOARD
-            if (fits)
-            {
-                char band[96];
-                uint32_t in = 0u;
-                uint32_t out = 0u;
-
-                usb_serial_counts(&in, &out);
-                (void)snprintf(band, sizeof band,
-                               "adapter %s  in %lu  out %lu  keyboards %d  frames/s %u  up %lu s",
-                               usb_serial_is_open() ? "open" : "none", (unsigned long)in,
-                               (unsigned long)out, usb_keyboard_count(), rate / 1000u,
-                               (unsigned long)(now_ms / 1000u)); /* a cut line is still useful */
-                draw_band_text(timing, &surface, band);
-            }
-            LOG(LOG_CAT_USB, LOG_DEBUG, "usb: %d keyboard(s), serial adapter %s, stick %s",
-                usb_keyboard_count(), usb_serial_is_open() ? "open" : "none",
-                usb_storage_is_ready() ? "mounted" : "none");
-#endif
-            s_last_frames = frames;
-            s_last_us = now_us;
-            /* clk_hstx measured by the frequency counter, not the SDK's own note of it. */
-            LOG(LOG_CAT_HDMI, LOG_DEBUG,
-                "hdmi: frames %u, clk_hstx measured %u kHz, hot plug GPIO21 %d", (unsigned)frames,
-                (unsigned)frequency_count_khz(CLOCKS_FC0_SRC_VALUE_CLK_HSTX),
-                gpio_get(21u) ? 1 : 0);
         }
 #endif
     }

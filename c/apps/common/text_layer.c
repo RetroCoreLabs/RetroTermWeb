@@ -146,10 +146,51 @@ void text_layer_paint(TextLayer *layer, const char *text, size_t length)
     (void)rt_render_paint(&layer->painter, &layer->screen, &layer->look, &layer->surface, NULL);
 }
 
+/* Is a cell part of the menu box? The box has a background of its own or is in reverse; the
+   rest of the layer has the default background. */
+static bool is_box_cell(const RtCell *cell)
+{
+    return (cell->bg != 0u) || ((cell->attrs & RT_ATTR_REVERSE) != 0u);
+}
+
+bool text_layer_box(const TextLayer *layer, int *first_row, int *last_row, int *first_col,
+                    int *last_col)
+{
+    bool found = false;
+
+    if ((layer == NULL) || (first_row == NULL) || (last_row == NULL) || (first_col == NULL) ||
+        (last_col == NULL))
+    {
+        return false;
+    }
+    for (int row = 0; row < layer->screen.rows; row++)
+    {
+        for (int col = 0; col < layer->screen.cols; col++)
+        {
+            if (!is_box_cell(&layer->screen.cells[row][col]))
+            {
+                continue;
+            }
+            *first_row = found ? ((row < *first_row) ? row : *first_row) : row;
+            *last_row = found ? ((row > *last_row) ? row : *last_row) : row;
+            *first_col = found ? ((col < *first_col) ? col : *first_col) : col;
+            *last_col = found ? ((col > *last_col) ? col : *last_col) : col;
+            found = true;
+        }
+    }
+    return found;
+}
+
 /* The menu layer shows only the box: every cell with the default background and no inverse is
-   made clear, so that the screen of the terminal shows through it. */
+   made clear, so that the screen of the terminal shows through it. Only a picture of 4-byte
+   pixels has a clear (alpha); a packed picture (the RP2350pc's RT_PIXEL_MONO1) is left as it
+   is, and its window copies the box alone (text_layer_box). */
 void text_layer_clear_around_box(TextLayer *layer)
 {
+    if (layer->surface.format != RT_PIXEL_ARGB32)
+    {
+        return;
+    }
     const int cell_w = 8 * layer->look.scale_x;
     const int cell_h = layer->surface.height / layer->screen.rows;
 
@@ -159,7 +200,7 @@ void text_layer_clear_around_box(TextLayer *layer)
         {
             const RtCell *cell = &layer->screen.cells[row][col];
 
-            if ((cell->bg != 0u) || ((cell->attrs & RT_ATTR_REVERSE) != 0u))
+            if (is_box_cell(cell))
             {
                 continue;
             }

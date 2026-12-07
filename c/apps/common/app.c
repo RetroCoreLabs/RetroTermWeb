@@ -584,14 +584,15 @@ static void fill_stats(App *app)
                    (unsigned long long)(session->sent_before + status.sent),
                    (unsigned long long)(session->received_before + status.received));
     stat_row(app, "All connections", value);
-    (void)snprintf(value, sizeof value, "%u", session->connects);
+    (void)snprintf(value, sizeof value, "%lu", (unsigned long)session->connects);
     stat_row(app, "Connections opened", value);
-    (void)snprintf(value, sizeof value, "%u", session->keys);
+    (void)snprintf(value, sizeof value, "%lu", (unsigned long)session->keys);
     stat_row(app, "Keys sent", value);
-    (void)snprintf(value, sizeof value, "%u", session->breaks);
+    (void)snprintf(value, sizeof value, "%lu", (unsigned long)session->breaks);
     stat_row(app, "Breaks sent", value);
+    /* uint32_t is unsigned long on the RP2350pc's compiler: %lu with a cast is right on both. */
     /* Counted by the terminal since it was made (or since the emulation was switched). */
-    (void)snprintf(value, sizeof value, "%u", rt_term_unhandled(session->term));
+    (void)snprintf(value, sizeof value, "%lu", (unsigned long)rt_term_unhandled(session->term));
     stat_row(app, "Sequences not carried out", value);
     if (app_host_mcp_port(app) != 0)
     {

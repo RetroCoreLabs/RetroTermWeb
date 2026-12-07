@@ -480,7 +480,8 @@ static void form_item_text(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ROW_HOST:
     case ROW_DEVICE:
-        (void)snprintf(text, cap, "%-17s : %s", k_labels[row], form->host);
+        /* at most 100 characters of the host, as rt_conn_describe: the row fits its text */
+        (void)snprintf(text, cap, "%-17s : %.*s", k_labels[row], 100, form->host);
         break;
     case ROW_PORT:
         (void)snprintf(text, cap, "%-17s : %d", k_labels[row], form->port);

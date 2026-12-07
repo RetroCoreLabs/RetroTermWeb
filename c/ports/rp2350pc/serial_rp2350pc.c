@@ -35,6 +35,29 @@ typedef enum
 
 static LineKind s_kind; /* the line open now; its value is the RtLine's line */
 
+#if RP2350PC_DEBUG
+/* The bytes of the line in hex, at most 16 of each piece, when the line category traces
+   (Ctrl+Alt+T). Here, as every byte in and out of the board's lines passes these functions. */
+static void trace_line(const char *way, const uint8_t *bytes, size_t length)
+{
+    char hex[16u * 3u + 1u];
+    size_t used = 0u;
+
+    if ((length == 0u) || !debug_log_is_enabled(LOG_CAT_LINE, LOG_TRACE))
+    {
+        return;
+    }
+    for (size_t i = 0u; (i < length) && (i < 16u); i++)
+    {
+        (void)snprintf(&hex[used], sizeof hex - used, "%02X ", (unsigned)bytes[i]);
+        used += 3u;
+    }
+    hex[used] = '\0';
+    LOG(LOG_CAT_LINE, LOG_TRACE, "line %s %u bytes: %s%s", way, (unsigned)length, hex,
+        (length > 16u) ? "..." : "");
+}
+#endif
+
 /* Count of bytes a full send buffer dropped. */
 static void note_dropped(size_t asked, size_t taken)
 {
@@ -47,23 +70,34 @@ static void note_dropped(size_t asked, size_t taken)
 
 static int line_read(void *line, uint8_t *data, size_t cap)
 {
+    size_t got = 0u;
+
     (void)line;
     switch (s_kind)
     {
 #if RP2350PC_USB_KEYBOARD
     case LINE_USB:
-        return (int)usb_serial_read(data, cap);
+        got = usb_serial_read(data, cap);
+        break;
 #endif
     case LINE_UART1:
-        return (int)uart_line_read(data, cap);
+        got = uart_line_read(data, cap);
+        break;
     default:
         return RT_CONN_E_CLOSED;
     }
+#if RP2350PC_DEBUG
+    trace_line("in", data, got);
+#endif
+    return (int)got;
 }
 
 static int line_write(void *line, const uint8_t *data, size_t length)
 {
     (void)line;
+#if RP2350PC_DEBUG
+    trace_line("out", data, length);
+#endif
     switch (s_kind)
     {
 #if RP2350PC_USB_KEYBOARD

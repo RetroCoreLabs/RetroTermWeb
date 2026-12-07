@@ -99,10 +99,24 @@ void text_layer_paint(TextLayer *layer, const char *text, size_t length);
 
 /**
  * @brief Make every cell with the default background and no inverse clear (alpha 0), so that
- *        only the menu box shows and the terminal screen shows through around it.
+ *        only the menu box shows and the terminal screen shows through around it. Only a
+ *        picture of RT_PIXEL_ARGB32 has a clear; any other is left as it is.
  * @param layer The layer.
  */
 void text_layer_clear_around_box(TextLayer *layer);
+
+/**
+ * @brief The cells of the menu box in the layer's last paint: the rows and columns from the
+ *        first to the last cell that has a background of its own or is in reverse.
+ * @param layer     The menu's layer, after text_layer_paint_menu.
+ * @param first_row Set, from 0.
+ * @param last_row  Set.
+ * @param first_col Set, from 0.
+ * @param last_col  Set.
+ * @return true, or false when there is no box (the menu is closed) or for a NULL pointer.
+ */
+bool text_layer_box(const TextLayer *layer, int *first_row, int *last_row, int *first_col,
+                    int *last_col);
 
 /**
  * @brief The button at a column of the second row of the status bar.

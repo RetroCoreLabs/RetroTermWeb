@@ -1,0 +1,85 @@
+/*
+ * app_host_rp2350pc.c - app_host.h for the RP2350pc board: the settings as the text of
+ * settings_write (the same "name = value" lines as ndterm.ini on the PC), kept in flash
+ * (flash_store.c). No files, so no --feed; no network, so no MCP server.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ */
+#include "app_host.h"
+
+#include <stdio.h>
+
+#include "debug_log.h"
+#include "flash_store.h"
+
+/* The settings text, out of the stack (SETTINGS_TEXT_MAX is 8 KB). */
+static char s_text[SETTINGS_TEXT_MAX + 1u];
+
+_Static_assert(SETTINGS_TEXT_MAX <= FLASH_STORE_TEXT_MAX, "the settings fit the flash area");
+
+void app_host_settings_load(App *app, AppSettings *settings, char *error, size_t cap)
+{
+    const int length = flash_store_load(s_text, sizeof s_text);
+
+    (void)snprintf(app->settings_file, sizeof app->settings_file, "flash");
+    if (length < 0)
+    {
+        (void)snprintf(error, cap, "the settings in flash are too long: not read");
+        return;
+    }
+    if (length == 0)
+    {
+        return; /* nothing kept yet: the defaults stay */
+    }
+    /* bad lines left out, and named in error */
+    (void)settings_parse(settings, s_text, "flash", error, cap);
+    LOG(LOG_CAT_MAIN, LOG_INFO, "settings: %d bytes read from flash", length);
+}
+
+int app_host_settings_save(App *app, const AppSettings *settings)
+{
+    (void)app;
+    const int length = settings_write(settings, s_text, sizeof s_text);
+
+    if ((length < 0) || (flash_store_save(s_text, (size_t)length) != 0))
+    {
+        LOG(LOG_CAT_MAIN, LOG_ERROR, "settings: not kept in flash");
+        return -1;
+    }
+    LOG(LOG_CAT_MAIN, LOG_INFO, "settings: kept in flash, %d bytes", length);
+    return 0;
+}
+
+int app_host_feed(App *app, const char *path, char *error, size_t cap)
+{
+    (void)app;
+    (void)snprintf(error, cap, "--feed %s: the board has no files", path);
+    return -1;
+}
+
+int app_host_start(App *app, const AppOptions *options, char *error, size_t cap)
+{
+    (void)app;
+    (void)options;
+    (void)error;
+    (void)cap;
+    return 0; /* nothing besides the terminal: no MCP server without a network */
+}
+
+void app_host_poll(App *app, uint64_t now_ms)
+{
+    (void)app;
+    (void)now_ms;
+}
+
+int app_host_mcp_port(const App *app)
+{
+    (void)app;
+    return 0;
+}
+
+void app_host_stop(App *app)
+{
+    (void)app;
+}
