@@ -1,0 +1,346 @@
+/*
+ * usb_storage.c - a USB stick as files (usb_storage.h): FatFs's disk functions (diskio.h) on
+ * TinyUSB's mass storage host driver (src/class/msc/msc_host.h, TinyUSB at tinyusb-version.txt).
+ * Debug build only.
+ *
+ * TinyUSB reads the stick's size (READ CAPACITY) before it calls tuh_msc_mount_cb (msc_host.c,
+ * config_read_capacity_complete), so the block count and size are known there. The callback
+ * only notes the stick: mounting reads the stick, which needs tuh_task, and tuh_task must not be
+ * run from inside one of its own callbacks. usb_storage_poll mounts it from the main loop.
+ *
+ * A read or write starts the transfer and runs tuh_task until its callback comes. Other USB
+ * devices are served meanwhile: their callbacks only note what came (keys, line bytes, log
+ * lines), they never call back in here. The wait has a time limit, unlike the copies in the
+ * projects looked at (reload-emulator's msc_app.c, rp2350-modules' msc_handler.c, which wait
+ * for ever and never check the result): a stick that stops answering is given up until it is
+ * plugged in again, and the watchdog is fed during the wait so a slow stick is not a hang.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ */
+#include "usb_storage.h"
+
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "ff.h"
+#include "diskio.h"
+#include "hardware/watchdog.h"
+#include "pico/time.h"
+#include "tusb.h"
+
+#include "debug_log.h"
+
+#define SECTOR_BYTES 512u
+#define LUN          0u /* the first unit: a stick has one */
+/* A transfer that takes longer is taken as a dead stick. A choice, not measured: a slow stick
+   writes a few hundred KB a second, a 512-byte sector in well under this. */
+#define TRANSFER_MS 1500u
+
+typedef enum
+{
+    STICK_NONE,    /* nothing plugged in */
+    STICK_CAME,    /* plugged in; usb_storage_poll mounts it */
+    STICK_READY,   /* mounted */
+    STICK_FAILED   /* did not mount, or stopped answering: waits to be plugged in again */
+} StickState;
+
+static StickState s_state;
+static uint8_t s_address;
+static FATFS s_fs;
+static FIL s_file;
+static bool s_file_open;
+static bool s_busy;            /* inside a file call: no second one */
+static volatile bool s_done;   /* the transfer's callback came */
+static bool s_transfer_ok;
+
+void tuh_msc_mount_cb(uint8_t address)
+{
+    if (s_state != STICK_NONE)
+    {
+        LOG(LOG_CAT_STORE, LOG_WARN, "stick: device %u ignored, one stick at a time",
+            (unsigned)address);
+        return;
+    }
+    s_address = address;
+    s_state = STICK_CAME;
+    LOG(LOG_CAT_STORE, LOG_INFO, "stick: device %u came, %lu blocks of %lu bytes",
+        (unsigned)address, (unsigned long)tuh_msc_get_block_count(address, LUN),
+        (unsigned long)tuh_msc_get_block_size(address, LUN));
+}
+
+void tuh_msc_umount_cb(uint8_t address)
+{
+    if ((s_state == STICK_NONE) || (address != s_address))
+    {
+        return;
+    }
+    s_state = STICK_NONE;
+    s_file_open = false; /* the FIL is dead with the stick; nothing to close */
+    LOG(LOG_CAT_STORE, LOG_INFO, "stick: device %u went", (unsigned)address);
+}
+
+/* A transfer of tuh_msc_read10 or tuh_msc_write10 is over. */
+static bool on_transfer_done(uint8_t address, const tuh_msc_complete_data_t *data)
+{
+    (void)address;
+    s_transfer_ok = (data->csw != NULL) && (data->csw->status == MSC_CSW_STATUS_PASSED);
+    s_done = true;
+    return true;
+}
+
+/* Run USB until the transfer is over, the stick goes, or the time is up. */
+static DRESULT wait_transfer(void)
+{
+    const uint32_t start_ms = to_ms_since_boot(get_absolute_time());
+
+    while (!s_done)
+    {
+        if (s_state == STICK_NONE)
+        {
+            return RES_NOTRDY; /* pulled out during the transfer */
+        }
+        if ((to_ms_since_boot(get_absolute_time()) - start_ms) > TRANSFER_MS)
+        {
+            s_state = STICK_FAILED;
+            LOG(LOG_CAT_STORE, LOG_ERROR, "stick: no answer in %u ms, given up until replugged",
+                TRANSFER_MS);
+            return RES_ERROR;
+        }
+        tuh_task();
+        watchdog_update();
+    }
+    return s_transfer_ok ? RES_OK : RES_ERROR;
+}
+
+static bool is_usable(void)
+{
+    return (s_state == STICK_CAME) || (s_state == STICK_READY);
+}
+
+DSTATUS disk_status(BYTE drive)
+{
+    return ((drive == 0u) && is_usable()) ? 0u : STA_NOINIT;
+}
+
+DSTATUS disk_initialize(BYTE drive)
+{
+    return disk_status(drive); /* TinyUSB has set the stick up before tuh_msc_mount_cb */
+}
+
+/* Sectors in steps of at most 0xFFFF: tuh_msc_read10 and tuh_msc_write10 take a uint16_t count
+   (msc_host.h). */
+static DRESULT transfer(bool write, BYTE *buffer, LBA_t sector, UINT count)
+{
+    while (count > 0u)
+    {
+        const uint16_t step = (count > 0xFFFFu) ? 0xFFFFu : (uint16_t)count;
+        bool started = false;
+
+        s_done = false;
+        if (write)
+        {
+            started = tuh_msc_write10(s_address, LUN, buffer, sector, step, on_transfer_done, 0u);
+        }
+        else
+        {
+            started = tuh_msc_read10(s_address, LUN, buffer, sector, step, on_transfer_done, 0u);
+        }
+        if (!started)
+        {
+            return RES_ERROR;
+        }
+        const DRESULT result = wait_transfer();
+
+        if (result != RES_OK)
+        {
+            LOG(LOG_CAT_STORE, LOG_ERROR, "stick: %s of %u sectors at %lu failed",
+                write ? "write" : "read", (unsigned)step, (unsigned long)sector);
+            return result;
+        }
+        buffer += (size_t)step * SECTOR_BYTES;
+        sector += step;
+        count -= step;
+    }
+    return RES_OK;
+}
+
+DRESULT disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count)
+{
+    if ((drive != 0u) || !is_usable())
+    {
+        return RES_NOTRDY;
+    }
+    return transfer(false, buffer, sector, count);
+}
+
+DRESULT disk_write(BYTE drive, const BYTE *buffer, LBA_t sector, UINT count)
+{
+    if ((drive != 0u) || !is_usable())
+    {
+        return RES_NOTRDY;
+    }
+    /* tuh_msc_write10 takes a const buffer; transfer() is shared with reading. */
+    return transfer(true, (BYTE *)(uintptr_t)buffer, sector, count);
+}
+
+DRESULT disk_ioctl(BYTE drive, BYTE command, void *buffer)
+{
+    if ((drive != 0u) || !is_usable())
+    {
+        return RES_NOTRDY;
+    }
+    switch (command)
+    {
+    case CTRL_SYNC:
+        return RES_OK; /* every write has finished before disk_write returns */
+    case GET_SECTOR_COUNT:
+        *(LBA_t *)buffer = (LBA_t)tuh_msc_get_block_count(s_address, LUN);
+        return RES_OK;
+    case GET_SECTOR_SIZE:
+        *(WORD *)buffer = (WORD)SECTOR_BYTES;
+        return RES_OK;
+    case GET_BLOCK_SIZE:
+        *(DWORD *)buffer = 1u; /* erase block not known */
+        return RES_OK;
+    default:
+        return RES_PARERR;
+    }
+}
+
+void usb_storage_poll(void)
+{
+    if ((s_state != STICK_CAME) || s_busy)
+    {
+        return;
+    }
+    if (tuh_msc_get_block_size(s_address, LUN) != SECTOR_BYTES)
+    {
+        s_state = STICK_FAILED;
+        LOG(LOG_CAT_STORE, LOG_ERROR, "stick: blocks of %lu bytes, only %u can be used",
+            (unsigned long)tuh_msc_get_block_size(s_address, LUN), SECTOR_BYTES);
+        return;
+    }
+    s_busy = true;
+    const FRESULT result = f_mount(&s_fs, "", 1u);
+
+    s_busy = false;
+    if (result != FR_OK)
+    {
+        if (s_state == STICK_CAME)
+        {
+            s_state = STICK_FAILED;
+        }
+        /* FR_NO_FILESYSTEM (13): not FAT, e.g. exFAT or NTFS (ffconf.h). */
+        LOG(LOG_CAT_STORE, LOG_ERROR, "stick: not mounted, FatFs result %d (13 = not FAT12/16/32)",
+            (int)result);
+        return;
+    }
+    if (s_state == STICK_CAME)
+    {
+        s_state = STICK_READY;
+        LOG(LOG_CAT_STORE, LOG_INFO, "stick: mounted");
+    }
+}
+
+bool usb_storage_is_ready(void)
+{
+    return s_state == STICK_READY;
+}
+
+/* A FatFs result as 0 or -1, logged when it failed. */
+static int checked(FRESULT result, const char *what, const char *name)
+{
+    if (result == FR_OK)
+    {
+        return 0;
+    }
+    LOG(LOG_CAT_STORE, LOG_ERROR, "stick: %s %s failed, FatFs result %d", what, name, (int)result);
+    return -1;
+}
+
+int usb_storage_append(const char *name, const void *data, size_t length)
+{
+    FIL file;
+    UINT written = 0u;
+
+    if ((name == NULL) || (data == NULL) || !usb_storage_is_ready() || s_busy)
+    {
+        return -1;
+    }
+    s_busy = true;
+    int result = checked(f_open(&file, name, FA_WRITE | FA_OPEN_APPEND), "open", name);
+
+    if (result == 0)
+    {
+        result = checked(f_write(&file, data, (UINT)length, &written), "write", name);
+        if ((result == 0) && (written != (UINT)length))
+        {
+            result = checked(FR_DENIED, "write (stick full?)", name);
+        }
+        const int closed = checked(f_close(&file), "close", name);
+
+        result = (result == 0) ? closed : result;
+    }
+    s_busy = false;
+    return result;
+}
+
+int usb_storage_create_numbered(const char *stem, const char *ext, char *name, size_t cap)
+{
+    if ((stem == NULL) || (ext == NULL) || (name == NULL) || (strlen(stem) > 4u) ||
+        (strlen(ext) > 3u) || (cap < 13u) || !usb_storage_is_ready() || s_busy || s_file_open)
+    {
+        return -1;
+    }
+    s_busy = true;
+    FRESULT result = FR_EXIST;
+
+    /* The first free number. A linear search: a few hundred files at most on a debug stick. */
+    for (unsigned n = 1u; (n <= 9999u) && (result == FR_EXIST) && usb_storage_is_ready(); n++)
+    {
+        (void)snprintf(name, cap, "%s%04u.%s", stem, n, ext); /* fits: 4 + 4 + 1 + 3 + 1 */
+        result = f_open(&s_file, name, FA_WRITE | FA_CREATE_NEW);
+    }
+    s_busy = false;
+    if (checked(result, "create", name) != 0)
+    {
+        return -1;
+    }
+    s_file_open = true;
+    return 0;
+}
+
+int usb_storage_write(const void *data, size_t length)
+{
+    UINT written = 0u;
+
+    if ((data == NULL) || !s_file_open || s_busy || !usb_storage_is_ready())
+    {
+        return -1;
+    }
+    s_busy = true;
+    int result = checked(f_write(&s_file, data, (UINT)length, &written), "write", "file");
+
+    if ((result == 0) && (written != (UINT)length))
+    {
+        result = checked(FR_DENIED, "write (stick full?)", "file");
+    }
+    s_busy = false;
+    return result;
+}
+
+int usb_storage_close(void)
+{
+    if (!s_file_open || s_busy)
+    {
+        return -1;
+    }
+    s_busy = true;
+    s_file_open = false;
+    const int result = checked(f_close(&s_file), "close", "file");
+
+    s_busy = false;
+    return result;
+}

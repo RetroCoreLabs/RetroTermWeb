@@ -1,6 +1,7 @@
 /*
  * tusb_config.h - TinyUSB settings of the RP2350pc build, keyboard mode: USB host through the
- * board's FE1.1s hub (c/docs/rp2350pc/hardware.md, "USB") for keyboards and USB serial adapters.
+ * board's FE1.1s hub (c/docs/rp2350pc/hardware.md, "USB") for keyboards and USB serial adapters,
+ * and in the debug build a USB stick.
  * Made after TinyUSB's
  * examples/host/hid_controller/src/tusb_config.h.
  *
@@ -17,7 +18,9 @@
 #ifndef CFG_TUSB_OS /* the pico-sdk sets it on the command line */
 #define CFG_TUSB_OS          OPT_OS_NONE
 #endif
-#define CFG_TUSB_DEBUG       0
+/* CFG_TUSB_DEBUG is not set here: TinyUSB puts it on the compiler command line from the CMake
+ * variable LOG (hw/bsp/rp2040/family.cmake), which CMakeLists.txt sets from RP2350PC_TUSB_DEBUG
+ * in the debug build and to 0 otherwise. */
 #define CFG_TUH_MEM_SECTION
 #define CFG_TUH_MEM_ALIGN    __attribute__((aligned(4)))
 
@@ -37,7 +40,12 @@
 #define CFG_TUH_CDC_CH34X    1
 #define CFG_TUH_CDC_PL2303   1
 #define CFG_TUH_HID          8 /* a keyboard can have 2 to 4 HID interfaces */
+/* A USB stick for the log and screenshots (usb_storage.c): debug build only. */
+#if RP2350PC_DEBUG
+#define CFG_TUH_MSC          1
+#else
 #define CFG_TUH_MSC          0
+#endif
 #define CFG_TUH_VENDOR       0
 #define CFG_TUH_HID_EP_BUFSIZE 64
 

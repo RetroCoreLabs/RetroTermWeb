@@ -1,0 +1,218 @@
+/*
+ * debug_log.c - the log of the RP2350pc debug build (debug_log.h). Built only with the CMake
+ * option RP2350PC_DEBUG.
+ *
+ * The lines not yet written to the stick are in a ring in RAM that a restart does not clear
+ * (__uninitialized_ram, pico-sdk pico/platform/sections.h, as fault.c uses it). A check word
+ * over the ring's numbers tells whether the ring is from this program and was not cut in the
+ * middle of a write: RAM holds anything after power on, and a crash can come in the middle of
+ * debug_log_write. So the last lines before a crash or a watchdog restart reach LOG.TXT when the
+ * board is back and a stick is in.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ */
+#include "debug_log.h"
+
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "pico.h"
+#include "pico/time.h"
+
+#if RP2350PC_USB_KEYBOARD
+#include "usb_storage.h"
+#endif
+
+#define RING_MAGIC 0x4C4F4752u /* "LOGR" */
+#define RING_BYTES (8u * 1024u)
+#define LINE_BYTES 160u
+/* The stick is written at most this often: each write opens, extends and closes LOG.TXT, and
+   USB runs only for the stick while it does (usb_storage.c). */
+#define FLUSH_MS 500u
+
+/* Oldest byte not yet on the stick at start, used bytes after it (wrapping at RING_BYTES). */
+typedef struct
+{
+    uint32_t magic;
+    uint32_t start;
+    uint32_t used;
+    uint32_t dropped;
+    uint32_t check;
+    char data[RING_BYTES];
+} Ring;
+
+static Ring __uninitialized_ram(s_ring);
+static uint8_t s_level[LOG_CAT_COUNT];
+static bool s_flushing; /* the ring's bytes are being written: new lines must not overwrite */
+static unsigned s_next_flush_ms;
+
+static const char *const k_category_names[LOG_CAT_COUNT] = {
+    [LOG_CAT_MAIN] = "main", [LOG_CAT_FAULT] = "fault", [LOG_CAT_USB] = "usb",
+    [LOG_CAT_LINE] = "line", [LOG_CAT_KEY] = "key",     [LOG_CAT_STORE] = "store",
+    [LOG_CAT_HDMI] = "hdmi",
+};
+static const char k_level_letters[] = "EWIDT"; /* LOG_ERROR .. LOG_TRACE */
+
+static uint32_t check_of(const Ring *ring)
+{
+    return ring->magic ^ ring->start ^ (ring->used << 1u) ^ (ring->dropped << 2u) ^ 0xA5A5A5A5u;
+}
+
+static bool ring_is_valid(const Ring *ring)
+{
+    return (ring->magic == RING_MAGIC) && (ring->start < RING_BYTES) &&
+           (ring->used <= RING_BYTES) && (ring->check == check_of(ring));
+}
+
+/* Into the ring. Full: while the ring is being written to the stick the new bytes are dropped
+   (the bytes being written must stay), otherwise the oldest are. */
+static void ring_put(const char *text, size_t length)
+{
+    if (length > RING_BYTES)
+    {
+        return;
+    }
+    const uint32_t free_bytes = RING_BYTES - s_ring.used;
+
+    if (length > free_bytes)
+    {
+        if (s_flushing)
+        {
+            s_ring.dropped += (uint32_t)length;
+            s_ring.check = check_of(&s_ring);
+            return;
+        }
+        const uint32_t lose = (uint32_t)length - free_bytes;
+
+        s_ring.start = (s_ring.start + lose) % RING_BYTES;
+        s_ring.used -= lose;
+        s_ring.dropped += lose;
+    }
+    for (size_t i = 0u; i < length; i++)
+    {
+        s_ring.data[(s_ring.start + s_ring.used + (uint32_t)i) % RING_BYTES] = text[i];
+    }
+    s_ring.used += (uint32_t)length;
+    s_ring.check = check_of(&s_ring);
+}
+
+#if RP2350PC_USB_KEYBOARD
+/* The oldest bytes are on the stick now. While writing, new lines only drop themselves
+   (ring_put), so start and used still describe the bytes that were written. */
+static void ring_drop_written(uint32_t length)
+{
+    s_ring.start = (s_ring.start + length) % RING_BYTES;
+    s_ring.used -= length;
+    s_ring.check = check_of(&s_ring);
+}
+#endif
+
+void debug_log_init(void)
+{
+    const bool kept = ring_is_valid(&s_ring);
+
+    if (!kept)
+    {
+        memset(&s_ring, 0, sizeof s_ring);
+        s_ring.magic = RING_MAGIC;
+        s_ring.check = check_of(&s_ring);
+    }
+    debug_log_set_level(LOG_CAT_COUNT, LOG_DEBUG);
+    if (kept && (s_ring.used > 0u))
+    {
+        LOG(LOG_CAT_MAIN, LOG_INFO, "log: %u bytes above are from before the restart",
+            (unsigned)s_ring.used);
+    }
+    LOG(LOG_CAT_MAIN, LOG_INFO, "log: start");
+}
+
+bool debug_log_is_enabled(LogCategory category, LogLevel level)
+{
+    return ((unsigned)category < (unsigned)LOG_CAT_COUNT) &&
+           ((unsigned)level <= (unsigned)s_level[category]);
+}
+
+void debug_log_set_level(LogCategory category, LogLevel level)
+{
+    for (unsigned c = 0u; c < (unsigned)LOG_CAT_COUNT; c++)
+    {
+        if ((category == LOG_CAT_COUNT) || (c == (unsigned)category))
+        {
+            s_level[c] = (uint8_t)level;
+        }
+    }
+}
+
+LogLevel debug_log_level(LogCategory category)
+{
+    return ((unsigned)category < (unsigned)LOG_CAT_COUNT) ? (LogLevel)s_level[category]
+                                                          : LOG_ERROR;
+}
+
+void debug_log_write(LogCategory category, LogLevel level, const char *format, ...)
+{
+    char line[LINE_BYTES];
+    const uint32_t now_ms = to_ms_since_boot(get_absolute_time());
+    int length = snprintf(line, sizeof line, "%6lu.%03lu %-5s %c ", (unsigned long)(now_ms / 1000u),
+                          (unsigned long)(now_ms % 1000u), k_category_names[category],
+                          k_level_letters[level]);
+
+    if ((length < 0) || ((size_t)length >= sizeof line))
+    {
+        return;
+    }
+    va_list args;
+
+    va_start(args, format);
+    const int text = vsnprintf(&line[length], sizeof line - (size_t)length, format, args);
+    va_end(args);
+    if (text < 0)
+    {
+        return;
+    }
+    length += text;
+    if ((size_t)length > (sizeof line - 2u)) /* a cut line is still useful: keep room for \n */
+    {
+        length = (int)(sizeof line - 2u);
+    }
+    line[length] = '\n';
+    line[length + 1] = '\0';
+    printf("%s", line); /* stdio: UART0, and RTT in the debug build (CMakeLists.txt) */
+    ring_put(line, (size_t)length + 1u);
+}
+
+unsigned debug_log_dropped(void)
+{
+    return (unsigned)s_ring.dropped;
+}
+
+void debug_log_poll(unsigned now_ms)
+{
+#if RP2350PC_USB_KEYBOARD
+    if ((now_ms < s_next_flush_ms) || (s_ring.used == 0u) || !usb_storage_is_ready())
+    {
+        return;
+    }
+    s_next_flush_ms = now_ms + FLUSH_MS;
+    /* What is in the ring now; lines added while the stick is written wait for the next time. */
+    const uint32_t start = s_ring.start;
+    const uint32_t used = s_ring.used;
+    const uint32_t first = ((start + used) <= RING_BYTES) ? used : (RING_BYTES - start);
+
+    s_flushing = true;
+    if (usb_storage_append("LOG.TXT", &s_ring.data[start], first) == 0)
+    {
+        ring_drop_written(first); /* on the stick: not written again if the second part fails */
+        if ((first < used) && (usb_storage_append("LOG.TXT", s_ring.data, used - first) == 0))
+        {
+            ring_drop_written(used - first);
+        }
+    }
+    s_flushing = false;
+#else
+    (void)now_ms; /* no USB host in the USB serial build: no stick */
+#endif
+}

@@ -18,3 +18,27 @@ Design and board facts: `c/docs/rp2350pc/README.md`. Loading the .uf2 onto the b
   Ubuntu.
 
 Build: `make c-rp2350pc` in the main folder gives `c/build-rp2350pc/ndtermx_rp2350pc.uf2`. The program is a first step: the terminal library in fixed memory and the LED blinking (slow: running, fast: no room for the terminal); HDMI, keyboard and serial lines come next.
+
+## Debug build and clean build
+
+`make c-rp2350pc` is the debug build (CMake option `RP2350PC_DEBUG`, on by default).
+`make c-rp2350pc RP2350PC_DEBUG=0` is the clean build: none of the items below is compiled in
+(`#if RP2350PC_DEBUG` in the code, `debug_log.h`). Both use the same build folder, so the last
+`make` decides which one `c/build-rp2350pc/ndtermx_rp2350pc.uf2` is.
+
+What the debug build adds:
+
+- The log (`debug_log.c`): each line has a time, a category (main, fault, usb, line, key,
+  store, hdmi) and a level letter (E W I D T). Lines go to UART0, and to RTT on the SWD wires
+  (`pico_enable_stdio_rtt`, readable with OpenOCD's `rtt` commands through the debug probe).
+- The lines are kept in an 8 KB ring in RAM that a restart does not clear, so the lines before a
+  crash or a watchdog restart are not lost.
+- With a USB stick in one of the four USB-A sockets (keyboard build only): the log is added to
+  `LOG.TXT` twice a second, and **Ctrl+Alt+S** saves the screen as `SHOT0001.BMP`,
+  `SHOT0002.BMP` and so on. The stick must be FAT12, FAT16 or FAT32 (exFAT and NTFS are refused,
+  `ffconf.h`), with 512-byte blocks. FatFs is fetched by the build at the commit in
+  `fatfs-version.txt`.
+- **Ctrl+Alt+T** switches tracing on and off: every key and every byte on the serial line.
+- The status every 2 seconds (clock, HDMI frames and FIFO, the slowest pass of the main loop,
+  USB devices) in the log, and the status band under the terminal picture.
+- TinyUSB's own messages: `cmake -DRP2350PC_TUSB_DEBUG=1` (0 to 3, default 0).

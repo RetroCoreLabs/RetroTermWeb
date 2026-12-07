@@ -51,6 +51,21 @@ if(NOT PICO_SDK_VERSION_STRING STREQUAL RT_PICO_SDK_VERSION)
     message(FATAL_ERROR "pico-sdk ${PICO_SDK_VERSION_STRING} at $ENV{PICO_SDK_PATH}, but this "
         "build is made with ${RT_PICO_SDK_VERSION} (pico-sdk-version.txt)")
 endif()
+# The debug build (Ronny, 7 December 2026: "all enhanced debug and logging ... behind a #ifdef
+# and make statement so we can compile a clean fast version"). ON: the log (debug_log.c) with
+# its ring kept across a restart, on UART0 and on RTT (the SWD wires, pico_stdio_rtt), the
+# status lines every 2 s, and in the keyboard build LOG.TXT and Ctrl+Alt+S screenshots on a USB
+# stick (usb_storage.c, screenshot.c, FatFs). OFF: none of it is built.
+# make c-rp2350pc RP2350PC_DEBUG=0 gives the clean build.
+option(RP2350PC_DEBUG "Log, RTT, status lines, and log file and screenshots on a USB stick" ON)
+set(RP2350PC_TUSB_DEBUG 0 CACHE STRING "TinyUSB's own messages in the debug build, 0 to 3")
+# TinyUSB takes its CFG_TUSB_DEBUG from LOG (hw/bsp/rp2040/family.cmake), read in pico_sdk_init.
+# It prints from inside USB handling, so a high level slows USB.
+if(RP2350PC_DEBUG)
+    set(LOG ${RP2350PC_TUSB_DEBUG})
+else()
+    set(LOG 0)
+endif()
 pico_sdk_init()
 
 # 80 columns only (Ronny, 5 December 2026): a terminal of about 122 KB instead of 200 KB.
@@ -88,5 +103,49 @@ if(RP2350PC_USB_KEYBOARD)
 else()
     target_compile_definitions(ndtermx_rp2350pc PRIVATE RP2350PC_USB_KEYBOARD=0)
     pico_enable_stdio_usb(ndtermx_rp2350pc 1)
+endif()
+
+# The debug build: see RP2350PC_DEBUG above pico_sdk_init.
+if(RP2350PC_DEBUG)
+    target_sources(ndtermx_rp2350pc PRIVATE debug_log.c)
+    target_compile_definitions(ndtermx_rp2350pc PRIVATE RP2350PC_DEBUG=1)
+    pico_enable_stdio_rtt(ndtermx_rp2350pc 1)
+    if(RP2350PC_USB_KEYBOARD)
+        # FatFs at the commit in fatfs-version.txt (R0.16 patch 1; the copy TinyUSB's own
+        # tools/get_deps.py names), fetched once into the build folder like TinyUSB above.
+        file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/fatfs-version.txt" RT_FATFS_VERSION LIMIT_COUNT 1)
+        set(RT_FATFS_DIR "${CMAKE_BINARY_DIR}/fatfs-${RT_FATFS_VERSION}")
+        if(NOT EXISTS "${RT_FATFS_DIR}/source/ff.c")
+            find_package(Git REQUIRED)
+            foreach(RT_STEP IN ITEMS
+                    "init --quiet"
+                    "remote add origin https://github.com/abbrev/fatfs.git"
+                    "fetch --quiet --depth 1 origin ${RT_FATFS_VERSION}"
+                    "checkout --quiet FETCH_HEAD")
+                separate_arguments(RT_ARGS UNIX_COMMAND "${RT_STEP}")
+                file(MAKE_DIRECTORY "${RT_FATFS_DIR}")
+                execute_process(COMMAND "${GIT_EXECUTABLE}" ${RT_ARGS}
+                                WORKING_DIRECTORY "${RT_FATFS_DIR}" RESULT_VARIABLE RT_FATFS_STEP)
+                if(NOT RT_FATFS_STEP EQUAL 0)
+                    message(FATAL_ERROR "could not get FatFs ${RT_FATFS_VERSION}: git ${RT_STEP}")
+                endif()
+            endforeach()
+        endif()
+        # ff.h includes the ffconf.h of its own folder first, so ff.c, ff.h and diskio.h are
+        # copied next to ours; FatFs's own ffconf.h is not used.
+        set(RT_FATFS_BUILD "${CMAKE_BINARY_DIR}/fatfs-build")
+        foreach(RT_FILE IN ITEMS ff.c ff.h diskio.h)
+            configure_file("${RT_FATFS_DIR}/source/${RT_FILE}" "${RT_FATFS_BUILD}/${RT_FILE}"
+                           COPYONLY)
+        endforeach()
+        configure_file("${CMAKE_CURRENT_LIST_DIR}/ffconf.h" "${RT_FATFS_BUILD}/ffconf.h" COPYONLY)
+        add_library(fatfs STATIC "${RT_FATFS_BUILD}/ff.c")
+        target_include_directories(fatfs PUBLIC "${RT_FATFS_BUILD}")
+        target_compile_options(fatfs PRIVATE -w) # not our code (c-coding-standard 0)
+        target_sources(ndtermx_rp2350pc PRIVATE usb_storage.c screenshot.c)
+        target_link_libraries(ndtermx_rp2350pc PRIVATE fatfs)
+    endif()
+else()
+    target_compile_definitions(ndtermx_rp2350pc PRIVATE RP2350PC_DEBUG=0)
 endif()
 pico_add_extra_outputs(ndtermx_rp2350pc)

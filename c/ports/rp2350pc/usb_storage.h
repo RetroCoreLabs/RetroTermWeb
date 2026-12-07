@@ -1,0 +1,62 @@
+/*
+ * usb_storage.h - a USB stick on the RP2350pc's USB-A sockets, as files: FatFs over TinyUSB's
+ * mass storage host driver. Debug build only (CMake option RP2350PC_DEBUG, debug_log.h); it uses
+ * the USB host started by usb_keyboard_start. The stick instead of the SD card: Ronny, 7 December
+ * 2026, "use usb stick preferable instead of sdcard as this pi pc has usb".
+ *
+ * Every call here runs USB until the stick answers (TinyUSB's tuh_task), so it is made from the
+ * main loop only, never from a USB callback. One file is open at a time.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ */
+#ifndef USB_STORAGE_H
+#define USB_STORAGE_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+/** @brief Mount a stick that came; call from the main loop. */
+void usb_storage_poll(void);
+
+/**
+ * @brief Is a stick mounted and working?
+ * @return true when files can be written.
+ */
+bool usb_storage_is_ready(void);
+
+/**
+ * @brief Add bytes at the end of a file, made when it is not there; closed again after, so a
+ *        crash loses nothing that was written.
+ * @param name   An 8.3 name in the stick's top folder, e.g. "LOG.TXT".
+ * @param data   The bytes.
+ * @param length How many.
+ * @return 0, or -1 (no stick, or the stick failed).
+ */
+int usb_storage_append(const char *name, const void *data, size_t length);
+
+/**
+ * @brief Make and open the first file STEMnnnn.EXT that is not there yet (nnnn 0001 to 9999).
+ * @param stem At most 4 characters, e.g. "SHOT".
+ * @param ext  At most 3 characters, e.g. "BMP".
+ * @param name Set to the name made.
+ * @param cap  Bytes of name; 13 or more.
+ * @return 0, or -1 (no stick, a file already open, all numbers used, or the stick failed).
+ */
+int usb_storage_create_numbered(const char *stem, const char *ext, char *name, size_t cap);
+
+/**
+ * @brief Write bytes to the file of usb_storage_create_numbered.
+ * @param data   The bytes.
+ * @param length How many.
+ * @return 0, or -1.
+ */
+int usb_storage_write(const void *data, size_t length);
+
+/**
+ * @brief Close the file of usb_storage_create_numbered.
+ * @return 0, or -1.
+ */
+int usb_storage_close(void);
+
+#endif

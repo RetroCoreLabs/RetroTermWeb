@@ -2,8 +2,9 @@
  * main.c - ndtermx on the Olimex RP2350pc. PLAN.md phase 9 item 5, step 3: the terminal in fixed
  * memory, drawn into a 1-bit picture that goes out on HDMI (hdmi.c); a USB keyboard
  * (usb_keyboard.c, build option RP2350PC_USB_KEYBOARD) whose keys are written on the screen as a
- * test; a status line every 2 seconds on UART0 (and on USB serial in the serial build); the user
- * LED blinks. The serial lines come next.
+ * test; the user LED blinks. The debug build (CMake option RP2350PC_DEBUG, debug_log.h) adds
+ * the log with the status every 2 seconds on UART0 and RTT (and on USB serial in the serial
+ * build), and in the keyboard build LOG.TXT and Ctrl+Alt+S screenshots on a USB stick.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -24,11 +25,16 @@
 #include "retroterm/rt_screen.h"
 #include "retroterm/rt_term.h"
 
+#include "debug_log.h"
 #include "fault.h"
 #include "hdmi.h"
 #if RP2350PC_USB_KEYBOARD
 #include "usb_keyboard.h"
 #include "usb_serial.h"
+#endif
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+#include "screenshot.h"
+#include "usb_storage.h"
 #endif
 
 /* Memory of the terminal: rt_term_size() at 80 columns is 123,620 bytes (measured on the board,
@@ -70,8 +76,67 @@ static const char k_hello_rest[] =
     "With an adapter (CDC-ACM, FTDI, CP210x, CH34x, PL2303) the keys go out on it\r\n"
     "and what comes back is shown.\r\n";
 
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+/* Ctrl+Alt+S was pressed: the screenshot is taken in the main loop, as writing to the stick runs
+   USB, and on_key is called from inside USB (usb_keyboard_poll). */
+static bool s_screenshot_wanted;
+
+/* Is this Ctrl+Alt and a letter (upper case host code, usb_keyboard_event)? */
+static bool is_ctrl_alt(const KeyEvent *event, int letter)
+{
+    const unsigned both = (unsigned)RT_MOD_CTRL | (unsigned)RT_MOD_ALT;
+
+    return (event->kind == KEY_EVENT_KEY) && (event->host == letter) &&
+           ((event->mods & both) == both);
+}
+
+/* The debug keys, before a key goes anywhere else: Ctrl+Alt+S a screenshot, Ctrl+Alt+T every
+   category to LOG_TRACE (each key and the line's bytes) and back to LOG_DEBUG. True when the
+   key was one of them. */
+static bool debug_key(const KeyEvent *event, uint8_t usage)
+{
+    LOG(LOG_CAT_KEY, LOG_TRACE, "key: kind %d host %d mods %u usage 0x%02X codepoint %lu",
+        (int)event->kind, event->host, event->mods, (unsigned)usage,
+        (unsigned long)event->codepoint);
+    if (is_ctrl_alt(event, 'S'))
+    {
+        s_screenshot_wanted = true;
+        return true;
+    }
+    if (is_ctrl_alt(event, 'T'))
+    {
+        const bool tracing = debug_log_level(LOG_CAT_KEY) == LOG_TRACE;
+
+        debug_log_set_level(LOG_CAT_COUNT, tracing ? LOG_DEBUG : LOG_TRACE);
+        LOG(LOG_CAT_MAIN, LOG_INFO, "log: trace %s (Ctrl+Alt+T)", tracing ? "off" : "on");
+        return true;
+    }
+    return false;
+}
+
+/* The bytes of the line in hex, at most 16 of each piece, when the line category traces. */
+static void trace_line(const char *way, const uint8_t *bytes, size_t length)
+{
+    char hex[16u * 3u + 1u];
+    size_t used = 0u;
+
+    if (!debug_log_is_enabled(LOG_CAT_LINE, LOG_TRACE))
+    {
+        return;
+    }
+    for (size_t i = 0u; (i < length) && (i < 16u); i++)
+    {
+        (void)snprintf(&hex[used], sizeof hex - used, "%02X ", (unsigned)bytes[i]);
+        used += 3u;
+    }
+    hex[used] = '\0';
+    LOG(LOG_CAT_LINE, LOG_TRACE, "line %s %u bytes: %s%s", way, (unsigned)length, hex,
+        (length > 16u) ? "..." : "");
+}
+#endif
+
 #if RP2350PC_USB_KEYBOARD
-/* A line about USB on the screen, and on UART0. */
+/* A line about USB on the screen, and in the log. */
 static void on_usb_line(const char *line, void *context)
 {
     RtTerm *const term = (RtTerm *)context;
@@ -80,7 +145,7 @@ static void on_usb_line(const char *line, void *context)
     rt_term_feed(term, (const uint8_t *)"\r\n", 2u);
     rt_term_feed(term, (const uint8_t *)line, strlen(line));
     rt_term_feed(term, (const uint8_t *)"\r\n", 2u);
-    printf("%s\n", line);
+    LOG(LOG_CAT_USB, LOG_INFO, "%s", line);
 }
 
 /* The bytes of a key on the line: characters as they are, Return CR, Backspace BS, Escape ESC
@@ -125,6 +190,9 @@ static size_t line_bytes(const KeyEvent *event, uint8_t *out)
 /* Bytes from the line into the terminal. */
 static void on_line_bytes(const uint8_t *bytes, size_t length, void *context)
 {
+#if RP2350PC_DEBUG
+    trace_line("in", bytes, length);
+#endif
     rt_term_feed((RtTerm *)context, bytes, length);
 }
 
@@ -132,6 +200,9 @@ static void on_line_bytes(const uint8_t *bytes, size_t length, void *context)
 static void on_term_send(void *ctx, const uint8_t *data, size_t length)
 {
     (void)ctx;
+#if RP2350PC_DEBUG
+    trace_line("out (report)", data, length);
+#endif
     (void)usb_serial_write(data, length);
 }
 
@@ -144,6 +215,12 @@ static void on_key(const KeyEvent *event, uint8_t usage, void *context)
     char text[48];
     int length = 0;
 
+#if RP2350PC_DEBUG
+    if (debug_key(event, usage))
+    {
+        return;
+    }
+#endif
     if (usb_serial_is_open())
     {
         uint8_t out[1];
@@ -151,6 +228,9 @@ static void on_key(const KeyEvent *event, uint8_t usage, void *context)
 
         if (n > 0u)
         {
+#if RP2350PC_DEBUG
+            trace_line("out", out, n);
+#endif
             (void)usb_serial_write(out, n); /* a full adapter buffer drops the key */
         }
         return;
@@ -232,6 +312,7 @@ static void draw_edge_box(const HdmiTiming *t)
     }
 }
 
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
 /* A line of ASCII in the band under the terminal picture, which the terminal can not draw over
  * (junk from a line can clear the terminal, the band stays). Lined up with the terminal's left
  * edge; the outermost byte at each side is left alone so the edge box stays. Nothing is drawn
@@ -263,6 +344,7 @@ static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const 
         }
     }
 }
+#endif
 
 int main(void)
 {
@@ -271,6 +353,9 @@ int main(void)
     /* Before anything that takes its rate from clk_sys (UART); USB has its own PLL. */
     (void)set_sys_clock_khz(timing->sys_clock_khz, true);
     stdio_init_all();
+#if RP2350PC_DEBUG
+    debug_log_init();
+#endif
     gpio_init(PICO_DEFAULT_LED_PIN);
     gpio_set_dir(PICO_DEFAULT_LED_PIN, GPIO_OUT);
     if (k_edge_box)
@@ -312,7 +397,7 @@ int main(void)
         if (fault_take_report(s_report, sizeof s_report))
         {
             rt_term_feed(term, (const uint8_t *)s_report, strlen(s_report));
-            printf("%s", s_report);
+            LOG(LOG_CAT_FAULT, LOG_ERROR, "%s", s_report);
         }
         fits = make_surface(term, &look, timing, &surface);
     }
@@ -327,7 +412,7 @@ int main(void)
                                      "Switch the power off and on to try again.\r\n";
 
         rt_term_feed(term, (const uint8_t *)k_held, sizeof k_held - 1u);
-        printf("%s", k_held);
+        LOG(LOG_CAT_USB, LOG_ERROR, "%s", k_held);
     }
     if ((term != NULL) && !usb_held)
     {
@@ -341,7 +426,12 @@ int main(void)
     const uint32_t half_ms = ((term == NULL) || !fits) ? 100u : 500u;
     uint32_t next_blink_ms = 0u;
     uint32_t next_paint_ms = 0u;
+#if RP2350PC_DEBUG
     uint32_t next_status_ms = 2000u;
+    uint64_t pass_start_us = time_us_64();
+    uint32_t longest_pass_us = 0u; /* the slowest loop pass since the last status: near the
+                                      watchdog's 2 s is a hang about to happen */
+#endif
     bool led = false;
     bool ran_ok = false;
 
@@ -355,11 +445,38 @@ int main(void)
         watchdog_update();
         const uint32_t now_ms = to_ms_since_boot(get_absolute_time());
 
+#if RP2350PC_DEBUG
+        const uint64_t pass_now_us = time_us_64();
+
+        if ((pass_now_us - pass_start_us) > longest_pass_us)
+        {
+            longest_pass_us = (uint32_t)(pass_now_us - pass_start_us);
+        }
+        pass_start_us = pass_now_us;
+#endif
 #if RP2350PC_USB_KEYBOARD
         if (!usb_held)
         {
             usb_keyboard_poll();
+#if RP2350PC_DEBUG
+            usb_storage_poll();
+            if (s_screenshot_wanted && fits)
+            {
+                char name[16];
+
+                s_screenshot_wanted = false;
+                if (screenshot_save(s_picture, timing->width, timing->height,
+                                    (size_t)timing->width / 8u, SCREEN_GREEN, name,
+                                    sizeof name) != 0)
+                {
+                    LOG(LOG_CAT_STORE, LOG_WARN, "screenshot: not saved (stick in and FAT?)");
+                }
+            }
+#endif
         }
+#endif
+#if RP2350PC_DEBUG
+        debug_log_poll(now_ms);
 #endif
         if (!ran_ok && (now_ms >= 10000u))
         {
@@ -382,27 +499,31 @@ int main(void)
             led = !led;
             gpio_put(PICO_DEFAULT_LED_PIN, led);
         }
+#if RP2350PC_DEBUG
         if (now_ms >= next_status_ms)
         {
             next_status_ms = now_ms + 2000u;
-            /* clk_hstx measured by the frequency counter, not the SDK's own note of it. */
-            printf("terminal %u bytes needed, %u given: %s; clk_sys %u Hz; picture %dx%d %s\n",
-                   (unsigned)rt_term_size(), (unsigned)sizeof s_term_memory,
-                   (term != NULL) ? "running" : "too small", (unsigned)clock_get_hz(clk_sys),
-                   fits ? surface.width : 0, fits ? surface.height : 0,
-                   fits ? "on HDMI" : "does not fit");
             static uint32_t s_last_frames;
             static uint64_t s_last_us;
             const uint64_t now_us = time_us_64();
             const uint32_t frames = hdmi_frames();
             const uint32_t fifo = hdmi_fifo_status();
-
             const unsigned rate = (unsigned)(((uint64_t)(frames - s_last_frames) * 1000000000ull) /
                                              ((now_us - s_last_us) + 1u));
 
-            printf("hdmi: %dx%d, %u frames/s (x1000), fifo stat 0x%08x (WOF %u)\n",
-                   timing->width, timing->height, rate, (unsigned)fifo,
-                   ((fifo & HSTX_FIFO_STAT_WOF_BITS) != 0u) ? 1u : 0u);
+            LOG(LOG_CAT_MAIN, LOG_DEBUG,
+                "terminal %u bytes needed, %u given: %s; clk_sys %u Hz; picture %dx%d %s",
+                (unsigned)rt_term_size(), (unsigned)sizeof s_term_memory,
+                (term != NULL) ? "running" : "too small", (unsigned)clock_get_hz(clk_sys),
+                fits ? surface.width : 0, fits ? surface.height : 0,
+                fits ? "on HDMI" : "does not fit");
+            LOG(LOG_CAT_MAIN, LOG_DEBUG, "loop: slowest pass %lu us, log dropped %u bytes",
+                (unsigned long)longest_pass_us, debug_log_dropped());
+            longest_pass_us = 0u;
+            LOG(LOG_CAT_HDMI, LOG_DEBUG,
+                "hdmi: %dx%d, %u frames/s (x1000), fifo stat 0x%08x (WOF %u)", timing->width,
+                timing->height, rate, (unsigned)fifo,
+                ((fifo & HSTX_FIFO_STAT_WOF_BITS) != 0u) ? 1u : 0u);
 #if RP2350PC_USB_KEYBOARD
             if (fits)
             {
@@ -418,17 +539,18 @@ int main(void)
                                (unsigned long)(now_ms / 1000u)); /* a cut line is still useful */
                 draw_band_text(timing, &surface, band);
             }
+            LOG(LOG_CAT_USB, LOG_DEBUG, "usb: %d keyboard(s), serial adapter %s, stick %s",
+                usb_keyboard_count(), usb_serial_is_open() ? "open" : "none",
+                usb_storage_is_ready() ? "mounted" : "none");
 #endif
             s_last_frames = frames;
             s_last_us = now_us;
-#if RP2350PC_USB_KEYBOARD
-            printf("usb: %d keyboard(s), serial adapter %s\n", usb_keyboard_count(),
-                   usb_serial_is_open() ? "open" : "none");
-#endif
-            printf("hdmi: frames %u, clk_hstx measured %u kHz, hot plug GPIO21 %d\n",
-                   (unsigned)frames,
-                   (unsigned)frequency_count_khz(CLOCKS_FC0_SRC_VALUE_CLK_HSTX),
-                   gpio_get(21u) ? 1 : 0);
+            /* clk_hstx measured by the frequency counter, not the SDK's own note of it. */
+            LOG(LOG_CAT_HDMI, LOG_DEBUG,
+                "hdmi: frames %u, clk_hstx measured %u kHz, hot plug GPIO21 %d", (unsigned)frames,
+                (unsigned)frequency_count_khz(CLOCKS_FC0_SRC_VALUE_CLK_HSTX),
+                gpio_get(21u) ? 1 : 0);
         }
+#endif
     }
 }

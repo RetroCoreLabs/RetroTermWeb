@@ -75,8 +75,12 @@ c-clean:
 # ndtermx for the Olimex RP2350pc: c/build-rp2350pc/ndtermx_rp2350pc.uf2. Needs PICO_SDK_PATH at
 # the version in c/ports/rp2350pc/pico-sdk-version.txt and arm-none-eabi-gcc
 # (c/ports/rp2350pc/README.md).
+# RP2350PC_DEBUG=1 (the default) builds the log, RTT, status lines, and log file and screenshots
+# on a USB stick; RP2350PC_DEBUG=0 the clean build without any of it (c/ports/rp2350pc/README.md).
+RP2350PC_DEBUG ?= 1
 c-rp2350pc:
-	$(CMAKE) -S c/ports/rp2350pc -B $(C_BUILD_RP2350PC) -DCMAKE_BUILD_TYPE=Release
+	$(CMAKE) -S c/ports/rp2350pc -B $(C_BUILD_RP2350PC) -DCMAKE_BUILD_TYPE=Release \
+		-DRP2350PC_DEBUG=$(if $(filter 0,$(RP2350PC_DEBUG)),OFF,ON)
 	$(CMAKE) --build $(C_BUILD_RP2350PC) -- -j$(C_JOBS)
 
 # The programs ndterm and ndtermx, release build: c/build-release/apps (ndtermx where SDL 2 is
@@ -122,3 +126,4 @@ help:
 	@echo "Options:"
 	@echo "  PREFIX=path   Where install puts the programs (default: /usr/local)"
 	@echo "  CMAKE=path    The cmake program (default: the one found on PATH)"
+	@echo "  RP2350PC_DEBUG=0  c-rp2350pc without log, RTT, status lines and USB stick files"
