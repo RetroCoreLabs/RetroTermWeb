@@ -54,18 +54,21 @@ static uint8_t s_picture[HDMI_PICTURE_BYTES];
 static RtScreen s_screen;
 static RtPainter s_painter;
 
+/* The start text. Each line is at most 79 characters: one of 80 would wrap at the right edge
+ * and leave an empty line after it. The video mode line is made from the mode (mode_line). */
 static const char k_hello[] =
     "\x1b[2J\x1b[H"
     "ndtermx on the Olimex RP2350pc\r\n"
-    "\r\n"
-    "640 x 480 HDMI from a 1-bit picture, 80 columns.\r\n"
+    "\r\n";
+static const char k_hello_rest[] =
     "\r\n"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789\r\n"
     "\x1b[7m reverse \x1b[0m  \x1b[4munderline\x1b[0m\r\n"
     "\r\n"
-    "Without a USB serial adapter: type on the USB keyboard, text appears here, other keys as\r\n"
-    "[host H mods M usage U]. With an adapter (CDC-ACM, FTDI, CP210x, CH34x, PL2303) the keys\r\n"
-    "go out on it and what comes back is shown.\r\n";
+    "Without a USB serial adapter: type on the USB keyboard; text appears here,\r\n"
+    "other keys as [host H mods M usage U].\r\n"
+    "With an adapter (CDC-ACM, FTDI, CP210x, CH34x, PL2303) the keys go out on it\r\n"
+    "and what comes back is shown.\r\n";
 
 #if RP2350PC_USB_KEYBOARD
 /* A line about USB on the screen, and on UART0. */
@@ -178,6 +181,17 @@ static void on_key(const KeyEvent *event, uint8_t usage, void *context)
 }
 #endif
 
+/* Whole frames a second of a mode: the dot clock (clk_sys / 5, hdmi.h) over the dots of a frame,
+ * blanking included. 60 for 640 x 480, 70 for 720 x 400. */
+static unsigned frame_hz(const HdmiTiming *t)
+{
+    const uint32_t dots_across = t->h_front + t->h_sync + t->h_back + (uint32_t)t->width;
+    const uint32_t lines = t->v_front + t->v_sync + t->v_back + (uint32_t)t->height;
+    const uint64_t dot_hz = ((uint64_t)t->sys_clock_khz * 1000u) / 5u;
+
+    return (unsigned)((dot_hz + ((dots_across * lines) / 2u)) / (dots_across * lines));
+}
+
 /* The picture of the terminal, in the middle of the screen; false when it does not fit. */
 static bool make_surface(RtTerm *term, const RtLook *look, const HdmiTiming *t,
                          RtSurface *surface)
@@ -283,7 +297,18 @@ int main(void)
     {
         static char s_report[640];
 
+        char mode_line[80];
+        const int n = snprintf(mode_line, sizeof mode_line,
+                               "%d x %d at %u Hz HDMI from a 1-bit picture, %d x %d characters.\r\n",
+                               timing->width, timing->height, frame_hz(timing), rt_term_cols(term),
+                               rt_term_rows(term));
+
         rt_term_feed(term, (const uint8_t *)k_hello, sizeof k_hello - 1u);
+        if ((n > 0) && ((size_t)n < sizeof mode_line))
+        {
+            rt_term_feed(term, (const uint8_t *)mode_line, (size_t)n);
+        }
+        rt_term_feed(term, (const uint8_t *)k_hello_rest, sizeof k_hello_rest - 1u);
         if (fault_take_report(s_report, sizeof s_report))
         {
             rt_term_feed(term, (const uint8_t *)s_report, strlen(s_report));

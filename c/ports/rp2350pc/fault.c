@@ -154,8 +154,8 @@ bool fault_take_report(char *out, size_t cap)
     if (faulted)
     {
         const int n = snprintf(out, cap,
-                               "FAULT before restart: pc %08lx lr %08lx cfsr %08lx hfsr %08lx "
-                               "mmfar %08lx bfar %08lx\r\n",
+                               "FAULT before restart: pc %08lx lr %08lx\r\n"
+                               "  cfsr %08lx hfsr %08lx mmfar %08lx bfar %08lx\r\n",
                                (unsigned long)s_fault.pc, (unsigned long)s_fault.lr,
                                (unsigned long)s_fault.cfsr, (unsigned long)s_fault.hfsr,
                                (unsigned long)s_fault.mmfar, (unsigned long)s_fault.bfar);
