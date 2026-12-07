@@ -9,7 +9,8 @@ Two ways, from easy to more work:
 
 Both can be connected at the same time.
 
-Sources: the RP2350pc user manual (`RP2350pc-user-manual.pdf` in this folder, pages 7 and 9), the
+Sources: Olimex's RP2350pc repository (github.com/OLIMEX/RP2350pc, board layout
+`HARDWARE/RP2350pc-Rev.A1/RP2350pc_Rev_A1.kicad_pcb`), the RP2350pc user manual (`RP2350pc-user-manual.pdf` in this folder, pages 7 and 9), the
 RP2350pc Rev A1 schematic (`RP2350pc_Rev_A1.pdf`, block "RP2350B PGM/DBG"), the parts list
 (`kicad-RevA1/RP2350pc_Rev_A1-BOM.csv`, line 9), and Raspberry Pi's Debug Probe documentation
 (github.com/raspberrypi/documentation, `documentation/asciidoc/microcontrollers/debug-probe/`).
@@ -83,9 +84,12 @@ Send goes to receive: the board's TX (pin 3) goes to the probe's RX (yellow), th
 
 ### Finding pin 1 on the connector
 
-The manual's photo is too small to show the pin 1 mark on UEXT1. Look on the board for a small
-triangle or a "1" next to one corner of the connector. If there is none, or to be sure, use a
-multimeter:
+From Olimex's board layout (`RP2350pc_Rev_A1.kicad_pcb` in Olimex's RP2350pc repository; not in
+this folder): a **"1" and a "2" are printed on the board** at the **upper end** of UEXT1 (the end
+towards the audio sockets). Pin 1 is in the **inner column** (towards the middle of the board),
+pin 2 next to it in the **outer column** (at the board edge). The pins are 2.54 mm apart.
+
+To be sure before connecting, check with a multimeter:
 
 1. In the schematic the pins pair up across the connector: 1 and 2, 3 and 4, and so on, so pins
    1 and 2 are the pair at one **short end** of the connector.
@@ -139,15 +143,15 @@ is not fitted.*
 *Enlarged from the board picture in the RP2350pc user manual, page 7; box added.*
 
 A **"1"** is printed beside the top hole of SWD1 (towards the HDMI connector), so the top hole is
-pin 1, the middle hole GND, the bottom hole SWDIO. Check the "1" on the board itself before
-soldering.
+pin 1, the middle hole GND, the bottom hole SWDIO. Olimex's board layout agrees: pin 1 is the
+square pad, at the top end. SWCLK and SWDIO go to no other connector, so SWD1 is the only way to
+debug the chip.
 
 ### What is needed
 
-- A straight 3-pin male header, 0.1 inch (2.54 mm) pitch. The footprint name in the schematic is
-  `HN1x3`, Olimex's 1 x 3 header. The pitch is not printed in the documents; the holes look the
-  same size and spacing as the EXT1 row next to them. **Hold the header against the holes before
-  soldering to check it fits.**
+- A straight 3-pin male header, 0.1 inch (2.54 mm) pitch. Olimex's board layout
+  (`RP2350pc_Rev_A1.kicad_pcb`, footprint `HN1x3`) puts the three holes 2.54 mm apart, pads
+  1.778 mm across, pin 1 a square pad.
 - A soldering iron, thin solder.
 
 ### Soldering
@@ -215,6 +219,11 @@ inside the USB code is found. The `.elf` must be the one built from the same sou
 program on the board.
 
 ### Notes
+
+- The RUN (reset) line goes only to the reset button RST1; it is on no header, so the probe's
+  reset wire is not used. SWD resets the chip by itself (`program ... reset`).
+- OpenOCD can not work over the serial pins: the chip's debug unit is reached only through SWD.
+  The serial wires carry only what the program writes.
 
 - The program's watchdog (2 seconds, `c/ports/rp2350pc/main.c`) is paused while the debugger has
   the CPU stopped (`watchdog_enable(2000u, true)`: the second argument pauses it on debug), so a
