@@ -122,5 +122,8 @@ The start values are suggestions and not decided.
 - [software-options.md](software-options.md): video, USB, build and other terminal projects
 - [port-analysis.md](port-analysis.md): what in the C code goes to the board as it is and what
   must change first
+- [flashing.md](flashing.md): loading a new program onto the board (BOOT1 and RST1)
+- [debug-probe.md](debug-probe.md): the Raspberry Pi Debug Probe on UEXT1 (serial) and SWD1
+  (debugging, needs a soldered header), with pictures
 - [SOURCES.md](SOURCES.md): every downloaded paper and where it came from
 - `RP2350pc-user-manual.pdf`, `RP2350pc_Rev_A1.pdf` (schematic), `kicad-RevA1/`, `datasheets/`
