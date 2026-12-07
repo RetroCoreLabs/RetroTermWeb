@@ -46,3 +46,24 @@ set(RTNET_COMMON_SOURCES
     ${RT_SOURCE_ROOT}/net/src/telnet.c)
 
 set(RTNET_INCLUDE_DIR ${RT_SOURCE_ROOT}/net/include)
+
+# The program logic of ndterm and ndtermx without an operating system: the board build uses it
+# too (c/ports/rp2350pc), with its own app_host (app_host.h).
+set(APP_COMMON_SOURCES
+    ${RT_SOURCE_ROOT}/apps/common/app.c
+    ${RT_SOURCE_ROOT}/apps/common/keys_in.c
+    ${RT_SOURCE_ROOT}/apps/common/menu.c
+    ${RT_SOURCE_ROOT}/apps/common/options.c
+    ${RT_SOURCE_ROOT}/apps/common/session.c
+    ${RT_SOURCE_ROOT}/apps/common/settings.c
+    ${RT_SOURCE_ROOT}/apps/common/text_layer.c
+    ${RT_SOURCE_ROOT}/apps/common/writer.c)
+
+# The PC side of it: the settings file, --feed and the MCP server.
+set(APP_PC_SOURCES
+    ${RT_SOURCE_ROOT}/apps/common/app_host_pc.c
+    ${RT_SOURCE_ROOT}/apps/common/json.c
+    ${RT_SOURCE_ROOT}/apps/common/mcp.c
+    ${RT_SOURCE_ROOT}/apps/common/settings_file.c)
+
+set(APP_COMMON_INCLUDE_DIR ${RT_SOURCE_ROOT}/apps/common)

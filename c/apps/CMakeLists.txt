@@ -1,31 +1,11 @@
 # The programs on the terminal library and rtnet: ndterm, and ndtermx where SDL 2 is found.
 
-# Version of package.json in the repository root; commit and date of this CMake run.
-file(READ "${PROJECT_SOURCE_DIR}/../package.json" RT_PACKAGE_JSON)
-string(REGEX MATCH "\"version\": *\"([^\"]+)\"" RT_VERSION_MATCH "${RT_PACKAGE_JSON}")
-set(RT_APP_VERSION "${CMAKE_MATCH_1}")
-execute_process(COMMAND git rev-parse --short HEAD
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-    OUTPUT_VARIABLE RT_APP_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-if(NOT RT_APP_COMMIT)
-    set(RT_APP_COMMIT "unknown")
-endif()
-string(TIMESTAMP RT_APP_DATE "%Y-%m-%d")
-configure_file(common/version.h.in "${CMAKE_CURRENT_BINARY_DIR}/version.h" @ONLY)
+# version.h: version of package.json, commit and date of this CMake run (c/cmake/version.cmake).
+include("${PROJECT_SOURCE_DIR}/cmake/version.cmake")
+rt_write_version_header("${CMAKE_CURRENT_BINARY_DIR}")
 
-# Shared by both programs.
-add_library(app_common STATIC
-    common/app.c
-    common/app_host_pc.c
-    common/json.c
-    common/keys_in.c
-    common/mcp.c
-    common/menu.c
-    common/options.c
-    common/session.c
-    common/settings.c
-    common/settings_file.c
-    common/writer.c)
+# Shared by both programs; the lists are in c/cmake/sources.cmake, shared with the board build.
+add_library(app_common STATIC ${APP_COMMON_SOURCES} ${APP_PC_SOURCES})
 target_include_directories(app_common PUBLIC common "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(app_common PUBLIC retroterm rtnet PRIVATE rt_warnings)
 
@@ -48,7 +28,7 @@ install(TARGETS ndterm RUNTIME DESTINATION bin COMPONENT programs)
 # examples, c/examples/common/sdl_keys.h.
 find_package(SDL2 QUIET CONFIG)
 if(SDL2_FOUND)
-    add_executable(ndtermx ndtermx/main.c ndtermx/screen_view.c ndtermx/text_layer.c
+    add_executable(ndtermx ndtermx/main.c ndtermx/screen_view.c
         ndtermx/key_font.c
         ndtermx/screen_font.c)
     target_include_directories(ndtermx PRIVATE ${PROJECT_SOURCE_DIR}/examples/common)
@@ -126,7 +106,7 @@ endif()
 
 # Tests only when this folder is the project itself, as in c/CMakeLists.txt.
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
-    add_executable(test_apps tests/test_apps.c ndtermx/text_layer.c ndtermx/screen_view.c)
+    add_executable(test_apps tests/test_apps.c ndtermx/screen_view.c)
     target_include_directories(test_apps PRIVATE ndtermx)
     target_link_libraries(test_apps PRIVATE app_common shell_parts test_support rt_warnings)
     add_test(NAME apps COMMAND test_apps)
