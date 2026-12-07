@@ -18,6 +18,22 @@ static uint8_t s_line = NO_LINE; /* TinyUSB CDC index of the line */
 static cdc_line_coding_t s_coding; /* kept: the request is answered after the call returns */
 static UsbSerialLog s_log;
 static void *s_log_context;
+/* Bytes in and out on the line, from start (shown on the screen to see whether the adapter
+   talks at all). */
+static volatile uint32_t s_in;
+static volatile uint32_t s_out;
+
+void usb_serial_counts(uint32_t *in, uint32_t *out)
+{
+    if (in != NULL)
+    {
+        *in = s_in;
+    }
+    if (out != NULL)
+    {
+        *out = s_out;
+    }
+}
 
 static void say(const char *line)
 {
@@ -52,6 +68,8 @@ size_t usb_serial_write(const uint8_t *bytes, size_t length)
         return 0u;
     }
     const uint32_t taken = tuh_cdc_write(s_line, bytes, (uint32_t)length);
+
+    s_out += taken;
 
     (void)tuh_cdc_write_flush(s_line); /* what was not sent now goes with the next call */
     return (size_t)taken;
@@ -121,6 +139,10 @@ void tuh_cdc_rx_cb(uint8_t idx)
         if (n == 0u)
         {
             return;
+        }
+        if (idx == s_line)
+        {
+            s_in += n;
         }
         if ((idx == s_line) && (s_receive != NULL))
         {

@@ -200,4 +200,16 @@ uint32_t rt_render_next(const RtScreen *screen, uint32_t now_ms);
 bool rt_render_cell_at(const RtScreen *screen, const RtLook *look, int x, int y, int *row,
                        int *col);
 
+/** Rows of a glyph of rt_render_tdv_glyph; a glyph is 8 pixels wide. */
+#define RT_RENDER_TDV_GLYPH_ROWS 14
+
+/**
+ * @brief The TDV 2200 ROM glyph of a Unicode character, for text outside a terminal (a status
+ *        line drawn straight into a picture).
+ * @param codepoint The character.
+ * @return RT_RENDER_TDV_GLYPH_ROWS bytes, one a row from the top, bit 7 the left pixel; NULL when
+ *         the ROM has none.
+ */
+const uint8_t *rt_render_tdv_glyph(uint32_t codepoint);
+
 #endif

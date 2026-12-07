@@ -8,6 +8,13 @@
 
 #include <string.h>
 
+_Static_assert(RT_RENDER_TDV_GLYPH_ROWS == RT_TDV_HEIGHT, "rt_render.h and font_internal.h");
+
+const uint8_t *rt_render_tdv_glyph(uint32_t codepoint)
+{
+    return rt_font_tdv_unicode(codepoint);
+}
+
 #define CURSOR_MS 500u  /* TerminalRenderer.cs: one timer of 500 ms; the cursor changes on each */
 #define TEXT_MS   1000u /* tick, blinking text on every second one */
 

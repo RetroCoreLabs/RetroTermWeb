@@ -218,6 +218,38 @@ static void draw_edge_box(const HdmiTiming *t)
     }
 }
 
+/* A line of ASCII in the band under the terminal picture, which the terminal can not draw over
+ * (junk from a line can clear the terminal, the band stays). Lined up with the terminal's left
+ * edge; the outermost byte at each side is left alone so the edge box stays. Nothing is drawn
+ * when the band is lower than a glyph. */
+static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const char *text)
+{
+    const size_t stride = (size_t)t->width / 8u;
+    const int band = (t->height - picture->height) / 2;
+    const int rows = RT_RENDER_TDV_GLYPH_ROWS;
+
+    if ((text == NULL) || (band < (rows + 2)))
+    {
+        return;
+    }
+    const int top = (t->height - band) + ((band - rows) / 2);
+    const size_t left = (size_t)((t->width - picture->width) / 2) / 8u;
+    const size_t length = strlen(text);
+
+    for (int r = 0; r < rows; r++)
+    {
+        uint8_t *const line = &s_picture[(size_t)(top + r) * stride];
+
+        memset(&line[1], 0, stride - 2u);
+        for (size_t i = 0u; (i < length) && ((left + i) < (stride - 1u)); i++)
+        {
+            const uint8_t *const glyph = rt_render_tdv_glyph((uint32_t)(uint8_t)text[i]);
+
+            line[left + i] = (glyph != NULL) ? glyph[r] : 0u;
+        }
+    }
+}
+
 int main(void)
 {
     const HdmiTiming *const timing = hdmi_timing(k_video_mode);
@@ -340,11 +372,28 @@ int main(void)
             const uint32_t frames = hdmi_frames();
             const uint32_t fifo = hdmi_fifo_status();
 
+            const unsigned rate = (unsigned)(((uint64_t)(frames - s_last_frames) * 1000000000ull) /
+                                             ((now_us - s_last_us) + 1u));
+
             printf("hdmi: %dx%d, %u frames/s (x1000), fifo stat 0x%08x (WOF %u)\n",
-                   timing->width, timing->height,
-                   (unsigned)(((uint64_t)(frames - s_last_frames) * 1000000000ull) /
-                              ((now_us - s_last_us) + 1u)),
-                   (unsigned)fifo, ((fifo & HSTX_FIFO_STAT_WOF_BITS) != 0u) ? 1u : 0u);
+                   timing->width, timing->height, rate, (unsigned)fifo,
+                   ((fifo & HSTX_FIFO_STAT_WOF_BITS) != 0u) ? 1u : 0u);
+#if RP2350PC_USB_KEYBOARD
+            if (fits)
+            {
+                char band[96];
+                uint32_t in = 0u;
+                uint32_t out = 0u;
+
+                usb_serial_counts(&in, &out);
+                (void)snprintf(band, sizeof band,
+                               "adapter %s  in %lu  out %lu  keyboards %d  frames/s %u  up %lu s",
+                               usb_serial_is_open() ? "open" : "none", (unsigned long)in,
+                               (unsigned long)out, usb_keyboard_count(), rate / 1000u,
+                               (unsigned long)(now_ms / 1000u)); /* a cut line is still useful */
+                draw_band_text(timing, &surface, band);
+            }
+#endif
             s_last_frames = frames;
             s_last_us = now_us;
 #if RP2350PC_USB_KEYBOARD

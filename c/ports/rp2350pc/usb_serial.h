@@ -49,4 +49,11 @@ bool usb_serial_is_open(void);
  */
 size_t usb_serial_write(const uint8_t *bytes, size_t length);
 
+/**
+ * @brief Bytes received from and taken for sending on the line since start.
+ * @param in  Set when not NULL.
+ * @param out Set when not NULL.
+ */
+void usb_serial_counts(uint32_t *in, uint32_t *out);
+
 #endif
