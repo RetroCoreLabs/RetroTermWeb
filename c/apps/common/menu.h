@@ -1,7 +1,7 @@
 /*
- * menu.h - the box that F12 opens in ndterm: connect and disconnect, the terminal model, the
- * keyboard language, a list of hosts, a TDV key or a break to send, and the keys of the PC that
- * can be given another TDV key.
+ * menu.h - the box that F12 opens in ndterm and ndtermx: a list of hosts with Quick connect,
+ * disconnect, the terminal model, the keyboard language, a TDV key or a break to send, and the
+ * keys of the PC that can be given another TDV key.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -11,6 +11,12 @@
  * menu_draw gives over the screen. Up and Down choose, Return takes, Esc goes back one page and
  * closes the menu from the first, F12 closes it from any page. In a list a letter jumps to the
  * next item whose name starts with it. The text is English.
+ *
+ * Quick connect and the page of one host have the same form (Ronny, 6 December 2026): the first
+ * row is the kind of connection, Telnet, SSH or Serial, chosen with Left and Right, and the rows
+ * below it are those of that kind: host and port (and user for SSH), or device, speed and frame.
+ * Return on a text row types into it. The address is kept as words of the command line
+ * (rt_conn_describe), so the settings file is the same as before.
  */
 #ifndef MENU_H
 #define MENU_H
@@ -31,14 +37,14 @@
 typedef enum
 {
     MENU_PAGE_MAIN,
-    MENU_PAGE_CONNECT,  /**< a line to type an address on */
+    MENU_PAGE_CONNECT,  /**< Quick connect: the form, and Connect; nothing is saved */
     MENU_PAGE_MODEL,    /**< TDV 2200 or VT100 */
     MENU_PAGE_LANGUAGE, /**< keyboard languages */
     MENU_PAGE_SEND,     /**< all keys of the TDV 2200 */
     MENU_PAGE_ALT,      /**< the keys that can be held with ALT, and what each sends */
     MENU_PAGE_ALT_PICK, /**< the TDV key for one of them */
     MENU_PAGE_HOSTS,    /**< the hosts of the settings, and "Add a host" */
-    MENU_PAGE_HOST,     /**< one host: connect, its name, address, model, language, delete */
+    MENU_PAGE_HOST,     /**< one host: connect, its name, the form, model, language, delete */
     MENU_PAGE_STATS,    /**< rows given by the program with menu_stat */
     MENU_PAGE_COLOURS,  /**< the colour sets of rt_colours.h, and "Own colours" */
     MENU_PAGE_OWN,      /**< a line to type own colours on: "#RRGGBB #RRGGBB" */
@@ -81,6 +87,7 @@ typedef struct
     bool has_colours;    /**< the program draws itself (ndtermx): Colours, Screen font and
                               Keyboard show */
     bool keyboard_shown; /**< the drawn keyboard is shown; set by the program */
+    const char *program; /**< "ndterm" or "ndtermx", for "Quit ..."; NULL: "Quit" */
     /* The values of the action that was given back. */
     RtModel model;
     RtLanguage language;
@@ -88,7 +95,10 @@ typedef struct
     RtColours colours;
     char font[SETTINGS_LAST_MAX + 1u];
     int slot;    /**< slot of rt_keymap.h, or host number on the host pages */
-    int editing; /**< on the host page: the row whose text is typed in line; 0: none */
+    int editing; /**< on a form page: the row whose text is typed in line; 0: none */
+    RtConnAddress form; /**< the address of the form; host is the device for Serial */
+    char form_other[RT_CONN_HOST_MAX + 1u]; /**< the host of the other kind: the device while
+                                                 Telnet or SSH is chosen, the host while Serial */
     char stats[MENU_STATS_MAX][MENU_STAT_LEN + 1u];
     int stat_count;
 } Menu;
@@ -96,7 +106,8 @@ typedef struct
 /**
  * @brief Open the menu on a page.
  * @param menu The menu.
- * @param page MENU_PAGE_MAIN, or MENU_PAGE_CONNECT at a start without an address.
+ * @param page MENU_PAGE_MAIN, or MENU_PAGE_HOSTS at a start without an address;
+ *             MENU_PAGE_CONNECT starts its form with the last address (menu_last).
  */
 void menu_open(Menu *menu, MenuPage page);
 
@@ -109,8 +120,8 @@ void menu_open(Menu *menu, MenuPage page);
 void menu_sync(Menu *menu, const AppSettings *settings, bool connected);
 
 /**
- * @brief Give the address of the last connect, as words of the command line; the connect page
- *        starts with it, to be taken with Return or changed.
+ * @brief Give the address of the last connect, as words of the command line; Quick connect and
+ *        a new host start with it.
  * @param menu The menu.
  * @param text The address, for example "localhost 2323".
  */

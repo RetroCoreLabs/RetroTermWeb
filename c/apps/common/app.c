@@ -14,7 +14,6 @@
 #include "retroterm/rt_keys.h"
 #include "version.h"
 
-#define WORDS_MAX 16
 #define KEY_MENU  (RT_HOST_F1 + 11) /* F12 */
 #define LAMP_MS   250u              /* the tx and rx lamps stay lit this long after the last byte */
 
@@ -76,42 +75,13 @@ static void use_base(App *app)
     use_model(app, app->base_model, app->base_language);
 }
 
-/* An address from the words of the command line ("nd100 2323", "--serial /dev/ttyS0 9600"). */
-static int address_of_words(const char *line, RtConnAddress *address, char *error, size_t cap)
-{
-    static char program[] = "program"; /* options_parse takes the words as main gets them */
-    char copy[MENU_LINE_MAX + 8u];
-    char *words[WORDS_MAX];
-    AppOptions options;
-    int count = 1;
-
-    words[0] = program;
-    (void)snprintf(copy, sizeof copy, "%s", line);
-    for (char *word = strtok(copy, " "); (word != NULL) && (count < WORDS_MAX);
-         word = strtok(NULL, " "))
-    {
-        words[count] = word;
-        count++;
-    }
-    if ((options_parse(count, words, &options, error, cap) != 0) || !options.has_address)
-    {
-        if ((error != NULL) && (cap > 0u) && (error[0] == '\0'))
-        {
-            (void)snprintf(error, cap, "no address");
-        }
-        return -1;
-    }
-    *address = options.address;
-    return 0;
-}
-
 /* Connect to the address in the menu's line: the words of the command line. */
 static void connect_line(App *app)
 {
     char error[RT_CONN_TEXT_MAX + 1u] = "";
     RtConnAddress address;
 
-    if (address_of_words(app->menu.line, &address, error, sizeof error) != 0)
+    if (options_address(app->menu.line, &address, error, sizeof error) != 0)
     {
         menu_message(&app->menu, error);
         return;
@@ -146,8 +116,8 @@ static void connect_host(App *app, int number)
     if (!session_connected(session))
     {
         use_base(app);
-        app->menu.open = true; /* the reason is shown on the connect page */
-        app->menu.page = MENU_PAGE_CONNECT;
+        app->menu.open = true; /* the reason is shown on the host's own page */
+        app->menu.page = MENU_PAGE_HOST;
     }
 }
 
@@ -201,7 +171,7 @@ int app_connect_host(App *app, const char *name, char *error, size_t cap)
         {
             continue;
         }
-        if (address_of_words(host->address, &address, error, cap) != 0)
+        if (options_address(host->address, &address, error, cap) != 0)
         {
             return -1;
         }
@@ -331,6 +301,7 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
     }
     set_error(error, cap, "");
     app->program = program;
+    app->menu.program = program; /* the menu's Quit row names the program */
     load_settings(app, options, &settings, error, cap);
     if (session_create(&app->session, &settings) != 0)
     {
@@ -352,8 +323,9 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
         session_destroy(&app->session);
         return -1;
     }
-    /* The connect page starts with the address of the last connect, also of an earlier run. A
-       start with --feed shows the fed screen, not the connect page over it. */
+    /* Quick connect starts with the address of the last connect, also of an earlier run. A start
+       without an address opens the list of hosts; one with --feed shows the fed screen, not the
+       menu over it. */
     menu_last(&app->menu, app->session.settings.last);
     if (options->has_address)
     {
@@ -361,7 +333,7 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
     }
     else if (options->feed == NULL)
     {
-        menu_open(&app->menu, MENU_PAGE_CONNECT);
+        menu_open(&app->menu, MENU_PAGE_HOSTS); /* the saved hosts, and Quick connect */
     }
     else
     {

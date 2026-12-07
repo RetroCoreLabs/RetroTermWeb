@@ -239,6 +239,45 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
     return 0;
 }
 
+#define WORDS_MAX      16
+#define WORDS_TEXT_MAX 256u
+
+int options_address(const char *words, RtConnAddress *address, char *error, size_t cap)
+{
+    static char program[] = "program"; /* options_parse takes the words as main gets them */
+    char copy[WORDS_TEXT_MAX];
+    char *argv[WORDS_MAX];
+    AppOptions options;
+    int count = 1;
+
+    if ((error != NULL) && (cap > 0u))
+    {
+        error[0] = '\0';
+    }
+    if ((words == NULL) || (address == NULL))
+    {
+        return -1;
+    }
+    argv[0] = program;
+    (void)snprintf(copy, sizeof copy, "%s", words);
+    for (char *word = strtok(copy, " "); (word != NULL) && (count < WORDS_MAX);
+         word = strtok(NULL, " "))
+    {
+        argv[count] = word;
+        count++;
+    }
+    if ((options_parse(count, argv, &options, error, cap) != 0) || !options.has_address)
+    {
+        if ((error != NULL) && (cap > 0u) && (error[0] == '\0'))
+        {
+            (void)snprintf(error, cap, "no address");
+        }
+        return -1;
+    }
+    *address = options.address;
+    return 0;
+}
+
 const char *options_usage(void)
 {
     return "[-m tdv2200|vt100] [-l LANGUAGE] [--telnet|--ssh|--serial] [-p PORT] "

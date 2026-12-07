@@ -258,6 +258,8 @@ static MenuAction menu_char(Menu *menu, char c)
     return menu_event(menu, &event);
 }
 
+static void menu_type(Menu *menu, const char *text);
+
 static void test_menu(void)
 {
     static char box[32768];
@@ -268,7 +270,9 @@ static void test_menu(void)
     menu_sync(&menu, &settings, false);
     menu_open(&menu, MENU_PAGE_MAIN);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
-    CHECK(strstr(box, "Connect ...") != NULL);
+    CHECK(strstr(box, "Connect ...") == NULL); /* Hosts has Quick connect */
+    CHECK(strstr(box, "Disconnect") == NULL);  /* only while connected */
+    CHECK(strstr(box, "Hosts ...") != NULL);
     CHECK(strstr(box, "Emulation         : TDV 2200") != NULL);
     CHECK(strstr(box, "Config keys ...") != NULL);
     menu_sync(&menu, &settings, true);
@@ -331,23 +335,67 @@ static void test_menu(void)
     CHECK(!menu.open);
     CHECK_INT(menu_draw(&menu, 25, 80, box, sizeof box), 0);
 
-    /* Connect page: a typed line. */
+    /* Quick connect: the kind of connection, then the rows of that kind. */
+    menu_sync(&menu, &settings, false);
+    menu_last(&menu, "");
     menu_open(&menu, MENU_PAGE_CONNECT);
-    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE); /* nothing typed yet */
-    for (const char *c = "localhost 23x"; *c != '\0'; c++)
-    {
-        (void)menu_char(&menu, *c);
-    }
-    CHECK_INT(menu_key(&menu, RT_HOST_BACKSPACE), MENU_NONE);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Connection        : < Telnet >") != NULL);
+    CHECK(strstr(box, "Port              : 23") != NULL);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE); /* no host yet */
+    CHECK_STR(menu.message, "no host");
+    CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE); /* type the host */
+    CHECK(menu.editing != 0);
+    menu_type(&menu, "local host"); /* a blank would split the address: not taken */
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.editing, 0);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_CONNECT);
     CHECK_STR(menu.line, "localhost 23");
+    /* SSH: the port follows the kind, and a user row comes. */
+    CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RIGHT), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    menu_type(&menu, "ronny");
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_CONNECT);
+    CHECK_STR(menu.line, "--ssh ronny@localhost 22");
+    /* Serial: device, speed and frame; the host is kept for going back. */
+    CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RIGHT), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    menu_type(&menu, "/dev/ttyS0");
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RIGHT), MENU_NONE); /* 9600 to 19200 */
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RIGHT), MENU_NONE); /* 8N1 to 7E1 */
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Speed             : < 19200 >") != NULL);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_CONNECT);
+    CHECK_STR(menu.line, "serial:/dev/ttyS0,19200,7E1");
+    CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_LEFT), MENU_NONE); /* back to SSH */
+    CHECK_STR(menu.form.host, "localhost");
+    /* Esc goes back to the list of hosts, on Quick connect. */
+    CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_HOSTS);
+    CHECK_INT(menu.selected, 1);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_CONNECT);
+    /* It starts with the last address. */
     menu_last(&menu, "nd100 2323");
-    menu_open(&menu, MENU_PAGE_MAIN);
-    menu_sync(&menu, &settings, false);
-    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE); /* Connect ... */
-    CHECK_STR(menu.line, "nd100 2323");
     menu_open(&menu, MENU_PAGE_CONNECT);
-    CHECK_STR(menu.line, "nd100 2323");
+    CHECK_STR(menu.form.host, "nd100");
+    CHECK_INT(menu.form.port, 2323);
     menu_message(&menu, "connect to localhost port 23: Connection refused");
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Connection refused") != NULL);
@@ -380,8 +428,8 @@ static void test_menu_colours(void)
     menu.has_colours = true;
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Colours           : RetroTerm") != NULL);
-    /* Connect, Hosts, Emulation, Keyboard language, Colours */
-    for (int i = 0; i < 4; i++)
+    /* Hosts, Emulation, Keyboard language, Colours (no Disconnect: not connected) */
+    for (int i = 0; i < 3; i++)
     {
         CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     }
@@ -393,7 +441,7 @@ static void test_menu_colours(void)
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_COLOURS);
     CHECK_INT(menu.colours.set, 1); /* Amber */
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
-    CHECK_INT(menu.selected, 4);
+    CHECK_INT(menu.selected, 3);
 
     /* Screen font: the next row; Return goes ROM, TrueType, ROM and stays on the row. */
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
@@ -401,7 +449,7 @@ static void test_menu_colours(void)
     CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_FONT);
     CHECK_STR(menu.font, "truetype");
-    CHECK_INT(menu.selected, 5);
+    CHECK_INT(menu.selected, 4);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Screen font       : TrueType") != NULL);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_FONT);
@@ -432,7 +480,7 @@ static void test_menu_colours(void)
     CHECK_INT(menu.page, MENU_PAGE_COLOURS);
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
-    CHECK_INT(menu.selected, 4);
+    CHECK_INT(menu.selected, 3);
 }
 
 static void test_menu_quit_stats(void)
@@ -593,15 +641,17 @@ static void test_menu_hosts(void)
     menu_sync(&menu, &settings, false);
     menu_last(&menu, "nd100 2323");
     menu_open(&menu, MENU_PAGE_MAIN);
-    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    /* Hosts ... is the first row while not connected. */
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_HOSTS);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Quick connect ...") != NULL);
 
-    /* Add a host: its name is typed at once. */
+    /* Add a host: its name is typed at once, and the address is the last one. */
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SAVE_HOSTS);
     CHECK_INT(menu.settings.host_count, 1);
-    CHECK_INT(menu.editing, 1);
-    while (menu.line[0] != '\0')
+    CHECK(menu.editing != 0);
+    for (int i = 0; (i < 40) && (menu.line[0] != '\0'); i++)
     {
         (void)menu_key(&menu, RT_HOST_BACKSPACE);
     }
@@ -611,13 +661,29 @@ static void test_menu_hosts(void)
     CHECK_STR(menu.settings.hosts[0].address, "nd100 2323");
     CHECK_INT(menu.settings.hosts[0].language, RT_LANG_NORWEGIAN);
 
-    /* Emulation and language change with Return. */
-    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
-    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    /* Rows: Connect, Name, Connection, Host, Port, Emulation, Keyboard language, Delete. */
+    for (int i = 0; i < 4; i++)
+    {
+        CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    }
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SAVE_HOSTS);
     CHECK_INT(menu.settings.hosts[0].model, RT_MODEL_VT100);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
-    CHECK(strstr(box, "Emulation         : VT100") != NULL);
+    CHECK(strstr(box, "Emulation         : < VT100 >") != NULL);
+    /* A new port is kept in the address at once. */
+    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    for (int i = 0; i < 4; i++)
+    {
+        (void)menu_key(&menu, RT_HOST_BACKSPACE);
+    }
+    menu_type(&menu, "0");
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE); /* port 0 is not taken */
+    CHECK_STR(menu.message, "a port is 1 to 65535");
+    (void)menu_key(&menu, RT_HOST_BACKSPACE);
+    menu_type(&menu, "23");
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SAVE_HOSTS);
+    CHECK_STR(menu.settings.hosts[0].address, "nd100 23");
 
     /* The list shows it; Return and Connect gives the action. */
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);

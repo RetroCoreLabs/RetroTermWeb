@@ -57,6 +57,18 @@ typedef struct
 int options_parse(int argc, char *const argv[], AppOptions *options, char *error, size_t cap);
 
 /**
+ * @brief An address from words of the command line, as the settings file and the menu keep it:
+ *        "nd100 2323", "--ssh ronny@nd100 22", "--serial /dev/ttyS0 9600" or
+ *        "serial:/dev/ttyS0,9600,7E1" (rt_conn_describe makes these).
+ * @param words   The words, separated by blanks.
+ * @param address Set when 0 is returned.
+ * @param error   Gets a line of text for the user when -1 is returned; may be NULL.
+ * @param cap     Room in error.
+ * @return 0, or -1 when the words can not be read, name no address, or for a NULL pointer.
+ */
+int options_address(const char *words, RtConnAddress *address, char *error, size_t cap);
+
+/**
  * @brief The words after the program name in a usage line.
  * @return Constant text.
  */

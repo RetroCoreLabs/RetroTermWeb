@@ -8,18 +8,18 @@
 
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
+#include "options.h"
 #include "retroterm/rt_keys.h"
 #include "writer.h"
 
 #define BOX_WIDTH   76 /* columns of the box with its frame, when the window is wide enough */
 #define TEXT_MAX    160u
 #define PAGE_STEP   10 /* items moved by Page Up and Page Down */
-#define MAIN_ITEMS  13 /* with Colours, Screen font and Keyboard; ndterm shows three rows less */
-/* The rows of a program that draws itself (ndtermx): Colours, Screen font and Keyboard */
-#define DRAWN_ITEMS 3
-#define HOST_ITEMS  6
+#define MAIN_MAX    16 /* rows of the first page, at most */
+#define FORM_MAX    12 /* rows of a form page, at most */
 #define PICK_EXTRA  2 /* the first items of the key pick page: the key at first, and none */
 #define ESC_TEXT    "\x1b"
 #define FRAME_H     "\xe2\x94\x80" /* box drawing: light horizontal */
@@ -29,16 +29,31 @@
 #define FRAME_BL    "\xe2\x94\x94"
 #define FRAME_BR    "\xe2\x94\x98"
 
-/* The items of the page of one host, in this order. */
+/* The rows of the form pages (Quick connect and one host). Which of them a page shows depends
+   on the page and on the kind of connection: form_rows. 0 is no row, for Menu.editing. */
 enum
 {
-    HOST_CONNECT,
-    HOST_NAME,
-    HOST_ADDRESS,
-    HOST_MODEL,
-    HOST_LANGUAGE,
-    HOST_DELETE
+    ROW_NONE,
+    ROW_CONNECT, /* host page, first row */
+    ROW_NAME,
+    ROW_KIND,
+    ROW_HOST,
+    ROW_PORT,
+    ROW_USER,
+    ROW_DEVICE,
+    ROW_SPEED,
+    ROW_FRAME,
+    ROW_MODEL,
+    ROW_LANGUAGE,
+    ROW_DELETE,
+    ROW_GO /* Quick connect, last row */
 };
+
+/* Speeds and frames a serial port can be stepped through. */
+static const int k_speeds[] = {300, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200};
+static const char *const k_frames[] = {"8N1", "7E1", "7O1", "8E1", "8O1", "8N2", "7N2"};
+#define SPEEDS ((int)(sizeof k_speeds / sizeof k_speeds[0]))
+#define FRAMES ((int)(sizeof k_frames / sizeof k_frames[0]))
 
 /* The items of the first page, in this order. */
 enum
@@ -74,6 +89,8 @@ static const char *model_name(RtModel model)
     return (model == RT_MODEL_VT100) ? "VT100" : "TDV 2200";
 }
 
+static void form_load(Menu *menu, const char *words);
+
 void menu_open(Menu *menu, MenuPage page)
 {
     if (menu == NULL)
@@ -83,8 +100,13 @@ void menu_open(Menu *menu, MenuPage page)
     menu->open = true;
     menu->page = page;
     menu->selected = 0;
+    menu->editing = ROW_NONE;
     (void)snprintf(menu->line, sizeof menu->line, "%s", menu->last);
     menu->message[0] = '\0';
+    if (page == MENU_PAGE_CONNECT)
+    {
+        form_load(menu, menu->last);
+    }
 }
 
 void menu_sync(Menu *menu, const AppSettings *settings, bool connected)
@@ -129,22 +151,116 @@ void menu_message(Menu *menu, const char *text)
     }
 }
 
-/* The first page leaves out Colours, Screen font and Keyboard (ITEM_COLOURS and the
-   DRAWN_ITEMS - 1 items after it) in a
-   program that does not draw itself (ndterm), so there a row of the page is not the item:
-   these two turn one into the other. */
-static int main_item_of(const Menu *menu, int row)
+/* The items the first page shows, in order. Disconnect only while connected (there is no
+   Connect row: Hosts has Quick connect); Colours, Screen font and Keyboard only in a program that
+   draws itself (ndtermx). Returns the number of rows. */
+static int main_items(const Menu *menu, int items[MAIN_MAX])
 {
-    return (!menu->has_colours && (row >= ITEM_COLOURS)) ? (row + DRAWN_ITEMS) : row;
+    int count = 0;
+
+    for (int item = ITEM_CONNECT; item <= ITEM_QUIT; item++)
+    {
+        const bool drawn = (item == ITEM_COLOURS) || (item == ITEM_FONT) || (item == ITEM_KEYBOARD);
+
+        if (((item == ITEM_CONNECT) && !menu->connected) || (drawn && !menu->has_colours))
+        {
+            continue;
+        }
+        items[count] = item;
+        count++;
+    }
+    return count;
 }
 
+/* The item of a row of the first page. */
+static int main_item_of(const Menu *menu, int row)
+{
+    int items[MAIN_MAX];
+    const int count = main_items(menu, items);
+
+    return ((row >= 0) && (row < count)) ? items[row] : ITEM_QUIT;
+}
+
+/* The row of an item of the first page; 0 when the page does not show it. */
 static int main_row_of(const Menu *menu, int item)
 {
-    if (menu->has_colours || (item < ITEM_COLOURS))
+    int items[MAIN_MAX];
+    const int count = main_items(menu, items);
+
+    for (int row = 0; row < count; row++)
     {
-        return item;
+        if (items[row] == item)
+        {
+            return row;
+        }
     }
-    return (item >= (ITEM_COLOURS + DRAWN_ITEMS)) ? (item - DRAWN_ITEMS) : ITEM_COLOURS;
+    return 0;
+}
+
+/* The rows of a form page, in order; the rows of the kind of connection chosen. Returns the
+   number of rows. */
+static int form_rows(const Menu *menu, int rows[FORM_MAX])
+{
+    const bool host_page = (menu->page == MENU_PAGE_HOST);
+    int count = 0;
+
+    if (host_page)
+    {
+        rows[count++] = ROW_CONNECT;
+        rows[count++] = ROW_NAME;
+    }
+    rows[count++] = ROW_KIND;
+    if (menu->form.kind == RT_CONN_SERIAL)
+    {
+        rows[count++] = ROW_DEVICE;
+        rows[count++] = ROW_SPEED;
+        rows[count++] = ROW_FRAME;
+    }
+    else
+    {
+        rows[count++] = ROW_HOST;
+        rows[count++] = ROW_PORT;
+        if (menu->form.kind == RT_CONN_SSH)
+        {
+            rows[count++] = ROW_USER;
+        }
+    }
+    if (host_page)
+    {
+        rows[count++] = ROW_MODEL;
+        rows[count++] = ROW_LANGUAGE;
+        rows[count++] = ROW_DELETE;
+    }
+    else
+    {
+        rows[count++] = ROW_GO;
+    }
+    return count;
+}
+
+/* The row (ROW_) of an item of a form page. */
+static int form_row(const Menu *menu, int item)
+{
+    int rows[FORM_MAX];
+    const int count = form_rows(menu, rows);
+
+    return ((item >= 0) && (item < count)) ? rows[item] : ROW_NONE;
+}
+
+/* The item of a row (ROW_) of a form page; 0 when the page does not show it. */
+static int form_item(const Menu *menu, int row)
+{
+    int rows[FORM_MAX];
+    const int count = form_rows(menu, rows);
+
+    for (int item = 0; item < count; item++)
+    {
+        if (rows[item] == row)
+        {
+            return item;
+        }
+    }
+    return 0;
 }
 
 /* The name of the colours chosen, or the two hex colours. */
@@ -165,7 +281,11 @@ static int item_count(const Menu *menu)
     switch (menu->page)
     {
     case MENU_PAGE_MAIN:
-        return menu->has_colours ? MAIN_ITEMS : (MAIN_ITEMS - DRAWN_ITEMS);
+    {
+        int items[MAIN_MAX];
+
+        return main_items(menu, items);
+    }
     case MENU_PAGE_COLOURS:
         (void)rt_colours_sets(&sets);
         return sets + 1; /* and "Own colours" */
@@ -180,14 +300,18 @@ static int item_count(const Menu *menu)
     case MENU_PAGE_ALT_PICK:
         return PICK_EXTRA + rt_keys_count();
     case MENU_PAGE_HOSTS:
-        return menu->settings.host_count + 1;
+        return menu->settings.host_count + 2; /* and "Add a host", "Quick connect" */
+    case MENU_PAGE_CONNECT:
     case MENU_PAGE_HOST:
-        return HOST_ITEMS;
+    {
+        int rows[FORM_MAX];
+
+        return form_rows(menu, rows);
+    }
     case MENU_PAGE_STATS:
         return menu->stat_count;
     case MENU_PAGE_QUIT:
         return 2;
-    case MENU_PAGE_CONNECT:
     case MENU_PAGE_OWN:
     default:
         return 0;
@@ -248,7 +372,7 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
     switch (item)
     {
     case ITEM_CONNECT:
-        (void)snprintf(text, cap, "%s", menu->connected ? "Disconnect" : "Connect ...");
+        (void)snprintf(text, cap, "Disconnect"); /* shown only while connected */
         break;
     case ITEM_HOSTS:
         (void)snprintf(text, cap, "Hosts ...");
@@ -291,17 +415,19 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_QUIT:
     default:
-        (void)snprintf(text, cap, "Quit ndterm");
+        (void)snprintf(text, cap, "Quit %s", (menu->program != NULL) ? menu->program : "");
         break;
     }
 }
 
-/* A row of the list of hosts. */
+/* A row of the list of hosts, then "Add a host" and "Quick connect". */
 static void hosts_item(const Menu *menu, int item, char *text, size_t cap)
 {
     if (item >= menu->settings.host_count)
     {
-        (void)snprintf(text, cap, "Add a host ...");
+        const bool add = (item == menu->settings.host_count);
+
+        (void)snprintf(text, cap, "%s", add ? "Add a host ..." : "Quick connect ...");
         return;
     }
     const SettingsHost *host = &menu->settings.hosts[item];
@@ -310,36 +436,74 @@ static void hosts_item(const Menu *menu, int item, char *text, size_t cap)
                    model_name(host->model), menu_language_name(host->language));
 }
 
-/* A row of the page of one host; the row being typed shows the line. */
-static void host_item(const Menu *menu, int item, char *text, size_t cap)
+static const char *kind_name(RtConnKind kind)
 {
-    static const char *const k_labels[HOST_ITEMS] = {
-        "", "Name", "Address", "Emulation", "Keyboard language", ""};
-    const SettingsHost *host = &menu->settings.hosts[menu->slot];
+    return (kind == RT_CONN_SSH) ? "SSH" : (kind == RT_CONN_SERIAL) ? "Serial" : "Telnet";
+}
 
-    if ((menu->editing != 0) && (item == menu->editing))
+/* The frame of the form as text, such as "8N1". */
+static void frame_text(const RtConnAddress *form, char *text, size_t cap)
+{
+    (void)snprintf(text, cap, "%d%c%d", form->data_bits, form->parity, form->stop_bits);
+}
+
+/* A row of a form page; the row being typed shows the line. Rows chosen with Left and Right
+   show < > round their value. */
+static void form_item_text(const Menu *menu, int item, char *text, size_t cap)
+{
+    static const char *const k_labels[ROW_GO + 1] = {
+        [ROW_NAME] = "Name",     [ROW_KIND] = "Connection", [ROW_HOST] = "Host",
+        [ROW_PORT] = "Port",     [ROW_USER] = "User",       [ROW_DEVICE] = "Device",
+        [ROW_SPEED] = "Speed",   [ROW_FRAME] = "Frame",     [ROW_MODEL] = "Emulation",
+        [ROW_LANGUAGE] = "Keyboard language"};
+    const int row = form_row(menu, item);
+    const RtConnAddress *form = &menu->form;
+    const SettingsHost *host = &menu->settings.hosts[menu->slot];
+    char frame[8];
+
+    if ((menu->editing != ROW_NONE) && (row == menu->editing))
     {
-        (void)snprintf(text, cap, "%-17s > %s_", k_labels[item], menu->line);
+        (void)snprintf(text, cap, "%-17s > %s_", k_labels[row], menu->line);
         return;
     }
-    switch (item)
+    switch (row)
     {
-    case HOST_CONNECT:
+    case ROW_CONNECT:
+    case ROW_GO:
         (void)snprintf(text, cap, "Connect");
         break;
-    case HOST_NAME:
-        (void)snprintf(text, cap, "%-17s : %s", k_labels[item], host->name);
+    case ROW_NAME:
+        (void)snprintf(text, cap, "%-17s : %s", k_labels[row], host->name);
         break;
-    case HOST_ADDRESS:
-        (void)snprintf(text, cap, "%-17s : %s", k_labels[item], host->address);
+    case ROW_KIND:
+        (void)snprintf(text, cap, "%-17s : < %s >", k_labels[row], kind_name(form->kind));
         break;
-    case HOST_MODEL:
-        (void)snprintf(text, cap, "%-17s : %s", k_labels[item], model_name(host->model));
+    case ROW_HOST:
+    case ROW_DEVICE:
+        (void)snprintf(text, cap, "%-17s : %s", k_labels[row], form->host);
         break;
-    case HOST_LANGUAGE:
-        (void)snprintf(text, cap, "%-17s : %s", k_labels[item], menu_language_name(host->language));
+    case ROW_PORT:
+        (void)snprintf(text, cap, "%-17s : %d", k_labels[row], form->port);
         break;
-    case HOST_DELETE:
+    case ROW_USER:
+        (void)snprintf(text, cap, "%-17s : %s", k_labels[row],
+                       (form->user[0] != '\0') ? form->user : "(as on this computer)");
+        break;
+    case ROW_SPEED:
+        (void)snprintf(text, cap, "%-17s : < %d >", k_labels[row], form->baud);
+        break;
+    case ROW_FRAME:
+        frame_text(form, frame, sizeof frame);
+        (void)snprintf(text, cap, "%-17s : < %s >", k_labels[row], frame);
+        break;
+    case ROW_MODEL:
+        (void)snprintf(text, cap, "%-17s : < %s >", k_labels[row], model_name(host->model));
+        break;
+    case ROW_LANGUAGE:
+        (void)snprintf(text, cap, "%-17s : < %s >", k_labels[row],
+                       menu_language_name(host->language));
+        break;
+    case ROW_DELETE:
     default:
         (void)snprintf(text, cap, "Delete this host");
         break;
@@ -408,8 +572,9 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
     case MENU_PAGE_HOSTS:
         hosts_item(menu, item, text, cap);
         break;
+    case MENU_PAGE_CONNECT:
     case MENU_PAGE_HOST:
-        host_item(menu, item, text, cap);
+        form_item_text(menu, item, text, cap);
         break;
     case MENU_PAGE_STATS:
         (void)snprintf(text, cap, "%s", menu->stats[item]);
@@ -418,7 +583,6 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
         (void)snprintf(text, cap, "%s",
                        (item == 0) ? "No, go back (N)" : "Yes, disconnect and quit (Y)");
         break;
-    case MENU_PAGE_CONNECT:
     case MENU_PAGE_OWN:
     default:
         text[0] = '\0';
@@ -426,11 +590,11 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
     }
 }
 
-static const char *page_title(MenuPage page)
+static const char *page_title(const Menu *menu)
 {
-    /* One per MenuPage, in its order. */
+    /* One per MenuPage, in its order; the first page has the name of the program. */
     static const char *const k_titles[MENU_PAGE_QUIT + 1] = {"ndterm",
-                                                             "Connect",
+                                                             "Quick connect",
                                                              "Emulation",
                                                              "Keyboard language",
                                                              "Send a TDV key",
@@ -443,7 +607,13 @@ static const char *page_title(MenuPage page)
                                                              "Own colours",
                                                              "Disconnect and quit?"};
 
-    return k_titles[((unsigned)page <= (unsigned)MENU_PAGE_QUIT) ? (unsigned)page : 0u];
+    const unsigned page = (unsigned)menu->page;
+
+    if ((page == (unsigned)MENU_PAGE_MAIN) && (menu->program != NULL))
+    {
+        return menu->program;
+    }
+    return k_titles[(page <= (unsigned)MENU_PAGE_QUIT) ? page : 0u];
 }
 
 /* Go to a page with an item chosen. */
@@ -521,7 +691,194 @@ static MenuAction take_main(Menu *menu)
     }
 }
 
-/* "Add a host": a new host with the last address and the model and language in use. */
+/* Fill the form from words of the command line ("nd100 2323", "--ssh ronny@nd100 22",
+ * "--serial /dev/ttyS0 9600"). Words that can not be read give an empty Telnet form. */
+static void form_load(Menu *menu, const char *words)
+{
+    RtConnAddress *form = &menu->form;
+
+    memset(form, 0, sizeof *form);
+    form->kind = RT_CONN_TELNET;
+    form->port = 23;
+    form->baud = 9600;
+    form->data_bits = 8;
+    form->parity = 'N';
+    form->stop_bits = 1;
+    menu->form_other[0] = '\0';
+    if ((words != NULL) && (words[0] != '\0') && (options_address(words, form, NULL, 0u) != 0))
+    {
+        form_load(menu, NULL); /* what options_address left half set is not kept */
+    }
+}
+
+/* The address of the form as words of the command line; false when it is not complete. */
+static bool form_words(const Menu *menu, char *text, size_t cap)
+{
+    if (menu->form.host[0] == '\0')
+    {
+        return false;
+    }
+    return rt_conn_describe(&menu->form, text, cap) == 0;
+}
+
+/* After a change on the host page: the host takes the form's address when it is complete. */
+static MenuAction form_save_host(Menu *menu)
+{
+    SettingsHost *host = &menu->settings.hosts[menu->slot];
+    char words[RT_CONN_TEXT_MAX + 1u];
+
+    if (form_words(menu, words, sizeof words))
+    {
+        /* An address longer than the settings keep is not taken: cut, it would be another. */
+        if (strlen(words) > SETTINGS_LAST_MAX)
+        {
+            menu_message(menu, "the address is too long to keep");
+            return MENU_NONE;
+        }
+        /* The length was checked above; the precision says so to gcc. */
+        (void)snprintf(host->address, sizeof host->address, "%.*s", (int)SETTINGS_LAST_MAX, words);
+    }
+    return MENU_SAVE_HOSTS;
+}
+
+/* Left (-1) or Right (+1) on the kind of connection: Telnet, SSH, Serial, round. Going between
+ * a network kind and Serial keeps the host of the other in form_other, so going back gives it
+ * again; the default port goes with the kind (23 Telnet, 22 SSH). */
+static void step_kind(Menu *menu, int step)
+{
+    static const RtConnKind k_kinds[] = {RT_CONN_TELNET, RT_CONN_SSH, RT_CONN_SERIAL};
+    RtConnAddress *form = &menu->form;
+    int at = 0;
+
+    while ((at < 3) && (k_kinds[at] != form->kind))
+    {
+        at++;
+    }
+    const RtConnKind kind = k_kinds[(at + 3 + step) % 3];
+    const bool swap = (kind == RT_CONN_SERIAL) != (form->kind == RT_CONN_SERIAL);
+
+    if (swap)
+    {
+        char other[sizeof menu->form_other];
+
+        memcpy(other, menu->form_other, sizeof other);
+        (void)snprintf(menu->form_other, sizeof menu->form_other, "%s", form->host);
+        (void)snprintf(form->host, sizeof form->host, "%s", other);
+    }
+    if ((kind == RT_CONN_SSH) && (form->port == 23))
+    {
+        form->port = 22;
+    }
+    else if ((kind == RT_CONN_TELNET) && (form->port == 22))
+    {
+        form->port = 23;
+    }
+    else
+    {
+        /* a port that was typed stays */
+    }
+    form->kind = kind;
+}
+
+/* Left or Right on the speed: the next one of k_speeds; a speed not in the list goes to 9600. */
+static void step_speed(RtConnAddress *form, int step)
+{
+    int at = 0;
+
+    while ((at < SPEEDS) && (k_speeds[at] != form->baud))
+    {
+        at++;
+    }
+    form->baud = (at == SPEEDS) ? 9600 : k_speeds[(at + SPEEDS + step) % SPEEDS];
+}
+
+/* Left or Right on the frame: the next one of k_frames; one not in the list goes to 8N1. */
+static void step_frame(RtConnAddress *form, int step)
+{
+    char now[8];
+    int at = 0;
+
+    frame_text(form, now, sizeof now);
+    while ((at < FRAMES) && (strcmp(k_frames[at], now) != 0))
+    {
+        at++;
+    }
+    const char *next = (at == FRAMES) ? k_frames[0] : k_frames[(at + FRAMES + step) % FRAMES];
+
+    form->data_bits = next[0] - '0';
+    form->parity = next[1];
+    form->stop_bits = next[2] - '0';
+}
+
+/* Left or Right on a form row; a row without values to step through does nothing. */
+static MenuAction form_step(Menu *menu, int step)
+{
+    const int row = form_row(menu, menu->selected);
+    SettingsHost *host = &menu->settings.hosts[menu->slot];
+
+    switch (row)
+    {
+    case ROW_KIND:
+        step_kind(menu, step);
+        break;
+    case ROW_SPEED:
+        step_speed(&menu->form, step);
+        break;
+    case ROW_FRAME:
+        step_frame(&menu->form, step);
+        break;
+    case ROW_MODEL:
+        host->model = (host->model == RT_MODEL_VT100) ? RT_MODEL_TDV2200 : RT_MODEL_VT100;
+        break;
+    case ROW_LANGUAGE:
+        host->language =
+            (RtLanguage)(((int)host->language + (int)RT_LANG_COUNT + step) % (int)RT_LANG_COUNT);
+        break;
+    default:
+        return MENU_NONE;
+    }
+    return (menu->page == MENU_PAGE_HOST) ? form_save_host(menu) : MENU_NONE;
+}
+
+/* Start typing into a text row, with its text now. */
+static void form_edit(Menu *menu, int row)
+{
+    const SettingsHost *host = &menu->settings.hosts[menu->slot];
+
+    menu->editing = row;
+    switch (row)
+    {
+    case ROW_NAME:
+        (void)snprintf(menu->line, sizeof menu->line, "%s", host->name);
+        break;
+    case ROW_PORT:
+        (void)snprintf(menu->line, sizeof menu->line, "%d", menu->form.port);
+        break;
+    case ROW_USER:
+        (void)snprintf(menu->line, sizeof menu->line, "%s", menu->form.user);
+        break;
+    case ROW_HOST:
+    case ROW_DEVICE:
+    default:
+        /* A host is typed on the line, so one from the settings is never longer than it. */
+        (void)snprintf(menu->line, sizeof menu->line, "%.*s", (int)MENU_LINE_MAX, menu->form.host);
+        break;
+    }
+}
+
+/* Return on Connect: the form's address as words in line, for the program to connect to. */
+static MenuAction form_connect(Menu *menu)
+{
+    if (!form_words(menu, menu->line, sizeof menu->line))
+    {
+        menu_message(menu, (menu->form.kind == RT_CONN_SERIAL) ? "no device" : "no host");
+        return MENU_NONE;
+    }
+    return MENU_CONNECT;
+}
+
+/* "Add a host": a new host with the last address and the model and language in use; its name
+ * is typed first. */
 static MenuAction add_host(Menu *menu)
 {
     AppSettings *s = &menu->settings;
@@ -539,89 +896,132 @@ static MenuAction add_host(Menu *menu)
     host->language = s->language;
     menu->slot = s->host_count;
     s->host_count++;
-    go(menu, MENU_PAGE_HOST, HOST_NAME);
-    menu->editing = HOST_NAME;
-    (void)snprintf(menu->line, sizeof menu->line, "%s", host->name);
+    form_load(menu, host->address);
+    go(menu, MENU_PAGE_HOST, 0);
+    menu->selected = form_item(menu, ROW_NAME);
+    form_edit(menu, ROW_NAME);
     return MENU_SAVE_HOSTS;
 }
 
-/* Return on the page of one host. */
-static MenuAction take_host(Menu *menu)
+/* Return on a form page (Quick connect or one host). */
+static MenuAction take_form(Menu *menu)
 {
     AppSettings *s = &menu->settings;
     SettingsHost *host = &s->hosts[menu->slot];
+    const int row = form_row(menu, menu->selected);
 
-    switch (menu->selected)
+    switch (row)
     {
-    case HOST_CONNECT:
+    case ROW_CONNECT:
         menu->open = false;
         return MENU_CONNECT_HOST;
-    case HOST_NAME:
-    case HOST_ADDRESS:
-        menu->editing = menu->selected;
-        (void)snprintf(menu->line, sizeof menu->line, "%s",
-                       (menu->selected == HOST_NAME) ? host->name : host->address);
+    case ROW_GO:
+        return form_connect(menu);
+    case ROW_NAME:
+    case ROW_HOST:
+    case ROW_PORT:
+    case ROW_USER:
+    case ROW_DEVICE:
+        form_edit(menu, row);
         return MENU_NONE;
-    case HOST_MODEL:
-        host->model = (host->model == RT_MODEL_VT100) ? RT_MODEL_TDV2200 : RT_MODEL_VT100;
-        return MENU_SAVE_HOSTS;
-    case HOST_LANGUAGE:
-        host->language = (RtLanguage)(((int)host->language + 1) % (int)RT_LANG_COUNT);
-        return MENU_SAVE_HOSTS;
-    case HOST_DELETE:
-    default:
+    case ROW_DELETE:
         memmove(host, host + 1, (size_t)(s->host_count - menu->slot - 1) * sizeof *host);
         s->host_count--;
         go(menu, MENU_PAGE_HOSTS, (menu->slot < s->host_count) ? menu->slot : s->host_count);
         return MENU_SAVE_HOSTS;
+    default:
+        return form_step(menu, 1); /* Return steps forward, as Right does */
     }
 }
 
 static MenuAction connect_key_line(Menu *menu, const KeyEvent *event);
 
-/* A key while the name or the address of a host is typed. */
-static MenuAction host_typing(Menu *menu, const KeyEvent *event)
+/* Take the typed line into the row being typed; false (with a message) when it can not be. */
+static bool form_take_line(Menu *menu)
 {
     SettingsHost *host = &menu->settings.hosts[menu->slot];
+    char *end = NULL;
+    const long port = strtol(menu->line, &end, 10);
+
+    switch (menu->editing)
+    {
+    case ROW_NAME:
+        if (menu->line[0] == '\0')
+        {
+            menu_message(menu, "the name can not be empty");
+            return false;
+        }
+        /* Typing stops at SETTINGS_NAME_MAX characters; the length here says so to gcc. */
+        (void)snprintf(host->name, sizeof host->name, "%.*s", (int)SETTINGS_NAME_MAX, menu->line);
+        return true;
+    case ROW_PORT:
+        if ((end == menu->line) || (*end != '\0') || (port < 1L) || (port > 65535L))
+        {
+            menu_message(menu, "a port is 1 to 65535");
+            return false;
+        }
+        menu->form.port = (int)port;
+        menu->form.given = true;
+        return true;
+    case ROW_USER:
+        /* Typing stops at RT_CONN_USER_MAX characters (form_typing). */
+        (void)snprintf(menu->form.user, sizeof menu->form.user, "%.*s", (int)RT_CONN_USER_MAX,
+                       menu->line);
+        return true;
+    case ROW_HOST:
+    case ROW_DEVICE:
+    default:
+        if (menu->line[0] == '\0')
+        {
+            menu_message(menu, (menu->editing == ROW_DEVICE) ? "no device" : "no host");
+            return false;
+        }
+        (void)snprintf(menu->form.host, sizeof menu->form.host, "%s", menu->line);
+        return true;
+    }
+}
+
+/* A key while a row of a form is typed: Return takes the line, Esc leaves the row as it was. */
+static MenuAction form_typing(Menu *menu, const KeyEvent *event)
+{
     const bool is_key = (event->kind == KEY_EVENT_KEY);
 
     if (is_key && (event->host == RT_HOST_ESCAPE))
     {
-        menu->editing = 0; /* the text stays as it was */
+        menu->editing = ROW_NONE; /* the text stays as it was */
         return MENU_NONE;
     }
     if (!is_key || (event->host != RT_HOST_RETURN))
     {
-        const size_t limit = (menu->editing == HOST_NAME) ? SETTINGS_NAME_MAX : SETTINGS_LAST_MAX;
+        const bool name = (menu->editing == ROW_NAME);
+        const size_t limit = name ? SETTINGS_NAME_MAX : RT_CONN_USER_MAX;
         const size_t length = strlen(menu->line);
+        const bool text = (event->kind == KEY_EVENT_TEXT);
 
-        /* "|" would end the field in the settings file. */
-        if ((event->kind == KEY_EVENT_TEXT) && (event->codepoint == '|'))
+        /* "|" would end a field of the settings file; a blank would split the address into
+           two words, so it is only typed in a name. A host or device may be longer than a
+           user name, up to the line. */
+        if (text && ((event->codepoint == '|') || (!name && (event->codepoint == ' '))))
         {
             return MENU_NONE;
         }
-        if ((length >= limit) && (event->kind == KEY_EVENT_TEXT))
+        if (text && (length >= limit) &&
+            ((menu->editing == ROW_NAME) || (menu->editing == ROW_USER)))
         {
             return MENU_NONE;
         }
         return connect_key_line(menu, event);
     }
-    if (menu->line[0] == '\0')
+    if (!form_take_line(menu))
     {
-        menu_message(menu, "it can not be empty");
         return MENU_NONE;
     }
-    if (menu->editing == HOST_NAME)
+    menu->editing = ROW_NONE;
+    if (menu->page == MENU_PAGE_HOST)
     {
-        /* Typing stops at SETTINGS_NAME_MAX characters; the length here says so to gcc. */
-        (void)snprintf(host->name, sizeof host->name, "%.*s", (int)SETTINGS_NAME_MAX, menu->line);
+        return form_save_host(menu);
     }
-    else
-    {
-        (void)snprintf(host->address, sizeof host->address, "%s", menu->line);
-    }
-    menu->editing = 0;
-    return MENU_SAVE_HOSTS;
+    return MENU_NONE;
 }
 
 /* Return on the colours page: a set is used at once; "Own colours" opens the typing line. */
@@ -670,7 +1070,7 @@ static MenuAction take(Menu *menu)
     case MENU_PAGE_MAIN:
         return take_main(menu);
     case MENU_PAGE_CONNECT:
-        return (menu->line[0] != '\0') ? MENU_CONNECT : MENU_NONE;
+        return take_form(menu);
     case MENU_PAGE_MODEL:
         menu->model = (menu->selected == 1) ? RT_MODEL_VT100 : RT_MODEL_TDV2200;
         go_main(menu, ITEM_MODEL);
@@ -688,15 +1088,22 @@ static MenuAction take(Menu *menu)
         go(menu, MENU_PAGE_ALT_PICK, 0);
         return MENU_NONE;
     case MENU_PAGE_HOSTS:
-        if (menu->selected >= menu->settings.host_count)
+        if (menu->selected == menu->settings.host_count)
         {
             return add_host(menu);
         }
+        if (menu->selected > menu->settings.host_count)
+        {
+            form_load(menu, menu->last); /* Quick connect: nothing is saved */
+            go(menu, MENU_PAGE_CONNECT, 0);
+            return MENU_NONE;
+        }
         menu->slot = menu->selected;
-        go(menu, MENU_PAGE_HOST, HOST_CONNECT);
+        form_load(menu, menu->settings.hosts[menu->slot].address);
+        go(menu, MENU_PAGE_HOST, 0); /* on Connect */
         return MENU_NONE;
     case MENU_PAGE_HOST:
-        return take_host(menu);
+        return take_form(menu);
     case MENU_PAGE_STATS:
         return MENU_NONE;
     case MENU_PAGE_COLOURS:
@@ -727,7 +1134,7 @@ static MenuAction back(Menu *menu)
     /* One entry per MenuPage, in its order: the item of the first page to go back to. The
        ALT pick page and the page of one host go back elsewhere, below. */
     static const int k_return_to[MENU_PAGE_QUIT + 1] = {[MENU_PAGE_MAIN] = 0,
-                                                        [MENU_PAGE_CONNECT] = ITEM_CONNECT,
+                                                        [MENU_PAGE_CONNECT] = ITEM_HOSTS,
                                                         [MENU_PAGE_MODEL] = ITEM_MODEL,
                                                         [MENU_PAGE_LANGUAGE] = ITEM_LANGUAGE,
                                                         [MENU_PAGE_SEND] = ITEM_SEND,
@@ -753,6 +1160,11 @@ static MenuAction back(Menu *menu)
     if (menu->page == MENU_PAGE_HOST)
     {
         go(menu, MENU_PAGE_HOSTS, menu->slot);
+        return MENU_NONE;
+    }
+    if (menu->page == MENU_PAGE_CONNECT)
+    {
+        go(menu, MENU_PAGE_HOSTS, menu->settings.host_count + 1); /* on Quick connect */
         return MENU_NONE;
     }
     if (menu->page == MENU_PAGE_OWN)
@@ -843,9 +1255,15 @@ MenuAction menu_event(Menu *menu, const KeyEvent *event)
         menu->open = false;
         return MENU_CLOSE;
     }
-    if ((menu->page == MENU_PAGE_HOST) && (menu->editing != 0))
+    const bool form = (menu->page == MENU_PAGE_HOST) || (menu->page == MENU_PAGE_CONNECT);
+
+    if (form && (menu->editing != ROW_NONE))
     {
-        return host_typing(menu, event);
+        return form_typing(menu, event);
+    }
+    if (form && is_key && ((event->host == RT_HOST_LEFT) || (event->host == RT_HOST_RIGHT)))
+    {
+        return form_step(menu, (event->host == RT_HOST_LEFT) ? -1 : 1);
     }
     if (is_key && (event->host == RT_HOST_ESCAPE))
     {
@@ -865,7 +1283,7 @@ MenuAction menu_event(Menu *menu, const KeyEvent *event)
     {
         return take(menu);
     }
-    if ((menu->page == MENU_PAGE_CONNECT) || (menu->page == MENU_PAGE_OWN))
+    if (menu->page == MENU_PAGE_OWN)
     {
         return connect_key_line(menu, event);
     }
@@ -963,23 +1381,16 @@ static void box_edge(Writer *w, int row, int col, int width, const char *title)
     writer_text(w, top ? FRAME_TR : FRAME_BR);
 }
 
-/* The rows of the connect page. */
-static int connect_rows(const Menu *menu, Writer *w, int row, int col, int width)
+/* The rows of the page where own colours are typed. */
+static int own_rows(const Menu *menu, Writer *w, int row, int col, int width)
 {
     char text[TEXT_MAX + MENU_LINE_MAX];
     const size_t room = (size_t)(width - 7);
     const size_t length = strlen(menu->line);
     const char *shown = (length > room) ? &menu->line[length - room] : menu->line;
 
-    const bool own = (menu->page == MENU_PAGE_OWN);
-
-    box_row(
-        w, row, col, width,
-        own ? "Text colour, then background, as hex:" : "Address, as on the command line:", false);
-    box_row(w, row + 1, col, width,
-            own ? "  #00FF88 #001911   #FFBF00 #0A0800"
-                : "  localhost 2323   nd100:23   --serial /dev/ttyS0 9600",
-            false);
+    box_row(w, row, col, width, "Text colour, then background, as hex:", false);
+    box_row(w, row + 1, col, width, "  #00FF88 #001911   #FFBF00 #0A0800", false);
     (void)snprintf(text, sizeof text, "> %s_", shown);
     box_row(w, row + 2, col, width, text, true);
     return 3;
@@ -995,7 +1406,8 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
     const int width = (cols - 2 < BOX_WIDTH) ? (cols - 2) : BOX_WIDTH;
     const int count = item_count(menu);
     const int list = ((count + 4) > (rows - 2)) ? (rows - 6) : count; /* list rows shown */
-    const bool typing = (menu->page == MENU_PAGE_CONNECT) || (menu->page == MENU_PAGE_OWN);
+    const bool typing = (menu->page == MENU_PAGE_OWN);
+    const bool form = (menu->page == MENU_PAGE_CONNECT) || (menu->page == MENU_PAGE_HOST);
     const int height = typing ? 7 : (list + 4);
     const int top_row = (rows - height) / 2;
     const int col = (cols - width) / 2;
@@ -1004,10 +1416,10 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
     int row = top_row + 1;
 
     writer_text(&w, ESC_TEXT "[?25l");
-    box_edge(&w, top_row, col, width, page_title(menu->page));
+    box_edge(&w, top_row, col, width, page_title(menu));
     if (typing)
     {
-        row += connect_rows(menu, &w, row, col, width);
+        row += own_rows(menu, &w, row, col, width);
     }
     for (int i = 0; !typing && (i < list); i++)
     {
@@ -1017,9 +1429,11 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
     }
     box_row(&w, row, col, width, menu->message, false);
     box_footer(&w, row + 1, col, width,
-               (menu->page == MENU_PAGE_CONNECT) ? "Return: connect   Esc: back   F12: close"
-               : typing                          ? "Return: use   Esc: back   F12: close"
-                                                 : "Up/Down, Return   Esc: back   F12: close");
+               (form && (menu->editing != ROW_NONE))
+                   ? "Type, then Return   Esc: leave it as it was"
+               : form   ? "Up/Down   Left/Right: change   Return: type or take   Esc: back"
+               : typing ? "Return: use   Esc: back   F12: close"
+                        : "Up/Down, Return   Esc: back   F12: close");
     box_edge(&w, row + 2, col, width, NULL);
     writer_text(&w, ESC_TEXT "[0m");
     return w.full ? 0u : w.used;
