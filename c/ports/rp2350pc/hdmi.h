@@ -64,6 +64,13 @@ void hdmi_start(HdmiMode mode, const uint8_t *picture, uint32_t foreground);
 uint32_t hdmi_frames(void);
 
 /**
+ * @brief Times the driver found the DMA out of step with the picture (a frame far too short)
+ *        and restarted it from the top of a frame.
+ * @return The count since start.
+ */
+uint32_t hdmi_restarts(void);
+
+/**
  * @brief The HSTX FIFO status register (RP2350 datasheet, HSTX_FIFO STAT): bit WOF is set when
  *        a write found the FIFO full, and is cleared by this call.
  * @return The register as read.

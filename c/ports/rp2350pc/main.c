@@ -443,9 +443,9 @@ static void log_status(const HdmiTiming *timing, uint32_t now_ms, uint32_t longe
     LOG(LOG_CAT_LINE, LOG_DEBUG, "line: %s, %s, in %lu out %lu", line.text,
         line.open ? "open" : "closed", (unsigned long)line.received, (unsigned long)line.sent);
     LOG(LOG_CAT_HDMI, LOG_DEBUG,
-        "hdmi: %dx%d, %u frames/s (x1000), fifo stat 0x%08x (WOF %u), clk_hstx %u kHz, "
-        "hot plug %d",
-        timing->width, timing->height, rate, (unsigned)fifo,
+        "hdmi: %dx%d, %u frames/s (x1000), restarts %lu, fifo stat 0x%08x (WOF %u), "
+        "clk_hstx %u kHz, hot plug %d",
+        timing->width, timing->height, rate, (unsigned long)hdmi_restarts(), (unsigned)fifo,
         ((fifo & HSTX_FIFO_STAT_WOF_BITS) != 0u) ? 1u : 0u,
         (unsigned)frequency_count_khz(CLOCKS_FC0_SRC_VALUE_CLK_HSTX), gpio_get(21u) ? 1 : 0);
 #if RP2350PC_USB_KEYBOARD

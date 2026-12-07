@@ -39,6 +39,7 @@
 #include "hardware/structs/bus_ctrl.h"
 #include "hardware/structs/hstx_ctrl.h"
 #include "hardware/structs/hstx_fifo.h"
+#include "hardware/timer.h"
 #include "pico/flash.h"
 #include "pico/multicore.h"
 
@@ -93,6 +94,13 @@ static uint32_t s_line_words; /* of the mode */
 static bool s_pong;
 static uint32_t s_scanline = 2u;
 static volatile uint32_t s_frames; /* written in the DMA interrupt, read by main */
+/* Self-repair (restart_frame). Seen on the board 7 December 2026: after a reset by RST1 the
+ * board counted 280 frames a second instead of 70 and the monitor stayed black, for good: once
+ * the interrupt was late the channels never came back in step with s_scanline. What made it
+ * late is not known. A frame shorter than s_min_frame_us can only be channels out of step. */
+static uint32_t s_min_frame_us;    /* three quarters of the mode's frame time */
+static uint32_t s_frame_start_us;  /* when line 0 last came; 0: not yet */
+static volatile uint32_t s_restarts; /* written in the DMA interrupt, read by main */
 
 /* RGB332 as the example sets up the lanes: bits 7:5, 4:2 and 1:0 go to TMDS lanes 2, 1, 0. Lane 1
  * is green; lanes 2 and 0 are red and blue (the example names them so; not checked on a screen). */
@@ -116,6 +124,30 @@ static void __not_in_flash_func(expand_line)(uint32_t y, uint32_t *line)
         out[(2u * i)] = s_expand[in[i]][0];
         out[(2u * i) + 1u] = s_expand[in[i]][1];
     }
+}
+
+/* Both channels stopped and loaded as at start (setup_dma), the line counter as at start, and
+ * the first channel started again: the monitor sees one bad frame and locks again. The abort
+ * bits are written for both channels at once and waited on (RP2350 datasheet, DMA CHAN_ABORT);
+ * the interrupt flags they may leave are cleared after. */
+static void __not_in_flash_func(restart_frame)(void)
+{
+    const uint32_t both = (1u << s_ch_ping) | (1u << s_ch_pong);
+
+    dma_hw->abort = both;
+    while ((dma_hw->abort & both) != 0u)
+    {
+    }
+    dma_hw->intr = both;
+    dma_hw->ch[s_ch_ping].read_addr = (uintptr_t)s_vblank_vsync_off;
+    dma_hw->ch[s_ch_ping].transfer_count = BLANK_WORDS;
+    dma_hw->ch[s_ch_pong].read_addr = (uintptr_t)s_vblank_vsync_off;
+    dma_hw->ch[s_ch_pong].transfer_count = BLANK_WORDS;
+    s_scanline = 2u;
+    s_pong = false;
+    s_frame_start_us = 0u;
+    s_restarts++;
+    dma_hw->multi_channel_trigger = 1u << s_ch_ping;
 }
 
 /* A DMA channel finished: give it the line after the one the other channel is sending now.
@@ -146,7 +178,19 @@ static void __not_in_flash_func(dma_irq_handler)(void)
         ch->transfer_count = s_line_words;
     }
     s_scanline = (s_scanline + 1u) % s_total_lines;
-    s_frames += (s_scanline == 0u) ? 1u : 0u;
+    if (s_scanline != 0u)
+    {
+        return;
+    }
+    const uint32_t now_us = time_us_32();
+
+    if ((s_frame_start_us != 0u) && ((now_us - s_frame_start_us) < s_min_frame_us))
+    {
+        restart_frame();
+        return;
+    }
+    s_frame_start_us = now_us;
+    s_frames++;
 }
 
 /* The table of 8 pixels a byte: bit 7 is the leftmost pixel (RT_PIXEL_MONO1). */
@@ -256,6 +300,11 @@ uint32_t hdmi_frames(void)
     return s_frames;
 }
 
+uint32_t hdmi_restarts(void)
+{
+    return s_restarts;
+}
+
 uint32_t hdmi_fifo_status(void)
 {
     const uint32_t stat = hstx_fifo_hw->stat;
@@ -326,6 +375,14 @@ void hdmi_start(HdmiMode mode, const uint8_t *picture, uint32_t foreground)
     s_first_active = s_total_lines - (uint32_t)s_t->height;
     s_stride = (uint32_t)s_t->width / 8u;
     s_line_words = VACTIVE_WORDS + ((uint32_t)s_t->width / 4u);
+    {
+        /* The frame time: dots of a frame x 5 clk_sys cycles a dot (hdmi.h). */
+        const uint32_t dots = (s_t->h_front + s_t->h_sync + s_t->h_back + (uint32_t)s_t->width) *
+                              s_total_lines;
+        const uint64_t frame_us = ((uint64_t)dots * 5u * 1000u) / s_t->sys_clock_khz;
+
+        s_min_frame_us = (uint32_t)((frame_us * 3u) / 4u);
+    }
     s_picture = picture;
     build_lists();
     make_table(foreground);
