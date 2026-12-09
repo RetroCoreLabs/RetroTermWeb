@@ -87,6 +87,19 @@ void fault_note(const char *line)
     s_notes.next = (s_notes.next + 1u) % NOTES;
 }
 
+/* The id of this build into the fault record, cut to fit and always ended with a zero. A loop,
+   not snprintf: it runs in the hard fault handler. */
+static void keep_build_id(void)
+{
+    size_t i = 0u;
+
+    for (; (i < (sizeof s_fault.build - 1u)) && (g_rp2350pc_build_id[i] != '\0'); i++)
+    {
+        s_fault.build[i] = g_rp2350pc_build_id[i];
+    }
+    s_fault.build[i] = '\0';
+}
+
 /* Called by isr_hardfault with the stacked frame. */
 void fault_record(const uint32_t *frame);
 void __attribute__((used)) fault_record(const uint32_t *frame)
@@ -97,8 +110,7 @@ void __attribute__((used)) fault_record(const uint32_t *frame)
     s_fault.hfsr = *(volatile uint32_t *)0xE000ED2Cu;
     s_fault.mmfar = *(volatile uint32_t *)0xE000ED34u;
     s_fault.bfar = *(volatile uint32_t *)0xE000ED38u;
-    (void)strncpy(s_fault.build, rp2350pc_build_id, sizeof s_fault.build - 1u);
-    s_fault.build[sizeof s_fault.build - 1u] = '\0';
+    keep_build_id();
     s_fault.magic = FAULT_MAGIC;
     watchdog_reboot(0u, 0u, 10u);
     for (;;)
@@ -123,7 +135,7 @@ void __attribute__((noreturn)) __wrap_panic(const char *format, ...)
     va_end(args);
     fault_note(line);
     s_fault = (FaultRecord){0};
-    (void)strncpy(s_fault.build, rp2350pc_build_id, sizeof s_fault.build - 1u);
+    keep_build_id();
     s_fault.magic = FAULT_MAGIC;
     watchdog_reboot(0u, 0u, 10u);
     for (;;)

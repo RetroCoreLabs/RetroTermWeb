@@ -12,6 +12,6 @@
 
 #define BUILD_ID_BYTES 32u /* room for the id and its end zero */
 
-extern const char rp2350pc_build_id[];
+extern const char g_rp2350pc_build_id[];
 
 #endif

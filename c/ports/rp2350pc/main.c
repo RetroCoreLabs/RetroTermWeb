@@ -374,11 +374,11 @@ static void hello(const HdmiTiming *timing)
                            "\x1b[2J\x1b[H" PROGRAM " " APP_VERSION " (" APP_COMMIT ", "
                            APP_BUILD_DATE ") on the Olimex RP2350pc\r\n"
                            "build %s. %d x %d at %u Hz HDMI. F12: menu.\r\n",
-                           rp2350pc_build_id, timing->width, timing->height, frame_hz(timing));
+                           g_rp2350pc_build_id, timing->width, timing->height, frame_hz(timing));
 
     /* First in the log: a FAULT logged later is looked up in the ELF of this build
        (tools/rp2350pc_fault.sh). */
-    LOG(LOG_CAT_MAIN, LOG_INFO, "build %s", rp2350pc_build_id);
+    LOG(LOG_CAT_MAIN, LOG_INFO, "build %s", g_rp2350pc_build_id);
 
     if ((n > 0) && ((size_t)n < sizeof text))
     {

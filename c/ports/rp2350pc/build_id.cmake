@@ -1,7 +1,7 @@
 # build_id.cmake - run by the build (CMakeLists.txt, target rp2350pc_build_id) on EVERY build,
 # not only on a CMake run as version.h is. It writes:
 #
-#   <OUT_DIR>/build_id.c    const char rp2350pc_build_id[] = "20261209-081500-62825f8";
+#   <OUT_DIR>/build_id.c    const char g_rp2350pc_build_id[] = "20261209-081500-62825f8";
 #   <OUT_DIR>/build_id.txt  the same text, for the step after the link (keep_elf.cmake)
 #
 # The id is the time of the build and the commit. The program logs it at start and keeps it in
@@ -29,5 +29,5 @@ set(RT_BUILD_ID "${RT_BUILD_TIME}-${RT_BUILD_COMMIT}")
 
 file(WRITE "${OUT_DIR}/build_id.c"
     "/* Made by build_id.cmake on every build: do not edit. */\n"
-    "const char rp2350pc_build_id[] = \"${RT_BUILD_ID}\";\n")
+    "const char g_rp2350pc_build_id[] = \"${RT_BUILD_ID}\";\n")
 file(WRITE "${OUT_DIR}/build_id.txt" "${RT_BUILD_ID}")
