@@ -142,7 +142,8 @@ enum
     RT_KEY_PUSH = 1 << 2,      /**< P1 to P8 */
     RT_KEY_FIXED = 1 << 3,     /**< same code in both states of Extended Control Mode */
     RT_KEY_PAD = 1 << 4,       /**< numeric pad */
-    RT_KEY_TYPEWRITER = 1 << 5 /**< types a character */
+    RT_KEY_TYPEWRITER = 1 << 5, /**< types a character */
+    RT_KEY_SHIFT_ONLY = 1 << 6  /**< sends only with SHIFT or LOCK (A50; ROM 965313 flag bit 0) */
 };
 
 /** One key of the TDV 2200, known by its number, for example G53 (2200/9 appendix A). */

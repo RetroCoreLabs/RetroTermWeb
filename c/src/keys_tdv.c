@@ -132,6 +132,12 @@ int rt_keys_tdv_code(int key, unsigned mods, const RtKeyModes *modes, uint8_t *o
     {
         return RT_KEYS_E_PUSH;
     }
+    /* A50: bit 0 of its ROM flags is clear, "Use key with Normal" (Keyboard Layout-Definitions
+       965313 -0-.txt, lines 11-22): nothing without SHIFT or LOCK. */
+    if (((flags & RT_KEY_SHIFT_ONLY) != 0u) && ((mods & (RT_MOD_SHIFT | RT_MOD_LOCK)) == 0u))
+    {
+        return RT_KEYS_E_NOTHING;
+    }
     return rt_keys_put(function_code(def, mods, modes), out, cap);
 }
 

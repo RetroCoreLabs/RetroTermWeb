@@ -30,7 +30,8 @@
 #define KNOWN_MAX     400
 #define ID_MAX        64u
 #define COMBINATIONS  16  /* seq: bit 0 SHIFT, bit 1 CTRL, bit 2 pad function, bit 3 extended */
-#define FLAGS_OF_CS   31u /* the five flags that TDVKeyFlags of the C# code has */
+#define FLAGS_OF_CS   31u
+#define KEYS_ONLY_IN_C 7  /* column 50, A50 to G50 */ /* the five flags that TDVKeyFlags of the C# code has */
 
 /* The words of one line of the file; they point into a copy of the line. */
 typedef struct
@@ -360,7 +361,9 @@ int main(int argc, char **argv)
         failed += check_line(line, &differ);
         lines++;
     }
-    if (keys != rt_keys_count())
+    /* The C library has the seven keys of column 50 (A50 to G50, keys_table.c), measured in
+       spec/tdv2200/keys.json; the C# keyboard does not have them. */
+    if (keys != (rt_keys_count() - KEYS_ONLY_IN_C))
     {
         printf("FAILED the C# keyboard has %d keys, the C library %d\n", keys, rt_keys_count());
         failed++;

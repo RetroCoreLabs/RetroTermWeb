@@ -270,6 +270,25 @@ const RtKeyDef g_rt_key_defs[] =
      NULL, NULL, NULL, NULL, "\033[68_", NULL},
     {{"A53", "KPDOT", 'A', 53, RT_KEY_WHITE, RT_KEY_PAD, 110},
      NULL, NULL, NULL, NULL, "\033[78_", NULL},
+    /* Column 50, between the cursor keys and the numeric pad: keys with no name in the keyboard
+       ROM ("---" in Keyboard Layout-Definitions 965313 -0-.txt, lines 79-109). Each sends the
+       code of the named key beside it there, shifted (F50 the whole row of F1), measured in
+       spec/tdv2200/keys.json. White, so LOCK does not stop them (G50 LOCK sends 0E). The
+       keycaps are unknown; the virtual keyboard does not draw them (vkeyboard.c s_runs). */
+    {{"G50", "G50", 'G', 50, RT_KEY_WHITE, 0, 0},
+     "\033[01_", NULL, NULL, "\016", NULL, NULL},
+    {{"F50", "F50", 'F', 50, RT_KEY_ORANGE, 0, 0},
+     "\033[50_", "\033[51_", NULL, "\036", NULL, NULL},
+    {{"E50", "E50", 'E', 50, RT_KEY_WHITE, 0, 0},
+     "\033[05_", NULL, NULL, "\001", NULL, NULL},
+    {{"D50", "D50", 'D', 50, RT_KEY_WHITE, 0, 0},
+     "\033[07_", NULL, NULL, "\003", NULL, NULL},
+    {{"C50", "C50", 'C', 50, RT_KEY_WHITE, 0, 0},
+     "\033[09_", NULL, NULL, NULL, NULL, NULL},
+    {{"B50", "B50", 'B', 50, RT_KEY_WHITE, 0, 0},
+     "\033[39_", NULL, NULL, "\025", NULL, NULL},
+    {{"A50", "A50", 'A', 50, RT_KEY_WHITE, RT_KEY_SHIFT_ONLY, 0},
+     "\033[41_", NULL, NULL, "\011", NULL, NULL},
 };
 
 const RtKeyAlias g_rt_key_aliases[] =

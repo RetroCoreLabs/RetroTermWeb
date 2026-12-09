@@ -214,6 +214,13 @@ const RtLabelRow g_rt_label_rows[] =
     {"A47", 0xfffu, {"\342\206\220|", NULL, NULL}},
     {"A48", 0xfffu, {"\342\206\223", NULL, NULL}},
     {"A49", 0xfffu, {"\342\206\222|", NULL, NULL}},
+    {"G50", 0xfffu, {NULL, NULL, NULL}},
+    {"F50", 0xfffu, {NULL, NULL, NULL}},
+    {"E50", 0xfffu, {NULL, NULL, NULL}},
+    {"D50", 0xfffu, {NULL, NULL, NULL}},
+    {"C50", 0xfffu, {NULL, NULL, NULL}},
+    {"B50", 0xfffu, {NULL, NULL, NULL}},
+    {"A50", 0xfffu, {NULL, NULL, NULL}},
     {"A51", 0xfffu, {"0", NULL, NULL}},
     {"A53", 0xfffu, {".", NULL, NULL}},
 };

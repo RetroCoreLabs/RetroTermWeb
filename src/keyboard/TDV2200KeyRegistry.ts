@@ -21,6 +21,8 @@ export const enum TDVKeyFlags {
   IsProgrammable = 4,
   AlwaysSameCode = 8,
   IsNumericPad = 16,
+  /** Sends only with SHIFT (or LOCK): bit 0 of the keyboard ROM 965313 flags clear (A50) */
+  ShiftOnly = 64, // the same bit as RT_KEY_SHIFT_ONLY in the C library (c/include/retroterm/rt_keys.h)
 }
 
 /** Immutable definition of a single TDV2200 key */
@@ -46,6 +48,7 @@ export interface TDVKeyDefinition {
   readonly alwaysSameCode: boolean;
   /** Convenience: is numeric pad key? */
   readonly isNumericPad: boolean;
+  readonly shiftOnly: boolean;
 }
 
 /** Label text for a key in a specific language */
@@ -66,6 +69,7 @@ function mkKey(
     isProgrammable: !!(flags & TDVKeyFlags.IsProgrammable),
     alwaysSameCode: !!(flags & TDVKeyFlags.AlwaysSameCode),
     isNumericPad: !!(flags & TDVKeyFlags.IsNumericPad),
+    shiftOnly: !!(flags & TDVKeyFlags.ShiftOnly),
   };
 }
 
@@ -262,6 +266,18 @@ function initializeKeys(): void {
   reg('A47', 'TABLEFT', TDVKeyColor.Brown, TDVKeyFlags.None, 0, '\x1B[38_', '\x1B[39_', null, '\x15', null);
   reg('A48', 'DOWN', TDVKeyColor.Brown, TDVKeyFlags.AlwaysSameCode, 40, '\x0B', '\x0B', null, '\x0B', null);
   reg('A49', 'TABRIGHT', TDVKeyColor.Brown, TDVKeyFlags.None, 0, '\x1B[40_', '\x1B[41_', null, '\x09', null);
+
+  // Column 50, between the cursor keys and the numeric pad: keys with no name in the keyboard ROM
+  // ("---" in Keyboard Layout-Definitions 965313 -0-.txt, lines 79-109). Each sends the code of
+  // the named key beside it there, shifted (F50 the whole row of F1); measured in
+  // spec/tdv2200/keys.json. What is printed on the keycaps is unknown, and they are not drawn.
+  reg('G50', 'G50', TDVKeyColor.White, TDVKeyFlags.None, 0, '\x1B[01_', null, null, '\x0E', null);
+  reg('F50', 'F50', TDVKeyColor.Orange, TDVKeyFlags.None, 0, '\x1B[50_', '\x1B[51_', null, '\x1E', null);
+  reg('E50', 'E50', TDVKeyColor.White, TDVKeyFlags.None, 0, '\x1B[05_', null, null, '\x01', null);
+  reg('D50', 'D50', TDVKeyColor.White, TDVKeyFlags.None, 0, '\x1B[07_', null, null, '\x03', null);
+  reg('C50', 'C50', TDVKeyColor.White, TDVKeyFlags.None, 0, '\x1B[09_', null, null, null, null);
+  reg('B50', 'B50', TDVKeyColor.White, TDVKeyFlags.None, 0, '\x1B[39_', null, null, '\x15', null);
+  reg('A50', 'A50', TDVKeyColor.White, TDVKeyFlags.ShiftOnly, 0, '\x1B[41_', null, null, '\x09', null);
 
   // Numeric pad
   reg('A51', 'KP0', TDVKeyColor.White, TDVKeyFlags.IsNumericPad, 96, null, null, null, null, '\x1B[68_');
@@ -680,6 +696,9 @@ export class TDV2200KeyRegistry {
 
     // Programmable keys have no fixed sequence
     if (key.isProgrammable) return null;
+
+    // A key without a plain code (A50) sends nothing unless SHIFT is held
+    if (key.shiftOnly && !shift) return null;
 
     if (extendedMode) {
       // Numeric pad function mode; before AlwaysSameCode, because pad ENTER has both

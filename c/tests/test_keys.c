@@ -145,7 +145,9 @@ static Want want_grid(const GridCase *row, int bits)
     {
         return want_error(RT_KEYS_E_LOCAL);
     }
-    if (((bits & 2) != 0) && !white && ((row->flags & 4) == 0)) /* not a push key (P1-P8) */
+    const bool has_code = (row->codes[8] != NULL) || (row->codes[9] != NULL); /* extended */
+
+    if (((bits & 2) != 0) && has_code && ((row->flags & 4) == 0)) /* not a push key (P1-P8) */
     {
         return want_spec_control();
     }
@@ -164,7 +166,7 @@ static Want want_grid(const GridCase *row, int bits)
     {
         return want_error(RT_KEYS_E_PUSH);
     }
-    return want_error(white ? RT_KEYS_E_TEXT : RT_KEYS_E_NOTHING);
+    return want_error((white && !has_code) ? RT_KEYS_E_TEXT : RT_KEYS_E_NOTHING);
 }
 
 static RtKeyModes modes_of(bool extended, bool pad, int language)
@@ -192,7 +194,9 @@ static void test_grid(void)
         }
         check(strcmp(info->name, row->name) == 0, "grid name", row->grid, 0, 0);
         check((int)info->color == row->color, "grid color", row->grid, 0, 0);
-        check((info->flags & 31) == row->flags, "grid flags", row->grid, 0, 0);
+        check((info->flags & 31) == (row->flags & 31), "grid flags", row->grid, 0, 0);
+        check(((info->flags & RT_KEY_SHIFT_ONLY) != 0) == ((row->flags & 64) != 0),
+              "grid shift only", row->grid, 0, 0);
         for (int bits = 0; bits < 16; bits++)
         {
             const RtKeyModes modes = modes_of((bits & 8) != 0, (bits & 4) != 0, 0);
