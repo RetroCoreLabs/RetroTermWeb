@@ -39,6 +39,13 @@ void usb_devices_came(uint8_t address)
 {
     Device *d = find(address);
 
+    if (d != NULL)
+    {
+        /* already marked by its class driver, which TinyUSB calls before tuh_mount_cb: keep
+           the kinds (wiping them here hid every status bar icon, 9 December 2026) */
+        (void)tuh_vid_pid_get(address, &d->vid, &d->pid);
+        return;
+    }
     for (int i = 0; (d == NULL) && (i < USB_DEVICES_MAX); i++)
     {
         d = s_devices[i].used ? NULL : &s_devices[i];
