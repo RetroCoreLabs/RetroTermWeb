@@ -105,6 +105,8 @@ typedef struct
     const char *const *video_modes; /**< names of the video modes of a board, set by the
                                          program; NULL: no Video mode row */
     int video_count;                 /**< how many */
+    const char *const *video_texts;  /**< how each is shown ("720x400 70 Hz  (monitor: yes)");
+                                          NULL: the names */
     const char *const *monitor; /**< lines about the monitor (the board's EDID report), set by
                                      the program; NULL: no Monitor row */
     int monitor_count;          /**< how many */

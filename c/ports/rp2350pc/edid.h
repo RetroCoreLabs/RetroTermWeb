@@ -45,6 +45,19 @@ int edid_read(Edid *edid);
 bool edid_has_720x400_70(const Edid *edid);
 
 /**
+ * @brief Whether the monitor lists one of the board's modes, from the established timings
+ *        (byte 35 bit 7: 720x400@70, bit 5: 640x480@60; E-EDID 1.4 table 3.18) and the CTA-861
+ *        video codes of the extension (VIC 1: 640x480@60, 2 and 3: 720x480@60). Detailed and
+ *        standard timings are not looked at.
+ * @param edid   What edid_read gave.
+ * @param width  Dots across.
+ * @param height Lines.
+ * @param hz     Frames a second.
+ * @return 1 listed, 0 not listed, -1 no EDID read (not known).
+ */
+int edid_lists(const Edid *edid, int width, int height, int hz);
+
+/**
  * @brief The report: maker, product, name, the established modes, the preferred mode and the
  *        CTA-861 video codes, one line each.
  * @param edid  What edid_read gave.

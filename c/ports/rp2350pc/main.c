@@ -847,6 +847,22 @@ static bool start_program(const HdmiTiming *timing)
     s_app.menu.monitor = s_edid_rows;
     s_app.menu.monitor_count = edid_count;
     update_hw_page();
+    /* what the monitor says of each mode, next to it (Ronny, 9 December 2026: option A) */
+    static char s_mode_text[HDMI_MODE_COUNT][40];
+    static const char *s_mode_texts[HDMI_MODE_COUNT];
+
+    for (int i = 0; i < (int)HDMI_MODE_COUNT; i++)
+    {
+        const HdmiTiming *const t = hdmi_timing((HdmiMode)i);
+        const unsigned hz = frame_hz(t);
+        const int listed = edid_lists(&s_edid, t->width, t->height, (int)hz);
+
+        (void)snprintf(s_mode_text[i], sizeof s_mode_text[i], "%-8s %2u Hz  (monitor: %s)",
+                       hdmi_mode_name((HdmiMode)i), hz,
+                       (listed > 0) ? "yes" : ((listed == 0) ? "not listed" : "no EDID"));
+        s_mode_texts[i] = s_mode_text[i];
+    }
+    s_app.menu.video_texts = s_mode_texts;
     s_app.menu.video_modes = s_modes;
     s_app.menu.video_count = (int)HDMI_MODE_COUNT;
     s_app.menu.is_board = true;  /* no Quit, no Disconnect rows (Ronny, 9 December 2026) */

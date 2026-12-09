@@ -705,7 +705,8 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
         (void)snprintf(text, cap, "%s", menu->stats[item]);
         break;
     case MENU_PAGE_VIDEO:
-        (void)snprintf(text, cap, "%s", menu->video_modes[item]);
+        (void)snprintf(text, cap, "%s",
+                       (menu->video_texts != NULL) ? menu->video_texts[item] : menu->video_modes[item]);
         break;
     case MENU_PAGE_MONITOR:
         (void)snprintf(text, cap, "%s", menu->monitor[item]);

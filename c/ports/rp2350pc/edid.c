@@ -196,6 +196,59 @@ static void cta_codes(const uint8_t *x, char lines[EDID_LINES][EDID_LINE_LEN + 1
     add(lines, count, "  (1 = 640x480@60, 2 and 3 = 720x480@60, 4 = 1280x720@60)");
 }
 
+/* Whether the CTA-861 extension's video data blocks hold a video code (VIC). */
+static bool cta_has_vic(const Edid *edid, unsigned wanted)
+{
+    const uint8_t *const x = &edid->bytes[EDID_BLOCK];
+    const unsigned end = x[2];
+
+    if ((edid->blocks < 2) || (x[0] != 0x02u) || (end < 4u) || (end > EDID_BLOCK))
+    {
+        return false;
+    }
+    for (unsigned at = 4u; at < end;)
+    {
+        const unsigned tag = (unsigned)x[at] >> 5u;
+        const unsigned length = (unsigned)x[at] & 0x1Fu;
+
+        for (unsigned i = 1u; (tag == 1u) && (i <= length) && ((at + i) < end); i++)
+        {
+            const unsigned svd = x[at + i];
+            const unsigned vic = ((svd >= 129u) && (svd <= 192u)) ? (svd & 0x7Fu) : svd;
+
+            if (vic == wanted)
+            {
+                return true;
+            }
+        }
+        at += length + 1u;
+    }
+    return false;
+}
+
+int edid_lists(const Edid *edid, int width, int height, int hz)
+{
+    if ((edid == NULL) || (edid->blocks == 0))
+    {
+        return -1;
+    }
+    const uint8_t e35 = edid->bytes[35];
+
+    if ((width == 720) && (height == 400) && (hz == 70))
+    {
+        return ((e35 & 0x80u) != 0u) ? 1 : 0;
+    }
+    if ((width == 640) && (height == 480) && (hz == 60))
+    {
+        return (((e35 & 0x20u) != 0u) || cta_has_vic(edid, 1u)) ? 1 : 0;
+    }
+    if ((width == 720) && (height == 480) && (hz == 60))
+    {
+        return (cta_has_vic(edid, 2u) || cta_has_vic(edid, 3u)) ? 1 : 0;
+    }
+    return 0;
+}
+
 int edid_report(const Edid *edid, char lines[EDID_LINES][EDID_LINE_LEN + 1u])
 {
     int count = 0;
