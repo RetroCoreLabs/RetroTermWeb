@@ -74,6 +74,9 @@ typedef struct
     uint8_t font;       /**< font bank as in TS: 0 main, 2, 3, 4, 5 Norw., 6 Swed., 7 German */
     uint8_t alt_set;    /**< 0, or the NDSS alternate set 1-9 (ND-1200 5.54) */
     uint8_t field;      /**< attribute character: 0, or 1 | attribute bits (2215 4.2.3) */
+    uint8_t tdv_char;   /**< TDV 2200: the character byte as the terminal stores it (0 cleared) */
+    uint8_t tdv_page;   /**< TDV 2200: upper four bits of the stored attribute byte (ESC A-L,
+                             the national page); what they change in the picture is unknown */
     RtColor fg;
     RtColor bg;
 } RtCell;

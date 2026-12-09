@@ -13,10 +13,10 @@
  * keyboard sends nothing for this key in this state", README.md).
  *
  * The library's cells are mapped to what the terminal stores (README.md, "Numbers and bytes"):
- * the character byte is the cell's codepoint; a cell equal to the cell after EM (19h) is the
+ * the character byte is the cell's tdv_char; a cell equal to the cell after EM (19h) is the
  * cleared cell 00/00; the attribute byte's low four bits come from the RT_ATTR_ bits (1 inverse,
- * 2 low intensity, 4 underline, 8 blink; E a double-width row; F invisible). The upper four bits
- * are not modelled by the library and are read as 0.
+ * 2 low intensity, 4 underline, 8 blink; E a double-width row; F invisible), its upper four bits
+ * are the cell's tdv_page.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -320,7 +320,7 @@ static bool same_cell(const RtCell *a, const RtCell *b)
 {
     return (a->codepoint == b->codepoint) && (a->attrs == b->attrs) && (a->font == b->font) &&
            (a->alt_set == b->alt_set) && (a->field == b->field) && (a->fg == b->fg) &&
-           (a->bg == b->bg);
+           (a->bg == b->bg) && (a->tdv_char == b->tdv_char) && (a->tdv_page == b->tdv_page);
 }
 
 /* The attribute byte's low four bits (README.md): F invisible, E a double-width row, else
@@ -363,8 +363,8 @@ static int changed_cells(const RtTerm *term, const RtCell before[25][80], const 
             }
             const bool cleared = same_cell(&row[c], blank);
 
-            out[n] = (SpecCell){r, c, cleared ? 0u : (row[c].codepoint & 0xFFu),
-                                cleared ? 0u : attr_of(&row[c], wide)};
+            out[n] = (SpecCell){r, c, cleared ? 0u : row[c].tdv_char,
+                                cleared ? 0u : (row[c].tdv_page | attr_of(&row[c], wide))};
             n++;
         }
     }

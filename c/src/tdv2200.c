@@ -284,6 +284,44 @@ static uint16_t write_attrs(const RtTerm *t)
     return t->attrs;
 }
 
+/*
+ * The two bytes the TDV 2200/9 S stores for a printed character, measured
+ * (spec/tdv2200/host-sequences.json):
+ *  - the 15 national positions # $ % & ' @ [ \ ] ^ _ ` { | } ~ are stored as an index into a
+ *    second page, attribute bits 40 (A-esc-23 to A-esc-7E); a byte with bit 7 set is stored by
+ *    its low seven bits, so DB is [ (B-high-DB 02/40). That a [ printed in state B is stored the
+ *    same way is inferred from DB; no case prints one;
+ *  - after ESC N (SS2) bit 7 is set: ESC N a stores E1 (B-esc-4E; one case, inferred rule);
+ *  - after ESC A to ESC L the bits of select_page replace bits 7-6 of the character.
+ * ESC O (SS3) stores a as 11 (B-esc-O-two); no rule is known for it, so it is not modelled.
+ */
+static void store_bytes(RtTerm *t, uint32_t codepoint, RtCell *cell)
+{
+    static const char k_national[] = "#@[\\]`{|}~$%&'^_";
+    static const uint8_t k_index[] = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
+                                      0x09, 0x2B, 0x33, 0x34, 0x35, 0x36, 0x37};
+    const uint8_t byte = (uint8_t)((codepoint < 0x100u) ? (codepoint & 0x7Fu) : '?');
+    const char *at = (byte >= 0x20u) ? strchr(k_national, byte) : NULL;
+
+    cell->tdv_char = byte;
+    cell->tdv_page = 0u;
+    if ((at != NULL) && (*at != '\0'))
+    {
+        cell->tdv_char = k_index[at - k_national];
+        cell->tdv_page = 0x40u;
+    }
+    if (t->single_shift == 2)
+    {
+        cell->tdv_char = (uint8_t)(cell->tdv_char | 0x80u);
+    }
+    if (t->next_page != 0u)
+    {
+        cell->tdv_char = (uint8_t)((cell->tdv_char & 0x3Fu) | t->next_char_bits);
+        cell->tdv_page = t->next_page;
+        t->next_page = 0u;
+    }
+}
+
 void rt_tdv_print(RtTerm *t, uint32_t codepoint)
 {
     RtCell cell = {.codepoint = codepoint};
@@ -298,6 +336,7 @@ void rt_tdv_print(RtTerm *t, uint32_t codepoint)
         t->single_shift = 0;
         return; /* the manuals: no action */
     }
+    store_bytes(t, codepoint, &cell);
     choose_font(t, &cell);
     if (t->insert && (t->col < (t->cols - 1)))
     {
@@ -436,6 +475,22 @@ static int ndss_number(uint8_t final)
     return 0;
 }
 
+/*
+ * ESC A to ESC L: the upper bits of the next character, measured (host-sequences.json B-esc-41
+ * to B-esc-4C, ESC x a): A to D store a as 41, 81, C1, 01 with attribute 40; E to H the same with
+ * 80; I to L with C0. So (final - A) / 4 + 1 is the attribute's bits 7-6 and (final - A) % 4 + 1
+ * the character's bits 7-6 (4 is 0). The byte after is a character even when it is a control
+ * code (rt_parse, next_is_char).
+ */
+static void select_page(RtTerm *t, uint8_t final)
+{
+    const unsigned index = (unsigned)(final - 'A');
+
+    t->next_page = (uint8_t)(((index / 4u) + 1u) << 6u);
+    t->next_char_bits = (uint8_t)((((index % 4u) + 1u) & 3u) << 6u);
+    t->next_is_char = true;
+}
+
 void rt_tdv_escape(RtTerm *t, uint8_t final)
 {
     if (t->p.inter_count > 0)
@@ -477,7 +532,7 @@ void rt_tdv_escape(RtTerm *t, uint8_t final)
                next character (host-sequences.json B-esc-41 to B-esc-4C; what they change in the
                picture is not known, README.md). Not modelled yet: the character is drawn as it
                is. Not the VT100's ESC D, E and H, which the TDV does not have. */
-            t->next_is_char = true;
+            select_page(t, final);
             break;
         }
         rt_vt_escape(t, final);
