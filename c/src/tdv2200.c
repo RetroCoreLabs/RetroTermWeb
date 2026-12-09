@@ -638,10 +638,58 @@ static void marked_sequence(RtTerm *t, uint8_t final)
     }
 }
 
+/*
+ * CUP and the moves A to D, measured on the TDV 2200/9 S (spec/tdv2200/host-sequences.json,
+ * cup, move and csi):
+ *  - CSI H goes home; CSI n H goes to column n of the first row (B-cup-5H, B-csi-2-48);
+ *  - a place off the screen is not clamped, the whole sequence is ignored (B-cup-26-1H,
+ *    B-cup-1-81H, B-cup-99-99H, B-move-30B, B-move-90C, B-csi-2-41);
+ *  - CSI ; 5 H, an empty row, leaves the cursor at home; the case starts there, so ignored and
+ *    home look the same - taken as ignored, like a 0 (inferred).
+ */
+static void tdv_cursor(RtTerm *t, uint8_t final)
+{
+    const int count = t->p.count;
+    int row = t->row;
+    int col = t->col;
+
+    if (final == 'H')
+    {
+        const bool empty = ((count >= 1) && (t->p.params[0] == 0)) ||
+                           ((count >= 2) && (t->p.params[1] == 0));
+
+        if (empty && (count > 0))
+        {
+            return;
+        }
+        row = (count >= 2) ? (t->p.params[0] - 1) : 0;
+        col = (count >= 2) ? (t->p.params[1] - 1) : ((count == 1) ? (t->p.params[0] - 1) : 0);
+    }
+    else
+    {
+        const int n = rt_param(t, 0, 1);
+
+        row += (final == 'A') ? -n : ((final == 'B') ? n : 0);
+        col += (final == 'D') ? -n : ((final == 'C') ? n : 0);
+    }
+    if ((row < 0) || (row >= t->rows) || (col < 0) || (col >= t->cols))
+    {
+        return;
+    }
+    rt_move_to(t, row, col);
+}
+
 static void plain_sequence(RtTerm *t, uint8_t final)
 {
     switch (final)
     {
+    case 'A':
+    case 'B':
+    case 'C':
+    case 'D':
+    case 'H':
+        tdv_cursor(t, final);
+        break;
     case 'Z':
         back_tab(t);
         break;
