@@ -116,6 +116,17 @@ typedef void (*DebugLogSink)(const char *line, size_t length);
  */
 void debug_log_set_sink(DebugLogSink sink);
 
+#define DEBUG_LOG_RECENT     16  /**< lines kept for the F12 Debug log page */
+#define DEBUG_LOG_RECENT_LEN 72u /**< characters of each, the width of the menu box */
+
+/**
+ * @brief The last log lines, the oldest first, cut to DEBUG_LOG_RECENT_LEN characters. The
+ *        pointers stay good until the next log line.
+ * @param lines Gets them.
+ * @return How many.
+ */
+int debug_log_recent(const char *lines[DEBUG_LOG_RECENT]);
+
 /**
  * @brief Bytes dropped because the ring was full before they reached the stick.
  * @return The count since the ring was made.

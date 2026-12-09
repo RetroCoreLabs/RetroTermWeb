@@ -155,6 +155,37 @@ LogLevel debug_log_level(LogCategory category)
                                                           : LOG_ERROR;
 }
 
+/* The last lines, for the F12 Debug log page (Ronny, 9 December 2026): written by
+   debug_log_write on core 0 only (core 1 runs the video and logs nothing), read on core 0. */
+static char s_recent[DEBUG_LOG_RECENT][DEBUG_LOG_RECENT_LEN + 1u];
+static unsigned s_recent_next;
+
+static void recent_put(const char *line, size_t length)
+{
+    char *const to = s_recent[s_recent_next % DEBUG_LOG_RECENT];
+
+    while ((length > 0u) && (*line == ' ')) /* the time is right-aligned: no lead spaces */
+    {
+        line++;
+        length--;
+    }
+    length = (length > DEBUG_LOG_RECENT_LEN) ? DEBUG_LOG_RECENT_LEN : length;
+    memcpy(to, line, length);
+    to[length] = '\0';
+    s_recent_next++;
+}
+
+int debug_log_recent(const char *lines[DEBUG_LOG_RECENT])
+{
+    const unsigned count = (s_recent_next < DEBUG_LOG_RECENT) ? s_recent_next : DEBUG_LOG_RECENT;
+
+    for (unsigned i = 0u; i < count; i++)
+    {
+        lines[i] = s_recent[(s_recent_next - count + i) % DEBUG_LOG_RECENT];
+    }
+    return (int)count;
+}
+
 void debug_log_write(LogCategory category, LogLevel level, const char *format, ...)
 {
     char line[LINE_BYTES];
@@ -185,6 +216,7 @@ void debug_log_write(LogCategory category, LogLevel level, const char *format, .
     line[length + 1] = '\0';
     printf("%s", line); /* stdio: UART0, and RTT in the debug build (CMakeLists.txt) */
     ring_put(line, (size_t)length + 1u);
+    recent_put(line, (size_t)length);
     if (s_sink != NULL)
     {
         s_sink(line, (size_t)length);

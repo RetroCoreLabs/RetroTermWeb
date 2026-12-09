@@ -52,6 +52,7 @@ typedef enum
     MENU_PAGE_MONITOR,  /**< what the monitor says of itself (monitor), for reading only */
     MENU_PAGE_LINE,     /**< the serial lines of a board (line_names), speed and frame */
     MENU_PAGE_USB,      /**< the USB devices of a board (usb_lines), for reading only */
+    MENU_PAGE_LOG,      /**< the last log lines of a board (log_lines), for reading only */
     MENU_PAGE_QUIT      /**< "Disconnect and quit?" while connected; Y or N */
 } MenuPage;
 
@@ -106,6 +107,8 @@ typedef struct
     int monitor_count;          /**< how many */
     const char *const *usb_lines; /**< lines about the USB devices of a board; NULL: no row */
     int usb_count;                /**< how many */
+    const char *const *log_lines; /**< the last log lines of a board; NULL: no row */
+    int log_count;                /**< how many */
     const char *const *line_names; /**< the serial lines of a board for "serial:NAME,...":
                                         "uext1", "usb1"; NULL: the Hosts row, not Line */
     const char *const *line_texts; /**< how each is shown: "UEXT1 (UART0, GPIO0/1)" */

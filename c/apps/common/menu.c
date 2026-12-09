@@ -75,6 +75,7 @@ enum
     ITEM_VIDEO,      /* video mode of a board (is_board); also Win+Left and Win+Right */
     ITEM_MONITOR,    /* what the monitor says of itself (EDID), when the program gives it */
     ITEM_USB,        /* the USB devices, when the program gives them */
+    ITEM_LOG,        /* the last log lines, when the program gives them */
     ITEM_TEST_GRID,  /* test pictures of the screen, RP2350pc only (has_tests) */
     ITEM_TEST_FRAME,
     ITEM_QUIT
@@ -175,7 +176,8 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
         const bool board_only = ((item == ITEM_HOSTS) && lines) ||
                                 ((item == ITEM_LINE) && !lines) || ((item == ITEM_VIDEO) && (menu->video_modes == NULL)) ||
                                 ((item == ITEM_MONITOR) && (menu->monitor == NULL)) ||
-                                ((item == ITEM_USB) && (menu->usb_lines == NULL));
+                                ((item == ITEM_USB) && (menu->usb_lines == NULL)) ||
+                                ((item == ITEM_LOG) && (menu->log_lines == NULL));
 
         const bool board_colours = (item == ITEM_COLOURS) && menu->is_board; /* HDMI colours */
 
@@ -336,6 +338,8 @@ static int item_count(const Menu *menu)
         return (menu->monitor != NULL) ? menu->monitor_count : 0;
     case MENU_PAGE_USB:
         return (menu->usb_lines != NULL) ? menu->usb_count : 0;
+    case MENU_PAGE_LOG:
+        return (menu->log_lines != NULL) ? menu->log_count : 0;
     case MENU_PAGE_LINE:
         return (menu->line_names != NULL) ? (menu->line_count + 2) : 0; /* speed and frame */
     case MENU_PAGE_QUIT:
@@ -456,6 +460,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_USB:
         (void)snprintf(text, cap, "USB devices ...");
+        break;
+    case ITEM_LOG:
+        (void)snprintf(text, cap, "Debug log ...");
         break;
     case ITEM_TEST_GRID:
         (void)snprintf(text, cap, "Test picture: grid");
@@ -639,6 +646,9 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
     case MENU_PAGE_USB:
         (void)snprintf(text, cap, "%s", menu->usb_lines[item]);
         break;
+    case MENU_PAGE_LOG:
+        (void)snprintf(text, cap, "%s", menu->log_lines[item]);
+        break;
     case MENU_PAGE_LINE:
         if (item < menu->line_count)
         {
@@ -683,6 +693,7 @@ static const char *page_title(const Menu *menu)
                                                              "Monitor (EDID)",
                                                              "Line",
                                                              "USB devices",
+                                                             "Debug log",
                                                              "Disconnect and quit?"};
 
     const unsigned page = (unsigned)menu->page;
@@ -837,6 +848,9 @@ static MenuAction take_main(Menu *menu)
         return MENU_NONE;
     case ITEM_USB:
         go(menu, MENU_PAGE_USB, 0);
+        return MENU_NONE;
+    case ITEM_LOG:
+        go(menu, MENU_PAGE_LOG, (menu->log_count > 0) ? (menu->log_count - 1) : 0); /* newest */
         return MENU_NONE;
     case ITEM_TEST_GRID:
         menu->open = false; /* the picture covers the screen */
@@ -1277,6 +1291,7 @@ static MenuAction take(Menu *menu)
         return take_own(menu);
     case MENU_PAGE_MONITOR:
     case MENU_PAGE_USB:
+    case MENU_PAGE_LOG:
         return MENU_NONE; /* for reading only; Esc goes back */
     case MENU_PAGE_LINE:
         return take_line(menu);
@@ -1323,6 +1338,7 @@ static MenuAction back(Menu *menu)
                                                         [MENU_PAGE_MONITOR] = ITEM_MONITOR,
                                                         [MENU_PAGE_LINE] = ITEM_LINE,
                                                         [MENU_PAGE_USB] = ITEM_USB,
+                                                        [MENU_PAGE_LOG] = ITEM_LOG,
                                                         [MENU_PAGE_QUIT] = ITEM_QUIT};
 
     if (menu->page == MENU_PAGE_MAIN)

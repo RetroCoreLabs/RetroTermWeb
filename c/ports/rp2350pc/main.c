@@ -149,15 +149,13 @@ static bool debug_key(const KeyEvent *event)
 #endif
 
 #if RP2350PC_USB_KEYBOARD
-/* A line about USB on the screen, and in the log. */
+/* A line about USB, into the log. */
 static void on_usb_line(const char *line, void *context)
 {
-    RtTerm *const term = ((App *)context)->session.term;
-
+    (void)context;
     fault_note(line);
-    rt_term_feed(term, (const uint8_t *)"\r\n", 2u);
-    rt_term_feed(term, (const uint8_t *)line, strlen(line));
-    rt_term_feed(term, (const uint8_t *)"\r\n", 2u);
+    /* Into the log only, seen in F12 > Debug log; not into the terminal, which is the host's
+       (Ronny, 9 December 2026: "not in the main window after boot"). */
     LOG(LOG_CAT_USB, LOG_INFO, "%s", line);
 }
 
@@ -654,6 +652,14 @@ static void paint_status(const HdmiTiming *timing)
 
     update_lines();
     apply_colours();
+#if RP2350PC_DEBUG
+    {
+        static const char *s_log_rows[DEBUG_LOG_RECENT];
+
+        s_app.menu.log_count = debug_log_recent(s_log_rows);
+        s_app.menu.log_lines = s_log_rows;
+    }
+#endif
 #if RP2350PC_USB_KEYBOARD
     update_usb_page();
     static const UsbKind k_kinds[4] = {USB_KIND_KEYBOARD, USB_KIND_STICK, USB_KIND_MOUSE,
