@@ -699,6 +699,24 @@ void app_prepare_menu(App *app)
     }
     menu_sync(&app->menu, &app->session.settings, session_connected(&app->session));
     fill_stats(app);
+    /* the serial line in use, for the Line row and page */
+    const RtConnAddress *const address = &app->session.address;
+    Menu *const menu = &app->menu;
+
+    menu->line_now[0] = '\0';
+    menu->line_host[0] = '\0';
+    if (address->kind == RT_CONN_SERIAL)
+    {
+        char name[48];
+
+        app_host_line_name(address->host, name, sizeof name);
+        (void)snprintf(menu->line_now, sizeof menu->line_now, "%s %d %d%c%d", name, address->baud,
+                       address->data_bits, address->parity, address->stop_bits);
+        (void)snprintf(menu->line_host, sizeof menu->line_host, "%.23s", address->host);
+        menu->line_baud = address->baud;
+        (void)snprintf(menu->line_fmt, sizeof menu->line_fmt, "%d%c%d", address->data_bits,
+                       address->parity, address->stop_bits);
+    }
 }
 
 void app_disconnect(App *app)

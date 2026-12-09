@@ -51,7 +51,8 @@ typedef enum
     MENU_PAGE_VIDEO,    /**< the video modes of a board (video_modes); Return picks one */
     MENU_PAGE_MONITOR,  /**< what the monitor says of itself (monitor), for reading only */
     MENU_PAGE_HARDWARE, /**< the hardware of a board (hardware), for reading only */
-    MENU_PAGE_LINE,     /**< the serial lines of a board (line_names), speed and frame */
+    MENU_PAGE_LINE,     /**< the serial lines of a board (line_names) */
+    MENU_PAGE_LINE_SET, /**< one line of MENU_PAGE_LINE (slot): Connect, Speed, Frame */
     MENU_PAGE_USB,      /**< the USB devices of a board (usb_lines), for reading only */
     MENU_PAGE_LOG,      /**< the last log lines of a board (log_lines), for reading only */
     MENU_PAGE_QUIT      /**< "Disconnect and quit?" while connected; Y or N */
@@ -121,8 +122,14 @@ typedef struct
                                         "uext1", "usb1"; NULL: the Hosts row, not Line */
     const char *const *line_texts; /**< how each is shown: "UEXT1 (UART0, GPIO0/1)" */
     int line_count;                /**< how many */
-    int line_speed;                /**< on the Line page: index of the speed */
-    int line_frame;                /**< on the Line page: index of the frame */
+    int line_speed;                /**< on the Line pages: index of the speed */
+    int line_frame;                /**< on the Line pages: index of the frame */
+    /* The serial line in use, from app_prepare_menu: shown on the Line row and chosen when
+       the Line page opens. Empty when the address is not a serial line. */
+    char line_now[64];  /**< as people read it: "UEXT1 9600 8N1" (app_host_line_name) */
+    char line_host[24]; /**< its name in the address: "uext1", "usb" */
+    int line_baud;      /**< its speed */
+    char line_fmt[4];   /**< its frame: "8N1" */
     bool is_board;       /**< a board with one fixed line (RP2350pc): nothing to quit to and
                               no session to end, so no Quit and no Disconnect row */
     const char *program; /**< "ndterm" or "ndtermx", for "Quit ..."; NULL: "Quit" */

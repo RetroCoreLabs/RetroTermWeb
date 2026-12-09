@@ -390,7 +390,9 @@ static int item_count(const Menu *menu)
     case MENU_PAGE_LOG:
         return (menu->log_lines != NULL) ? menu->log_count : 0;
     case MENU_PAGE_LINE:
-        return (menu->line_names != NULL) ? (menu->line_count + 2) : 0; /* speed and frame */
+        return (menu->line_names != NULL) ? menu->line_count : 0;
+    case MENU_PAGE_LINE_SET:
+        return 3; /* Connect, Speed, Frame */
     case MENU_PAGE_QUIT:
         return 2;
     case MENU_PAGE_OWN:
@@ -459,8 +461,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         (void)snprintf(text, cap, "Hosts ...");
         break;
     case ITEM_LINE:
+        /* as people read it, never the command line's words (Ronny, 9 December 2026) */
         (void)snprintf(text, cap, "%-17s : %s ...", "Line",
-                       (strncmp(menu->last, "serial:", 7u) == 0) ? &menu->last[7] : menu->last);
+                       (menu->line_now[0] != '\0') ? menu->line_now : "none");
         break;
     case ITEM_MODEL:
         (void)snprintf(text, cap, "%-17s : %s", "Emulation", model_name(menu->settings.model));
@@ -721,11 +724,15 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
         (void)snprintf(text, cap, "%s", menu->log_lines[item]);
         break;
     case MENU_PAGE_LINE:
-        if (item < menu->line_count)
+        (void)snprintf(text, cap, "%s ...", menu->line_texts[item]);
+        break;
+    case MENU_PAGE_LINE_SET:
+        if (item == 0)
         {
-            (void)snprintf(text, cap, "%s", menu->line_texts[item]);
+            (void)snprintf(text, cap, "Connect, %d %s", k_speeds[menu->line_speed],
+                           k_frames[menu->line_frame]);
         }
-        else if (item == menu->line_count)
+        else if (item == 1)
         {
             (void)snprintf(text, cap, "%-6s : %d", "Speed", k_speeds[menu->line_speed]);
         }
@@ -763,6 +770,7 @@ static const char *page_title(const Menu *menu)
                                                              "Video mode",
                                                              "Monitor (EDID)",
                                                              "Line",
+                                                             "Line: speed and frame",
                                                              "USB devices",
                                                              "Debug log",
                                                              "Disconnect and quit?"};
@@ -798,58 +806,63 @@ static void go_main(Menu *menu, int item)
 }
 
 
-/* The Line page, with the line, speed and frame of the last address ("serial:uext2,9600,8N1")
-   chosen; 9600 8N1 when it has none. */
+/* The Line page, with the line in use chosen, and its speed and frame kept for the line's own
+   page; 9600 8N1 when no serial line is in use. */
 static void line_page(Menu *menu)
 {
-    const char *const text = (strncmp(menu->last, "serial:", 7u) == 0) ? &menu->last[7] : "";
-    const char *const comma = strchr(text, ',');
     int selected = 0;
 
     menu->line_speed = 4; /* 9600 in k_speeds */
     menu->line_frame = 0; /* 8N1 */
-    for (int i = 0; (comma != NULL) && (i < menu->line_count); i++)
+    for (int i = 0; i < menu->line_count; i++)
     {
-        const size_t n = strlen(menu->line_names[i]);
+        /* "usb" is the first adapter, shown as usb1 */
+        const bool same = (strcmp(menu->line_names[i], menu->line_host) == 0) ||
+                          ((strcmp(menu->line_host, "usb") == 0) &&
+                           (strcmp(menu->line_names[i], "usb1") == 0)) ||
+                          ((strcmp(menu->line_host, "uart1") == 0) &&
+                           (strcmp(menu->line_names[i], "uext2") == 0));
 
-        selected = ((n == (size_t)(comma - text)) && (strncmp(text, menu->line_names[i], n) == 0))
-                       ? i
-                       : selected;
+        selected = same ? i : selected;
     }
-    if (comma != NULL)
+    for (int i = 0; i < SPEEDS; i++)
     {
-        const long speed = strtol(comma + 1, NULL, 10);
-        const char *const frame = strchr(comma + 1, ',');
-
-        for (int i = 0; i < SPEEDS; i++)
-        {
-            menu->line_speed = (k_speeds[i] == speed) ? i : menu->line_speed;
-        }
-        for (int i = 0; (frame != NULL) && (i < FRAMES); i++)
-        {
-            menu->line_frame = (strcmp(frame + 1, k_frames[i]) == 0) ? i : menu->line_frame;
-        }
+        menu->line_speed = (k_speeds[i] == menu->line_baud) ? i : menu->line_speed;
+    }
+    for (int i = 0; i < FRAMES; i++)
+    {
+        menu->line_frame = (strcmp(menu->line_fmt, k_frames[i]) == 0) ? i : menu->line_frame;
     }
     go(menu, MENU_PAGE_LINE, selected);
 }
 
-/* Return on the Line page: a line connects with the speed and frame shown (MENU_CONNECT, as a
-   typed address); Speed and Frame step to the next value. */
+/* Return on the Line page opens the line's own page (Ronny, 9 December 2026: sub menus for
+   Speed and Frame); there Connect uses it with the speed and frame shown (MENU_CONNECT, as a
+   typed address), and Speed and Frame step to the next value. */
 static MenuAction take_line(Menu *menu)
 {
-    if (menu->selected == menu->line_count)
+    if (menu->page == MENU_PAGE_LINE)
+    {
+        menu->slot = menu->selected;
+        go(menu, MENU_PAGE_LINE_SET, 0);
+        return MENU_NONE;
+    }
+    if (menu->selected == 1)
     {
         menu->line_speed = (menu->line_speed + 1) % SPEEDS;
         return MENU_NONE;
     }
-    if (menu->selected > menu->line_count)
+    if (menu->selected == 2)
     {
         menu->line_frame = (menu->line_frame + 1) % FRAMES;
         return MENU_NONE;
     }
-    (void)snprintf(menu->line, sizeof menu->line, "serial:%s,%d,%s",
-                   menu->line_names[menu->selected], k_speeds[menu->line_speed],
-                   k_frames[menu->line_frame]);
+    if ((menu->slot < 0) || (menu->slot >= menu->line_count))
+    {
+        return MENU_NONE; /* the adapter went while its page was open */
+    }
+    (void)snprintf(menu->line, sizeof menu->line, "serial:%s,%d,%s", menu->line_names[menu->slot],
+                   k_speeds[menu->line_speed], k_frames[menu->line_frame]);
     return MENU_CONNECT;
 }
 
@@ -1387,6 +1400,7 @@ static MenuAction take(Menu *menu)
     case MENU_PAGE_LOG:
         return MENU_NONE; /* for reading only; Esc goes back */
     case MENU_PAGE_LINE:
+    case MENU_PAGE_LINE_SET:
         return take_line(menu);
     case MENU_PAGE_VIDEO:
         menu->slot = menu->selected;
@@ -1448,6 +1462,11 @@ static MenuAction back(Menu *menu)
     {
         menu->open = false;
         return MENU_CLOSE;
+    }
+    if (menu->page == MENU_PAGE_LINE_SET)
+    {
+        go(menu, MENU_PAGE_LINE, menu->slot); /* one level up: the list of lines */
+        return MENU_NONE;
     }
     if (menu->page == MENU_PAGE_ALT_PICK)
     {
