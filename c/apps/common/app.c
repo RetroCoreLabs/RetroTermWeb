@@ -542,7 +542,9 @@ void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds
     /* The lamps of the keyboard, in text (ndterm) only those lit and no part when none is. A
        window shows them only on its drawn keyboard (Ronny, 4 December 2026). */
     memset(&part, 0, sizeof part);
-    for (int i = 0; (leds == NULL) && (i < RT_LAMPS); i++)
+    /* The names of the lit lamps, unless the program shows them on its drawn keyboard
+       (has_colours: ndtermx); the board draws no keyboard and shows them here. */
+    for (int i = 0; ((leds == NULL) || !app->menu.has_colours) && (i < RT_LAMPS); i++)
     {
         if (lamps[i] != RT_LAMP_OFF)
         {

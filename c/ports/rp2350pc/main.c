@@ -54,7 +54,7 @@
 #endif
 
 /* The program's name in the status line and the menu: the same program as on the PC. */
-#define PROGRAM "ndtermx"
+#define PROGRAM "ndterm" /* the name on the board (Ronny, 9 December 2026) */
 
 /* The line at the first start, before one is chosen in the menu and kept in flash: the USB
  * adapter in the keyboard build, UART1 (UEXT2) in the USB serial build, which has no USB host.
@@ -318,20 +318,33 @@ static void draw_edge_box(const HdmiTiming *t)
  * (junk from a line can clear the terminal, the band stays): the status line of app_status.
  * Lined up with the terminal's left edge; the outermost byte at each side is left alone so the
  * edge box stays. Nothing is drawn when the band is lower than a glyph. */
-static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const char *text)
+static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const char *text,
+                           const AppLeds *leds)
 {
+    /* Drawn in place of characters (Ronny, 9 December 2026: "not | but a rendered |", "a
+       circle or filled circle"): a lamp 7 dots across on the middle rows of its cell, a ring
+       when out and filled when lit, and a bar the full height of the cell for each '|'. */
+    static const uint8_t k_ring[7] = {0x38u, 0x44u, 0x82u, 0x82u, 0x82u, 0x44u, 0x38u};
+    static const uint8_t k_dot[7] = {0x38u, 0x7Cu, 0xFEu, 0xFEu, 0xFEu, 0x7Cu, 0x38u};
     const size_t stride = (size_t)t->width / 8u;
     const int band = (t->height - picture->height) / 2;
     const int rows = RT_RENDER_TDV_GLYPH_ROWS;
+    const int lamp_top = (rows - 7) / 2;
 
     if ((text == NULL) || (band < (rows + 2)))
     {
         return;
     }
     const int top = (t->height - band) + ((band - rows) / 2);
+    const int rule = top - (((band - rows) / 2) / 2); /* the line over the status line */
     const size_t left = (size_t)((t->width - picture->width) / 2) / 8u;
+    const size_t right = left + ((size_t)picture->width / 8u); /* as wide as the terminal */
     const size_t length = strlen(text);
 
+    if ((rule > (t->height - band)) && (rule < top))
+    {
+        memset(&s_picture[((size_t)rule * stride) + left], 0xFF, right - left);
+    }
     for (int r = 0; r < rows; r++)
     {
         uint8_t *const line = &s_picture[(size_t)(top + r) * stride];
@@ -341,7 +354,18 @@ static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const 
         {
             const uint8_t *const glyph = rt_render_tdv_glyph((uint32_t)(uint8_t)text[i]);
 
-            line[left + i] = (glyph != NULL) ? glyph[r] : 0u;
+            line[left + i] = (text[i] == '|') ? 0x10u : ((glyph != NULL) ? glyph[r] : 0u);
+        }
+        for (int k = 0; (leds != NULL) && (k < leds->count); k++)
+        {
+            const size_t col = left + (size_t)leds->col[k];
+            const bool lit = leds->state[k] != RT_LAMP_OFF;
+            const int lr = r - lamp_top;
+
+            if ((col < (stride - 1u)) && (lr >= 0) && (lr < 7))
+            {
+                line[col] = lit ? k_dot[lr] : k_ring[lr];
+            }
         }
     }
 }
@@ -459,8 +483,10 @@ static void paint_status(const HdmiTiming *timing)
     char text[APP_STATUS_MAX + 1u];
     const int cols = (int)(s_surface.width / 8);
 
-    app_status(&s_app, s_screen.lamps, NULL, cols, text, sizeof text);
-    draw_band_text(timing, &s_surface, text);
+    AppLeds leds;
+
+    app_status(&s_app, s_screen.lamps, &leds, cols, text, sizeof text);
+    draw_band_text(timing, &s_surface, text, &leds);
 }
 
 /* The start text, in the terminal: version, video mode, and the report of a crash before. */

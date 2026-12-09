@@ -572,8 +572,12 @@ static void test_status(void)
         CHECK(text[leds.col[i]] == ' '); /* the cell the window draws the lamp in */
         CHECK(text[leds.col[i] + 1] == ' ');
     }
+    app.menu.has_colours = true; /* ndtermx: the lamps are on its drawn keyboard */
     app_status(&app, msg, &leds, 200, text, sizeof text);
     CHECK(strstr(text, "MSG") == NULL);
+    app.menu.has_colours = false; /* the board: no drawn keyboard, the lamps on the line */
+    app_status(&app, msg, &leds, 200, text, sizeof text);
+    CHECK(strstr(text, "| MSG") != NULL);
     /* Narrow: whole parts drop out, nothing is cut, and the line never passes the width. */
     for (int width = 10; width <= 90; width++)
     {
