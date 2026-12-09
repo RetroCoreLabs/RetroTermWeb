@@ -1,5 +1,6 @@
 /**
- * Tests for AltKeyMapper — ALT+key → TDV special key mapping.
+ * Tests for AltKeyMapper - ALT+key to TDV key, by the PC map Ronny decided
+ * (spec/tdv2200/pc-keymap.json, nd-120's Alt keys).
  */
 import { describe, it, expect } from 'vitest';
 import { mapAltKeyToGrid, mapAltKeyToSequence } from '../../../src/keyboard/AltKeyMapper';
@@ -11,8 +12,8 @@ describe('AltKeyMapper', () => {
       expect(mapAltKeyToGrid('H')).toBe('G53');
     });
 
-    it('should map Alt+D to REPLACE (F49)', () => {
-      expect(mapAltKeyToGrid('d')).toBe('F49');
+    it('should map Alt+D to C47', () => {
+      expect(mapAltKeyToGrid('d')).toBe('C47');
     });
 
     it('should map Alt+U to FUNC (G51)', () => {
@@ -23,28 +24,28 @@ describe('AltKeyMapper', () => {
       expect(mapAltKeyToGrid('p')).toBe('G52');
     });
 
-    it('should map Alt+S to EXIT (G54)', () => {
-      expect(mapAltKeyToGrid('s')).toBe('G54');
+    it('should map Alt+S to STRYK (G47)', () => {
+      expect(mapAltKeyToGrid('s')).toBe('G47');
     });
 
-    it('should map Alt+M to MODE (C99)', () => {
-      expect(mapAltKeyToGrid('m')).toBe('C99');
+    it('should map Alt+M to MERK (G9)', () => {
+      expect(mapAltKeyToGrid('m')).toBe('G9');
     });
 
-    it('should map Alt+F to SEARCH (F48)', () => {
-      expect(mapAltKeyToGrid('f')).toBe('F48');
+    it('should map Alt+F to FELT (G10)', () => {
+      expect(mapAltKeyToGrid('f')).toBe('G10');
     });
 
-    it('should map Alt+A to MARK (G9)', () => {
-      expect(mapAltKeyToGrid('a')).toBe('G9');
+    it('should map Alt+A to ANGRE (D48)', () => {
+      expect(mapAltKeyToGrid('a')).toBe('D48');
     });
 
     it('should map Alt+K to COPY (G48)', () => {
       expect(mapAltKeyToGrid('k')).toBe('G48');
     });
 
-    it('should map Alt+V to MOVE (G49)', () => {
-      expect(mapAltKeyToGrid('v')).toBe('G49');
+    it('should map Alt+V to AVSN (G11)', () => {
+      expect(mapAltKeyToGrid('v')).toBe('G11');
     });
 
     it('should map Alt+1 through Alt+8 to PUSH keys', () => {
@@ -59,21 +60,20 @@ describe('AltKeyMapper', () => {
       }
     });
 
-    it('should map Alt+Delete to STRYK (G47)', () => {
-      expect(mapAltKeyToGrid('Delete')).toBe('G47');
+    it('should leave Alt+Delete unmapped', () => {
+      expect(mapAltKeyToGrid('Delete')).toBeNull();
     });
 
-    it('should map Alt+PageUp to ROLLUP (D47)', () => {
-      expect(mapAltKeyToGrid('PageUp')).toBe('D47');
+    it('should leave Alt+PageUp unmapped', () => {
+      expect(mapAltKeyToGrid('PageUp')).toBeNull();
     });
 
-    it('should map Alt+Backspace to ANGRE (D48)', () => {
-      expect(mapAltKeyToGrid('Backspace')).toBe('D48');
+    it('should leave Alt+Backspace unmapped', () => {
+      expect(mapAltKeyToGrid('Backspace')).toBeNull();
     });
 
     it('should return null for unmapped keys', () => {
-      expect(mapAltKeyToGrid('q')).toBeNull();
-      expect(mapAltKeyToGrid('z')).toBeNull();
+      expect(mapAltKeyToGrid('l')).toBeNull();
       expect(mapAltKeyToGrid('0')).toBeNull();
     });
 
@@ -89,8 +89,8 @@ describe('AltKeyMapper', () => {
       expect(mapAltKeyToSequence('h')).toBe('\x1B[46_');
     });
 
-    it('should return EXIT sequence for Alt+S', () => {
-      expect(mapAltKeyToSequence('s')).toBe('\x1B[48_');
+    it('should return EXIT sequence for Alt+X', () => {
+      expect(mapAltKeyToSequence('x')).toBe('\x1B[48_');
     });
 
     it('should return null for PUSH keys (programmable)', () => {
@@ -98,7 +98,7 @@ describe('AltKeyMapper', () => {
     });
 
     it('should return null for unmapped keys', () => {
-      expect(mapAltKeyToSequence('q')).toBeNull();
+      expect(mapAltKeyToSequence('l')).toBeNull();
     });
   });
 });

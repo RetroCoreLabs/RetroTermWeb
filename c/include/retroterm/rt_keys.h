@@ -88,7 +88,23 @@ enum
     RT_HOST_LSHIFT = 160,
     RT_HOST_RSHIFT = 161,
     RT_HOST_LCTRL = 162,
-    RT_HOST_PAD_ENTER = 269 /**< no VK code of its own: 256 + RT_HOST_RETURN */
+    RT_HOST_PAD_ENTER = 269, /**< no VK code of its own: 256 + RT_HOST_RETURN */
+    /* Windows SDK 10.0.26100.0 um/WinUser.h: VK_PAUSE, VK_LWIN, VK_SCROLL and the VK_OEM_ keys.
+       The OEM keys are named by their place on a Nordic keyboard (RetroCore HostKey.cs). */
+    RT_HOST_PAUSE = 0x13,
+    RT_HOST_LWIN = 0x5B,
+    RT_HOST_SCROLL = 0x91,
+    RT_HOST_NORDIC_AE = 0xBA,        /**< VK_OEM_1 */
+    RT_HOST_OEM_PLUS = 0xBB,
+    RT_HOST_OEM_COMMA = 0xBC,
+    RT_HOST_OEM_MINUS = 0xBD,
+    RT_HOST_OEM_PERIOD = 0xBE,
+    RT_HOST_NORDIC_PIPE = 0xC0,      /**< VK_OEM_3, the key left of 1 */
+    RT_HOST_NORDIC_AA = 0xDB,        /**< VK_OEM_4 */
+    RT_HOST_NORDIC_APOS = 0xDC,      /**< VK_OEM_5 */
+    RT_HOST_NORDIC_DIAERESIS = 0xDD, /**< VK_OEM_6 */
+    RT_HOST_NORDIC_OE = 0xDE,        /**< VK_OEM_7 */
+    RT_HOST_NORDIC_LESS = 0xE2       /**< VK_OEM_102 */
 };
 
 /** National keyboard layouts (2200/9 4.2), in the order of LANGUAGE_CODES in TS. */

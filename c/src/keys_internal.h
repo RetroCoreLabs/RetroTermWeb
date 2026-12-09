@@ -37,6 +37,20 @@ typedef struct
 } RtLabelRow;
 
 extern const RtKeyDef g_rt_key_defs[];
+
+/** A PC key, as its RT_HOST_ code, and the 4580 key it presses. */
+typedef struct
+{
+    uint16_t host;
+    const char *grid;
+} RtPcKey;
+
+/** The PC key map Ronny decided (spec/tdv2200/pc-keymap.json), written into keys_pc_map.c by
+    c/tools/gen-pc-keymap.mjs: the plain keys, and the Alt+ keys. */
+extern const RtPcKey g_rt_pc_keys[];
+extern const size_t g_rt_pc_key_count;
+extern const RtPcKey g_rt_pc_alt_keys[];
+extern const size_t g_rt_pc_alt_key_count;
 extern const size_t g_rt_key_def_count;
 extern const RtKeyAlias g_rt_key_aliases[];
 extern const size_t g_rt_key_alias_count;

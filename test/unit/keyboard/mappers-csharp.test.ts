@@ -55,7 +55,7 @@ describe('TDVKeyboardMapper', () => {
     expect(mapper.mapKey(72, ALT, TerminalModes.None)).toBe('\x1b[46_');
     expect(mapper.mapKey(72, ALT | CTRL, TerminalModes.None)).toBeNull();
     expect(mapper.mapKey(72, ALT | META, TerminalModes.None)).toBeNull();
-    expect(mapper.mapKey(8, ALT, TerminalModes.None)).toBe('\x1b[30_');
+    expect(mapper.mapKey(88, ALT, TerminalModes.None)).toBe('\x1b[48_'); // Alt+X: SLUTT
   });
 
   it('ALT with a PUSH key sends the programmed string', () => {
@@ -68,8 +68,10 @@ describe('TDVKeyboardMapper', () => {
   });
 
   it.each([
-    [9, '\x09'], [112, '\x1e'], [46, '\x04'], [116, '000'], [119, '+'],
-    [115, '\x1b[58_'], // no simple code: the extended one
+    // Keys of the PC map Ronny decided (spec/tdv2200/pc-keymap.json): Tab = TAB (F47),
+    // PageUp = ROLLUP (D47), Delete = DEL (E14), Insert = INNS (D99).
+    [9, '\x09'], [33, '\x06'], [46, '\x7f'], [45, '\x07'],
+    [120, '\x1b[46_'], // F9 = HJELP (G53): no simple code, the extended one
   ])('key %i in 2115 mode', (vk, code) => {
     const mapper = new TDVKeyboardMapper();
     expect(mapper.mapKey(vk, NONE, TerminalModes.TDV2115Mode)).toBe(code);
@@ -79,7 +81,7 @@ describe('TDVKeyboardMapper', () => {
 
   it('a modifier in 2115 mode gives the extended code', () => {
     const mapper = new TDVKeyboardMapper();
-    expect(mapper.mapKey(112, SHIFT, TerminalModes.TDV2115Mode)).toBe('\x1b[51_');
+    expect(mapper.mapKey(33, SHIFT, TerminalModes.TDV2115Mode)).toBe('\x1b[29_'); // Shift+PageUp
   });
 
   // GetISO646ForLanguage: the characters at 23 40 5B 5C 5D 5E 60 7B 7C 7D 7E, _ where ASCII.

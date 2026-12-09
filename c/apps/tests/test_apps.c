@@ -314,7 +314,7 @@ static void test_menu(void)
     CHECK_INT(menu_char(&menu, 's'), MENU_NONE);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "SLUTT") != NULL);
-    CHECK(strstr(box, "End Alt+S") != NULL);
+    CHECK(strstr(box, "End Alt+X") != NULL);
     CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
     CHECK_INT(menu_char(&menu, 'h'), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_PRESS);

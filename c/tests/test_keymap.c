@@ -19,7 +19,7 @@ static void test_alt(void)
     rt_keymap_defaults(&map);
     CHECK_INT(rt_keymap_alt(&map, 'H', false), hjelp);
     CHECK_INT(rt_keymap_alt(NULL, 'H', false), hjelp);
-    CHECK_INT(rt_keymap_alt(&map, 'S', false), rt_keys_find_name("SLUTT"));
+    CHECK_INT(rt_keymap_alt(&map, 'S', false), rt_keys_find_name("STRYK")); /* pc-keymap.json */
     map.key[1] = hjelp; /* slot 1 is S */
     map.key[0] = RT_KEYMAP_NONE;
     CHECK_INT(rt_keymap_alt(&map, 'S', false), hjelp);
@@ -62,7 +62,7 @@ static void test_plain(void)
     CHECK_INT(rt_keymap_take(&map, "key.F12", "G54"), RT_KEYS_E_UNKNOWN); /* the menu key */
     /* The changed Home is named after the plain keys the library knows. */
     (void)rt_keymap_sent_by(&map, slutt, text, sizeof text);
-    CHECK_STR(text, "End Home Alt+S");
+    CHECK_STR(text, "End Home Alt+X");
     CHECK_INT(rt_keymap_first(home), rt_keys_find_host(RT_HOST_HOME));
     CHECK_INT(rt_keymap_first(shift_f1), RT_KEYMAP_NONE);
     CHECK_INT(rt_keymap_first(0), rt_keys_find_name("HJELP"));
@@ -100,10 +100,10 @@ static void test_key_list(void)
 
     rt_keymap_defaults(&map);
     (void)rt_keymap_sent_by(&map, slutt, text, sizeof text);
-    CHECK_STR(text, "End Alt+S");
+    CHECK_STR(text, "End Alt+X");
     (void)rt_keymap_sent_by(NULL, rt_keys_find_name("P1"), text, sizeof text);
-    CHECK_STR(text, "Alt+1 Alt+F1");
-    map.key[1] = RT_KEYMAP_NONE; /* Alt+S sends nothing now */
+    CHECK_STR(text, "F1 Alt+1 Alt+F1"); /* F1 presses P1: spec/tdv2200/pc-keymap.json */
+    map.key[16] = RT_KEYMAP_NONE; /* slot 16 is X: Alt+X sends nothing now */
     (void)rt_keymap_sent_by(&map, slutt, text, sizeof text);
     CHECK_STR(text, "End");
     (void)rt_keymap_sent_by(&map, slutt, text, 3u); /* "End" does not fit: left out */

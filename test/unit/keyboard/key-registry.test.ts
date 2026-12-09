@@ -154,8 +154,8 @@ describe('TDV2200KeyRegistry', () => {
       expect(TDV2200KeyRegistry.getGridForVK(13)).toBe('C13');
     });
 
-    it('should map VK_F1 to F51', () => {
-      expect(TDV2200KeyRegistry.getGridForVK(112)).toBe('F51');
+    it('should map VK_F1 to P1 (G1), as the decided PC map says', () => {
+      expect(TDV2200KeyRegistry.getGridForVK(112)).toBe('G1');
     });
 
     it('should return null for unmapped VK', () => {
@@ -244,8 +244,8 @@ describe('TDV2200KeyRegistry', () => {
       expect(TDV2200KeyRegistry.getDefaultAltTarget(72)).toBe('G53');
     });
 
-    it('should map Alt+D to REPLACE (F49)', () => {
-      expect(TDV2200KeyRegistry.getDefaultAltTarget(68)).toBe('F49');
+    it('should map Alt+D to C47', () => {
+      expect(TDV2200KeyRegistry.getDefaultAltTarget(68)).toBe('C47');
     });
 
     it('should map Alt+1-8 to PUSH keys G1-G8', () => {
@@ -267,16 +267,17 @@ describe('TDV2200KeyRegistry', () => {
     });
 
     it('should map editing keys correctly', () => {
-      expect(TDV2200KeyRegistry.getDefaultAltTarget(65)).toBe('G9');  // Alt+A → MERK
-      expect(TDV2200KeyRegistry.getDefaultAltTarget(76)).toBe('G10'); // Alt+L → FELT
-      expect(TDV2200KeyRegistry.getDefaultAltTarget(75)).toBe('G48'); // Alt+K → KOPI
-      expect(TDV2200KeyRegistry.getDefaultAltTarget(86)).toBe('G49'); // Alt+V → FLYTT
+      // spec/tdv2200/pc-keymap.json, the nd-120 Alt keys
+      expect(TDV2200KeyRegistry.getDefaultAltTarget(77)).toBe('G9');  // Alt+M -> MERK
+      expect(TDV2200KeyRegistry.getDefaultAltTarget(70)).toBe('G10'); // Alt+F -> FELT
+      expect(TDV2200KeyRegistry.getDefaultAltTarget(75)).toBe('G48'); // Alt+K -> KOPI
+      expect(TDV2200KeyRegistry.getDefaultAltTarget(89)).toBe('G49'); // Alt+Y -> FLYTT
     });
 
-    it('should map navigation keys correctly', () => {
-      expect(TDV2200KeyRegistry.getDefaultAltTarget(46)).toBe('G47'); // Alt+Delete → STRYK
-      expect(TDV2200KeyRegistry.getDefaultAltTarget(33)).toBe('D47'); // Alt+PageUp → ROLLUP
-      expect(TDV2200KeyRegistry.getDefaultAltTarget(34)).toBe('D49'); // Alt+PageDown → ROLLDN
+    it('should leave Alt with navigation keys unmapped (not in the decided map)', () => {
+      expect(TDV2200KeyRegistry.getDefaultAltTarget(46)).toBeNull(); // Alt+Delete
+      expect(TDV2200KeyRegistry.getDefaultAltTarget(33)).toBeNull(); // Alt+PageUp
+      expect(TDV2200KeyRegistry.getDefaultAltTarget(34)).toBeNull(); // Alt+PageDown
     });
   });
 

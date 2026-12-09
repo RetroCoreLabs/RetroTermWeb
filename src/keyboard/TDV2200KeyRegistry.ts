@@ -7,6 +7,8 @@
  */
 
 /** Key color on the physical ND-246 keyboard */
+import { PC_ALT_KEYS, PC_KEYS } from './PcKeymap';
+
 export const enum TDVKeyColor {
   White = 0,
   Orange = 1,
@@ -593,35 +595,19 @@ function initializeLabels(): void {
 }
 
 // --- Initialize Alt mappings ---
+// The Alt+ keys of the PC map Ronny decided (spec/tdv2200/pc-keymap.json, generated into
+// PcKeymap.ts by c/tools/gen-pc-keymap.mjs), plus the PUSH keys on Alt+1-8 and Alt+F1-F8.
 function initializeAltMappings(): void {
-  // Application control keys
-  _defaultAltMap.set(72, 'G53');  // Alt+H → HJELP
-  _defaultAltMap.set(68, 'F49');  // Alt+D → REPLACE (DO)
-  _defaultAltMap.set(85, 'G51');  // Alt+U → FUNK
-  _defaultAltMap.set(80, 'G52');  // Alt+P → SKRIV
-  _defaultAltMap.set(83, 'G54');  // Alt+S → SLUTT
-  _defaultAltMap.set(8, 'D48');   // Alt+Backspace → ANGRE
-  _defaultAltMap.set(77, 'C99');  // Alt+M → MODE
-  _defaultAltMap.set(70, 'F48');  // Alt+F → SEARCH
-  _defaultAltMap.set(88, 'E47');  // Alt+X → GUILLEMETS
-
-  // Editing keys
-  _defaultAltMap.set(65, 'G9');   // Alt+A → MERK
-  _defaultAltMap.set(76, 'G10');  // Alt+L → FELT
-  _defaultAltMap.set(82, 'G11');  // Alt+R → AVSN
-  _defaultAltMap.set(69, 'G12');  // Alt+E → SETN
-  _defaultAltMap.set(87, 'G13');  // Alt+W → ORD
-  _defaultAltMap.set(75, 'G48');  // Alt+K → KOPI
-  _defaultAltMap.set(86, 'G49');  // Alt+V → FLYTT
-  _defaultAltMap.set(74, 'E48');  // Alt+J → JUST
-  _defaultAltMap.set(73, 'E49');  // Alt+I → SINGLEGUILLEMETS
+  for (const [vk, grid] of PC_ALT_KEYS) {
+    _defaultAltMap.set(vk, grid);
+  }
 
   // PUSH keys (Alt+1-8)
   for (let i = 1; i <= 8; i++) {
     _defaultAltMap.set(48 + i, `G${i}`);
   }
 
-  // PUSH keys (Alt+F1-F8) — same targets
+  // PUSH keys (Alt+F1-F8) - same targets
   for (let i = 0; i < 8; i++) {
     _defaultAltMap.set(112 + i, `G${i + 1}`);
   }
@@ -630,17 +616,20 @@ function initializeAltMappings(): void {
   for (let i = 0; i < 8; i++) {
     _defaultAltShiftMap.set(112 + i, `G${i + 1}`);
   }
+}
 
-  // Navigation
-  _defaultAltMap.set(46, 'G47');  // Alt+Delete → STRYK
-  _defaultAltMap.set(33, 'D47');  // Alt+PageUp → ROLLUP
-  _defaultAltMap.set(34, 'D49');  // Alt+PageDown → ROLLDN
+// The plain keys of the same map come before each key's own vk (reg()).
+function initializePcMap(): void {
+  for (const [vk, grid] of PC_KEYS) {
+    _vkToGrid.set(vk, grid);
+  }
 }
 
 // --- Run initialization ---
 initializeKeys();
 initializeLabels();
 initializeAltMappings();
+initializePcMap();
 
 // --- Public API ---
 export class TDV2200KeyRegistry {

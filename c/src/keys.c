@@ -8,12 +8,6 @@
 
 #include <string.h>
 
-/* ALT and a PC key; DefaultAltMappings of the C# emulator. */
-typedef struct
-{
-    uint8_t host;
-    const char *grid;
-} AltRow;
 
 /* A character and its place in the 7-bit set of the languages, bit n for RtLanguage n. */
 typedef struct
@@ -30,15 +24,6 @@ typedef struct
 #define L_DE        (L(GERMAN) | L(SWISS))
 
 // clang-format off
-static const AltRow s_alt[] =
-{
-    {'H', "G53"}, {'D', "F49"}, {'U', "G51"}, {'P', "G52"}, {'S', "G54"},
-    {'M', "C99"}, {'F', "F48"}, {'X', "E47"}, {'A', "G9"},  {'L', "G10"},
-    {'R', "G11"}, {'E', "G12"}, {'W', "G13"}, {'K', "G48"}, {'V', "G49"},
-    {'J', "E48"}, {'I', "E49"},
-    {RT_HOST_BACKSPACE, "D48"}, {RT_HOST_DELETE, "G47"},
-    {RT_HOST_PAGEUP, "D47"},    {RT_HOST_PAGEDOWN, "D49"},
-};
 
 /* GetISO646ForLanguage in TDVCharacterSets.cs of the C# emulator, from character to code. */
 static const NationalRow s_national[] =
@@ -199,6 +184,15 @@ int rt_keys_find_host(int host)
     {
         return rt_keys_find_grid("B54");
     }
+    /* The decided PC map first (keys_pc_map.c); a PC key not in it keeps the key whose
+       RtKeyInfo.host it is. */
+    for (size_t i = 0; i < g_rt_pc_key_count; i++)
+    {
+        if (g_rt_pc_keys[i].host == host)
+        {
+            return rt_keys_find_grid(g_rt_pc_keys[i].grid);
+        }
+    }
     for (int i = 0; (host > 0) && (i < rt_keys_count()); i++)
     {
         if (g_rt_key_defs[i].info.host == host)
@@ -225,11 +219,11 @@ int rt_keys_find_alt(int host, bool shift)
         const char grid[3] = {'G', (char)('0' + push), '\0'};
         return rt_keys_find_grid(grid);
     }
-    for (size_t i = 0; !shift && (i < ROWS(s_alt)); i++)
+    for (size_t i = 0; !shift && (i < g_rt_pc_alt_key_count); i++)
     {
-        if (s_alt[i].host == host)
+        if (g_rt_pc_alt_keys[i].host == host)
         {
-            return rt_keys_find_grid(s_alt[i].grid);
+            return rt_keys_find_grid(g_rt_pc_alt_keys[i].grid);
         }
     }
     return RT_KEYS_E_UNKNOWN;

@@ -32,7 +32,8 @@ versions of ndterm and ndtermx, so it behaves as a Norsk Data TDV 2200 or a VT10
   of the chip's RAM).
 - **Keyboard:** a normal USB PC keyboard in one of the four USB-A sockets (a wireless keyboard
   with its own USB plug works the same way). The special TDV keys come with ALT, as in the PC
-  programs: Alt+H is HJELP, Alt+S is SLUTT, Alt+1 to Alt+8 are the PUSH keys, and so on.
+  programs: Alt+H is HJELP, Alt+X is SLUTT, F1 to F8 and Alt+1 to Alt+8 are the PUSH keys, and
+  the Windows key is FUNK. The whole map is in `c/docs/pc-keymap.md`.
 - **Serial line:** a 3.3 V UART on a UEXT connector, to an ND-120 on an FPGA or to a TTL-to-USB
   cable, or USB CDC serial to a PC through USB-PGM1.
 - **Menu:** F12 opens the same menu box as in ndtermx on the PC: model, keyboard language, serial

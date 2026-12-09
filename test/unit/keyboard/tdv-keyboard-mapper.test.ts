@@ -59,30 +59,15 @@ describe('TDVKeyboardMapper', () => {
   // --- Function keys (Extended Control Mode) ---
 
   describe('Function keys', () => {
-    it('should map F1 (VK 112) to CSI 50_', () => {
+    // The PC map Ronny decided (spec/tdv2200/pc-keymap.json): F1-F8 are the PUSH keys P1-P8,
+    // which send what the host programmed, so mapKey gives null for them.
+    it('should map F1-F8 to the PUSH keys P1-P8 (programmable, null)', () => {
       const mapper = createMapper();
-      const seq = mapper.mapKey(112, KeyModifiers.None, TerminalModes.None);
-      expect(seq).toBe('\x1B[50_');
-    });
-
-    it('should map Shift+F1 to CSI 51_', () => {
-      const mapper = createMapper();
-      const seq = mapper.mapKey(112, KeyModifiers.Shift, TerminalModes.None);
-      expect(seq).toBe('\x1B[51_');
-    });
-
-    it('should map Ctrl+F2 to CSI 54_', () => {
-      const mapper = createMapper();
-      const seq = mapper.mapKey(113, KeyModifiers.Ctrl, TerminalModes.None);
-      expect(seq).toBe('\x1B[54_');
-    });
-
-    it('should map F5-F8 correctly', () => {
-      const mapper = createMapper();
-      expect(mapper.mapKey(116, KeyModifiers.None, TerminalModes.None)).toBe('\x1B[60_');
-      expect(mapper.mapKey(117, KeyModifiers.None, TerminalModes.None)).toBe('\x1B[62_');
-      expect(mapper.mapKey(118, KeyModifiers.None, TerminalModes.None)).toBe('\x1B[64_');
-      expect(mapper.mapKey(119, KeyModifiers.None, TerminalModes.None)).toBe('\x1B[66_');
+      for (let vk = 112; vk <= 119; vk++) {
+        expect(mapper.mapKey(vk, KeyModifiers.None, TerminalModes.None)).toBeNull();
+      }
+      expect(mapper.mapKey(112, KeyModifiers.Shift, TerminalModes.None)).toBeNull();
+      expect(mapper.mapKey(113, KeyModifiers.Ctrl, TerminalModes.None)).toBeNull();
     });
   });
 
@@ -95,16 +80,16 @@ describe('TDVKeyboardMapper', () => {
       expect(seq).toBe('\x1B[46_'); // HJELP normal
     });
 
-    it('should map Alt+D to REPLACE sequence', () => {
+    it('should map Alt+D to C47', () => {
       const mapper = createMapper();
       const seq = mapper.mapKey(68, KeyModifiers.Alt, TerminalModes.None); // D = VK 68
-      expect(seq).toBe('\x1B[20_'); // REPLACE normal
+      expect(seq).toBe('\x1B[34_'); // C47 normal
     });
 
-    it('should map Alt+S to EXIT sequence', () => {
+    it('should map Alt+S to STRYK sequence', () => {
       const mapper = createMapper();
       const seq = mapper.mapKey(83, KeyModifiers.Alt, TerminalModes.None); // S = VK 83
-      expect(seq).toBe('\x1B[48_'); // SLUTT normal
+      expect(seq).toBe('\x1B[10_'); // G47 STRYK normal
     });
 
     it('should return null for Alt+PUSH keys (programmable)', () => {
@@ -157,10 +142,10 @@ describe('TDVKeyboardMapper', () => {
   // --- Navigation keys with sequences ---
 
   describe('Navigation keys', () => {
-    it('should map Delete (VK 46) to STRYK', () => {
+    it('should map Delete (VK 46) to DEL (E14)', () => {
       const mapper = createMapper();
       const seq = mapper.mapKey(46, KeyModifiers.None, TerminalModes.None);
-      expect(seq).toBe('\x1B[10_'); // G47 STRYK normal
+      expect(seq).toBe('\x7F'); // E14 DEL
     });
 
     it('should map Insert (VK 45) to INNS', () => {

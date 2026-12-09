@@ -36,9 +36,9 @@ dotnet run --project src\tests\RetroTerm.TestServer\RetroTerm.TestServer.csproj 
    Expected: each screen looks as the test says (the server explains each test on screen).
    - [ ] all TDV 2200 tests look right (write the failing ones under Notes)
 4. Pick the key detection menu. Press these keys, one at a time:
-   Alt+H, Alt+S, Alt+U, Alt+P, Alt+1, Alt+8, the arrow keys, Home, Backspace, Alt+Backspace.
+   Alt+H, Alt+X, Alt+U, Alt+P, Alt+1, Alt+8, the arrow keys, Home, Backspace, Alt+A.
    Expected: the server names each key: HJELP, SLUTT, FUNK, SKRIV, PUSH 1, PUSH 8, the arrows,
-   HOME, the delete key, ANGRE.
+   HOME, LEFT (Backspace is B47, spec/tdv2200/pc-keymap.json), ANGRE.
    - [ ] every key named right
 5. Press F12. Expected: the menu box opens. Use "send a TDV key" to send SLUTT.
    Expected: the server names SLUTT.
@@ -81,7 +81,7 @@ Start nd100x with SINTRAN and its telnet terminal port as usual. `PORT` below is
 1. `c/build-release/apps/ndterm/ndterm -m tdv2200 localhost PORT`, press ESC, log in.
    - [ ] logged in
 2. Start a program that uses the TDV keys (for example the editor PED or LED). Press Alt+H
-   (HJELP), Alt+S (SLUTT) and two PUSH keys (Alt+1, Alt+2).
+   (HJELP), Alt+X (SLUTT) and two PUSH keys (Alt+1, Alt+2).
    Expected: the program reacts as it does on a real TDV 2200 (help text, leaves, the PUSH
    function).
    - [ ] HJELP

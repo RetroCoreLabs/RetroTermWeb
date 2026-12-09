@@ -48,6 +48,9 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     if(NODE_PROGRAM AND EXISTS ${CMAKE_SOURCE_DIR}/../node_modules/esbuild)
         add_test(NAME keys_current
             COMMAND ${NODE_PROGRAM} ${CMAKE_SOURCE_DIR}/tools/gen-keys.mjs --check)
+        # keys_pc_map.c, PcKeymap.ts and docs/pc-keymap.md match spec/tdv2200/pc-keymap.json
+        add_test(NAME pc_keymap_current
+            COMMAND ${NODE_PROGRAM} ${CMAKE_SOURCE_DIR}/tools/gen-pc-keymap.mjs --check)
     else()
         message(STATUS "keys_current NOT RUN: node or node_modules is missing")
     endif()

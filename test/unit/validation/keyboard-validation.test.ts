@@ -48,36 +48,22 @@ describe('TDV2200 Keyboard Validation', () => {
   });
 
   describe('F-keys in extended control mode', () => {
-    it('F1 (VK 112) should send CSI 50 _', () => {
+    // The PC map Ronny decided (spec/tdv2200/pc-keymap.json): F1-F8 press P1-P8, which send
+    // what the host programmed; mapKey gives null for them. The TDV F1 key (F51) has no PC key.
+    it('F1, F2, F5 and Shift+F1 press PUSH keys (programmable, null)', () => {
       const mapper = createMapper();
-      const seq = mapper.mapKey(112, KeyModifiers.None, TerminalModes.None);
-      expect(seq).toBe('\x1B[50_');
-    });
-
-    it('F2 (VK 113) should send CSI 52 _', () => {
-      const mapper = createMapper();
-      const seq = mapper.mapKey(113, KeyModifiers.None, TerminalModes.None);
-      expect(seq).toBe('\x1B[52_');
-    });
-
-    it('F5 (VK 116) should send CSI 60 _', () => {
-      const mapper = createMapper();
-      const seq = mapper.mapKey(116, KeyModifiers.None, TerminalModes.None);
-      expect(seq).toBe('\x1B[60_');
-    });
-
-    it('Shift+F1 should send CSI 51 _', () => {
-      const mapper = createMapper();
-      const seq = mapper.mapKey(112, KeyModifiers.Shift, TerminalModes.None);
-      expect(seq).toBe('\x1B[51_');
+      expect(mapper.mapKey(112, KeyModifiers.None, TerminalModes.None)).toBeNull();
+      expect(mapper.mapKey(113, KeyModifiers.None, TerminalModes.None)).toBeNull();
+      expect(mapper.mapKey(116, KeyModifiers.None, TerminalModes.None)).toBeNull();
+      expect(mapper.mapKey(112, KeyModifiers.Shift, TerminalModes.None)).toBeNull();
     });
   });
 
   describe('extended control mode CSI sequences', () => {
-    it('DELETE key (VK 46) should send CSI 10 _', () => {
+    it('DELETE key (VK 46) presses DEL (E14) and sends 7F', () => {
       const mapper = createMapper();
       const seq = mapper.mapKey(46, KeyModifiers.None, TerminalModes.None);
-      expect(seq).toBe('\x1B[10_');
+      expect(seq).toBe('\x7F');
     });
 
     it('INSERT key (VK 45) should send CSI 82 _', () => {
@@ -106,9 +92,9 @@ describe('TDV2200 Keyboard Validation', () => {
       expect(seq).toBe('\x1B[46_');
     });
 
-    it('Alt+S should map to SLUTT (CSI 48 _)', () => {
+    it('Alt+X should map to SLUTT (CSI 48 _)', () => {
       const mapper = createMapper();
-      const seq = mapper.mapKey(83, KeyModifiers.Alt, TerminalModes.None);
+      const seq = mapper.mapKey(88, KeyModifiers.Alt, TerminalModes.None);
       expect(seq).toBe('\x1B[48_');
     });
 

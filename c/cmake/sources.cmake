@@ -32,6 +32,7 @@ set(RT_LIBRARY_SOURCES
     ${RT_SOURCE_ROOT}/src/keys.c
     ${RT_SOURCE_ROOT}/src/keys_labels.c
     ${RT_SOURCE_ROOT}/src/keys_table.c
+    ${RT_SOURCE_ROOT}/src/keys_pc_map.c
     ${RT_SOURCE_ROOT}/src/keys_tdv.c
     ${RT_SOURCE_ROOT}/src/keys_vt.c
     ${RT_SOURCE_ROOT}/src/vk_render.c
