@@ -63,12 +63,21 @@ void hdmi_start(HdmiMode mode, const uint8_t *picture, uint32_t foreground);
  */
 uint32_t hdmi_frames(void);
 
+/** What the DMA interrupt saw since start (measurement, 7 December 2026). */
+typedef struct
+{
+    uint32_t irqs;         /**< interrupts handled; one a line when right */
+    uint32_t none;         /**< neither channel's flag was set */
+    uint32_t both;         /**< both channels' flags were set */
+    uint32_t other;        /**< the expected channel's flag was not set */
+    uint32_t short_frames; /**< frames shorter than 3/4 of the mode's frame time */
+} HdmiCounts;
+
 /**
- * @brief Times the driver found the DMA out of step with the picture (a frame far too short)
- *        and restarted it from the top of a frame.
- * @return The count since start.
+ * @brief The counts of the DMA interrupt.
+ * @param counts Set.
  */
-uint32_t hdmi_restarts(void);
+void hdmi_counts(HdmiCounts *counts);
 
 /**
  * @brief The HSTX FIFO status register (RP2350 datasheet, HSTX_FIFO STAT): bit WOF is set when

@@ -35,6 +35,7 @@
 
 #include "app.h"
 #include "debug_log.h"
+#include "build_id.h"
 #include "fault.h"
 #include "hdmi.h"
 #include "text_layer.h"
@@ -45,6 +46,7 @@
 #endif
 #if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
 #include "screenshot.h"
+#include "usb_log_device.h"
 #include "usb_storage.h"
 #endif
 
@@ -68,7 +70,7 @@ static const char k_first_line[] = "serial:uart1,9600,8N1";
 #define KEY_QUEUE 32u
 
 /* The screen settings. TODO(ronny): items of the F12 menu (phase 4) and kept in flash. */
-static const HdmiMode k_video_mode = HDMI_MODE_720X400;
+static const HdmiMode k_video_mode = HDMI_MODE_640X480; /* 60 Hz: Ronny, 7 December 2026 */
 /* Edge test: a box on the outermost dots of the signal, to see whether the monitor shows every
  * edge (Ronny, 6 December 2026). */
 static const bool k_edge_box = true;
@@ -269,43 +271,63 @@ static void make_menu_layer(void)
         s_menu_ready ? "made" : "NOT made (memory)", (unsigned)bytes);
 }
 
-/* The menu box over the terminal's picture: the box's cells copied from the menu layer. A cell
-   of the TDV font is 8 pixels across (text_layer.c, LED_CELL_W) times scale_x, whole bytes in
-   RT_PIXEL_MONO1. */
-static void draw_menu_box(void)
+/* The terminal's own picture, the size of the largest terminal picture (80 x 25 cells of the
+ * TDV font, 8 x 14). The terminal is drawn here, never straight into the HDMI picture, and
+ * compose() copies it across with the menu box in place: HDMI never sees the terminal where the
+ * box is. Before (Ronny, 8 December 2026: "the text behind it shows just before its redrawn"):
+ * the rows under the box were drawn into the HDMI picture first and the box copied over them
+ * after, and HDMI sent what was there in between. */
+#define TERM_PICTURE_BYTES ((80u * 8u / 8u) * (25u * 14u))
+static uint8_t s_term_pixels[TERM_PICTURE_BYTES];
+static RtSurface s_term_surface;
+
+/* The terminal's picture into its place in the HDMI picture, row by row; on the rows of the menu
+   box the box's bytes in place of the terminal's, so no byte of the HDMI picture ever holds the
+   terminal where the box is. A cell of the TDV font is 8 pixels across (text_layer.c,
+   LED_CELL_W) times scale_x: whole bytes in RT_PIXEL_MONO1. The menu layer's cells are as high
+   as the terminal's (both the TDV font), so its pixel rows are the terminal's. */
+static void compose(bool menu_open)
 {
+    const size_t row_bytes = (size_t)s_surface.width / 8u;
     int r0 = 0;
-    int r1 = 0;
+    int r1 = -1;
     int c0 = 0;
-    int c1 = 0;
+    int c1 = -1;
+    const bool box = menu_open && text_layer_box(&s_menu_layer, &r0, &r1, &c0, &c1);
+    const RtSurface *const layer = &s_menu_layer.surface;
+    const int cell_h = box ? (layer->height / s_menu_layer.screen.rows) : 1;
+    const size_t cell_bytes = (size_t)s_menu_layer.look.scale_x;
+    const size_t first = box ? ((size_t)c0 * cell_bytes) : 0u;
+    size_t count = box ? (((size_t)(c1 - c0) + 1u) * cell_bytes) : 0u;
 
-    text_layer_paint_menu(&s_menu_layer, &s_app);
-    if (!text_layer_box(&s_menu_layer, &r0, &r1, &c0, &c1))
+    count = ((first + count) <= row_bytes) ? count : 0u;
+    for (int y = 0; y < s_surface.height; y++)
     {
-        return;
-    }
-    const RtSurface *const from = &s_menu_layer.surface;
-    const int cell_h = from->height / s_menu_layer.screen.rows;
-    const size_t cell_bytes = (size_t)s_menu_layer.look.scale_x; /* 8 pixels a byte */
-    const size_t first = (size_t)c0 * cell_bytes;
-    size_t count = ((size_t)(c1 - c0) + 1u) * cell_bytes;
+        uint8_t *const to = (uint8_t *)s_surface.pixels + ((size_t)y * s_surface.stride);
+        const uint8_t *const from = s_term_pixels + ((size_t)y * s_term_surface.stride);
+        const bool on_box = box && (count > 0u) && (y >= (r0 * cell_h)) &&
+                            (y < ((r1 + 1) * cell_h)) && (y < layer->height);
 
-    count = ((first + count) <= s_surface.stride) ? count : 0u;
-    for (int y = r0 * cell_h; (y < ((r1 + 1) * cell_h)) && (y < s_surface.height) && (count > 0u);
-         y++)
-    {
-        memcpy((uint8_t *)s_surface.pixels + ((size_t)y * s_surface.stride) + first,
-               (const uint8_t *)from->pixels + ((size_t)y * from->stride) + first, count);
+        if (!on_box)
+        {
+            memcpy(to, from, row_bytes);
+            continue;
+        }
+        const uint8_t *const menu = (const uint8_t *)layer->pixels + ((size_t)y * layer->stride);
+
+        memcpy(to, from, first);
+        memcpy(&to[first], &menu[first], count);
+        memcpy(&to[first + count], &from[first + count], row_bytes - first - count);
     }
 }
 
-/* Draw what changed: the terminal, and the menu box over it while it is open. Opening, changing
-   or closing the box draws the whole terminal again, as the box was drawn over it. */
+/* Draw what changed: the menu layer only when the menu changed (a key in it, opening, closing),
+ * the terminal's changed rows into its own picture, then compose() into the HDMI picture. */
 static void paint(uint32_t now_ms)
 {
     RtTerm *const term = s_app.session.term;
     const bool menu_open = s_app.menu.open && s_menu_ready;
-    const bool menu_new = s_app.menu_changed || (menu_open != s_menu_shown);
+    const bool box_new = s_app.menu_changed || (menu_open != s_menu_shown);
 
     if (s_app.model_changed)
     {
@@ -313,27 +335,22 @@ static void paint(uint32_t now_ms)
         memset(&s_screen, 0, sizeof s_screen);
         memset(&s_painter, 0, sizeof s_painter);
     }
-    if (menu_new)
-    {
-        memset(&s_painter, 0, sizeof s_painter);
-    }
     s_app.menu_changed = false;
-    if (!rt_term_copy(term, &s_screen) && !menu_new)
+    const bool term_new = rt_term_copy(term, &s_screen);
+
+    if (!term_new && !box_new)
     {
         return;
+    }
+    if (box_new && menu_open)
+    {
+        text_layer_paint_menu(&s_menu_layer, &s_app);
     }
     const RtLook look = rt_render_look(s_screen.model);
     const RtPaint job = {.now_ms = now_ms};
 
-    if (menu_open)
-    {
-        memset(&s_painter, 0, sizeof s_painter); /* the box is drawn over the terminal each time */
-    }
-    (void)rt_render_paint(&s_painter, &s_screen, &look, &s_surface, &job);
-    if (menu_open)
-    {
-        draw_menu_box();
-    }
+    (void)rt_render_paint(&s_painter, &s_screen, &look, &s_term_surface, &job);
+    compose(menu_open);
     s_menu_shown = menu_open;
 }
 
@@ -351,13 +368,17 @@ static void paint_status(const HdmiTiming *timing)
 static void hello(const HdmiTiming *timing)
 {
     static char s_report[640];
-    char text[160];
+    char text[224]; /* start text with the build id: about 150 characters */
     RtTerm *const term = s_app.session.term;
     const int n = snprintf(text, sizeof text,
                            "\x1b[2J\x1b[H" PROGRAM " " APP_VERSION " (" APP_COMMIT ", "
                            APP_BUILD_DATE ") on the Olimex RP2350pc\r\n"
-                           "%d x %d at %u Hz HDMI. F12: menu.\r\n",
-                           timing->width, timing->height, frame_hz(timing));
+                           "build %s. %d x %d at %u Hz HDMI. F12: menu.\r\n",
+                           rp2350pc_build_id, timing->width, timing->height, frame_hz(timing));
+
+    /* First in the log: a FAULT logged later is looked up in the ELF of this build
+       (tools/rp2350pc_fault.sh). */
+    LOG(LOG_CAT_MAIN, LOG_INFO, "build %s", rp2350pc_build_id);
 
     if ((n > 0) && ((size_t)n < sizeof text))
     {
@@ -366,19 +387,26 @@ static void hello(const HdmiTiming *timing)
     if (fault_take_report(s_report, sizeof s_report))
     {
         rt_term_feed(term, (const uint8_t *)s_report, strlen(s_report));
-        LOG(LOG_CAT_FAULT, LOG_ERROR, "%s", s_report);
+        /* One log line per line of the report: a line break inside one log line loses the rest,
+           as the confirmed log over the cable reads "L <n> <text>" per line
+           (tools/rp2350pc_log.py); seen 9 December 2026, the cfsr line was missing. */
+        for (char *line = strtok(s_report, "\r\n"); line != NULL; line = strtok(NULL, "\r\n"))
+        {
+            LOG(LOG_CAT_FAULT, LOG_ERROR, "%s", line);
+        }
     }
 }
 
 /* The line kept from the last run (the menu's last address), or the first line. A failure is
-   shown in the menu. */
+   shown in the menu. The kept address is in the command line's words ("--serial usb 9600", as
+   rt_conn_describe writes it), so it is read as the PC programs read it: options_address. */
 static void connect_line(void)
 {
     RtConnAddress address;
     char error[RT_CONN_TEXT_MAX + 1u] = "";
     const char *const last = s_app.session.settings.last;
     const bool use_last = (last[0] != '\0') &&
-                          (rt_conn_parse(last, RT_CONN_SERIAL, &address) == 0) &&
+                          (options_address(last, &address, error, sizeof error) == 0) &&
                           (address.kind == RT_CONN_SERIAL);
 
     if (!use_last && (rt_conn_parse(k_first_line, RT_CONN_SERIAL, &address) != 0))
@@ -415,6 +443,10 @@ static bool start_program(const HdmiTiming *timing)
     const RtLook look = rt_render_look(RT_MODEL_TDV2200);
 
     s_fits = make_surface(s_app.session.term, &look, timing, &s_surface);
+    /* The terminal's own picture: as wide and high as its place, packed rows (compose). */
+    s_term_surface = (RtSurface){s_term_pixels, s_surface.width, s_surface.height,
+                                 (size_t)s_surface.width / 8u, RT_PIXEL_MONO1};
+    s_fits = s_fits && ((s_term_surface.stride * (size_t)s_surface.height) <= sizeof s_term_pixels);
     make_menu_layer();
     hello(timing);
     return true;
@@ -432,7 +464,9 @@ static void log_status(const HdmiTiming *timing, uint32_t now_ms, uint32_t longe
     const unsigned rate = (unsigned)(((uint64_t)(frames - s_last_frames) * 1000000000ull) /
                                      ((now_us - s_last_us) + 1u));
     RtConnStatus line;
+    HdmiCounts counts;
 
+    hdmi_counts(&counts);
     session_status(&s_app.session, &line);
     LOG(LOG_CAT_MAIN, LOG_DEBUG, "up %lu s; clk_sys %u Hz; picture %dx%d %s; menu %s",
         (unsigned long)(now_ms / 1000u), (unsigned)clock_get_hz(clk_sys),
@@ -443,14 +477,16 @@ static void log_status(const HdmiTiming *timing, uint32_t now_ms, uint32_t longe
     LOG(LOG_CAT_LINE, LOG_DEBUG, "line: %s, %s, in %lu out %lu", line.text,
         line.open ? "open" : "closed", (unsigned long)line.received, (unsigned long)line.sent);
     LOG(LOG_CAT_HDMI, LOG_DEBUG,
-        "hdmi: %dx%d, %u frames/s (x1000), restarts %lu, fifo stat 0x%08x (WOF %u), "
-        "clk_hstx %u kHz, hot plug %d",
-        timing->width, timing->height, rate, (unsigned long)hdmi_restarts(), (unsigned)fifo,
-        ((fifo & HSTX_FIFO_STAT_WOF_BITS) != 0u) ? 1u : 0u,
-        (unsigned)frequency_count_khz(CLOCKS_FC0_SRC_VALUE_CLK_HSTX), gpio_get(21u) ? 1 : 0);
+        "hdmi: %dx%d, %u frames/s (x1000), irqs %lu late %lu out of step %lu short %lu, "
+        "WOF %u, hot plug %d",
+        timing->width, timing->height, rate, (unsigned long)counts.irqs,
+        (unsigned long)counts.both, (unsigned long)counts.other,
+        (unsigned long)counts.short_frames, ((fifo & HSTX_FIFO_STAT_WOF_BITS) != 0u) ? 1u : 0u,
+        gpio_get(21u) ? 1 : 0);
 #if RP2350PC_USB_KEYBOARD
-    LOG(LOG_CAT_USB, LOG_DEBUG, "usb: %d keyboard(s), stick %s", usb_keyboard_count(),
-        usb_storage_is_ready() ? "mounted" : "none");
+    LOG(LOG_CAT_USB, LOG_DEBUG, "usb: %d keyboard(s), stick %s, log lines unconfirmed %lu",
+        usb_keyboard_count(), usb_storage_is_ready() ? "mounted" : "none",
+        (unsigned long)usb_log_device_unconfirmed());
 #endif
     s_last_frames = frames;
     s_last_us = now_us;
@@ -476,10 +512,63 @@ static void take_screenshot(const HdmiTiming *timing)
 }
 #endif
 
-/* USB: keyboards, the USB adapter and the stick. Held off after two restarts in a row from a
-   fault, a panic or a hang, so the report stays on the screen instead of the board restarting
-   again and again. Returns true when USB runs. */
-static bool start_usb(void)
+/* What the board's one USB controller is now (usb_log_device.h, "Why only at start"). */
+typedef enum
+{
+    USB_OFF,        /* not started: held after restarts, or the USB serial build */
+    USB_LOG_DEVICE, /* the PC's USB serial device, sending the log (debug build) */
+    USB_HOST        /* keyboards, the USB adapter and the stick through the hub */
+} UsbMode;
+
+#if RP2350PC_USB_KEYBOARD
+/* The host: keyboards, the USB adapter and the stick. */
+static void start_host(void)
+{
+    usb_keyboard_set_log(on_usb_line, &s_app);
+    usb_serial_set_log(on_usb_line, &s_app);
+    usb_keyboard_start(on_key, &s_app);
+}
+#endif
+
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+/* Log mode: the PC has the board as its device. Said once on the screen, as the USB-A sockets
+   are off while the cable is in USB-PGM1 (T1 holds the hub in reset). Without a PC after
+   USB_LOG_WAIT_MS the controller becomes the host. Returns the mode after this pass. */
+static UsbMode run_log_device(uint32_t now_ms)
+{
+    static bool s_said;
+
+    usb_log_device_poll(now_ms);
+    if (usb_log_device_has_pc())
+    {
+        if (!s_said)
+        {
+            static const char k_log_mode[] =
+                "\r\nLOG TO PC over USB-PGM1 (c/tools/rp2350pc_log.py). Keyboard, adapter and\r\n"
+                "stick need the cable in USB-PWR1 instead: the USB-A sockets are off now.\r\n";
+
+            rt_term_feed(s_app.session.term, (const uint8_t *)k_log_mode, sizeof k_log_mode - 1u);
+            LOG(LOG_CAT_USB, LOG_INFO, "usb: a PC took the board as its device: log mode");
+            s_said = true;
+        }
+        return USB_LOG_DEVICE;
+    }
+    if (now_ms < USB_LOG_WAIT_MS)
+    {
+        return USB_LOG_DEVICE;
+    }
+    usb_log_device_stop();
+    debug_log_set_sink(NULL); /* no PC: the lines are not kept for one */
+    LOG(LOG_CAT_USB, LOG_INFO, "usb: no PC in %u ms: host", USB_LOG_WAIT_MS);
+    start_host();
+    return USB_HOST;
+}
+#endif
+
+/* USB at start. Held off after two restarts in a row from a fault, a panic or a hang, so the
+   report stays on the screen instead of the board restarting again and again. The debug build
+   starts as the PC's log device, the clean build as the host. */
+static UsbMode start_usb(void)
 {
 #if RP2350PC_USB_KEYBOARD
     if (fault_restarts() >= 2u)
@@ -489,14 +578,17 @@ static bool start_usb(void)
 
         rt_term_feed(s_app.session.term, (const uint8_t *)k_held, sizeof k_held - 1u);
         LOG(LOG_CAT_USB, LOG_ERROR, "%s", k_held);
-        return false;
+        return USB_OFF;
     }
-    usb_keyboard_set_log(on_usb_line, &s_app);
-    usb_serial_set_log(on_usb_line, &s_app);
-    usb_keyboard_start(on_key, &s_app);
-    return true;
+#if RP2350PC_DEBUG
+    usb_log_device_start();
+    return USB_LOG_DEVICE;
 #else
-    return false;
+    start_host();
+    return USB_HOST;
+#endif
+#else
+    return USB_OFF;
 #endif
 }
 
@@ -509,6 +601,9 @@ int main(void)
     stdio_init_all();
 #if RP2350PC_DEBUG
     debug_log_init();
+#if RP2350PC_USB_KEYBOARD
+    debug_log_set_sink(usb_log_device_put); /* the start lines too wait for a PC */
+#endif
 #endif
     gpio_init(PICO_DEFAULT_LED_PIN);
     gpio_set_dir(PICO_DEFAULT_LED_PIN, GPIO_OUT);
@@ -522,7 +617,7 @@ int main(void)
     gpio_set_dir(21u, GPIO_IN);
 
     const bool running = start_program(timing);
-    const bool usb_runs = running && start_usb();
+    UsbMode usb = running ? start_usb() : USB_OFF;
 
     if (running)
     {
@@ -561,8 +656,14 @@ int main(void)
         }
         pass_start_us = pass_now_us;
 #endif
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+        if (usb == USB_LOG_DEVICE)
+        {
+            usb = run_log_device(now_ms);
+        }
+#endif
 #if RP2350PC_USB_KEYBOARD
-        if (usb_runs)
+        if (usb == USB_HOST)
         {
             usb_keyboard_poll();
 #if RP2350PC_DEBUG
@@ -571,7 +672,7 @@ int main(void)
 #endif
         }
 #else
-        (void)usb_runs;
+        (void)usb;
 #endif
         if (running)
         {

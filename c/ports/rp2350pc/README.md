@@ -42,3 +42,18 @@ What the debug build adds:
 - The status every 2 seconds (clock, HDMI frames and FIFO, the slowest pass of the main loop,
   USB devices) in the log, and the status band under the terminal picture.
 - TinyUSB's own messages: `cmake -DRP2350PC_TUSB_DEBUG=1` (0 to 3, default 0).
+
+## Loading a build and reading a crash
+
+Over the USB cable alone, no buttons: open the board's USB serial port (VID 2E8A, PID 0009) at
+1200 baud and close it; the board goes to its boot loader and the `RP2350` drive appears (the
+open may report an error and still work: wait for the drive). Copy
+`c/build-rp2350pc/ndtermx_rp2350pc.uf2` to that drive; the board starts the new program.
+`c/tools/rp2350pc_log.py --seconds 8 --file rp2350pc.log` then reads the log; its line
+`build <id>` must be the id in `c/build-rp2350pc/build_id.txt`, or the load did not happen.
+
+Every build has an id (time and commit, `+` when built with changes not committed:
+`build_id.cmake`), shown at start, logged, and kept in the fault record. Every build keeps its
+ELF and map as `c/build-rp2350pc/elf/ndtermx_rp2350pc-<id>.elf` (`keep_elf.cmake`).
+`c/tools/rp2350pc_fault.sh [log]` looks up pc and lr of each logged
+`FAULT before restart: ... build <id>` line in the ELF of the build that crashed.

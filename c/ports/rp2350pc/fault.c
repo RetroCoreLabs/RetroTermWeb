@@ -14,6 +14,8 @@
  */
 #include "fault.h"
 
+#include "build_id.h"
+
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -35,6 +37,9 @@ typedef struct
     uint32_t hfsr;
     uint32_t mmfar;
     uint32_t bfar;
+    /* The build that crashed (build_id.h): the board restarts into the same program, but a
+       record can also be read by the next program loaded, whose addresses are different. */
+    char build[BUILD_ID_BYTES];
 } FaultRecord;
 
 /* The last lines, oldest first after s_next; magic says they are from this program. */
@@ -92,6 +97,8 @@ void __attribute__((used)) fault_record(const uint32_t *frame)
     s_fault.hfsr = *(volatile uint32_t *)0xE000ED2Cu;
     s_fault.mmfar = *(volatile uint32_t *)0xE000ED34u;
     s_fault.bfar = *(volatile uint32_t *)0xE000ED38u;
+    (void)strncpy(s_fault.build, rp2350pc_build_id, sizeof s_fault.build - 1u);
+    s_fault.build[sizeof s_fault.build - 1u] = '\0';
     s_fault.magic = FAULT_MAGIC;
     watchdog_reboot(0u, 0u, 10u);
     for (;;)
@@ -116,6 +123,7 @@ void __attribute__((noreturn)) __wrap_panic(const char *format, ...)
     va_end(args);
     fault_note(line);
     s_fault = (FaultRecord){0};
+    (void)strncpy(s_fault.build, rp2350pc_build_id, sizeof s_fault.build - 1u);
     s_fault.magic = FAULT_MAGIC;
     watchdog_reboot(0u, 0u, 10u);
     for (;;)
@@ -154,9 +162,10 @@ bool fault_take_report(char *out, size_t cap)
     if (faulted)
     {
         const int n = snprintf(out, cap,
-                               "FAULT before restart: pc %08lx lr %08lx\r\n"
+                               "FAULT before restart: pc %08lx lr %08lx build %s\r\n"
                                "  cfsr %08lx hfsr %08lx mmfar %08lx bfar %08lx\r\n",
                                (unsigned long)s_fault.pc, (unsigned long)s_fault.lr,
+                               s_fault.build,
                                (unsigned long)s_fault.cfsr, (unsigned long)s_fault.hfsr,
                                (unsigned long)s_fault.mmfar, (unsigned long)s_fault.bfar);
         used = ((n > 0) && ((size_t)n < cap)) ? (size_t)n : (cap - 1u);

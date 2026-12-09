@@ -26,6 +26,20 @@
 
 #define CFG_TUH_ENABLED      1
 #define BOARD_TUH_RHPORT     0
+
+/* The debug build is first the PC's USB serial device for the log (usb_log_device.c), then the
+ * host: the same controller, switched with tusb_deinit. One CDC device interface. */
+#if RP2350PC_DEBUG
+#define CFG_TUD_ENABLED        1
+#define BOARD_TUD_RHPORT       0
+#define CFG_TUD_ENDPOINT0_SIZE 64
+#define CFG_TUD_CDC            1
+#define CFG_TUD_CDC_RX_BUFSIZE 64
+#define CFG_TUD_CDC_TX_BUFSIZE 1024
+#define CFG_TUD_CDC_EP_BUFSIZE 64
+#define CFG_TUD_MEM_SECTION
+#define CFG_TUD_MEM_ALIGN      __attribute__((aligned(4)))
+#endif
 #define CFG_TUH_MAX_SPEED    OPT_MODE_DEFAULT_SPEED
 
 #define CFG_TUH_ENUMERATION_BUFSIZE 256

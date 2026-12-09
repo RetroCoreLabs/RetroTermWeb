@@ -40,7 +40,6 @@
 #include "hardware/structs/hstx_ctrl.h"
 #include "hardware/structs/hstx_fifo.h"
 #include "hardware/timer.h"
-#include "pico/flash.h"
 #include "pico/multicore.h"
 
 /* TMDS control symbols of lane 0, indexed by (vsync level << 1) | hsync level (DVI 1.0, as in
@@ -68,12 +67,33 @@ static uint32_t s_ch_pong;
 
 /* Command lists of a blank line (vsync off and on) and the head of an active line, made for the
  * mode by build_lists. */
-#define BLANK_WORDS   7u
+#define BLANK_WORDS   7u /* the commands of a blank line; the rest of its buffer is NOP */
 #define VACTIVE_WORDS 9u
-static uint32_t s_vblank_vsync_off[BLANK_WORDS];
-static uint32_t s_vblank_vsync_on[BLANK_WORDS];
+/*
+ * Every list is in its own 1 KB-aligned buffer and both channels read in a 1 KB ring
+ * (channel_config_set_ring). Why: when the interrupt is late, the chain starts the other
+ * channel before it was reloaded, and the RP2350 DMA then runs the same count again from where
+ * its read address stopped (RP2350 datasheet 12.6.2.2, "Transfer count"): past the end of the
+ * buffer, into other RAM, which the HSTX took as commands. Seen on the board 7 December 2026:
+ * lines 3.6 times too short and the monitor black for good. With the ring such a run stays in
+ * its own buffer: it sends the NOPs after the list and wraps to its start, one wrong line, and
+ * the next reload puts it right.
+ *
+ * The transfers are the lists' exact lengths, not the whole buffer: an HSTX NOP does take
+ * time. Sending all 256 words made each line longer: 58.0 frames a second instead of 60.0,
+ * measured on the board the same day.
+ */
+#define RING_BITS  10u
+#define RING_WORDS ((1u << RING_BITS) / 4u)
+static uint32_t s_vblank_vsync_off[RING_WORDS] __attribute__((aligned(1u << RING_BITS)));
+static uint32_t s_vblank_vsync_on[RING_WORDS] __attribute__((aligned(1u << RING_BITS)));
 
-static const HdmiTiming *s_t;
+/* The mode's timing, copied into RAM: the interrupt reads it on every line, and k_timings is in
+ * flash. A flash read on core 1 waits whenever core 0 misses the flash cache, and for the whole
+ * of a settings save (flash_store.c). Seen on the board 7 December 2026: the interrupt was late
+ * about 10 times a second in the keyboard build. */
+static HdmiTiming s_timing;
+static const HdmiTiming *s_t = &s_timing;
 static uint32_t s_total_lines;
 static uint32_t s_first_active;
 static uint32_t s_stride; /* bytes of a row of the picture */
@@ -89,18 +109,16 @@ static uint32_t s_expand[256][2];
  * of 60 (measured 6 December 2026) and the monitor showed nothing. With one transfer a line it
  * has a whole line, about 30 microseconds. */
 #define LINE_WORDS (VACTIVE_WORDS + (MAX_WIDTH / 4u))
-static uint32_t s_line[2][LINE_WORDS];
-static uint32_t s_line_words; /* of the mode */
+_Static_assert(LINE_WORDS <= RING_WORDS, "a line fits its ring buffer");
+static uint32_t s_line[2][RING_WORDS] __attribute__((aligned(1u << RING_BITS)));
+static uint32_t s_line_words; /* of the mode: head and pixels */
 static bool s_pong;
 static uint32_t s_scanline = 2u;
 static volatile uint32_t s_frames; /* written in the DMA interrupt, read by main */
-/* Self-repair (restart_frame). Seen on the board 7 December 2026: after a reset by RST1 the
- * board counted 280 frames a second instead of 70 and the monitor stayed black, for good: once
- * the interrupt was late the channels never came back in step with s_scanline. What made it
- * late is not known. A frame shorter than s_min_frame_us can only be channels out of step. */
-static uint32_t s_min_frame_us;    /* three quarters of the mode's frame time */
-static uint32_t s_frame_start_us;  /* when line 0 last came; 0: not yet */
-static volatile uint32_t s_restarts; /* written in the DMA interrupt, read by main */
+/* What the DMA interrupt saw, for the log (hdmi_counts): measurement, no action. */
+static uint32_t s_min_frame_us;   /* three quarters of the mode's frame time */
+static uint32_t s_frame_start_us; /* when line 0 last came; 0: not yet */
+static volatile HdmiCounts s_count;
 
 /* RGB332 as the example sets up the lanes: bits 7:5, 4:2 and 1:0 go to TMDS lanes 2, 1, 0. Lane 1
  * is green; lanes 2 and 0 are red and blue (the example names them so; not checked on a screen). */
@@ -126,37 +144,21 @@ static void __not_in_flash_func(expand_line)(uint32_t y, uint32_t *line)
     }
 }
 
-/* Both channels stopped and loaded as at start (setup_dma), the line counter as at start, and
- * the first channel started again: the monitor sees one bad frame and locks again. The abort
- * bits are written for both channels at once and waited on (RP2350 datasheet, DMA CHAN_ABORT);
- * the interrupt flags they may leave are cleared after. */
-static void __not_in_flash_func(restart_frame)(void)
-{
-    const uint32_t both = (1u << s_ch_ping) | (1u << s_ch_pong);
-
-    dma_hw->abort = both;
-    while ((dma_hw->abort & both) != 0u)
-    {
-    }
-    dma_hw->intr = both;
-    dma_hw->ch[s_ch_ping].read_addr = (uintptr_t)s_vblank_vsync_off;
-    dma_hw->ch[s_ch_ping].transfer_count = BLANK_WORDS;
-    dma_hw->ch[s_ch_pong].read_addr = (uintptr_t)s_vblank_vsync_off;
-    dma_hw->ch[s_ch_pong].transfer_count = BLANK_WORDS;
-    s_scanline = 2u;
-    s_pong = false;
-    s_frame_start_us = 0u;
-    s_restarts++;
-    dma_hw->multi_channel_trigger = 1u << s_ch_ping;
-}
-
 /* A DMA channel finished: give it the line after the one the other channel is sending now.
  * An active line y is made into buffer y & 1 here; the other buffer is being sent. */
 static void __not_in_flash_func(dma_irq_handler)(void)
 {
     const uint32_t ch_num = s_pong ? s_ch_pong : s_ch_ping;
     dma_channel_hw_t *const ch = &dma_hw->ch[ch_num];
+    const uint32_t both = (1u << s_ch_ping) | (1u << s_ch_pong);
+    const uint32_t done = dma_hw->ints0 & both;
 
+    /* Counted only, to see what happens on the board (hdmi_counts); the handling is the
+       example's take-turns as before. */
+    s_count.irqs++;
+    s_count.none += (done == 0u) ? 1u : 0u;
+    s_count.both += (done == both) ? 1u : 0u;
+    s_count.other += ((done & (1u << ch_num)) == 0u) ? 1u : 0u;
     dma_hw->intr = 1u << ch_num;
     s_pong = !s_pong;
     if ((s_scanline >= s_t->v_front) && (s_scanline < (s_t->v_front + s_t->v_sync)))
@@ -184,11 +186,8 @@ static void __not_in_flash_func(dma_irq_handler)(void)
     }
     const uint32_t now_us = time_us_32();
 
-    if ((s_frame_start_us != 0u) && ((now_us - s_frame_start_us) < s_min_frame_us))
-    {
-        restart_frame();
-        return;
-    }
+    s_count.short_frames +=
+        ((s_frame_start_us != 0u) && ((now_us - s_frame_start_us) < s_min_frame_us)) ? 1u : 0u;
     s_frame_start_us = now_us;
     s_frames++;
 }
@@ -269,6 +268,7 @@ static void setup_dma(void)
 
         channel_config_set_chain_to(&c, (i == 0u) ? s_ch_pong : s_ch_ping);
         channel_config_set_dreq(&c, DREQ_HSTX);
+        channel_config_set_ring(&c, false, RING_BITS); /* read side: see RING_BITS */
         dma_channel_configure(ch, &c, &hstx_fifo_hw->fifo, s_vblank_vsync_off, BLANK_WORDS,
                               false);
     }
@@ -280,11 +280,17 @@ static void setup_dma(void)
 /* Core 1: the DMA interrupt is enabled in this core's interrupt controller only (each core has
  * its own NVIC), so the line work never runs on core 0. Then core 1 sleeps between
  * interrupts. */
-static void video_core1(void)
+/*
+ * In RAM, as everything core 1 runs: the interrupt handler and its helpers are __not_in_flash,
+ * the pico-sdk keeps the interrupt table in RAM, and this loop is here. So core 1 never reads
+ * the flash and goes on feeding HDMI while core 0 erases and writes it (flash_store.c), with
+ * PICO_FLASH_ASSUME_CORE1_SAFE set in CMakeLists.txt (pico/flash.h). Seen on the board
+ * 7 December 2026 before: core 1 was held with its interrupts off during a save
+ * (flash_safe_execute_core_init), the DMA ran out and HDMI stopped for good (0 frames a
+ * second). The setup calls before the loop run once, before any save.
+ */
+static void __not_in_flash_func(video_core1)(void)
 {
-    /* Lets core 0 hold this core in RAM while it erases and writes the flash (flash_store.c,
-       pico/flash.h); without it flash_safe_execute refuses. The picture can jump then. */
-    (void)flash_safe_execute_core_init(); /* false only when out of resources: then saving fails */
     irq_set_exclusive_handler(DMA_IRQ_0, dma_irq_handler);
     irq_set_priority(DMA_IRQ_0, 0u); /* highest on this core: nothing may delay the reload */
     irq_set_enabled(DMA_IRQ_0, true);
@@ -300,9 +306,13 @@ uint32_t hdmi_frames(void)
     return s_frames;
 }
 
-uint32_t hdmi_restarts(void)
+void hdmi_counts(HdmiCounts *counts)
 {
-    return s_restarts;
+    counts->irqs = s_count.irqs;
+    counts->none = s_count.none;
+    counts->both = s_count.both;
+    counts->other = s_count.other;
+    counts->short_frames = s_count.short_frames;
 }
 
 uint32_t hdmi_fifo_status(void)
@@ -330,37 +340,50 @@ static uint32_t sync_word(bool v_pulse, bool h_pulse)
 
 /* The command lists of the mode, as the example's: blank lines, and the head of an active line
  * in front of both line buffers. */
+/* The command list of a blank line, vsync on or off. */
+static void make_blank(uint32_t *l, bool v)
+{
+    l[0] = HSTX_CMD_RAW_REPEAT | s_t->h_front;
+    l[1] = sync_word(v, false);
+    l[2] = HSTX_CMD_RAW_REPEAT | s_t->h_sync;
+    l[3] = sync_word(v, true);
+    l[4] = HSTX_CMD_RAW_REPEAT | (s_t->h_back + (uint32_t)s_t->width);
+    l[5] = sync_word(v, false);
+    for (uint32_t i = 6u; i < RING_WORDS; i++)
+    {
+        l[i] = HSTX_CMD_NOP;
+    }
+}
+
+/* The head of an active line, in front of its pixels. */
+static void make_head(uint32_t *l)
+{
+    l[0] = HSTX_CMD_RAW_REPEAT | s_t->h_front;
+    l[1] = sync_word(false, false);
+    l[2] = HSTX_CMD_NOP;
+    l[3] = HSTX_CMD_RAW_REPEAT | s_t->h_sync;
+    l[4] = sync_word(false, true);
+    l[5] = HSTX_CMD_NOP;
+    l[6] = HSTX_CMD_RAW_REPEAT | s_t->h_back;
+    l[7] = sync_word(false, false);
+    l[8] = HSTX_CMD_TMDS | (uint32_t)s_t->width;
+}
+
 static void build_lists(void)
 {
-    const uint32_t width = (uint32_t)s_t->width;
-    const uint32_t blank_rest = s_t->h_back + width;
+    const uint32_t pixels_end = VACTIVE_WORDS + ((uint32_t)s_t->width / 4u);
 
-    for (uint32_t on = 0u; on < 2u; on++)
-    {
-        uint32_t *const l = (on != 0u) ? s_vblank_vsync_on : s_vblank_vsync_off;
-        const bool v = on != 0u;
+    s_line_words = pixels_end;
 
-        l[0] = HSTX_CMD_RAW_REPEAT | s_t->h_front;
-        l[1] = sync_word(v, false);
-        l[2] = HSTX_CMD_RAW_REPEAT | s_t->h_sync;
-        l[3] = sync_word(v, true);
-        l[4] = HSTX_CMD_RAW_REPEAT | blank_rest;
-        l[5] = sync_word(v, false);
-        l[6] = HSTX_CMD_NOP;
-    }
+    make_blank(s_vblank_vsync_off, false);
+    make_blank(s_vblank_vsync_on, true);
     for (uint32_t b = 0u; b < 2u; b++)
     {
-        uint32_t *const l = s_line[b];
-
-        l[0] = HSTX_CMD_RAW_REPEAT | s_t->h_front;
-        l[1] = sync_word(false, false);
-        l[2] = HSTX_CMD_NOP;
-        l[3] = HSTX_CMD_RAW_REPEAT | s_t->h_sync;
-        l[4] = sync_word(false, true);
-        l[5] = HSTX_CMD_NOP;
-        l[6] = HSTX_CMD_RAW_REPEAT | s_t->h_back;
-        l[7] = sync_word(false, false);
-        l[8] = HSTX_CMD_TMDS | width;
+        make_head(s_line[b]);
+        for (uint32_t i = pixels_end; i < RING_WORDS; i++)
+        {
+            s_line[b][i] = HSTX_CMD_NOP; /* after the pixels: nothing, in no time */
+        }
     }
 }
 
@@ -370,11 +393,10 @@ void hdmi_start(HdmiMode mode, const uint8_t *picture, uint32_t foreground)
     {
         return;
     }
-    s_t = hdmi_timing(mode);
+    s_timing = *hdmi_timing(mode);
     s_total_lines = s_t->v_front + s_t->v_sync + s_t->v_back + (uint32_t)s_t->height;
     s_first_active = s_total_lines - (uint32_t)s_t->height;
     s_stride = (uint32_t)s_t->width / 8u;
-    s_line_words = VACTIVE_WORDS + ((uint32_t)s_t->width / 4u);
     {
         /* The frame time: dots of a frame x 5 clk_sys cycles a dot (hdmi.h). */
         const uint32_t dots = (s_t->h_front + s_t->h_sync + s_t->h_back + (uint32_t)s_t->width) *

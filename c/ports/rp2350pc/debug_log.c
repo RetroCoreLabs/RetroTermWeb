@@ -50,6 +50,7 @@ static bool s_flushing; /* the ring's bytes are being written: new lines must no
 #if RP2350PC_USB_KEYBOARD
 static unsigned s_next_flush_ms;
 #endif
+static DebugLogSink s_sink;
 
 static const char *const k_category_names[LOG_CAT_COUNT] = {
     [LOG_CAT_MAIN] = "main", [LOG_CAT_FAULT] = "fault", [LOG_CAT_USB] = "usb",
@@ -184,6 +185,15 @@ void debug_log_write(LogCategory category, LogLevel level, const char *format, .
     line[length + 1] = '\0';
     printf("%s", line); /* stdio: UART0, and RTT in the debug build (CMakeLists.txt) */
     ring_put(line, (size_t)length + 1u);
+    if (s_sink != NULL)
+    {
+        s_sink(line, (size_t)length);
+    }
+}
+
+void debug_log_set_sink(DebugLogSink sink)
+{
+    s_sink = sink;
 }
 
 unsigned debug_log_dropped(void)

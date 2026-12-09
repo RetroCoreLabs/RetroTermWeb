@@ -26,9 +26,9 @@
 int flash_store_load(char *text, size_t cap);
 
 /**
- * @brief Keep text, in place of what was kept. Holds core 1 (the HDMI picture) off the flash
- *        while it erases and writes: the picture can jump once. Nothing is written when the
- *        text is the one already kept.
+ * @brief Keep text, in place of what was kept. Core 0 stops for the erase and write (about
+ *        50 ms, unmeasured); core 1 and HDMI go on. Nothing is written when the text is the one
+ *        already kept.
  * @param text   The text.
  * @param length Its bytes, at most FLASH_STORE_TEXT_MAX.
  * @return 0, or -1 (too long, the program reaches into the area, or the write failed).

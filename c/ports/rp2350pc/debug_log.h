@@ -107,6 +107,15 @@ LogLevel debug_log_level(LogCategory category);
  */
 void debug_log_poll(unsigned now_ms);
 
+/** Called with every log line (text without the line end), for a second place to keep it. */
+typedef void (*DebugLogSink)(const char *line, size_t length);
+
+/**
+ * @brief Where every log line also goes (usb_log_device_put); NULL for nowhere.
+ * @param sink The function.
+ */
+void debug_log_set_sink(DebugLogSink sink);
+
 /**
  * @brief Bytes dropped because the ring was full before they reached the stick.
  * @return The count since the ring was made.

@@ -6,10 +6,10 @@
  * because the settings text can be up to SETTINGS_TEXT_MAX = 8192 bytes (settings.h).
  *
  * Reading is through the flash's memory window (XIP_BASE + offset). Writing erases the three
- * sectors and writes whole 256-byte pages (FLASH_PAGE_SIZE) from a RAM copy, inside
- * flash_safe_execute (pico/flash.h): interrupts off here and core 1 held in RAM, as no code may
- * run from the flash while it is erased. Core 1 takes part through flash_safe_execute_core_init,
- * called in hdmi.c's video_core1.
+ * sectors and writes whole 256-byte pages (FLASH_PAGE_SIZE), each made in a page buffer, inside
+ * flash_safe_execute (pico/flash.h) with interrupts off here, as no code may run from the flash
+ * while it is erased. Core 1 is not held: it runs only from RAM (hdmi.c, video_core1) and keeps
+ * HDMI going; CMakeLists.txt sets PICO_FLASH_ASSUME_CORE1_SAFE for that.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -44,8 +44,16 @@ _Static_assert(sizeof(StoreHeader) == HEADER_BYTES, "header layout");
 /* The end of the program in the flash, from the pico-sdk's linker script. */
 extern char __flash_binary_end;
 
-/* The image written: header and text, padded to whole pages. */
-static uint8_t s_image[STORE_BYTES];
+/* What write_area writes: the header and the text, page by page through one page buffer (a
+ * whole 12 KB copy cost RAM the RP2350pc does not have, 8 December 2026). */
+typedef struct
+{
+    StoreHeader header;
+    const char *text;
+    size_t length;
+} StoreImage;
+
+static uint8_t s_page[FLASH_PAGE_SIZE];
 
 static const uint8_t *stored(void)
 {
@@ -95,13 +103,32 @@ int flash_store_load(char *text, size_t cap)
     return (int)header.length;
 }
 
-/* Runs inside flash_safe_execute: erase the area, write the pages of s_image in use. */
+/* Byte at of the image: the header, then the text, then 0xFF (as erased flash reads). */
+static uint8_t image_byte(const StoreImage *image, size_t at)
+{
+    if (at < HEADER_BYTES)
+    {
+        return ((const uint8_t *)&image->header)[at];
+    }
+    return ((at - HEADER_BYTES) < image->length) ? (uint8_t)image->text[at - HEADER_BYTES] : 0xFFu;
+}
+
+/* Runs inside flash_safe_execute: erase the area, then write the pages the image covers, each
+   made in s_page first. */
 static void write_area(void *param)
 {
-    const size_t bytes = *(const size_t *)param;
+    const StoreImage *const image = param;
+    const size_t bytes = HEADER_BYTES + image->length;
 
     flash_range_erase(STORE_OFFSET, STORE_BYTES);
-    flash_range_program(STORE_OFFSET, s_image, bytes);
+    for (size_t page = 0u; page < bytes; page += FLASH_PAGE_SIZE)
+    {
+        for (size_t i = 0u; i < FLASH_PAGE_SIZE; i++)
+        {
+            s_page[i] = image_byte(image, page + i);
+        }
+        flash_range_program(STORE_OFFSET + page, s_page, FLASH_PAGE_SIZE);
+    }
 }
 
 int flash_store_save(const char *text, size_t length)
@@ -121,17 +148,14 @@ int flash_store_save(const char *text, size_t length)
     {
         return 0; /* already kept: no erase, the flash wears with each one */
     }
-    header = (StoreHeader){.magic = STORE_MAGIC,
-                           .length = (uint32_t)length,
-                           .check = check_of((const uint8_t *)text, length),
-                           .zero = 0u};
-    memset(s_image, 0xFF, sizeof s_image); /* erased flash reads 0xFF */
-    memcpy(s_image, &header, sizeof header);
-    memcpy(&s_image[HEADER_BYTES], text, length);
-    size_t bytes = HEADER_BYTES + length;
+    StoreImage image = {.header = {.magic = STORE_MAGIC,
+                                   .length = (uint32_t)length,
+                                   .check = check_of((const uint8_t *)text, length),
+                                   .zero = 0u},
+                        .text = text,
+                        .length = length};
 
-    bytes = ((bytes + FLASH_PAGE_SIZE - 1u) / FLASH_PAGE_SIZE) * FLASH_PAGE_SIZE;
-    if (flash_safe_execute(write_area, &bytes, SAFE_WAIT_MS) != PICO_OK)
+    if (flash_safe_execute(write_area, &image, SAFE_WAIT_MS) != PICO_OK)
     {
         return -1;
     }

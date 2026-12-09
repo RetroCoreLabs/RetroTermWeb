@@ -113,6 +113,9 @@ target_include_directories(ndtermx_rp2350pc PRIVATE ${RT_SOURCE_ROOT}/net/src)
 target_link_libraries(ndtermx_rp2350pc PRIVATE app_common retroterm rtnet pico_stdlib hardware_dma
     hardware_watchdog hardware_uart hardware_flash pico_flash pico_multicore)
 target_compile_options(ndtermx_rp2350pc PRIVATE -Wall -Wextra)
+# Core 1 runs only from RAM (hdmi.c, video_core1), so a flash write need not hold it and HDMI
+# goes on during a settings save (flash_store.c; pico/flash.h).
+target_compile_definitions(ndtermx_rp2350pc PRIVATE PICO_FLASH_ASSUME_CORE1_SAFE=1)
 pico_enable_stdio_uart(ndtermx_rp2350pc 1)
 # panic() (pico-sdk, and TinyUSB's host driver) goes to __wrap_panic in fault.c, which keeps the
 # message across the restart.
@@ -167,10 +170,26 @@ if(RP2350PC_DEBUG)
         add_library(fatfs STATIC "${RT_FATFS_BUILD}/ff.c")
         target_include_directories(fatfs PUBLIC "${RT_FATFS_BUILD}")
         target_compile_options(fatfs PRIVATE -w) # not our code (c-coding-standard 0)
-        target_sources(ndtermx_rp2350pc PRIVATE usb_storage.c screenshot.c)
-        target_link_libraries(ndtermx_rp2350pc PRIVATE fatfs)
+        target_sources(ndtermx_rp2350pc PRIVATE usb_storage.c screenshot.c usb_log_device.c)
+        # usb_log_device.c: the log to the PC over USB-PGM1 before the board becomes the host.
+        target_link_libraries(ndtermx_rp2350pc PRIVATE fatfs tinyusb_device pico_unique_id
+            pico_bootrom)
     endif()
 else()
     target_compile_definitions(ndtermx_rp2350pc PRIVATE RP2350PC_DEBUG=0)
 endif()
 pico_add_extra_outputs(ndtermx_rp2350pc)
+
+# The build id (build_id.cmake): made new on every build, logged at start and kept in a fault
+# record; the ELF of each build is kept under it (keep_elf.cmake) so a logged FAULT address is
+# looked up in the build that crashed (tools/rp2350pc_fault.sh).
+add_custom_target(rp2350pc_build_id ALL
+    COMMAND ${CMAKE_COMMAND} -DOUT_DIR=${CMAKE_BINARY_DIR} -DSOURCE_DIR=${RT_SOURCE_ROOT}
+        -P ${CMAKE_CURRENT_LIST_DIR}/build_id.cmake
+    BYPRODUCTS ${CMAKE_BINARY_DIR}/build_id.c ${CMAKE_BINARY_DIR}/build_id.txt
+    COMMENT "build id")
+target_sources(ndtermx_rp2350pc PRIVATE ${CMAKE_BINARY_DIR}/build_id.c)
+add_dependencies(ndtermx_rp2350pc rp2350pc_build_id)
+add_custom_command(TARGET ndtermx_rp2350pc POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -DOUT_DIR=${CMAKE_BINARY_DIR}
+        -DELF=$<TARGET_FILE:ndtermx_rp2350pc> -P ${CMAKE_CURRENT_LIST_DIR}/keep_elf.cmake)
