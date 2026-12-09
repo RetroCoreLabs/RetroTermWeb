@@ -73,3 +73,4 @@ tdv2200.tdv.36-ISO646  the TDV 2200/9 S firmware drops CSI SP @ (CSI table U93 3
 tdv2200.tdv.37-ISO646  the TDV 2200/9 S firmware drops CSI SP @ (CSI table U93 3EDB, read 09-DEC-2026); the command is kept for RT_MODEL_ND1200 only; the reference does it
 tdv2200.tdv.38-ISO646  the TDV 2200/9 S firmware drops CSI SP @ (CSI table U93 3EDB, read 09-DEC-2026); the command is kept for RT_MODEL_ND1200 only; the reference does it
 spec.da  the TDV 2200/9 S firmware drops CSI c (CSI table U93 3EDB, read 09-DEC-2026); the command is kept for RT_MODEL_ND1200 only; the reference does it
+spec.cpr  the TDV 2200/9 S sends two digits each, ESC [ 0 4 ; 0 8 R (spec/tdv2200/host-sequences.json B-csi-6n-r3c7, U93 3A77); the reference sends ESC [ 4 ; 8 R

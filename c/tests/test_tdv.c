@@ -435,7 +435,7 @@ static void test_reports_and_limits(void)
     Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
 
     put(&f, "\x1b[3;7H\x1b[6n");
-    CHECK_STR(f.sent, "\x1b[3;7R");
+    CHECK_STR(f.sent, "\x1b[03;07R"); /* two digits each, measured (B-csi-6n-r3c7) */
     f.sent[0] = '\0';
     put(&f, "\x1b[n\x1b[5n");
     CHECK_STR(f.sent, "");

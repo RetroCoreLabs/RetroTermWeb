@@ -534,6 +534,14 @@ static void set_margins(RtTerm *t)
     rt_vt_home(t);
 }
 
+/* A number of 0 to 99 as two digits. */
+static void two_digits(char *text, size_t cap, int n)
+{
+    const char digits[3] = {(char)('0' + ((n / 10) % 10)), (char)('0' + (n % 10)), '\0'};
+
+    rt_text_add(text, cap, digits);
+}
+
 static void report_status(RtTerm *t)
 {
     char text[32] = "";
@@ -544,10 +552,24 @@ static void report_status(RtTerm *t)
     }
     else if (rt_param(t, 0, 0) == 6)
     {
+        const int row = t->row + 1 - (t->origin ? t->top : 0);
+        const int col = t->col + 1;
+
         rt_text_add(text, sizeof text, "\x1b[");
-        rt_text_number(text, sizeof text, t->row + 1 - (t->origin ? t->top : 0));
-        rt_text_add(text, sizeof text, ";");
-        rt_text_number(text, sizeof text, t->col + 1);
+        if (rt_model_is_tdv(t->model))
+        {
+            /* Two digits each, ESC [ 0 4 ; 0 8 R: the 9 S firmware (U93 3A77, through 842A)
+               and spec/tdv2200/host-sequences.json B-csi-6n-r3c7. */
+            two_digits(text, sizeof text, row);
+            rt_text_add(text, sizeof text, ";");
+            two_digits(text, sizeof text, col);
+        }
+        else
+        {
+            rt_text_number(text, sizeof text, row);
+            rt_text_add(text, sizeof text, ";");
+            rt_text_number(text, sizeof text, col);
+        }
         rt_text_add(text, sizeof text, "R");
         rt_send(t, text);
     }
