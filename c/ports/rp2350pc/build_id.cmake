@@ -27,7 +27,11 @@ if(RT_BUILD_DIRTY)
 endif()
 set(RT_BUILD_ID "${RT_BUILD_TIME}-${RT_BUILD_COMMIT}")
 
+# The header by its full path: build_id.c is in the build folder, and the board folder is not on
+# the include path (it holds the USB host tusb_config.h, CMakeLists.txt). Including it lets the
+# compiler check that the definition matches the declaration (house C standard 3.3).
 file(WRITE "${OUT_DIR}/build_id.c"
     "/* Made by build_id.cmake on every build: do not edit. */\n"
+    "#include \"${CMAKE_CURRENT_LIST_DIR}/build_id.h\"\n\n"
     "const char g_rp2350pc_build_id[] = \"${RT_BUILD_ID}\";\n")
 file(WRITE "${OUT_DIR}/build_id.txt" "${RT_BUILD_ID}")
