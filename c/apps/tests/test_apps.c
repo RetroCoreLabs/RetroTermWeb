@@ -604,12 +604,11 @@ static void test_status(void)
     CHECK(strstr(text, "rx ( ) | MSG") != NULL);
     app_status(&app, none, &leds, 200, text, sizeof text);
     CHECK_INT(leds.count, 2);
-    CHECK(strstr(text, " tx   | rx  ") != NULL); /* each lamp after its name, a bar between */
+    CHECK(strstr(text, " tx  rx ") != NULL); /* each lamp right after its name, 8 cells */
     for (int i = 0; i < leds.count; i++)
     {
         CHECK(text[leds.col[i]] == ' '); /* the cell the window draws the lamp in */
-        CHECK(text[leds.col[i] - 1] == ' ');
-        CHECK(text[leds.col[i] - 2] == 'x'); /* right after "tx " or "rx " */
+        CHECK(text[leds.col[i] - 1] == 'x'); /* right after "tx" or "rx" */
     }
     app.menu.has_colours = true; /* ndtermx: the lamps are on its drawn keyboard */
     app_status(&app, msg, &leds, 200, text, sizeof text);
