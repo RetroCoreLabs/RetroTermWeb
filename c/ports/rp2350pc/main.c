@@ -294,6 +294,20 @@ static char s_edid_lines[EDID_LINES][EDID_LINE_LEN + 1u];
 /* The board's hardware for the F12 menu's Hardware page (board_info.c). */
 static char s_hw_lines[BOARD_INFO_LINES][BOARD_INFO_LEN + 1];
 static const char *s_hw_rows[BOARD_INFO_LINES];
+
+/* The Hardware page, made again with the status line: the microSD card and the USB devices
+   change while the program runs (board_info.c). */
+static void update_hw_page(void)
+{
+    const int count = board_info(s_hw_lines);
+
+    for (int i = 0; i < count; i++)
+    {
+        s_hw_rows[i] = s_hw_lines[i];
+    }
+    s_app.menu.hardware = s_hw_rows;
+    s_app.menu.hardware_count = count;
+}
 static const char *s_edid_rows[EDID_LINES];
 
 /* The video mode at start. A mode chosen in the menu (kept in flash) wins. Otherwise from the
@@ -657,6 +671,7 @@ static void paint_status(const HdmiTiming *timing)
 
     update_lines();
     apply_colours();
+    update_hw_page();
 #if RP2350PC_DEBUG
     {
         static const char *s_log_rows[DEBUG_LOG_RECENT];
@@ -807,14 +822,7 @@ static bool start_program(const HdmiTiming *timing)
     update_lines(); /* the Line row in place of Hosts from the first F12 */
     s_app.menu.monitor = s_edid_rows;
     s_app.menu.monitor_count = edid_count;
-    const int hw_count = board_info(s_hw_lines);
-
-    for (int i = 0; i < hw_count; i++)
-    {
-        s_hw_rows[i] = s_hw_lines[i];
-    }
-    s_app.menu.hardware = s_hw_rows;
-    s_app.menu.hardware_count = hw_count;
+    update_hw_page();
     s_app.menu.video_modes = s_modes;
     s_app.menu.video_count = (int)HDMI_MODE_COUNT;
     s_app.menu.is_board = true;  /* no Quit, no Disconnect rows (Ronny, 9 December 2026) */

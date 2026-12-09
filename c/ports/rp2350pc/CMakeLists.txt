@@ -106,13 +106,13 @@ target_compile_options(app_common PRIVATE -Wall -Wextra -Wformat=2 -Wstrict-prot
     -Wmissing-prototypes -Wshadow -Wvla)
 
 add_executable(ndtermx_rp2350pc main.c hdmi.c fault.c test_picture.c edid.c serial_rp2350pc.c uart_line.c flash_store.c
-    app_host_rp2350pc.c board_psram.c board_info.c)
+    app_host_rp2350pc.c board_psram.c board_info.c board_sd.c)
 # conn_internal.h of rtnet, for serial_rp2350pc.c. This folder is not added here: it holds the
 # USB host tusb_config.h, which the USB serial build's stdio_usb must not take.
 target_include_directories(ndtermx_rp2350pc PRIVATE ${RT_SOURCE_ROOT}/net/src)
 target_link_libraries(ndtermx_rp2350pc PRIVATE app_common retroterm rtnet pico_stdlib hardware_dma
     hardware_watchdog hardware_uart hardware_flash hardware_i2c pico_flash pico_multicore hardware_psram
-    pico_unique_id)
+    pico_unique_id hardware_spi)
 target_compile_options(ndtermx_rp2350pc PRIVATE -Wall -Wextra)
 # Core 1 runs only from RAM (hdmi.c, video_core1), so a flash write need not hold it and HDMI
 # goes on during a settings save (flash_store.c; pico/flash.h).

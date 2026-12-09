@@ -11,8 +11,10 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "board_psram.h"
+#include "board_sd.h"
 #include "build_id.h"
 #include "debug_log.h"
 #include "fault.h"
@@ -20,7 +22,21 @@
 #include "hardware/regs/addressmap.h"
 #include "hardware/structs/sysinfo.h"
 #include "pico/platform.h"
+#include "pico/time.h"
 #include "pico/unique_id.h"
+#if RP2350PC_USB_KEYBOARD
+#include "usb_devices.h"
+#endif
+
+#define SD_EVERY_MS 10000u
+
+/* The fixed lines, made once (they do not change while the program runs). */
+static char s_fixed[BOARD_INFO_LINES][BOARD_INFO_LEN + 1];
+static int s_fixed_count = -1;
+/* The card, asked every SD_EVERY_MS. */
+static BoardSd s_sd;
+static absolute_time_t s_sd_next;
+static bool s_logging = true; /* the fixed lines are logged on the first call only */
 
 /* Add one line, and log it, while there is room. */
 static void add(char lines[BOARD_INFO_LINES][BOARD_INFO_LEN + 1], int *count, const char *name,
@@ -33,11 +49,14 @@ static void add(char lines[BOARD_INFO_LINES][BOARD_INFO_LEN + 1], int *count, co
     /* The name takes 11 columns; a longer value is cut at the line's end. */
     (void)snprintf(lines[*count], BOARD_INFO_LEN + 1, "%-10.10s %.*s", name, BOARD_INFO_LEN - 11,
                    value);
-    LOG(LOG_CAT_MAIN, LOG_INFO, "hw: %s", lines[*count]);
+    if (s_logging)
+    {
+        LOG(LOG_CAT_MAIN, LOG_INFO, "hw: %s", lines[*count]);
+    }
     (*count)++;
 }
 
-int board_info(char lines[BOARD_INFO_LINES][BOARD_INFO_LEN + 1])
+static int fixed_lines(char lines[BOARD_INFO_LINES][BOARD_INFO_LEN + 1])
 {
     char value[BOARD_INFO_LEN + 1];
     int count = 0;
@@ -82,5 +101,76 @@ int board_info(char lines[BOARD_INFO_LINES][BOARD_INFO_LEN + 1])
     pico_get_unique_board_id_string(value, sizeof value);
     add(lines, &count, "Board id", value);
     add(lines, &count, "Build", g_rp2350pc_build_id);
+    return count;
+}
+
+/* The card's lines: absent, stopped at a step, or its size and CID. */
+static void sd_lines(char lines[BOARD_INFO_LINES][BOARD_INFO_LEN + 1], int *count)
+{
+    char value[BOARD_INFO_LEN + 1];
+
+    if (!s_sd.present)
+    {
+        add(lines, count, "microSD", "no card (no answer; the socket has no card detect)");
+        return;
+    }
+    if (!s_sd.ready)
+    {
+        (void)snprintf(value, sizeof value, "a card answers, stopped at %s", s_sd.failed);
+        add(lines, count, "microSD", value);
+        return;
+    }
+    (void)snprintf(value, sizeof value, "%lu MB, %s", (unsigned long)(s_sd.bytes / 1000000u),
+                   s_sd.high_capacity ? "SDHC/SDXC" : "SDSC");
+    add(lines, count, "microSD", value);
+    (void)snprintf(value, sizeof value, "%s maker %02X oem %s rev %u.%u made %u-%02u",
+                   s_sd.name, (unsigned)s_sd.maker, s_sd.oem, (unsigned)(s_sd.revision >> 4u),
+                   (unsigned)(s_sd.revision & 0x0Fu), (unsigned)s_sd.year,
+                   (unsigned)s_sd.month);
+    add(lines, count, "", value);
+    (void)snprintf(value, sizeof value, "serial %08lX", (unsigned long)s_sd.serial);
+    add(lines, count, "", value);
+}
+
+int board_info(char lines[BOARD_INFO_LINES][BOARD_INFO_LEN + 1])
+{
+    int count = 0;
+
+    if (s_fixed_count < 0)
+    {
+        s_fixed_count = fixed_lines(s_fixed);
+    }
+    for (int i = 0; i < s_fixed_count; i++)
+    {
+        memcpy(lines[count], s_fixed[i], sizeof lines[count]);
+        count++;
+    }
+    if ((count == s_fixed_count) && time_reached(s_sd_next))
+    {
+        BoardSd now;
+
+        board_sd_probe(&now);
+        s_logging = (now.present != s_sd.present) || (now.ready != s_sd.ready) ||
+                    (now.serial != s_sd.serial) || is_nil_time(s_sd_next);
+        s_sd = now;
+        s_sd_next = make_timeout_time_ms(SD_EVERY_MS);
+    }
+    sd_lines(lines, &count);
+    s_logging = false;
+#if RP2350PC_USB_KEYBOARD
+    {
+        char usb[USB_DEVICES_LINES][USB_DEVICES_LINE_LEN + 1u];
+        const int n = usb_devices_report(usb);
+
+        for (int i = 0; i < n; i++)
+        {
+            add(lines, &count, (i == 0) ? "USB" : "", usb[i]);
+        }
+        if (n == 0)
+        {
+            add(lines, &count, "USB", "no devices");
+        }
+    }
+#endif
     return count;
 }
