@@ -406,8 +406,10 @@ static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const 
                            const AppLeds *leds)
 {
     /* Drawn in place of characters (Ronny, 9 December 2026: "not | but a rendered |", "a
-       circle or filled circle"): a lamp 7 dots across on the middle rows of its cell, a ring
-       when out and filled when lit, and a bar the full height of the cell for each '|'. */
+       circle or filled circle", "the | needs to connect the top line and the bottom line"):
+       the status line sits in a box as wide as the terminal; each '|' is a bar from the box's
+       top line to its bottom line; a lamp is 7 dots across on the middle rows of its cell, a
+       ring when out and filled when lit. */
     static const uint8_t k_ring[7] = {0x38u, 0x44u, 0x82u, 0x82u, 0x82u, 0x44u, 0x38u};
     static const uint8_t k_dot[7] = {0x38u, 0x7Cu, 0xFEu, 0xFEu, 0xFEu, 0x7Cu, 0x38u};
     const size_t stride = (size_t)t->width / 8u;
@@ -419,26 +421,35 @@ static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const 
     {
         return;
     }
-    const int top = (t->height - band) + ((band - rows) / 2);
-    const int rule = top - (((band - rows) / 2) / 2); /* the line over the status line */
+    const int margin = (band - rows) / 2;          /* lines above and below the text */
+    const int top = (t->height - band) + margin;   /* the text's first line */
+    const int gap = (margin > 4) ? 3 : (margin - 1); /* text to box line; 0 in a low band */
+    const int box_top = top - gap - 1;
+    const int box_bottom = top + rows + gap;
     const size_t left = (size_t)((t->width - picture->width) / 2) / 8u;
     const size_t right = left + ((size_t)picture->width / 8u); /* as wide as the terminal */
     const size_t length = strlen(text);
+    const bool boxed = gap >= 0;
 
-    if ((rule > (t->height - band)) && (rule < top))
+    for (int y = boxed ? box_top : top; y <= (boxed ? box_bottom : (top + rows - 1)); y++)
     {
-        memset(&s_picture[((size_t)rule * stride) + left], 0xFF, right - left);
-    }
-    for (int r = 0; r < rows; r++)
-    {
-        uint8_t *const line = &s_picture[(size_t)(top + r) * stride];
+        uint8_t *const line = &s_picture[(size_t)y * stride];
+        const int r = y - top; /* glyph row; outside 0..rows-1 above or below the text */
 
-        memset(&line[1], 0, stride - 2u);
-        for (size_t i = 0u; (i < length) && ((left + i) < (stride - 1u)); i++)
+        if (boxed && ((y == box_top) || (y == box_bottom)))
+        {
+            memset(&line[left], 0xFF, right - left);
+            continue;
+        }
+        memset(&line[left], 0, right - left);
+        for (size_t i = 0u; (i < length) && ((left + i) < right); i++)
         {
             const uint8_t *const glyph = rt_render_tdv_glyph((uint32_t)(uint8_t)text[i]);
+            const bool in_text = (r >= 0) && (r < rows);
 
-            line[left + i] = (text[i] == '|') ? 0x10u : ((glyph != NULL) ? glyph[r] : 0u);
+            line[left + i] = (text[i] == '|')                     ? 0x10u
+                             : (in_text && (glyph != NULL)) ? glyph[r]
+                                                            : 0u;
         }
         for (int k = 0; (leds != NULL) && (k < leds->count); k++)
         {
@@ -446,10 +457,15 @@ static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const 
             const bool lit = leds->state[k] != RT_LAMP_OFF;
             const int lr = r - lamp_top;
 
-            if ((col < (stride - 1u)) && (lr >= 0) && (lr < 7))
+            if ((col < right) && (lr >= 0) && (lr < 7))
             {
                 line[col] = lit ? k_dot[lr] : k_ring[lr];
             }
+        }
+        if (boxed)
+        {
+            line[left] |= 0x80u;      /* the box's left side: the leftmost dot */
+            line[right - 1u] |= 0x01u; /* and its right side */
         }
     }
 }
@@ -573,14 +589,16 @@ static void paint_status(const HdmiTiming *timing)
 
     update_lines();
     apply_colours();
-    app_status(&s_app, s_screen.lamps, &leds, cols - hint - 1, text, sizeof text);
+    app_status(&s_app, s_screen.lamps, &leds, cols - hint - 3, text, sizeof text);
     {
         const size_t used = strlen(text);
 
         if ((cols < (int)sizeof text) && (cols > hint))
         {
-            memset(&text[used], ' ', (size_t)(cols - hint) - used);
-            memcpy(&text[cols - hint], k_menu_hint, (size_t)hint + 1u);
+            memset(&text[used], ' ', (size_t)(cols - hint - 1) - used);
+            text[cols - hint - 2] = '|'; /* its own part of the box */
+            memcpy(&text[cols - hint - 1], k_menu_hint, (size_t)hint + 1u); /* a blank cell
+                                                         before the box's right side */
         }
     }
     draw_band_text(timing, &s_surface, text, &leds);

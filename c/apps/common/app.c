@@ -465,10 +465,12 @@ static void part_lamp(StatusPart *part, bool lamps, const char *name, RtLampStat
 
     if (lamps && (part->leds.count < APP_LEDS_MAX))
     {
-        part->leds.col[part->leds.count] = (int)used + 1;
+        /* the lamp after its name, in the blank cell at the end: " tx  " (Ronny, 9 December
+           2026: "the LED must be after TX not before") */
+        part->leds.col[part->leds.count] = (int)used + 1 + (int)strlen(name) + 1;
         part->leds.state[part->leds.count] = state;
         part->leds.count++;
-        (void)snprintf(&part->text[used], room, "   %s", name);
+        (void)snprintf(&part->text[used], room, " %s  ", name);
         return;
     }
     (void)snprintf(&part->text[used], room, " %s", name);
@@ -530,7 +532,10 @@ void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds
     memset(&part, 0, sizeof part);
     if (leds != NULL)
     {
+        /* tx and rx each a part of their own, so a bar stands between them */
         part_lamp(&part, true, "tx", sent ? RT_LAMP_ON : RT_LAMP_OFF);
+        add_part(line, width, leds, &part);
+        memset(&part, 0, sizeof part);
         part_lamp(&part, true, "rx", received ? RT_LAMP_ON : RT_LAMP_OFF);
     }
     else
