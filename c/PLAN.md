@@ -374,6 +374,42 @@ Then the board:
 7. [ ] A picture test: a byte file in, the 1-bit picture out, compared with a stored picture.
 8. [ ] By hand (Ronny): on the board, against the ND-120 on FPGA and a TTL-to-USB cable.
 
+## Phase 9b - Board storage: the microSD card next to the USB stick
+
+- [x] The card asked at start and every 10 s, read only (`c/ports/rp2350pc/board_sd.c`): on the
+      board a 31167 MB SD32G answers; shown on the Hardware page.
+- [ ] Logs and screenshots go to the USB stick; to the microSD card when a card is in and no
+      stick is (Ronny, 9 December 2026). Needs a block driver for the card in SPI mode under the
+      FatFs already used for the stick (`c/ports/rp2350pc/usb_storage.c`), and one place that
+      chooses the drive. Card detect is not fitted (R96), so "a card is in" is "the card
+      answers".
+- [ ] Hardware page and status line say which drive files go to.
+
+## Phase 10 - Kermit file transfer (Ronny, 9 December 2026)
+
+Send and receive files with Kermit, mainly to and from SINTRAN. Ported from the C# RetroTerm,
+which has it: `src/RetroTerm.Core.Protocols.Kermit/` in `/mnt/e/Dev/RCL/RetroTerm` (engine,
+packets, checksums, encoding, options, statistics), its auto-detect in
+`src/RetroTerm.Core/Session/TerminalSession.cs` (`KermitAutoDetectEnabled`,
+`ScanForKermitSendInit`) and its settings in `src/RetroTerm.Desktop/Views/PreferencesView.axaml`.
+Read again before porting: the C# is being changed. Same in all programs (rule of 9 December):
+ndtermx, ndterm, the board, and the web terminal.
+
+1. [ ] Read the C# Kermit code and write down its parts, its settings and what it lacks.
+2. [ ] Kermit engine in the C library: plain C, no files, no allocation per byte; the program
+       gives the file reading and writing (as `IKermitFileHandler` in the C#). Unit tests,
+       and a run against C-Kermit or the C# engine as the check.
+3. [ ] Settings as in RetroTerm (`KermitOptions`): packet size, timeout, retries, padding, end of
+       line, quote characters, parity, 8th-bit quoting, start mark, and auto-detect download (a
+       Send-Init packet from the host starts a receive by itself). Kept in the settings file
+       and in the F12 menu.
+4. [ ] F12 menu: Send file (pick a file), Receive file, a progress line (bytes, packets,
+       retries), Cancel.
+5. [ ] The board: files picked from and saved to the USB stick or the microSD card (phase 9b);
+       received files go to the drive in use.
+6. [ ] ndtermx and ndterm: files from and to a folder (the current one, or set in the settings).
+7. [ ] By hand (Ronny): send a file to SINTRAN and get one back, on nd100x and on the board.
+
 ## Open outside the phases
 
 Both Claude sessions in this repository work from this one plan (Ronny, 5 December 2026).
