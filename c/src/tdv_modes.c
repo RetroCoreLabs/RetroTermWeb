@@ -58,7 +58,12 @@ void rt_tdv_mode(RtTerm *t, int mode, bool set)
         rt_tdv_set_extended(t, set);
         break;
     case 68:
-        t->cursor_style = set ? RT_CURSOR_BLOCK : RT_CURSOR_UNDERLINE;
+        /* Block or line cursor. Measured on the 9 S firmware in RetroCore
+           (spec/tdv2200/font/png/cursor-*-on-A-phase-on.png and -phase-off.png): the block is
+           the same at both blink phases, the line is drawn at one phase only, so the line
+           blinks and the block does not. The blink period of the real terminal is not in the
+           spec; the renderer's half second is used. */
+        t->cursor_style = set ? RT_CURSOR_BLOCK : RT_CURSOR_BLINK_UNDERLINE;
         break;
     case 80:
         t->app_keypad = set;

@@ -4,8 +4,10 @@
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  */
+#include <stdint.h>
 #include <stdlib.h>
 
+#include "retroterm/rt_render.h"
 #include "retroterm/rt_screen.h"
 #include "test_support.h"
 
@@ -270,6 +272,29 @@ static void test_extended_control(void)
     rt_term_state(f.t, &state);
     CHECK(state.extended);
     CHECK_ROW(&f, 0, "");
+    close_fixture(&f);
+}
+
+/* Mode 68: block or line cursor. Measured (spec/tdv2200/font/png/cursor-block-on-A-phase-*.png
+ * and cursor-line-on-A-phase-*.png): the block does not blink, the line does. */
+static void test_cursor_type(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+    static RtScreen screen;
+    RtState state;
+
+    rt_term_state(f.t, &state);
+    CHECK_INT(state.cursor_style, RT_CURSOR_BLOCK);
+    (void)rt_term_copy(f.t, &screen);
+    CHECK(rt_render_next(&screen, 0u) == UINT32_MAX); /* nothing blinks */
+    put(&f, "\x1b[68l");
+    rt_term_state(f.t, &state);
+    CHECK_INT(state.cursor_style, RT_CURSOR_BLINK_UNDERLINE);
+    (void)rt_term_copy(f.t, &screen);
+    CHECK(rt_render_next(&screen, 0u) <= 500u); /* the cursor changes within half a second */
+    put(&f, "\x1b[68h");
+    rt_term_state(f.t, &state);
+    CHECK_INT(state.cursor_style, RT_CURSOR_BLOCK);
     close_fixture(&f);
 }
 
@@ -828,6 +853,7 @@ int main(int argc, char **argv)
         {"underline_mode", test_underline_mode},
         {"attribute_mode", test_attribute_mode},
         {"extended_control", test_extended_control},
+        {"cursor_type", test_cursor_type},
         {"editing", test_editing},
         {"wide_line", test_wide_line},
         {"tabs", test_tabs},
