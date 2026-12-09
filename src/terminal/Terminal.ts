@@ -25,6 +25,7 @@ import { SelectionManager } from '../features/SelectionManager';
 import { ClipboardManager } from '../features/ClipboardManager';
 import { ScrollbackSearch } from '../features/ScrollbackSearch';
 import { TDVKeyboardMapper } from '../keyboard/TDVKeyboardMapper';
+import { parseAltKeys } from '../keyboard/AltKeymap';
 import {
   VT100KeyboardMapper, KeyModifiers, TerminalModes, VK_PAD_ENTER, domKeyToVK, domModifiersToFlags,
   mapUniversalControl,
@@ -92,6 +93,7 @@ export class Terminal {
     this._clipboardManager = new ClipboardManager();
     this._scrollbackSearch = new ScrollbackSearch();
     this._tdvKeyboardMapper = new TDVKeyboardMapper();
+    if (this._options.altKeys) this.setAltKeys(this._options.altKeys);
 
     // Wire selection change to re-render
     this._selectionManager.onChange = () => {
@@ -140,6 +142,9 @@ export class Terminal {
           case 'bellDuration':
             self._bellHandler.setOptions({ duration: value as number });
             break;
+          case 'altKeys':
+            self.setAltKeys((value as Record<string, string>) ?? {});
+            break;
         }
         return true;
       }
@@ -170,6 +175,21 @@ export class Terminal {
       this._options.bellDuration = opts.bellDuration;
       this._bellHandler.setOptions({ duration: opts.bellDuration });
     }
+    if (opts.altKeys !== undefined) {
+      this.setAltKeys(opts.altKeys);
+    }
+  }
+
+  /**
+   * Give TDV Alt keys other TDV keys, as the settings of ndtermx and the board do:
+   * { 'alt.H': 'G53', 'alt.S': 'none' }. Replaces all earlier ones; {} gives back the map of
+   * spec/tdv2200/pc-keymap.json. Returns the names that were not taken (unknown key or value).
+   */
+  setAltKeys(altKeys: Record<string, string>): string[] {
+    const rejected: string[] = [];
+    this._tdvKeyboardMapper.altKeys = parseAltKeys(altKeys, rejected);
+    this._options.altKeys = { ...altKeys };
+    return rejected;
   }
 
   // --- Feature accessors ---

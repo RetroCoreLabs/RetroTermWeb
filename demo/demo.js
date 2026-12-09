@@ -98,6 +98,59 @@
     term.write('\x1b[2J\x1b[H');
   });
 
+  // Alt keys: the same settings as ndtermx and the board (src/keyboard/AltKeymap.ts),
+  // kept in localStorage under 'retroterm.altKeys'.
+  var Registry = RetroTerm.TDV2200KeyRegistry;
+  var altPanel = document.getElementById('alt-panel');
+  var altList = document.getElementById('alt-list');
+  var altKeys = {};
+  try { altKeys = JSON.parse(localStorage.getItem('retroterm.altKeys') || '{}'); } catch (e) { altKeys = {}; }
+  term.setAltKeys(altKeys);
+
+  function keyText(grid) {
+    var key = grid ? Registry.getKey(grid) : null;
+    return key ? grid + ' ' + key.name : 'nothing';
+  }
+
+  function buildAltList() {
+    altList.innerHTML = '';
+    var grids = Array.from(Registry.allKeys.keys()).sort();
+    RetroTerm.ALT_KEY_SLOTS.forEach(function (slot) {
+      var name = 'alt.' + slot[0];
+      var label = document.createElement('label');
+      label.textContent = 'Alt+' + slot[0] + ' ';
+      var select = document.createElement('select');
+      var standard = Registry.getDefaultAltTarget(slot[1]);
+      var choices = [['', 'standard (' + keyText(standard) + ')'], ['none', 'nothing']];
+      grids.forEach(function (g) { choices.push([g, keyText(g)]); });
+      choices.forEach(function (c) {
+        var option = document.createElement('option');
+        option.value = c[0];
+        option.textContent = c[1];
+        select.appendChild(option);
+      });
+      select.value = altKeys[name] || '';
+      select.addEventListener('change', function () {
+        if (select.value === '') { delete altKeys[name]; } else { altKeys[name] = select.value; }
+        localStorage.setItem('retroterm.altKeys', JSON.stringify(altKeys));
+        term.setAltKeys(altKeys);
+      });
+      label.appendChild(select);
+      altList.appendChild(label);
+    });
+  }
+
+  document.getElementById('alt-toggle').addEventListener('click', function () {
+    altPanel.hidden = !altPanel.hidden;
+    if (!altPanel.hidden) buildAltList();
+  });
+  document.getElementById('alt-reset').addEventListener('click', function () {
+    altKeys = {};
+    localStorage.removeItem('retroterm.altKeys');
+    term.setAltKeys(altKeys);
+    buildAltList();
+  });
+
   // Virtual Keyboard
   var vkContainer = document.getElementById('vk-container');
   var vkToggleBtn = document.getElementById('vk-toggle');

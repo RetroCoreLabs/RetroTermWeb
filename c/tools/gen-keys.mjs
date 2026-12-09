@@ -28,7 +28,7 @@ globalThis.KeyboardEvent = window.KeyboardEvent;
 
 const built = await esbuild.build({
   stdin: {
-    contents: ['KeyboardMapper', 'TDVKeyboardMapper', 'TDV2200KeyRegistry', 'VirtualKeyboard']
+    contents: ['KeyboardMapper', 'TDVKeyboardMapper', 'TDV2200KeyRegistry', 'VirtualKeyboard', 'AltKeymap']
       .map((f) => `export * from './src/keyboard/${f}';`).join('\n'),
     resolveDir: root, loader: 'ts',
   },
@@ -163,6 +163,14 @@ function charTable() {
   return out + '};\n\n';
 }
 
+/** The changeable Alt keys of src/keyboard/AltKeymap.ts, for c/tests/test_keys.c. */
+function altSlotTable() {
+  let out = '/* AltKeymap.ts ALT_KEY_SLOTS: name and virtual-key code. */\n' +
+    'static const struct { const char *name; int vk; } s_alt_slots[] =\n{\n';
+  for (const [name, vk] of ts.ALT_KEY_SLOTS) out += `    {${cString(name)}, ${vk}},\n`;
+  return out + '};\n\n';
+}
+
 function altTable() {
   let out = '/* Alt targets of the PC keys. */\nstatic const AltCase s_alt_cases[] =\n{\n';
   for (let vk = 0; vk < 256; vk++) {
@@ -234,7 +242,7 @@ const expected = fileHead('keys_expected.h', 'answers of the TypeScript keyboard
   '#ifndef KEYS_EXPECTED_H\n#define KEYS_EXPECTED_H\n\n#include "keys_cases.h"\n\n' +
   '// clang-format off\n' +
   `static const char *const s_language_codes[] =\n{\n    ${languages.map(cString).join(', ')}\n` +
-  '};\n\n' + gridTable() + hostTables() + nameTable() + charTable() + altTable() +
+  '};\n\n' + gridTable() + hostTables() + nameTable() + charTable() + altTable() + altSlotTable() +
   pressTable() + labelTable() + '// clang-format on\n#endif\n';
 
 let status = 0;

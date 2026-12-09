@@ -73,6 +73,7 @@
       <button id="zoom-in" title="Zoom In (Ctrl+=)">+</button>
       <button id="zoom-reset" title="Reset Zoom">1:1</button>
       <button id="vk-toggle">Virtual Keyboard</button>
+      <button id="alt-toggle" title="Give the Alt keys other TDV keys">Alt keys</button>
       <label>
         VK Layout:
         <select id="vk-layout">
@@ -103,6 +104,12 @@
   <main>
     <div id="terminal-wrapper">
       <div id="terminal-container"></div>
+    </div>
+    <div id="alt-panel" hidden>
+      <p>Alt keys: the TDV key each one presses. The same settings as ndtermx and the
+        RP2350pc board (alt.H = G53); kept in this browser.</p>
+      <div id="alt-list"></div>
+      <button id="alt-reset">Back to the standard map</button>
     </div>
     <div id="vk-container"></div>
   </main>

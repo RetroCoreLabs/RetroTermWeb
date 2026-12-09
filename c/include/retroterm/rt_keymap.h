@@ -35,7 +35,7 @@
 
 #include "retroterm/rt_keys.h"
 
-#define RT_KEYMAP_SLOTS   52   /**< keys of the PC that can be given another TDV key */
+#define RT_KEYMAP_SLOTS   58   /**< keys of the PC that can be given another TDV key */
 #define RT_KEYMAP_DEFAULT (-2) /**< the slot has the key of the library's table */
 #define RT_KEYMAP_NONE    (-1) /**< the slot sends no TDV key */
 

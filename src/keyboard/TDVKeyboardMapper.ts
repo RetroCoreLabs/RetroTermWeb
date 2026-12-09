@@ -16,6 +16,7 @@ import type { IKeyboardMapper } from './KeyboardMapper';
 import { KeyModifiers, TerminalModes, mapUniversalControl } from './KeyboardMapper';
 import { TDV2200KeyRegistry } from './TDV2200KeyRegistry';
 import type { LanguageCode } from './TDV2200KeyRegistry';
+import type { AltKeyOverrides } from './AltKeymap';
 
 /** The ASCII characters whose places the national sets use for letters. */
 const NATIONAL_PLACES = '#@[\\]^`{|}~';
@@ -46,6 +47,9 @@ export function remapNationalCharacter(char: string, language: LanguageCode): st
 }
 
 export class TDVKeyboardMapper implements IKeyboardMapper {
+  /** Alt keys the user gave another TDV key (null: sends nothing); see AltKeymap.ts. */
+  altKeys: AltKeyOverrides = new Map();
+
   /** Whether Extended Control Mode is active (CSI sequences vs C0 codes) */
   extendedControlMode: boolean = true;
 
@@ -62,9 +66,13 @@ export class TDVKeyboardMapper implements IKeyboardMapper {
     // 1. Alt key bindings (Alt+H → HELP, etc.): ALT alone, or ALT and SHIFT
     const shift = !!(modifiers & KeyModifiers.Shift);
     if ((modifiers & ~KeyModifiers.Shift) === KeyModifiers.Alt) {
-      const target = shift
-        ? TDV2200KeyRegistry.getDefaultAltShiftTarget(keyCode)
-        : TDV2200KeyRegistry.getDefaultAltTarget(keyCode);
+      // As rt_keymap_alt in c/src/keymap.c: the user's setting, without SHIFT only.
+      if (!shift && this.altKeys.has(keyCode) && this.altKeys.get(keyCode) === null) return null;
+      const own = shift ? undefined : this.altKeys.get(keyCode);
+      const target = own
+        ?? (shift
+          ? TDV2200KeyRegistry.getDefaultAltShiftTarget(keyCode)
+          : TDV2200KeyRegistry.getDefaultAltTarget(keyCode));
       if (target) {
         const key = TDV2200KeyRegistry.getKey(target);
         if (key && key.isProgrammable) {

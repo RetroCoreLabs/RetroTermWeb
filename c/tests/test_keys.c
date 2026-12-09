@@ -10,6 +10,7 @@
  */
 #include "keys_expected.h"
 #include "keys_places.h"
+#include "retroterm/rt_keymap.h"
 #include "retroterm/rt_vkeyboard.h"
 
 #include <stdio.h>
@@ -288,6 +289,29 @@ static Want want_tdv_host(int vk, int mods, int modes)
     return (function_key && !mode_on && ((mods & 2) != 0) && (want.code != NULL))
                ? want_error(RT_KEYS_E_NOTHING)
                : want;
+}
+
+/* The Alt keys a user can change are the same in C (c/src/keymap.c) and on the web
+   (src/keyboard/AltKeymap.ts): same names, same keys, same order (Ronny, 9 December 2026). */
+static void test_alt_slots(void)
+{
+    int count = 0;
+    const RtKeymapSlot *slots = rt_keymap_slots(&count);
+    int alt = 0;
+
+    for (int i = 0; i < count; i++)
+    {
+        if (slots[i].mods != (unsigned)RT_MOD_ALT)
+        {
+            continue;
+        }
+        const bool known = alt < ROWS(s_alt_slots);
+        check(known && (slots[i].host == s_alt_slots[alt].vk) &&
+                  (strcmp(&slots[i].name[4], s_alt_slots[alt].name) == 0),
+              "alt slot", slots[i].name, alt, 0);
+        alt++;
+    }
+    check(alt == ROWS(s_alt_slots), "alt slot", "number of slots", alt, ROWS(s_alt_slots));
 }
 
 static void test_tdv_host(void)
@@ -937,6 +961,7 @@ static void test_modes(void)
 int main(void)
 {
     test_grid();
+    test_alt_slots();
     test_tdv_host();
     test_vt_host();
     test_lookups();

@@ -3287,6 +3287,41 @@ static const AltCase s_alt_cases[] =
     {119, "G8", "G8"},
 };
 
+/* AltKeymap.ts ALT_KEY_SLOTS: name and virtual-key code. */
+static const struct { const char *name; int vk; } s_alt_slots[] =
+{
+    {"H", 72},
+    {"S", 83},
+    {"U", 85},
+    {"P", 80},
+    {"K", 75},
+    {"V", 86},
+    {"D", 68},
+    {"F", 70},
+    {"M", 77},
+    {"A", 65},
+    {"L", 76},
+    {"R", 82},
+    {"E", 69},
+    {"W", 87},
+    {"J", 74},
+    {"I", 73},
+    {"X", 88},
+    {"B", 66},
+    {"Q", 81},
+    {"T", 84},
+    {"C", 67},
+    {"G", 71},
+    {"N", 78},
+    {"O", 79},
+    {"Y", 89},
+    {"Z", 90},
+    {"Backspace", 8},
+    {"Delete", 46},
+    {"PageUp", 33},
+    {"PageDown", 34},
+};
+
 /* Clicks: bit 0 SHIFT, bit 1 CTRL, bit 2 CAPS. A language that is not listed has the row
  * of the one before it. */
 static const PressCase s_press_cases[] =

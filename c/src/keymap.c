@@ -15,12 +15,14 @@
 #include "keys_internal.h"
 
 #define PUSH_KEYS 8  /* Alt+1 to Alt+8 and Alt+F1 to Alt+F8 of the library: PUSH keys 1 to 8 */
-#define ALT_SLOTS 24 /* the first slots: the ALT keys the settings of ndterm had when moved here */
+#define ALT_SLOTS 30 /* the first slots: Alt with every letter A-Z, and four more keys */
 #define ALT_      RT_MOD_ALT
 #define SHIFT_    RT_MOD_SHIFT
 #define F_(n)     (RT_HOST_F1 + (n) - 1)
 
-/* The ALT slots keep the order they had, so that their index stays the same; then the plain
+/* The ALT slots: every letter, so each Alt key of spec/tdv2200/pc-keymap.json can be changed, the
+ * same in ndtermx, on the board and on the web (Ronny, 9 December 2026). Settings are kept by
+ * name ("alt.H"), so the order of the slots is free. Then the plain
  * keys Ronny asked for (4 December 2026): Home, End, Page Up, Page Down, Insert, Delete and the
  * F keys, alone and with SHIFT. F12 opens the menu of the programs and has no slot. */
 // clang-format off
@@ -30,6 +32,8 @@ static const RtKeymapSlot k_slots[RT_KEYMAP_SLOTS] = {
     {'M', ALT_, "Alt+M"}, {'A', ALT_, "Alt+A"}, {'L', ALT_, "Alt+L"}, {'R', ALT_, "Alt+R"},
     {'E', ALT_, "Alt+E"}, {'W', ALT_, "Alt+W"}, {'J', ALT_, "Alt+J"}, {'I', ALT_, "Alt+I"},
     {'X', ALT_, "Alt+X"}, {'B', ALT_, "Alt+B"}, {'Q', ALT_, "Alt+Q"}, {'T', ALT_, "Alt+T"},
+    {'C', ALT_, "Alt+C"}, {'G', ALT_, "Alt+G"}, {'N', ALT_, "Alt+N"}, {'O', ALT_, "Alt+O"},
+    {'Y', ALT_, "Alt+Y"}, {'Z', ALT_, "Alt+Z"},
     {RT_HOST_BACKSPACE, ALT_, "Alt+Backspace"}, {RT_HOST_DELETE, ALT_, "Alt+Delete"},
     {RT_HOST_PAGEUP, ALT_, "Alt+PageUp"}, {RT_HOST_PAGEDOWN, ALT_, "Alt+PageDown"},
     {RT_HOST_HOME, 0u, "Home"}, {RT_HOST_END, 0u, "End"},

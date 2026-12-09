@@ -43,6 +43,7 @@ export { TDVInputProcessor } from './emulators/tdv/components/TDVInputProcessor'
 
 // Terminal
 export { Terminal, FitAddon } from './terminal/Terminal';
+export { ALT_KEY_SLOTS, parseAltKeys } from './keyboard/AltKeymap';
 export type { EmulatorType } from './terminal/Terminal';
 export type { IDisposable } from './terminal/Disposable';
 export { EventEmitter, toDisposable } from './terminal/Disposable';

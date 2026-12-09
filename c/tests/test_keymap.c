@@ -42,8 +42,8 @@ static void test_plain(void)
     char line[40];
     char text[160];
     const int slutt = rt_keys_find_name("SLUTT");
-    const int home = 24;     /* the first plain slot */
-    const int shift_f1 = 41; /* Shift+F1 */
+    const int home = 30;     /* the first plain slot */
+    const int shift_f1 = 47; /* Shift+F1 */
 
     rt_keymap_defaults(&map);
     CHECK_INT(rt_keymap_plain(&map, RT_HOST_HOME, 0u), RT_KEYMAP_DEFAULT);
@@ -85,7 +85,7 @@ static void test_text_form(void)
     CHECK_INT(rt_keymap_take(&map, "alt.S", "G54"), 0);
     CHECK_INT(map.key[1], rt_keys_find_name("SLUTT"));
     CHECK_INT(rt_keymap_take(&map, "model", "vt100"), RT_KEYS_E_UNKNOWN);
-    CHECK_INT(rt_keymap_take(&map, "alt.Z", "G53"), RT_KEYS_E_UNKNOWN);
+    CHECK_INT(rt_keymap_take(&map, "alt.1", "G53"), RT_KEYS_E_UNKNOWN); /* Alt+1 is P1, not changeable */
     CHECK_INT(rt_keymap_take(&map, "alt.H", "nokey"), RT_KEYS_E_ARGUMENT);
     CHECK_INT(map.key[0], RT_KEYMAP_NONE); /* unchanged by the bad value */
     CHECK_INT(rt_keymap_take(NULL, "alt.H", "G53"), RT_KEYS_E_ARGUMENT);

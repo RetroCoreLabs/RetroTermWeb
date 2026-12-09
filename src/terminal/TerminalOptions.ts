@@ -47,6 +47,12 @@ export interface TerminalOptions {
 
   /** Emulator type. Default: 'vt100' */
   emulatorType?: 'vt100' | 'tdv2215' | 'tdv2200';
+
+  /**
+   * TDV Alt keys given another TDV key, as in the settings of ndtermx and the board:
+   * { 'alt.H': 'G53', 'alt.S': 'none' }. See src/keyboard/AltKeymap.ts.
+   */
+  altKeys?: Record<string, string>;
 }
 
 export interface TerminalTheme {

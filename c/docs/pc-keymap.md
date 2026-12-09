@@ -26,6 +26,23 @@ A PC key that is not in the table keeps the TDV key the key table itself names
 Besides the table, Alt+1 to Alt+8 and Alt+F1 to Alt+F8 press the PUSH keys P1 to P8
 (G1 to G8).
 
+## Changing the Alt keys
+
+All programs have the same map at start, and all let a user give an Alt key another TDV key
+(Ronny, 9 December 2026). The keys that can be changed are Alt with every letter A-Z, and Alt
+with Backspace, Delete, PageUp and PageDown; the list is `c/src/keymap.c` in C and
+`src/keyboard/AltKeymap.ts` on the web, and `c/tests/test_keys.c` checks they are the same.
+A setting names the key and the TDV key (grid position or key name), or `none`:
+
+    alt.H = G53
+    alt.S = none
+
+| Program | Where |
+|---|---|
+| ndtermx | the settings file, and the Alt keys page of the F12 menu |
+| RP2350pc board | the Alt keys page of the F12 menu, kept in flash |
+| Web terminal | option `altKeys: {'alt.H': 'G53'}` or `term.setAltKeys(...)`; the demo page has an "Alt keys" box, kept in the browser |
+
 ## Exceptions, decided by Ronny
 
 - **F12 (2026-12-09):** the map gives F12 to SLUTT (G54). ndtermx and the board keep F12 for
