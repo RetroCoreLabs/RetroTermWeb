@@ -124,7 +124,7 @@ struct RtTerm
     int single_shift; /* 0, 2, 3 for SS2 and SS3; 10 + n for NDSS n */
     bool next_is_char; /* TDV: after ESC A to ESC L the next byte is a character, even a
                           control code (host-sequences.json B-tab-esc-h: ESC H CR shows the CR) */
-    uint8_t next_char_bits; /* TDV: bits 7-6 of the next stored character byte (ESC A-L) */
+    uint8_t next_char_add;  /* TDV: added to the next stored character byte (ESC A-L) */
     uint8_t next_page;      /* TDV: upper attribute bits of the next character (ESC A-L), or 0 */
 
     RtLampState lamps[RT_LAMPS];

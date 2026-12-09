@@ -292,15 +292,16 @@ static uint16_t write_attrs(const RtTerm *t)
  *    its low seven bits, so DB is [ (B-high-DB 02/40). That a [ printed in state B is stored the
  *    same way is inferred from DB; no case prints one;
  *  - after ESC N (SS2) bit 7 is set: ESC N a stores E1 (B-esc-4E; one case, inferred rule);
- *  - after ESC A to ESC L the bits of select_page replace bits 7-6 of the character.
- * ESC O (SS3) stores a as 11 (B-esc-O-two); no rule is known for it, so it is not modelled.
+ *  - after ESC O (SS3) as the firmware's ESC O handler says (below);
+ *  - after ESC A to ESC L as select_page says.
  */
 static void store_bytes(RtTerm *t, uint32_t codepoint, RtCell *cell)
 {
     static const char k_national[] = "#@[\\]`{|}~$%&'^_";
     static const uint8_t k_index[] = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
                                       0x09, 0x2B, 0x33, 0x34, 0x35, 0x36, 0x37};
-    const uint8_t byte = (uint8_t)((codepoint < 0x100u) ? (codepoint & 0x7Fu) : '?');
+    const uint8_t raw = (uint8_t)((codepoint < 0x100u) ? codepoint : '?');
+    const uint8_t byte = (uint8_t)(raw & 0x7Fu);
     const char *at = (byte >= 0x20u) ? strchr(k_national, byte) : NULL;
 
     cell->tdv_char = byte;
@@ -314,9 +315,16 @@ static void store_bytes(RtTerm *t, uint32_t codepoint, RtCell *cell)
     {
         cell->tdv_char = (uint8_t)(cell->tdv_char | 0x80u);
     }
+    if ((t->single_shift == 3) && (byte >= 0x30u) && (byte <= 0x6Fu))
+    {
+        /* ESC O, U93 28D1 (firmware): 30-4F become 80-9F, 50-6F become 00-1F (B-esc-4F, a is
+           stored 11). The 50-6F half only with Graphic Rendition not Attr.; in state A ESC O
+           is not reached at all (U93 26D2). */
+        cell->tdv_char = (uint8_t)((byte < 0x50u) ? (byte + 0x50u) : (byte - 0x50u));
+    }
     if (t->next_page != 0u)
     {
-        cell->tdv_char = (uint8_t)((cell->tdv_char & 0x3Fu) | t->next_char_bits);
+        cell->tdv_char = (uint8_t)((uint8_t)(raw - 0x20u) + t->next_char_add);
         cell->tdv_page = t->next_page;
         t->next_page = 0u;
     }
@@ -476,18 +484,19 @@ static int ndss_number(uint8_t final)
 }
 
 /*
- * ESC A to ESC L: the upper bits of the next character, measured (host-sequences.json B-esc-41
- * to B-esc-4C, ESC x a): A to D store a as 41, 81, C1, 01 with attribute 40; E to H the same with
- * 80; I to L with C0. So (final - A) / 4 + 1 is the attribute's bits 7-6 and (final - A) % 4 + 1
- * the character's bits 7-6 (4 is 0). The byte after is a character even when it is a control
- * code (rt_parse, next_is_char).
+ * ESC A to ESC L, measured (host-sequences.json B-esc-41 to B-esc-4C, ESC x a, and B-tab-esc-h,
+ * ESC H CR): with n = final - A (0 to 11), the next byte b is stored as
+ * (b - 20h + 40h * (n mod 4)) AND FFh, with attribute bits 40h * (n / 4 + 1). So a (61) is stored
+ * 41, 81, C1, 01 with ESC A to D, attribute 40; E to H the same with 80; I to L with C0; and
+ * ESC H CR stores AD with 80. The byte after is a character even when it is a control code
+ * (rt_parse, next_is_char).
  */
 static void select_page(RtTerm *t, uint8_t final)
 {
     const unsigned index = (unsigned)(final - 'A');
 
     t->next_page = (uint8_t)(((index / 4u) + 1u) << 6u);
-    t->next_char_bits = (uint8_t)((((index % 4u) + 1u) & 3u) << 6u);
+    t->next_char_add = (uint8_t)((index % 4u) << 6u);
     t->next_is_char = true;
 }
 

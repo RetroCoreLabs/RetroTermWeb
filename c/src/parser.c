@@ -635,6 +635,13 @@ void rt_parse(RtTerm *t, uint8_t byte)
         rt_tdv_dle_byte(t, byte);
         return;
     }
+    if (is_tdv(t) && t->sw.extended && (byte >= 0x80u))
+    {
+        /* State B drops bit 7 and takes the 7-bit byte (spec/tdv2200/host-sequences.json
+           B-high-*: C1 shows A, A0 a space, DB is [, 9B is ESC: 9B 43 42 is ESC C B; 80, 81,
+           8E, FF show nothing, as 00, 01, 0E, 7F). */
+        byte &= 0x7Fu;
+    }
     if (t->next_is_char)
     {
         t->next_is_char = false; /* set by ESC A to ESC L (tdv2200.c) */

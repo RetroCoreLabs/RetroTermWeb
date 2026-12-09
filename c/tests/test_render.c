@@ -594,9 +594,9 @@ static void test_missing(void)
 {
     Picture p;
 
-    open_picture(&p, RT_MODEL_TDV2200);
-    show(&p, "\xe2\x82\xac"); /* the euro */
-    ART(0, 0, k_box, FG, BG);
+    /* The VT100, which reads UTF-8; the TDV 2200 drops bit 7 of a byte, as the real one does. */
+    open_picture(&p, RT_MODEL_VT100);
+    show(&p, "\xe2\x82\xac"); /* the euro; no VT100 glyph for it */
     CHECK_INT(p.painter.missing, 1);
     close_fixture(&p.f);
 }
