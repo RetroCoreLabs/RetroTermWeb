@@ -50,6 +50,7 @@ typedef enum
     MENU_PAGE_OWN,      /**< a line to type own colours on: "#RRGGBB #RRGGBB" */
     MENU_PAGE_VIDEO,    /**< the video modes of a board (video_modes); Return picks one */
     MENU_PAGE_MONITOR,  /**< what the monitor says of itself (monitor), for reading only */
+    MENU_PAGE_HARDWARE, /**< the hardware of a board (hardware), for reading only */
     MENU_PAGE_LINE,     /**< the serial lines of a board (line_names), speed and frame */
     MENU_PAGE_USB,      /**< the USB devices of a board (usb_lines), for reading only */
     MENU_PAGE_LOG,      /**< the last log lines of a board (log_lines), for reading only */
@@ -105,6 +106,9 @@ typedef struct
     const char *const *monitor; /**< lines about the monitor (the board's EDID report), set by
                                      the program; NULL: no Monitor row */
     int monitor_count;          /**< how many */
+    const char *const *hardware; /**< lines about the hardware of a board (chip, memory, PSRAM),
+                                      set by the program; NULL: no Hardware row */
+    int hardware_count;          /**< how many */
     const char *const *usb_lines; /**< lines about the USB devices of a board; NULL: no row */
     int usb_count;                /**< how many */
     const char *const *log_lines; /**< the last log lines of a board; NULL: no row */

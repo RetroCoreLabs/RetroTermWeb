@@ -18,7 +18,7 @@
 #define BOX_WIDTH   76 /* columns of the box with its frame, when the window is wide enough */
 #define TEXT_MAX    160u
 #define PAGE_STEP   10 /* items moved by Page Up and Page Down */
-#define MAIN_MAX    16 /* rows of the first page, at most */
+#define MAIN_MAX    (ITEM_QUIT + 1) /* rows of the first page, at most: every item */
 #define FORM_MAX    12 /* rows of a form page, at most */
 #define PICK_EXTRA  2 /* the first items of the key pick page: the key at first, and none */
 #define ESC_TEXT    "\x1b"
@@ -74,6 +74,7 @@ enum
     ITEM_STATS,
     ITEM_VIDEO,      /* video mode of a board (is_board); also Win+Left and Win+Right */
     ITEM_MONITOR,    /* what the monitor says of itself (EDID), when the program gives it */
+    ITEM_HARDWARE,   /* the board's chip, memory and PSRAM, when the program gives them */
     ITEM_USB,        /* the USB devices, when the program gives them */
     ITEM_LOG,        /* the last log lines, when the program gives them */
     ITEM_TEST_GRID,  /* test pictures of the screen, RP2350pc only (has_tests) */
@@ -176,6 +177,7 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
         const bool board_only = ((item == ITEM_HOSTS) && lines) ||
                                 ((item == ITEM_LINE) && !lines) || ((item == ITEM_VIDEO) && (menu->video_modes == NULL)) ||
                                 ((item == ITEM_MONITOR) && (menu->monitor == NULL)) ||
+                                ((item == ITEM_HARDWARE) && (menu->hardware == NULL)) ||
                                 ((item == ITEM_USB) && (menu->usb_lines == NULL)) ||
                                 ((item == ITEM_LOG) && (menu->log_lines == NULL));
 
@@ -336,6 +338,8 @@ static int item_count(const Menu *menu)
         return (menu->video_modes != NULL) ? menu->video_count : 0;
     case MENU_PAGE_MONITOR:
         return (menu->monitor != NULL) ? menu->monitor_count : 0;
+    case MENU_PAGE_HARDWARE:
+        return (menu->hardware != NULL) ? menu->hardware_count : 0;
     case MENU_PAGE_USB:
         return (menu->usb_lines != NULL) ? menu->usb_count : 0;
     case MENU_PAGE_LOG:
@@ -457,6 +461,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_MONITOR:
         (void)snprintf(text, cap, "Monitor info (EDID) ...");
+        break;
+    case ITEM_HARDWARE:
+        (void)snprintf(text, cap, "Hardware ...");
         break;
     case ITEM_USB:
         (void)snprintf(text, cap, "USB devices ...");
@@ -642,6 +649,9 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
         break;
     case MENU_PAGE_MONITOR:
         (void)snprintf(text, cap, "%s", menu->monitor[item]);
+        break;
+    case MENU_PAGE_HARDWARE:
+        (void)snprintf(text, cap, "%s", menu->hardware[item]);
         break;
     case MENU_PAGE_USB:
         (void)snprintf(text, cap, "%s", menu->usb_lines[item]);
@@ -845,6 +855,9 @@ static MenuAction take_main(Menu *menu)
     }
     case ITEM_MONITOR:
         go(menu, MENU_PAGE_MONITOR, 0);
+        return MENU_NONE;
+    case ITEM_HARDWARE:
+        go(menu, MENU_PAGE_HARDWARE, 0);
         return MENU_NONE;
     case ITEM_USB:
         go(menu, MENU_PAGE_USB, 0);
@@ -1290,6 +1303,7 @@ static MenuAction take(Menu *menu)
     case MENU_PAGE_OWN:
         return take_own(menu);
     case MENU_PAGE_MONITOR:
+    case MENU_PAGE_HARDWARE:
     case MENU_PAGE_USB:
     case MENU_PAGE_LOG:
         return MENU_NONE; /* for reading only; Esc goes back */
@@ -1336,6 +1350,7 @@ static MenuAction back(Menu *menu)
                                                         [MENU_PAGE_OWN] = 0,
                                                         [MENU_PAGE_VIDEO] = ITEM_VIDEO,
                                                         [MENU_PAGE_MONITOR] = ITEM_MONITOR,
+                                                        [MENU_PAGE_HARDWARE] = ITEM_HARDWARE,
                                                         [MENU_PAGE_LINE] = ITEM_LINE,
                                                         [MENU_PAGE_USB] = ITEM_USB,
                                                         [MENU_PAGE_LOG] = ITEM_LOG,
