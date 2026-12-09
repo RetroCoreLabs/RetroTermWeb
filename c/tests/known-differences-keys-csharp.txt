@@ -4,3 +4,6 @@ key:G47  PC Delete (46) no longer presses STRYK: the real DEL sends 7F (Ronny, 6
 key:E14  PC Delete (46) presses DEL: keys_table.c
 vk:46    PC Delete is E14 DEL, not G47 STRYK
 seq:G9   MERK sends 0E with the mode off, measured on the 2200/9 S firmware 2026-12-06
+label:B0:no  Norwegian B0 is < plain and > shifted, measured: spec/tdv2200/keys.json B0 (ROM 965313 and firmware, 3C / 3E); the C# has them swapped
+seq:F53  F3 sends 1B with the mode off, not 18: measured, spec/tdv2200/keys.json F53 (state A)
+seq:E53  F7 sends 3D (=) with the mode off, not 30: measured, spec/tdv2200/keys.json E53 (state A)

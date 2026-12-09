@@ -147,6 +147,14 @@ static void answer_seq(const Words *w, char *line)
                                   .app_keypad = (bits & 4u) != 0u,
                                   .language = RT_LANG_NORWEGIAN};
 
+        /* With CTRL the answer belongs to spec/tdv2200/keys.json, measured on the real firmware
+           and checked by test_tdv_spec.c; the C# answer was not measured, so it is not
+           compared: its word is written back unchanged. */
+        if ((bits & 2u) != 0u)
+        {
+            append(line, " %s", w->word[2u + bits]);
+            continue;
+        }
         /* An RT_KEYS_E_ value is "the key sends no fixed code here", as null in the C# code. */
         append_hex(line, out, rt_keys_tdv_code(key, bits & 3u, &modes, out, sizeof out));
     }

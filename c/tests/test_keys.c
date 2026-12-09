@@ -17,16 +17,25 @@
 
 #define ROWS(table) ((int)(sizeof(table) / sizeof((table)[0])))
 
-/* Answers that differ from TypeScript. */
-/* 96: the pad in Function mode (KeyboardMapper.cs gives the PC pad its text); 218: Shift and Ctrl
-   with Extended Control Mode off, where TypeScript sends the extended code and the real 2200/9 S
-   the plain code or nothing (want_tdv_host); 22: PC Delete is DEL (7F), STRYK in TypeScript; 12:
-   with the mode off a key without a plain code sends nothing and G9 MERK 0E, where TypeScript
-   sends the extended code (measured 2026-12-06). */
-#define DIFFER_TDV   (96 + 218 + 22 + 12)
+/*
+ * Answers that differ from TypeScript, each counted (counted on 9 December 2026). With CTRL the
+ * answers are not compared at all: they belong to spec/tdv2200/keys.json (want_spec_control).
+ *
+ * DIFFER_TDV, PC keys with Extended Control Mode off (modes 0 and 2) or on:
+ *   96  the PC pad in Function mode: KeyboardMapper.cs gives the PC pad its text;
+ *   30  SHIFT with the mode off: TypeScript sends the extended code, the 2200/9 S the plain code
+ *       or nothing (want_tdv_host, measured 6 December 2026);
+ *   16  PC Delete is DEL (7F); STRYK in TypeScript;
+ *   10  with the mode off, F3 sends 1B and F7 3D (keys.json), G9 MERK 0E, and F4, End and
+ *       PrtSc nothing, as they have no plain code; TypeScript sends other codes.
+ * DIFFER_GRID, TDV keys with the mode off, without CTRL: G9 MERK 0E, F3 1B, F7 3D (want_grid).
+ * DIFFER_PRESS, the virtual keyboard: D54 sends 20 (TypeScript its label), and a character
+ *   without a 7-bit code is one byte.
+ */
+#define DIFFER_TDV   (96 + 30 + 16 + 10)
 #define DIFFER_VT    0
-#define DIFFER_GRID  8 /* G9 MERK sends 0E with the mode off (want_grid); TypeScript nothing */
-#define DIFFER_PRESS 136 /* D54, and a character without a 7-bit code is one byte */
+#define DIFFER_GRID  (4 + 4 + 4)
+#define DIFFER_PRESS 76
 
 static int g_checks;
 static int g_failures;
@@ -47,6 +56,21 @@ static Want want_code(const char *code)
 static Want want_error(int error)
 {
     const Want want = {NULL, error};
+    return want;
+}
+
+/*
+ * CTRL belongs to spec/tdv2200/keys.json. What the TDV 2200 sends with CTRL was measured on the
+ * real firmware, and test_tdv_spec.c checks every one of those cases by id. The TypeScript (and
+ * C#) answers for CTRL were never measured and are wrong in many places (CTRL+1 sends 00, not 31;
+ * CTRL with F1 sends nothing), so with CTRL this test asks only that the library answers with a
+ * code or with "nothing", and does not compare that answer with TypeScript.
+ */
+#define WANT_SPEC_CONTROL 1
+
+static Want want_spec_control(void)
+{
+    const Want want = {NULL, WANT_SPEC_CONTROL};
     return want;
 }
 
@@ -77,6 +101,11 @@ static bool check_answer(int length, const uint8_t *out, Want want, const char *
     const bool is_code = (length > 0) && (length <= RT_KEYS_MAX);
 
     to_hex(out, is_code ? length : 0, text);
+    if ((want.code == NULL) && (want.error == WANT_SPEC_CONTROL))
+    {
+        check(is_code || (length == RT_KEYS_E_NOTHING), what, detail, a, b);
+        return true;
+    }
     if (want.code != NULL)
     {
         check(is_code && (strcmp(text, want.code) == 0), what, detail, a, b);
@@ -103,16 +132,29 @@ static const GridCase *grid_case(const char *grid)
 /* bits: 1 shift, 2 ctrl, 4 pad function, 8 extended. */
 static Want want_grid(const GridCase *row, int bits)
 {
-    const bool white = row->color == 0;
-
-    if ((strcmp(row->grid, "G9") == 0) && ((bits & 8) == 0))
+    /* Extended Control Mode off (state A), without CTRL: measured on the 2200/9 S firmware, not
+       as TypeScript (G9 on 6 December 2026; F3 and F7 in spec/tdv2200/keys.json). */
+    static const struct
     {
-        return want_code("0e"); /* MERK, mode off: measured on the 2200/9 S firmware 2026-12-06 */
-    }
+        const char *grid;
+        const char *code;
+    } k_measured[] = {{"G9", "0e"}, {"F53", "1b"}, {"E53", "3d"}};
+    const bool white = row->color == 0;
 
     if (((row->flags & 3) != 0) || (strcmp(row->grid, "G14") == 0))
     {
         return want_error(RT_KEYS_E_LOCAL);
+    }
+    if (((bits & 2) != 0) && !white && ((row->flags & 4) == 0)) /* not a push key (P1-P8) */
+    {
+        return want_spec_control();
+    }
+    for (int i = 0; (i < ROWS(k_measured)) && ((bits & 8) == 0); i++)
+    {
+        if (strcmp(row->grid, k_measured[i].grid) == 0)
+        {
+            return want_code(k_measured[i].code);
+        }
     }
     if (row->codes[bits] != NULL)
     {
@@ -497,10 +539,14 @@ static Want want_press(const PressCase *row, int bits, char byte[3])
     }
     const char *code = row->codes[bits];
 
-    if (strcmp(row->grid, "D54") == 0)
+    if ((bits & 2) != 0)
     {
-        return want_error(
-            RT_KEYS_E_NO_CODE); /* VirtualKeyboardPanel.axaml.cs; TS sends its label */
+        return want_spec_control();
+    }
+
+    if ((strcmp(row->grid, "D54") == 0) && ((bits & 2) == 0))
+    {
+        return want_code("20"); /* spec/tdv2200/keys.json; TS sends its label */
     }
     if ((code == NULL) && ((bits & 2) != 0) && (row->codes[bits & ~2] != NULL))
     {
@@ -686,9 +732,9 @@ static const HandCase s_hand[] =
     {"G10", 0, 'o', "02"}, {"G11", 0, 'o', "01"}, {"G12", 0, 'o', "03"}, {"G47", 0, 'o', "04"},
     {"G48", 0, 'o', "10"}, {"G49", 0, 'o', "19"}, {"G51", 0, 'o', "16"}, {"F47", 0, 'o', "09"},
     {"F48", 0, 'o', "11"}, {"F49", 0, 'o', "14"}, {"F51", 0, 'o', "1e"}, {"F52", 0, 'o', "1f"},
-    {"F53", 0, 'o', "18"}, {"E13", 0, 'o', "08"}, {"E14", 0, 'o', "7f"}, {"E47", 0, 'o', "1a"},
+    {"F53", 0, 'o', "1b"}, {"E13", 0, 'o', "08"}, {"E14", 0, 'o', "7f"}, {"E47", 0, 'o', "1a"},
     {"E48", 0, 'o', "12"}, {"E49", 0, 'o', "13"}, {"E51", 0, 'o', "303030"},
-    {"E52", 0, 'o', "3030"}, {"E53", 0, 'o', "30"}, {"E54", 0, 'o', "2b"},
+    {"E52", 0, 'o', "3030"}, {"E53", 0, 'o', "3d"}, {"E54", 0, 'o', "2b"},
     {"D99", 0, 'o', "07"}, {"D47", 0, 'o', "06"}, {"D48", 0, 'o', "15"}, {"D49", 0, 'o', "05"},
     {"C99", 0, 'o', "05"}, {"C47", 0, 'o', "0c"}, {"C49", 0, 'o', "17"}, {"A47", 0, 'o', "15"},
     {"A49", 0, 'o', "09"}, {"B54", 0, 'o', "0d"},
@@ -697,20 +743,20 @@ static const HandCase s_hand[] =
     {"D51", 0, 'p', "1b5b37355f"}, {"D53", 0, 'p', "1b5b37375f"}, {"A53", 0, 'p', "1b5b37385f"},
     {"C54", 0, 'p', "1b5b37395f"}, {"D54", 0, 'p', "1b5b38305f"}, {"B54", 0, 'p', "1b5b38315f"},
     {"D51", 0, 'e', "37"}, {"B54", 0, 'e', "0d"},
-    /* VirtualKeyboardPanel.axaml.cs, Norwegian; LOCK does not shift */
+    /* VirtualKeyboardPanel.axaml.cs, Norwegian; except LOCK, which shifts the typewriter keys:
+       spec/tdv2200/keys.json, the LOCK table of keyboard ROM 965313 and the firmware cases (E1
+       LOCK 21, C1 LOCK 41). VirtualKeyboardPanel.axaml.cs says LOCK does not shift: wrong. */
     {"C1", 0, 'e', "61"},            {"C1", RT_MOD_SHIFT, 'e', "41"},
     {"C1", RT_MOD_CTRL, 'e', "01"},  {"C1", RT_MOD_CAPS, 'e', "41"},
-    {"E1", RT_MOD_CAPS, 'e', "31"},  {"E1", RT_MOD_LOCK, 'e', "31"},
-    {"C1", RT_MOD_LOCK, 'e', "61"},  {"A5", RT_MOD_CTRL, 'e', "00"},
-    {"E1", RT_MOD_CTRL, 'e', "31"},  {"C11", 0, 'e', "7b"},
-    {"D51", RT_MOD_CTRL, 'e', "37"}, {"D51", RT_MOD_LOCK, 'p', "1b5b37355f"},
+    {"E1", RT_MOD_CAPS, 'e', "31"},  {"E1", RT_MOD_LOCK, 'e', "21"},
+    {"C1", RT_MOD_LOCK, 'e', "41"},  {"A5", RT_MOD_CTRL, 'e', "20"},
+    {"E1", RT_MOD_CTRL, 'e', "00"},  {"C11", 0, 'e', "7b"},
+    {"C11", RT_MOD_CTRL, 'e', "1b"}, {"D51", RT_MOD_LOCK, 'p', "1b5b37355f"},
     {"B54", RT_MOD_LOCK, 'p', "1b5b38315f"},
     {"C10", 0, 'e', "7c"},           {"D11", 0, 'e', "7d"},
-    {"C11", RT_MOD_SHIFT, 'e', "5b"}, {"D12", RT_MOD_CTRL, 'e', "5e"},
-    /* TDV2200KeyRegistry.cs, label of B0 */
-    {"B0", 0, 'e', "3e"},            {"B0", RT_MOD_SHIFT, 'e', "3c"},
-    /* With CTRL these send their codes; 2200/9 8 has them act in the terminal */
-    {"G51", RT_MOD_CTRL, 'e', "1b5b34325f"}, {"G54", RT_MOD_CTRL, 'e', "1b5b34385f"},
+    {"C11", RT_MOD_SHIFT, 'e', "5b"}, {"D12", RT_MOD_CTRL, 'e', "1e"},
+    /* B0: spec/tdv2200/keys.json (TDV2200KeyRegistry.cs has the two swapped) */
+    {"B0", 0, 'e', "3c"},            {"B0", RT_MOD_SHIFT, 'e', "3e"},
     /* LOCK is ignored for arrows, DEL, ESC, LF and CR, and for E13 */
     {"E13", RT_MOD_LOCK, 'e', "1b5b38365f"},
     {"C48", RT_MOD_LOCK, 'e', "1c"}, {"E14", RT_MOD_LOCK, 'e', "7f"},
@@ -789,8 +835,12 @@ static void test_errors(void)
     refuse("G1", 0u, false, RT_KEYS_E_PUSH);
     refuse("G1", RT_MOD_LOCK, false, RT_KEYS_E_PUSH);
     refuse("G53", RT_MOD_LOCK, false, RT_KEYS_E_LOCKED);
-    refuse("C11", RT_MOD_CTRL, false, RT_KEYS_E_NOTHING);
-    refuse("D54", 0u, false, RT_KEYS_E_NO_CODE);
+    /* spec/tdv2200/keys.json: CTRL with a key of the pad, and with FUNK and SLUTT, sends nothing
+       (the 2200/9 8 has FUNK and SLUTT act in the terminal; the 2200/9 S sends nothing) */
+    refuse("D51", RT_MOD_CTRL, false, RT_KEYS_E_NOTHING);
+    refuse("G51", RT_MOD_CTRL, false, RT_KEYS_E_NOTHING);
+    refuse("G54", RT_MOD_CTRL, false, RT_KEYS_E_NOTHING);
+    refuse("D54", RT_MOD_CTRL, false, RT_KEYS_E_NOTHING); /* keys.json: pad with CTRL */
     refuse("Z9", 0u, false, RT_KEYS_E_UNKNOWN);
     check((rt_keys_tdv_code(rt_keys_find_grid("G53"), 0u, &modes, out, 4u) == RT_KEYS_E_SPACE) &&
               (out[0] == 0xAAu),
@@ -836,7 +886,7 @@ static void test_keyboard_state(void)
     check(rt_vkeyboard_is_on(&keyboard, vkey_index("C0")) &&
               !rt_vkeyboard_is_on(&keyboard, vkey_index("E0")),
           "state", "lit", 0, 0);
-    check((click(&keyboard, "E1", out) == 1) && (out[0] == '1'), "state", "locked 1", out[0], 0);
+    check((click(&keyboard, "E1", out) == 1) && (out[0] == '!'), "state", "locked !", out[0], 0);
     keyboard.held = vkey_index("C1") + 1;
     check(rt_vkeyboard_is_on(&keyboard, vkey_index("C1")) &&
               !rt_vkeyboard_is_on(&keyboard, vkey_index("C2")),

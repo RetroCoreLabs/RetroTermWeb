@@ -522,8 +522,10 @@ function initializeLabels(): void {
   // B-row labels
   regLabelAll('B99', 'SHIFT', null, null);
 
-  // B0 - national variants
-  const b0: [string, string, string][] = [['no','>','<'],['dk','>','<'],['sv','>','<'],['de','<','>'],['us','Z','z'],['fr','<','>'],['sds','>','<'],['fao','Z','z'],['en','Z','z'],['ch','<','>'],['fi','>','<'],['is','>','<']];
+  // B0 - national variants. Norwegian is '<' plain and '>' shifted: measured, spec/tdv2200/keys.json
+  // B0 (keyboard ROM 965313 and the firmware: plain 3C, SHIFT 3E). The other layouts are not
+  // measured and stay as they were.
+  const b0: [string, string, string][] = [['no','<','>'],['dk','>','<'],['sv','>','<'],['de','<','>'],['us','Z','z'],['fr','<','>'],['sds','>','<'],['fao','Z','z'],['en','Z','z'],['ch','<','>'],['fi','>','<'],['is','>','<']];
   for (const [l,p,s] of b0) regLabel('B0', l, p, s, null);
 
   // B1 - national variants

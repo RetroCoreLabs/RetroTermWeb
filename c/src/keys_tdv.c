@@ -69,23 +69,29 @@ int rt_keys_push_number(int key, unsigned mods)
 /* The code of a function key; NULL when it has none. */
 static const char *function_code(const RtKeyDef *def, unsigned mods, const RtKeyModes *modes)
 {
-    if (!modes->extended)
-    {
-        return ((def->simple != NULL) || ((def->info.flags & RT_KEY_FIXED) == 0u))
-                   ? def->simple
-                   : def->ext_normal;
-    }
-    if (modes->app_keypad && (def->pad_function != NULL))
+    const bool ctrl = (mods & RT_MOD_CTRL) != 0u;
+    const bool fixed = (def->info.flags & RT_KEY_FIXED) != 0u;
+
+    /* The application keypad sends the same code with or without SHIFT and CTRL. Not in the
+       spec (it measured states A and B only); kept as it was. */
+    if (modes->extended && modes->app_keypad && (def->pad_function != NULL))
     {
         return def->pad_function;
     }
-    if ((def->info.flags & RT_KEY_FIXED) != 0u)
+    /* CTRL with a key that is not FIXED: its CTRL code in the extended mode (F2, F3), else
+       nothing, with SHIFT or not. Measured, spec/tdv2200/keys.json: F1 to F8, FUNK, SKRIV,
+       HJELP and SLUTT send nothing with CTRL in state A, and in state B all but F2 and F3. */
+    if (ctrl && !fixed)
+    {
+        return modes->extended ? def->ext_ctrl : NULL;
+    }
+    if (!modes->extended)
+    {
+        return ((def->simple != NULL) || !fixed) ? def->simple : def->ext_normal;
+    }
+    if (fixed)
     {
         return def->ext_normal;
-    }
-    if (((mods & RT_MOD_CTRL) != 0u) && (def->ext_ctrl != NULL))
-    {
-        return def->ext_ctrl;
     }
     if (((mods & RT_MOD_SHIFT) != 0u) && (def->ext_shift != NULL))
     {
@@ -159,16 +165,15 @@ static bool is_small(uint32_t c)
     return ((c >= 'a') && (c <= 'z')) || ((c >= 0xE0u) && (c <= 0xFEu) && (c != 0xF7u));
 }
 
-static bool is_letter(uint32_t c)
-{
-    return is_capital(c) || is_small(c) || (c == 0xDFu) || (c == 0xFFu);
-}
-
 /* The character a typewriter key or a key of the numeric pad gives; 0 for none. */
 static uint32_t typed_char(int key, unsigned mods, RtLanguage language)
 {
     const bool is_pad = (g_rt_key_defs[key].info.flags & RT_KEY_PAD) != 0u;
-    const bool shift = (mods & RT_MOD_SHIFT) != 0u;
+    /* LOCK is a shift lock for the typewriter keys: in the 4580 keyboard ROM 965313 the LOCK
+       table (700h, as spec/tdv2200/keys.json "rom" gives it) holds the same code as the shifted
+       one for every key that has both (78 keys; the 45 that differ are function keys, which
+       rt_keys_tdv_code handles). */
+    const bool shift = (mods & (RT_MOD_SHIFT | RT_MOD_LOCK)) != 0u;
     const bool capital = shift != ((mods & RT_MOD_CAPS) != 0u);
     const char *text = g_rt_key_defs[key].text;
     RtKeyLabel label;
@@ -195,6 +200,61 @@ static uint32_t typed_char(int key, unsigned mods, RtLanguage language)
     return typed;
 }
 
+/* The one byte a character is sent as by a TDV (its national 7-bit code where it has one); -1 for
+   none or more than one byte. */
+static int sent_byte(uint32_t typed, RtLanguage language)
+{
+    uint8_t byte[4];
+
+    return ((typed != 0u) &&
+            (rt_keys_char(typed, 0u, language, RT_ENCODING_8BIT, byte, sizeof byte) == 1))
+               ? byte[0]
+               : -1;
+}
+
+/* CTRL with a typewriter key. Measured on the TDV 2200/9 S (spec/tdv2200/keys.json, the firmware
+ * cases of every typewriter key in states A and B; the ROM's control table is not what reaches
+ * the host):
+ *  - SHIFT, LOCK and CAPS change nothing: CTRL+SHIFT sends what CTRL sends, on every key;
+ *  - a key of the numeric pad sends nothing (the keyboard sends nothing for it);
+ *  - the space bar sends 20;
+ *  - else the code of the plain character, or of the shifted one when the plain code is below
+ *    40h, ANDed with 1Fh; 00 when that code is still below 40h. So A gives 01, AE (5B) 1B, ^ 1E,
+ *    @ 00, - 1F (shifted _ 5F), and the digits , . ' + < give 00.
+ * The rule is read off the measured values, not from a manual; it gives all of them. A character
+ * above 7Fh (a letter of another language) sends nothing, as before. */
+static int control_press(int key, RtLanguage language, uint8_t *out, size_t cap)
+{
+    if ((g_rt_key_defs[key].info.flags & RT_KEY_PAD) != 0u)
+    {
+        return RT_KEYS_E_NOTHING; /* keys.json: CTRL with a key of the numeric pad, nothing */
+    }
+    int code = sent_byte(typed_char(key, 0u, language), language);
+
+    if (g_rt_key_defs[key].info.host == RT_HOST_SPACE)
+    {
+        code = 0x20;
+    }
+    else
+    {
+        if ((code >= 0) && (code < 0x40))
+        {
+            code = sent_byte(typed_char(key, RT_MOD_SHIFT, language), language);
+        }
+        if ((code < 0) || (code > 0x7F))
+        {
+            return RT_KEYS_E_NOTHING;
+        }
+        code = (code >= 0x40) ? (code & 0x1F) : 0x00;
+    }
+    if (cap < 1u)
+    {
+        return RT_KEYS_E_SPACE;
+    }
+    out[0] = (uint8_t)code;
+    return 1;
+}
+
 int rt_keys_tdv_press(int key, unsigned mods, const RtKeyModes *modes, uint8_t *out, size_t cap)
 {
     const int length = rt_keys_tdv_code(key, mods, modes, out, cap);
@@ -213,14 +273,11 @@ int rt_keys_tdv_press(int key, unsigned mods, const RtKeyModes *modes, uint8_t *
     {
         return RT_KEYS_E_NO_CODE;
     }
-    if (((mods & RT_MOD_CTRL) != 0u) && is_letter(typed) && (typed >= 0x80u))
+    if ((mods & RT_MOD_CTRL) != 0u)
     {
-        return RT_KEYS_E_NOTHING;
+        return control_press(key, modes->language, out, cap);
     }
-    /* CTRL makes a control code of A to Z and of the space bar only. */
-    const bool control = is_letter(typed) || (g_rt_key_defs[key].info.host == RT_HOST_SPACE);
-
-    return rt_keys_char(typed, control ? mods : 0u, modes->language, RT_ENCODING_8BIT, out, cap);
+    return rt_keys_char(typed, 0u, modes->language, RT_ENCODING_8BIT, out, cap);
 }
 
 /* ALT, or ALT and SHIFT, with a key of the host; the key is unknown when they select none. */

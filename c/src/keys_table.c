@@ -81,7 +81,7 @@ const RtKeyDef g_rt_key_defs[] =
     {{"F52", "F2", 'F', 52, RT_KEY_ORANGE, 0, 113},
      "\033[52_", "\033[53_", "\033[54_", "\037", NULL, NULL},
     {{"F53", "F3", 'F', 53, RT_KEY_ORANGE, 0, 114},
-     "\033[55_", "\033[56_", "\033[57_", "\030", NULL, NULL},
+     "\033[55_", "\033[56_", "\033[57_", "\033", NULL, NULL}, /* keys.json: 1B */
     {{"F54", "F4", 'F', 54, RT_KEY_ORANGE, 0, 115},
      "\033[58_", "\033[59_", NULL, NULL, NULL, NULL},
     {{"E0", "CAPS", 'E', 0, RT_KEY_WHITE, RT_KEY_LOCK, 20},
@@ -126,7 +126,7 @@ const RtKeyDef g_rt_key_defs[] =
     {{"E52", "F6", 'E', 52, RT_KEY_ORANGE, 0, 117},
      "\033[62_", "\033[63_", NULL, "00", NULL, NULL},
     {{"E53", "F7", 'E', 53, RT_KEY_ORANGE, 0, 118},
-     "\033[64_", "\033[65_", NULL, "0", NULL, NULL},
+     "\033[64_", "\033[65_", NULL, "=", NULL, NULL}, /* keys.json: 3D */
     {{"E54", "F8", 'E', 54, RT_KEY_ORANGE, 0, 119},
      "\033[66_", "\033[67_", NULL, "+", NULL, NULL},
     {{"D99", "INNS", 'D', 99, RT_KEY_ORANGE, 0, 45},
@@ -172,7 +172,7 @@ const RtKeyDef g_rt_key_defs[] =
     {{"D53", "KP9", 'D', 53, RT_KEY_WHITE, RT_KEY_PAD, 105},
      NULL, NULL, NULL, NULL, "\033[77_", NULL},
     {{"D54", "KPSPACE", 'D', 54, RT_KEY_WHITE, RT_KEY_PAD, 0},
-     NULL, NULL, NULL, NULL, "\033[80_", ""},
+     NULL, NULL, NULL, NULL, "\033[80_", " "}, /* keys.json: 20, CTRL nothing */
     {{"C99", "MODE", 'C', 99, RT_KEY_ORANGE, 0, 0},
      "\033[84_", "\033[85_", NULL, "\005", NULL, NULL},
     {{"C0", "LOCK", 'C', 0, RT_KEY_WHITE, RT_KEY_LOCK, 20},
