@@ -27,13 +27,12 @@
  *       or nothing (want_tdv_host, measured 6 December 2026), and with the mode off End, PrtSc,
  *       F9, F11 and F12 send nothing, as their keys have no plain code. Listed on 9 December
  *       2026 by PC key: Tab, PageUp, PageDown, End, PrtSc, Insert, F9-F12. Both sides use
- *       the PC map of spec/tdv2200/pc-keymap.json (c/tools/gen-pc-keymap.mjs);
- *   16  the Windows key: FUNK in C (the board), nothing on the web (vk_grid).
+ *       the PC map of spec/tdv2200/pc-keymap.json (c/tools/gen-pc-keymap.mjs).
  * DIFFER_GRID, TDV keys with the mode off, without CTRL: G9 MERK 0E, F3 1B, F7 3D (want_grid).
  * DIFFER_PRESS, the virtual keyboard: D54 sends 20 (TypeScript its label), and a character
  *   without a 7-bit code is one byte.
  */
-#define DIFFER_TDV   (96 + 30 + 16)
+#define DIFFER_TDV   (96 + 30)
 #define DIFFER_VT    0
 #define DIFFER_GRID  (4 + 4 + 4)
 #define DIFFER_PRESS 76
@@ -248,11 +247,9 @@ static const char *universal_control(int vk, int mods)
 
 /* The TDV key of a PC key: that of TypeScript, except PC Delete, which is DEL here and STRYK
    there (keys_table.c, Ronny, 6 December 2026). */
-/* The web leaves the Windows key (VK 91) to the operating system; the C library gives it FUNK
-   (G51), as the board needs: windowsKeyRule of spec/tdv2200/pc-keymap.json, Ronny 2026-12-09. */
 static const char *vk_grid(int vk)
 {
-    return (vk == 91) ? "G51" : s_vk_grid[vk];
+    return s_vk_grid[vk];
 }
 
 /* TDV2200KeyboardMapper.MapKey. */

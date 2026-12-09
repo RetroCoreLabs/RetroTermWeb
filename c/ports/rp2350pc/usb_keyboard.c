@@ -249,6 +249,9 @@ void tuh_hid_report_received_cb(uint8_t address, uint8_t instance, const uint8_t
 
 void usb_keyboard_start(UsbKeyboardHandler handler, void *context)
 {
+    /* The board has no operating system under it: the Windows key is FUNK (windowsKeyRule of
+       spec/tdv2200/pc-keymap.json, Ronny 2026-12-09). */
+    rt_keys_set_windows_key(true);
     s_handler = handler;
     s_context = context;
     memset(s_keyboards, 0, sizeof s_keyboards);

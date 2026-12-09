@@ -31,7 +31,9 @@ Besides the table, Alt+1 to Alt+8 and Alt+F1 to Alt+F8 press the PUSH keys P1 to
 - **F12 (2026-12-09):** the map gives F12 to SLUTT (G54). ndtermx and the board keep F12 for
   their own menu, so there F12 opens the menu; SLUTT is still on End and on Alt+X. The table
   keeps the row, for programs with no menu of their own.
-- **Windows key (2026-12-09):** Owner's decision 2026-12-09: LWin = FUNK (G51) is for terminals with no operating system under them only: the nd-120 FPGA terminal and ndterm on the RP2350 PC. A program that runs under Windows, macOS or Linux (RetroCore, RetroTerm) does not use the Windows key and leaves it to the operating system. RetroTerm sends FUNK on Alt+U (the nd-120 Alt key); RetroCore's 4580 model has no Alt keys yet (Tdv4580Keyboard), so it has no PC key for FUNK. The web table leaves the row out.
+- **Windows key (2026-12-09):** Owner's decision 2026-12-09: LWin = FUNK (G51) is for terminals with no operating system under them only: the nd-120 FPGA terminal and ndterm on the RP2350 PC. A program that runs under Windows, macOS or Linux (RetroCore, RetroTerm) does not use the Windows key and leaves it to the operating system. RetroTerm sends FUNK on Alt+U (the nd-120 Alt key); RetroCore's 4580 model has no Alt keys yet (Tdv4580Keyboard), so it has no PC key for FUNK. The web table leaves the row out; in the
+  C library the row works only after `rt_keys_set_windows_key(true)`, which the board calls
+  (`c/ports/rp2350pc/usb_keyboard.c`) and ndtermx does not.
 
 ## Plain keys
 

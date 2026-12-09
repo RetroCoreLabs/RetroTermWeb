@@ -255,6 +255,16 @@ int rt_keys_find_name(const char *name);
 int rt_keys_find_host(int host);
 
 /**
+ * @brief Let the Windows key (RT_HOST_LWIN) press FUNK, or leave it to the operating system.
+ *
+ * windowsKeyRule of spec/tdv2200/pc-keymap.json (Ronny, 2026-12-09): FUNK on the Windows key
+ * only on a terminal with no operating system under it, the RP2350pc board. Off at start, so
+ * ndtermx under Windows or Linux leaves the key alone; the board's keyboard code turns it on.
+ * @param on true: the Windows key presses FUNK (G51).
+ */
+void rt_keys_set_windows_key(bool on);
+
+/**
  * @brief Find the key that ALT and a key of the host stand for, as in the C# emulator.
  * @param host  RT_HOST_ code.
  * @param shift SHIFT is held.

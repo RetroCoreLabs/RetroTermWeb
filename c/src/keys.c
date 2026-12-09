@@ -178,8 +178,20 @@ int rt_keys_find_name(const char *name)
     return RT_KEYS_E_UNKNOWN;
 }
 
+/* Whether the Windows key presses FUNK: rt_keys_set_windows_key. */
+static bool s_windows_key;
+
+void rt_keys_set_windows_key(bool on)
+{
+    s_windows_key = on;
+}
+
 int rt_keys_find_host(int host)
 {
+    if ((host == RT_HOST_LWIN) && !s_windows_key)
+    {
+        return RT_KEYS_E_UNKNOWN; /* left to the operating system */
+    }
     if (host == RT_HOST_PAD_ENTER)
     {
         return rt_keys_find_grid("B54");

@@ -679,6 +679,9 @@ int main(void)
     FileCount files[3] = {{"keys.json", 0, 0, false},
                           {"host-sequences.json", 0, 0, false},
                           {"pc-keymap.json", 0, 0, false}};
+
+    /* The spec's map has the Windows key as FUNK, as on the board (windowsKeyRule). */
+    rt_keys_set_windows_key(true);
     int failed = 0;
 
     run_file(&files[0], run_keys);
