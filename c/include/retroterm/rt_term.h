@@ -45,9 +45,22 @@
 /** Terminal models. The number in the comment is the SINTRAN terminal type. */
 typedef enum
 {
-    RT_MODEL_TDV2200, /**< type 93, 80 x 25 */
-    RT_MODEL_VT100    /**< type 6, 80 x 24 */
+    RT_MODEL_TDV2200, /**< type 93, 80 x 25; the TDV 2200/9 S as measured (spec/tdv2200) */
+    RT_MODEL_VT100,   /**< type 6, 80 x 24 */
+    RT_MODEL_TDV2215  /**< SINTRAN type unknown, 80 x 25; the TDV 2200 plus the commands of the
+                           2215 manual that the 2200/9 S firmware does not have: the rectangle
+                           commands, CSI SP @ / SP A, CSI d f r E F G and the CSI c answer */
 } RtModel;
+
+/**
+ * @brief Whether a model is one of the Tandberg TDV terminals (2200 or 2215).
+ * @param model the terminal model
+ * @return true for RT_MODEL_TDV2200 and RT_MODEL_TDV2215
+ */
+static inline bool rt_model_is_tdv(RtModel model)
+{
+    return (model == RT_MODEL_TDV2200) || (model == RT_MODEL_TDV2215);
+}
 
 /** Cell attribute bits; the values are those of CharacterAttributes in TS. */
 enum

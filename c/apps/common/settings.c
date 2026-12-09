@@ -76,12 +76,30 @@ static char *trim(char *text)
     return text;
 }
 
+/* The word a model is written as in the settings file, the reverse of model_of. */
+static const char *model_name(RtModel model)
+{
+    if (model == RT_MODEL_VT100)
+    {
+        return "vt100";
+    }
+    return (model == RT_MODEL_TDV2215) ? "tdv2215" : "tdv2200";
+}
+
 static bool model_of(const char *value, RtModel *model)
 {
-    const bool vt100 = (strcasecmp(value, "vt100") == 0);
-
-    *model = vt100 ? RT_MODEL_VT100 : RT_MODEL_TDV2200;
-    return vt100 || (strcasecmp(value, "tdv2200") == 0);
+    if (strcasecmp(value, "vt100") == 0)
+    {
+        *model = RT_MODEL_VT100;
+        return true;
+    }
+    if (strcasecmp(value, "tdv2215") == 0)
+    {
+        *model = RT_MODEL_TDV2215;
+        return true;
+    }
+    *model = RT_MODEL_TDV2200;
+    return strcasecmp(value, "tdv2200") == 0;
 }
 
 static bool language_of(const char *value, RtLanguage *language)
@@ -288,7 +306,7 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
     buffer[0] = '\0';
     ok = ok && add_text(buffer, cap, &used, "# Settings of the terminal; written by its F12 menu.\n");
     ok = ok && add_text(buffer, cap, &used, "model = %s\n",
-                        (settings->model == RT_MODEL_VT100) ? "vt100" : "tdv2200");
+                        model_name(settings->model));
     ok = ok && add_text(buffer, cap, &used, "language = %s\n",
                         rt_keys_language_code(settings->language));
     ok = ok && add_text(buffer, cap, &used, "font = %s\n", settings->font);
@@ -313,7 +331,7 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
         const SettingsHost *host = &settings->hosts[i];
 
         ok = add_text(buffer, cap, &used, "host = %s | %s | %s | %s\n", host->name,
-                      host->address, (host->model == RT_MODEL_VT100) ? "vt100" : "tdv2200",
+                      host->address, model_name(host->model),
                       rt_keys_language_code(host->language));
     }
     for (int i = 0; ok && (i < RT_KEYMAP_SLOTS); i++)

@@ -156,7 +156,7 @@ int rt_last_col(const RtTerm *t, int row)
     {
         return t->cols - 1;
     }
-    return (t->model == RT_MODEL_TDV2200) ? 38 : (t->cols / 2) - 1;
+    return rt_model_is_tdv(t->model) ? 38 : (t->cols / 2) - 1;
 }
 
 void rt_move_to(RtTerm *t, int row, int col)
@@ -198,7 +198,7 @@ void rt_tab_forward(RtTerm *t)
    in column 3; B-tab-at-col-20: HT from column 20 goes to 21). */
 void rt_default_tabs(RtTerm *t)
 {
-    const int every = (t->model == RT_MODEL_TDV2200) ? 1 : 8;
+    const int every = rt_model_is_tdv(t->model) ? 1 : 8;
 
     for (int col = 0; col < RT_MAX_COLS; col++)
     {
@@ -368,7 +368,7 @@ void rt_term_reset(RtTerm *term)
         return;
     }
 
-    t->rows = (t->model == RT_MODEL_TDV2200) ? 25 : 24;
+    t->rows = rt_model_is_tdv(t->model) ? 25 : 24;
     t->cols = 80;
     t->sw = t->initial;
     t->screen = 1;
@@ -398,7 +398,7 @@ void rt_term_reset(RtTerm *term)
     t->auto_repeat = true;
     t->smooth_scroll = false;
     memset(t->sets, 0, sizeof t->sets);
-    if (t->model == RT_MODEL_TDV2200)
+    if (rt_model_is_tdv(t->model))
     {
         t->sets[2] = 1; /* GraphicsI and GraphicsII, as TDV2200Emulator.ts */
         t->sets[3] = 2;
@@ -429,7 +429,7 @@ void rt_term_feed(RtTerm *term, const uint8_t *data, size_t length)
     {
         rt_parse(term, data[i]);
     }
-    if (term->fields_dirty && (term->model == RT_MODEL_TDV2200) && (term->sw.grm == RT_GRM_ATTR))
+    if (term->fields_dirty && rt_model_is_tdv(term->model) && (term->sw.grm == RT_GRM_ATTR))
     {
         rt_tdv_refresh_fields(term);
     }
@@ -518,7 +518,7 @@ RtLampState rt_term_lamp(const RtTerm *term, int lamp)
 
 void rt_term_clear_key(RtTerm *term)
 {
-    if ((term == NULL) || (term->model != RT_MODEL_TDV2200))
+    if ((term == NULL) || !rt_model_is_tdv(term->model))
     {
         return;
     }

@@ -679,6 +679,22 @@ static void tdv_cursor(RtTerm *t, uint8_t final)
     rt_move_to(t, row, col);
 }
 
+/*
+ * The CSI finals of the 2215 manual that the TDV 2200/9 S firmware does not act on (its CSI
+ * table, U93 3EDB, sends every final but @ A-D H J-M P R-U X Z g h i l m n to 28B5, which only
+ * clears the parameters; read from the firmware 09-DEC-2026). The 2215 list is the manual's;
+ * it is not yet checked against the 2215 firmware (U31, U32).
+ */
+static void tdv2215_sequence(RtTerm *t, uint8_t final)
+{
+    if (final == 'c')
+    {
+        rt_send(t, "\x1b[?220;0c"); /* TS and the C# emulator; not in the 2215 manual */
+        return;
+    }
+    rt_vt_csi(t, final);
+}
+
 static void plain_sequence(RtTerm *t, uint8_t final)
 {
     switch (final)
@@ -716,20 +732,34 @@ static void plain_sequence(RtTerm *t, uint8_t final)
         }
         rt_report_sequence(t, "CSI", final); /* 2215 8.7: ignored */
         break;
-    case 'c':
-        rt_send(t, "\x1b[?220;0c"); /* TS and the C# emulator; not in the 2215 manual */
+    case 'g':
+    case 'i':
+        rt_vt_csi(t, final);
         break;
     default:
-        rt_vt_csi(t, final);
+        if (t->model == RT_MODEL_TDV2215)
+        {
+            tdv2215_sequence(t, final);
+            break;
+        }
+        rt_report_sequence(t, "CSI", final); /* 2200/9 S firmware: dropped */
         break;
     }
 }
 
 void rt_tdv_csi(RtTerm *t, uint8_t final)
 {
+    const bool is_2215 = (t->model == RT_MODEL_TDV2215);
+
     if (t->p.marker != 0u)
     {
         marked_sequence(t, final);
+    }
+    else if ((t->p.inter_count > 0) && !is_2215)
+    {
+        /* 2200/9 S firmware: a byte 20h-2Fh marks the sequence bad and it is dropped (U93
+           284B-28BF) */
+        rt_report_sequence(t, "CSI", final);
     }
     else if ((t->p.inter_count == 1) && (t->p.inter[0] == ' ') &&
              ((final == '@') || (final == 'A')))
@@ -740,7 +770,7 @@ void rt_tdv_csi(RtTerm *t, uint8_t final)
     {
         rt_vt_csi(t, final);
     }
-    else if (!rt_tdv_edit(t, final) && !rt_tdv_rect(t, final))
+    else if (!rt_tdv_edit(t, final) && !(is_2215 && rt_tdv_rect(t, final)))
     {
         plain_sequence(t, final);
     }

@@ -29,7 +29,6 @@ tdv2200.vt.62-FGRGB  2215 8.7 and 7.9.3: SGR has no colour and each value counts
 tdv2200.vt.63-BGRGB  2215 8.7 and 7.9.3: SGR has no colour and each value counts alone, so the 5 or 2 inside is blink or low intensity; C# sets a colour
 tdv2200.vt.89-DSR  2215 8.7 and 7.9.3: DSR takes 6 only, every other value is ignored; C# answers 5 with CSI 0 n
 tdv2200.vt.97-FF  2215 8.4: FF moves the page up one line and leaves the cursor; C# does a line feed
-tdv2200.tdv.12-NDRREC  ND-1200 5.49: CSI n v takes one value and 1 asks for an answer, 9 when nothing was saved; C# is silent. Four values are not in the manual; C reads the first
 tdv2200.tdv.14-SS3  2215 8.5: after SS3 only 30 to 4F give a character, 50 to FF give no action; C# shows 58 from set 3
 tdv2200.tdv.20-DECLL0  ND-1200 5.40: CSI n;m q deletes n lines from line m of the work area, by default the first; C# deletes at the cursor line
 tdv2200.tdv.21-DECLL1  ND-1200 5.40: CSI n;m q deletes n lines from line m of the work area, by default the first; C# deletes at the cursor line
@@ -60,3 +59,17 @@ tdv2200.vt.100-OSC2  ESC ]: two bytes on the TDV 2200/9 S, no string (host-seque
 tdv2200.vt.101-OSC0ST  ESC ]: two bytes on the TDV 2200/9 S, no string (host-sequences.json B-esc-5D: ESC ] a shows a); the reference reads a title
 tdv2200.vt.12-IND  ESC D: on the TDV 2200/9 S it sets the upper bits of the next character (host-sequences.json B-esc-44), it does not move the cursor; the reference does IND
 tdv2200.vt.14-NEL  ESC E: on the TDV 2200/9 S it sets the upper bits of the next character (host-sequences.json B-esc-45), it does not move the cursor; the reference does NEL
+tdv2200.vt.9-HVP  the TDV 2200/9 S firmware drops CSI f (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.vt.74-DECSTBM  the TDV 2200/9 S firmware drops CSI r (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.vt.75-DECSTBM  the TDV 2200/9 S firmware drops CSI r (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.vt.76-DECSTBM  the TDV 2200/9 S firmware drops CSI r (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.vt.87-DA  the TDV 2200/9 S firmware drops CSI c (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.tdv.6-SPA  the TDV 2200/9 S firmware drops a CSI with a byte 20h-2Fh (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.tdv.10-NDSAR  the TDV 2200/9 S firmware drops CSI t (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.tdv.25-DA  the TDV 2200/9 S firmware drops CSI c (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.tdv.34-ISO646  the TDV 2200/9 S firmware drops CSI SP @ (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.tdv.35-ISO646  the TDV 2200/9 S firmware drops CSI SP @ (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.tdv.36-ISO646  the TDV 2200/9 S firmware drops CSI SP @ (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.tdv.37-ISO646  the TDV 2200/9 S firmware drops CSI SP @ (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.tdv.38-ISO646  the TDV 2200/9 S firmware drops CSI SP @ (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+spec.da  the TDV 2200/9 S firmware drops CSI c (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it

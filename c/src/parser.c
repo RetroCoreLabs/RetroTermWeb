@@ -30,7 +30,7 @@ static void clear_sequence(Parser *p)
 
 static bool is_tdv(const RtTerm *t)
 {
-    return t->model == RT_MODEL_TDV2200;
+    return rt_model_is_tdv(t->model);
 }
 
 static void execute(RtTerm *t, uint8_t byte)

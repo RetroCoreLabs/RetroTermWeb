@@ -28,8 +28,6 @@ tdv2200.vt.62-FGRGB  2215 8.7: no bold, italic, strike or colour; TS has them
 tdv2200.vt.63-BGRGB  2215 8.7: no bold, italic, strike or colour; TS has them
 tdv2200.vt.89-DSR  2215 8.7: DSR answers 6 only; TS answers 5
 tdv2200.vt.97-FF  2215 8.4: FF is roll up; TS does a line feed
-tdv2200.tdv.6-SPA  a sequence with an intermediate is not NDDLWA or NDILWA; TS moves lines
-tdv2200.tdv.12-NDRREC  ND-1200 5.49: the terminal answers; TS is silent
 tdv2200.tdv.14-SS3  2215 8.5: SS3 takes 30 to 4F only
 tdv2200.tdv.20-DECLL0  ND-1200 5.40: n;m q counts from the top of the work area; TS starts at the cursor line
 tdv2200.tdv.21-DECLL1  ND-1200 5.40: n;m q counts from the top of the work area; TS starts at the cursor line
@@ -45,11 +43,6 @@ line.tdv2200-4  2215 8.6: ESC # takes 5 and 6 only
 vt100.vt.19-ED3  xterm and the C# emulator: ED 3 drops the lines rolled off and leaves the screen; TS erases it
 vt100.vt.72-ALTBUF  the C# emulator: mode 1049 puts the cursor at home on the empty screen; TS leaves it
 tdv2200.vt.72-ALTBUF  the C# emulator: mode 1049 puts the cursor at home on the empty screen; TS leaves it
-tdv2200.tdv.34-ISO646  ND-1200 5.69: CSI n SP @ is SL, the columns move left; TS does nothing
-tdv2200.tdv.35-ISO646  ND-1200 5.69: CSI n SP @ is SL, the columns move left; TS does nothing
-tdv2200.tdv.36-ISO646  ND-1200 5.69: CSI n SP @ is SL, the columns move left; TS does nothing
-tdv2200.tdv.37-ISO646  ND-1200 5.69: CSI n SP @ is SL, the columns move left; TS does nothing
-tdv2200.tdv.38-ISO646  ND-1200 5.69: CSI n SP @ is SL, the columns move left; TS does nothing
 tdv2200.tdv.17-SCS-G0  ESC ( A: the TDV 2200/9 S ends ESC ( after two bytes and shows the next one (spec/tdv2200/host-sequences.json B-esc-28, ESC ( a shows a); the reference takes A as the set
 random.tdv2200.8  HT: every column is a tab stop on the TDV 2200/9 S, and HT does nothing with the Extended Control switch off (spec/tdv2200/host-sequences.json, tab); the reference stops every 8 columns
 random.tdv2200.14  HT: every column is a tab stop on the TDV 2200/9 S, and HT does nothing with the Extended Control switch off (spec/tdv2200/host-sequences.json, tab); the reference stops every 8 columns
@@ -68,3 +61,11 @@ tdv2200.vt.100-OSC2  ESC ]: two bytes on the TDV 2200/9 S, no string (host-seque
 tdv2200.vt.101-OSC0ST  ESC ]: two bytes on the TDV 2200/9 S, no string (host-sequences.json B-esc-5D: ESC ] a shows a); the reference reads a title
 tdv2200.vt.12-IND  ESC D: on the TDV 2200/9 S it sets the upper bits of the next character (host-sequences.json B-esc-44), it does not move the cursor; the reference does IND
 tdv2200.vt.14-NEL  ESC E: on the TDV 2200/9 S it sets the upper bits of the next character (host-sequences.json B-esc-45), it does not move the cursor; the reference does NEL
+tdv2200.vt.9-HVP  the TDV 2200/9 S firmware drops CSI f (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.vt.74-DECSTBM  the TDV 2200/9 S firmware drops CSI r (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.vt.75-DECSTBM  the TDV 2200/9 S firmware drops CSI r (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.vt.76-DECSTBM  the TDV 2200/9 S firmware drops CSI r (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.vt.87-DA  the TDV 2200/9 S firmware drops CSI c (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.tdv.10-NDSAR  the TDV 2200/9 S firmware drops CSI t (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.tdv.25-DA  the TDV 2200/9 S firmware drops CSI c (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+spec.da  the TDV 2200/9 S firmware drops CSI c (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
