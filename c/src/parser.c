@@ -408,15 +408,18 @@ static void escape_byte(RtTerm *t, uint8_t byte)
         clear_sequence(p);
         p->state = PS_CSI;
     }
-    else if (byte == ']')
+    else if ((byte == ']') && !is_tdv(t))
     {
-        start_string(t, byte, PS_OSC); /* neither terminal has it; the title is for the program */
+        start_string(t, byte, PS_OSC); /* the title, for the program */
     }
     else if (byte == 'P')
     {
         start_string(t, byte, PS_DCS);
     }
-    else if ((byte == '_') || (byte == '^') || (byte == 'X'))
+    /* The TDV 2200/9 S has only ESC ^ (the privacy message) of these: ESC ] a, ESC X a and
+       ESC _ a show the a (spec/tdv2200/host-sequences.json, state B), so for it they are ESC
+       sequences of two bytes (rt_tdv_escape). */
+    else if ((byte == '^') || (((byte == '_') || (byte == 'X')) && !is_tdv(t)))
     {
         start_string(t, byte, PS_STRING);
         if ((byte == '^') && is_tdv(t))
@@ -445,6 +448,14 @@ static void escape_byte(RtTerm *t, uint8_t byte)
 
 static void escape_inter_byte(RtTerm *t, uint8_t byte)
 {
+    /* The TDV: ESC with one byte of 20h to 2Fh is the whole sequence unless the next byte
+       completes it (rt_tdv_escape_takes); else that byte is one of its own. */
+    if (is_tdv(t) && (t->p.inter_count == 1) && !rt_tdv_escape_takes(t->p.inter[0], byte))
+    {
+        t->p.state = PS_GROUND;
+        rt_parse(t, byte);
+        return;
+    }
     if ((byte >= 0x20u) && (byte <= 0x2Fu))
     {
         add_intermediate(&t->p, byte);
@@ -623,6 +634,15 @@ void rt_parse(RtTerm *t, uint8_t byte)
     {
         rt_tdv_dle_byte(t, byte);
         return;
+    }
+    if (t->next_is_char)
+    {
+        t->next_is_char = false; /* set by ESC A to ESC L (tdv2200.c) */
+        if (byte < 0x20u)
+        {
+            rt_tdv_print(t, byte);
+            return;
+        }
     }
     if ((byte == 0x1Bu) && is_tdv(t) && (t->sw.grm == RT_GRM_ATTR) && t->so_active)
     {

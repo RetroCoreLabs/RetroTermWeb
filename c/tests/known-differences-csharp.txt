@@ -42,3 +42,21 @@ tdv2200.tdv.42-NDDWA  ND-1200 5.44: n or m without meaning is ignored; C takes 5
 spec.dsr  2215 8.7 and 7.9.3: DSR takes 6 only, every other value is ignored; C# answers 5 with CSI 0 n
 line.tdv2200-3  2215 8.6: ESC # takes 5 and 6, all other are ignored; C# makes a line of double height
 line.tdv2200-4  2215 8.6: ESC # takes 5 and 6, all other are ignored; C# makes a line of double height
+tdv2200.tdv.17-SCS-G0  ESC ( A: the TDV 2200/9 S ends ESC ( after two bytes and shows the next one (spec/tdv2200/host-sequences.json B-esc-28, ESC ( a shows a); the reference takes A as the set
+random.tdv2200.8  HT: every column is a tab stop on the TDV 2200/9 S, and HT does nothing with the Extended Control switch off (spec/tdv2200/host-sequences.json, tab); the reference stops every 8 columns
+random.tdv2200.14  HT: every column is a tab stop on the TDV 2200/9 S, and HT does nothing with the Extended Control switch off (spec/tdv2200/host-sequences.json, tab); the reference stops every 8 columns
+random.tdv2200.21  HT: every column is a tab stop on the TDV 2200/9 S, and HT does nothing with the Extended Control switch off (spec/tdv2200/host-sequences.json, tab); the reference stops every 8 columns
+random.tdv2200.23  HT: every column is a tab stop on the TDV 2200/9 S, and HT does nothing with the Extended Control switch off (spec/tdv2200/host-sequences.json, tab); the reference stops every 8 columns
+random.tdv2200.27  HT: every column is a tab stop on the TDV 2200/9 S, and HT does nothing with the Extended Control switch off (spec/tdv2200/host-sequences.json, tab); the reference stops every 8 columns
+random.tdv2200.44  HT: every column is a tab stop on the TDV 2200/9 S, and HT does nothing with the Extended Control switch off (spec/tdv2200/host-sequences.json, tab); the reference stops every 8 columns
+random.tdv2200.55  HT: every column is a tab stop on the TDV 2200/9 S, and HT does nothing with the Extended Control switch off (spec/tdv2200/host-sequences.json, tab); the reference stops every 8 columns
+random.tdv2200.59  HT: every column is a tab stop on the TDV 2200/9 S, and HT does nothing with the Extended Control switch off (spec/tdv2200/host-sequences.json, tab); the reference stops every 8 columns
+tdv2200.vt.94-HT  HT: every column is a tab stop on the TDV 2200/9 S, and HT does nothing with the Extended Control switch off (spec/tdv2200/host-sequences.json, tab); the reference stops every 8 columns
+spec.decid  ESC Z: the TDV 2200/9 S sends no reply (host-sequences.json B-esc-Z); the reference sends one
+tdv2200.tdv.29-DECID  ESC Z: the TDV 2200/9 S sends no reply (host-sequences.json B-esc-Z); the reference sends one
+tdv2200.vt.91-DECID  ESC Z: the TDV 2200/9 S sends no reply (host-sequences.json B-esc-Z); the reference sends one
+tdv2200.vt.99-OSC0  ESC ]: two bytes on the TDV 2200/9 S, no string (host-sequences.json B-esc-5D: ESC ] a shows a); the reference reads a title
+tdv2200.vt.100-OSC2  ESC ]: two bytes on the TDV 2200/9 S, no string (host-sequences.json B-esc-5D: ESC ] a shows a); the reference reads a title
+tdv2200.vt.101-OSC0ST  ESC ]: two bytes on the TDV 2200/9 S, no string (host-sequences.json B-esc-5D: ESC ] a shows a); the reference reads a title
+tdv2200.vt.12-IND  ESC D: on the TDV 2200/9 S it sets the upper bits of the next character (host-sequences.json B-esc-44), it does not move the cursor; the reference does IND
+tdv2200.vt.14-NEL  ESC E: on the TDV 2200/9 S it sets the upper bits of the next character (host-sequences.json B-esc-45), it does not move the cursor; the reference does NEL

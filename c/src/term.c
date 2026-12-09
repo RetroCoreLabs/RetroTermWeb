@@ -193,12 +193,16 @@ void rt_tab_forward(RtTerm *t)
     rt_move_to(t, t->row, (col < t->cols) ? col : t->cols - 1);
 }
 
-/* A stop every eighth column, as in TS. */
+/* The tab stops after a reset. The VT100: every eighth column. The TDV 2200/9 S: every column,
+   measured (spec/tdv2200/host-sequences.json, B-tab-plain: HT A HT B puts A in column 1 and B
+   in column 3; B-tab-at-col-20: HT from column 20 goes to 21). */
 void rt_default_tabs(RtTerm *t)
 {
+    const int every = (t->model == RT_MODEL_TDV2200) ? 1 : 8;
+
     for (int col = 0; col < RT_MAX_COLS; col++)
     {
-        t->tabs[col] = (col > 0) && ((col % 8) == 0);
+        t->tabs[col] = (col > 0) && ((col % every) == 0);
     }
 }
 

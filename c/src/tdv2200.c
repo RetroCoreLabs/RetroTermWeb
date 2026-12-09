@@ -106,7 +106,12 @@ static bool execute_movement(RtTerm *t, uint8_t control)
         cursor_left(t);
         return true;
     case 0x09:
-        rt_tab_forward(t);
+        /* With the Extended Control switch off HT does nothing: measured, host-sequences.json
+           A-tab-plain (HT A HT B puts A in column 0 and B in column 1). */
+        if (t->sw.extended)
+        {
+            rt_tab_forward(t);
+        }
         return true;
     case 0x0A:
         line_feed(t);
@@ -393,6 +398,30 @@ static void escape_intermediate(RtTerm *t, uint8_t final)
     }
 }
 
+/*
+ * ESC with a byte of 20h to 2Fh. Measured on the TDV 2200/9 S (spec/tdv2200/host-sequences.json,
+ * state B, ESC SP a to ESC / a): the byte after it is shown, so the sequence ends after two
+ * bytes, except ESC # (ESC # a shows nothing; ESC # 6 makes the row double width). The library
+ * still takes ESC ( n, ESC ) n, ESC * n, ESC + n and ESC % I N S G (TypeScript and the C#
+ * emulator) when the third byte is one of those; whether the firmware has them is not measured.
+ */
+bool rt_tdv_escape_takes(uint8_t lead, uint8_t byte)
+{
+    if (lead == '#')
+    {
+        return true;
+    }
+    if ((lead >= '(') && (lead <= '+'))
+    {
+        return ((byte >= '0') && (byte <= '9')) || (byte == 'B');
+    }
+    if (lead == '%')
+    {
+        return strchr("INSG", byte) != NULL;
+    }
+    return false;
+}
+
 /* The number of an NDSS code, ND-1200 5.54, or 0. ESC 7 and ESC 8 are NDSC and NDRC. */
 static int ndss_number(uint8_t final)
 {
@@ -436,9 +465,21 @@ void rt_tdv_escape(RtTerm *t, uint8_t final)
         t->active_set = 3;
         break;
     case 'Z':
-        rt_send(t, "\x1b[?220;0c"); /* TS and the C# emulator; not in the 2215 manual */
-        break;
+        break; /* no reply: measured, host-sequences.json B-esc-Z (TS and C# send one) */
+    case ']':
+    case 'X':
+    case '_':
+        break; /* two bytes on the TDV, no string: host-sequences.json B-esc-5D, -58, -5F */
     default:
+        if ((final >= 'A') && (final <= 'L'))
+        {
+            /* ESC A to ESC L set the upper bits of the character and attribute bytes of the
+               next character (host-sequences.json B-esc-41 to B-esc-4C; what they change in the
+               picture is not known, README.md). Not modelled yet: the character is drawn as it
+               is. Not the VT100's ESC D, E and H, which the TDV does not have. */
+            t->next_is_char = true;
+            break;
+        }
         rt_vt_escape(t, final);
         break;
     }

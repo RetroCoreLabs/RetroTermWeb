@@ -122,6 +122,8 @@ struct RtTerm
     int sets[4]; /* VT100: 0 ASCII, 1 UK, 2 line drawing. TDV: TDVCharacterSetType of TS */
     int active_set;
     int single_shift; /* 0, 2, 3 for SS2 and SS3; 10 + n for NDSS n */
+    bool next_is_char; /* TDV: after ESC A to ESC L the next byte is a character, even a
+                          control code (host-sequences.json B-tab-esc-h: ESC H CR shows the CR) */
 
     RtLampState lamps[RT_LAMPS];
     uint8_t push[RT_PUSH_KEYS][RT_PUSH_MAX];
@@ -202,6 +204,9 @@ void rt_vt_sgr(RtTerm *t);
 void rt_tdv_execute(RtTerm *t, uint8_t control);
 void rt_tdv_print(RtTerm *t, uint32_t codepoint);
 void rt_tdv_escape(RtTerm *t, uint8_t final);
+/* Does the TDV take byte as the last byte of ESC <lead> byte (lead 20h to 2Fh)? When not, the
+   sequence ends at lead and byte is a byte of its own (tdv2200.c). */
+bool rt_tdv_escape_takes(uint8_t lead, uint8_t byte);
 void rt_tdv_csi(RtTerm *t, uint8_t final);
 void rt_tdv_dle_byte(RtTerm *t, uint8_t byte);
 void rt_tdv_set_extended(RtTerm *t, bool on);

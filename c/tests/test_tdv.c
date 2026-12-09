@@ -334,15 +334,20 @@ static void test_tabs(void)
 {
     Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
 
-    put(&f, "\x1b[3g\x1b[1;5H\x1bH\x1b[1;20H\x1bH\r\t");
-    CHECK_CURSOR(&f, 0, 4);
+    /* Measured on the TDV 2200/9 S (spec/tdv2200/host-sequences.json, tab): every column is a
+       stop at first; CSI 3 g clears them all and HT then goes to the last column; CSI 0 g
+       (CSI g) clears the stop where the cursor is. ESC H is not a tab set on the TDV. */
     put(&f, "\t\t");
+    CHECK_CURSOR(&f, 0, 2);
+    put(&f, "\x1b[1;5H\x1b[g\x1b[1;4H\t");
+    CHECK_CURSOR(&f, 0, 5);
+    put(&f, "\x1b[Z\x1b[Z"); /* 5 to 3 (4 is cleared), then 2 */
+    CHECK_CURSOR(&f, 0, 2);
+    put(&f, "\x1b[3g\r\t");
     CHECK_CURSOR(&f, 0, 79);
     put(&f, "\x1b[Z");
-    CHECK_CURSOR(&f, 0, 19);
-    put(&f, "\x1b[g\x1b[Z\x1b[Z");
     CHECK_CURSOR(&f, 0, 0);
-    put(&f, "\x1b[5g\t\t");
+    put(&f, "\x1b[5g\t");
     CHECK_CURSOR(&f, 0, 79);
     CHECK_INT(f.unhandled, 1);
     close_fixture(&f);
@@ -572,9 +577,11 @@ static void test_unhandled(void)
 {
     Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
 
+    /* ESC _ is not a string on the TDV (host-sequences.json B-esc-5F): ESC _ and ESC \\ are
+       ignored, "hello" is text. */
     put(&f, "\x1b[5i\x1b[3U\x1b_hello\x1b\\\x1b[?40h\x1b[1;2`");
-    CHECK_INT(f.unhandled, 5);
-    CHECK_INT((int)rt_term_unhandled(f.t), 5);
+    CHECK_INT(f.unhandled, 4);
+    CHECK_INT((int)rt_term_unhandled(f.t), 4);
     CHECK_STR(f.last_unhandled, "CSI 1;2`");
     close_fixture(&f);
 }
