@@ -427,7 +427,7 @@ static void test_reports_and_limits(void)
 /* ND-1200 5.36 to 5.53. */
 static void test_rectangles(void)
 {
-    Fixture f = open_fixture(RT_MODEL_TDV2215, NULL);
+    Fixture f = open_fixture(RT_MODEL_ND1200, NULL);
 
     put(&f, "\x1b[2;3;3;4;65;66}");
     CHECK_ROW(&f, 1, "  AB");
@@ -449,7 +449,7 @@ static void test_rectangles(void)
 /* ND-1200 5.39 to 5.45. */
 static void test_work_area(void)
 {
-    Fixture f = open_fixture(RT_MODEL_TDV2215, NULL);
+    Fixture f = open_fixture(RT_MODEL_ND1200, NULL);
 
     put(&f, "\x1b[1;1H111\x1b[2;1H222\x1b[3;1H333\x1b[1;2;3;2~\x1b[1;2p");
     CHECK_ROW(&f, 0, "111");
@@ -593,7 +593,7 @@ static void test_versions(void)
         "\x1b[3;3H", "\x1b[?25l", "\x1b[?25h", "\x1b[4 q", "\x05",
         "\x16",      "\x02",      "\x03",      "\x1b[?1h", "\x1b%N",
     };
-    Fixture f = open_fixture(RT_MODEL_TDV2215, NULL);
+    Fixture f = open_fixture(RT_MODEL_ND1200, NULL);
     uint32_t row_2 = rt_term_row_version(f.t, 2);
     uint32_t row_3 = rt_term_row_version(f.t, 3);
 
@@ -726,7 +726,7 @@ static void test_national(void)
  * stays; with Origin Mode only the work area moves; more columns than there are is an error. */
 static void test_scroll_columns(void)
 {
-    Fixture f = open_fixture(RT_MODEL_TDV2215, NULL);
+    Fixture f = open_fixture(RT_MODEL_ND1200, NULL);
 
     put(&f, "\x1b[1;1Habcdef\x1b[2;41Hxy\x1b[3;5H\x1b[2 @");
     CHECK_ROW(&f, 0, "cdef");

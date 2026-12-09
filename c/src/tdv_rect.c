@@ -1,6 +1,7 @@
 /*
- * tdv_rect.c - rectangles and the work area of the ND Display Terminal 1200, kept for the 2200
- * because TS and the C# emulator have them there; the 2200/9 guide does not list them.
+ * tdv_rect.c - rectangles and the work area of the ND Display Terminal 1200 (ND-12054-1), for
+ * the RT_MODEL_ND1200 type only. The TDV 2200/9 S firmware does not have them (U93 CSI table
+ * 3EDB), and the TDV 2215 manual does not list them (its CSI table 3.5).
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors

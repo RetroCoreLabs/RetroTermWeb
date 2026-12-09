@@ -61,11 +61,11 @@ tdv2200.vt.100-OSC2  ESC ]: two bytes on the TDV 2200/9 S, no string (host-seque
 tdv2200.vt.101-OSC0ST  ESC ]: two bytes on the TDV 2200/9 S, no string (host-sequences.json B-esc-5D: ESC ] a shows a); the reference reads a title
 tdv2200.vt.12-IND  ESC D: on the TDV 2200/9 S it sets the upper bits of the next character (host-sequences.json B-esc-44), it does not move the cursor; the reference does IND
 tdv2200.vt.14-NEL  ESC E: on the TDV 2200/9 S it sets the upper bits of the next character (host-sequences.json B-esc-45), it does not move the cursor; the reference does NEL
-tdv2200.vt.9-HVP  the TDV 2200/9 S firmware drops CSI f (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
-tdv2200.vt.74-DECSTBM  the TDV 2200/9 S firmware drops CSI r (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
-tdv2200.vt.75-DECSTBM  the TDV 2200/9 S firmware drops CSI r (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
-tdv2200.vt.76-DECSTBM  the TDV 2200/9 S firmware drops CSI r (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
-tdv2200.vt.87-DA  the TDV 2200/9 S firmware drops CSI c (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
-tdv2200.tdv.10-NDSAR  the TDV 2200/9 S firmware drops CSI t (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
-tdv2200.tdv.25-DA  the TDV 2200/9 S firmware drops CSI c (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
-spec.da  the TDV 2200/9 S firmware drops CSI c (CSI table U93 3EDB, read 09-DEC-2026); the 2215 command is kept for RT_MODEL_TDV2215 only; the reference does it
+tdv2200.vt.9-HVP  the TDV 2200/9 S firmware drops CSI f (CSI table U93 3EDB, read 09-DEC-2026); the command is kept for RT_MODEL_ND1200 only; the reference does it
+tdv2200.vt.74-DECSTBM  the TDV 2200/9 S firmware drops CSI r (CSI table U93 3EDB, read 09-DEC-2026); the command is kept for RT_MODEL_ND1200 only; the reference does it
+tdv2200.vt.75-DECSTBM  the TDV 2200/9 S firmware drops CSI r (CSI table U93 3EDB, read 09-DEC-2026); the command is kept for RT_MODEL_ND1200 only; the reference does it
+tdv2200.vt.76-DECSTBM  the TDV 2200/9 S firmware drops CSI r (CSI table U93 3EDB, read 09-DEC-2026); the command is kept for RT_MODEL_ND1200 only; the reference does it
+tdv2200.vt.87-DA  the TDV 2200/9 S firmware drops CSI c (CSI table U93 3EDB, read 09-DEC-2026); the command is kept for RT_MODEL_ND1200 only; the reference does it
+tdv2200.tdv.10-NDSAR  the TDV 2200/9 S firmware drops CSI t (CSI table U93 3EDB, read 09-DEC-2026); the command is kept for RT_MODEL_ND1200 only; the reference does it
+tdv2200.tdv.25-DA  the TDV 2200/9 S firmware drops CSI c (CSI table U93 3EDB, read 09-DEC-2026); the command is kept for RT_MODEL_ND1200 only; the reference does it
+spec.da  the TDV 2200/9 S firmware drops CSI c (CSI table U93 3EDB, read 09-DEC-2026); the command is kept for RT_MODEL_ND1200 only; the reference does it

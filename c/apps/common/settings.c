@@ -83,7 +83,7 @@ static const char *model_name(RtModel model)
     {
         return "vt100";
     }
-    return (model == RT_MODEL_TDV2215) ? "tdv2215" : "tdv2200";
+    return (model == RT_MODEL_ND1200) ? "nd1200" : "tdv2200";
 }
 
 static bool model_of(const char *value, RtModel *model)
@@ -93,9 +93,9 @@ static bool model_of(const char *value, RtModel *model)
         *model = RT_MODEL_VT100;
         return true;
     }
-    if (strcasecmp(value, "tdv2215") == 0)
+    if (strcasecmp(value, "nd1200") == 0)
     {
-        *model = RT_MODEL_TDV2215;
+        *model = RT_MODEL_ND1200;
         return true;
     }
     *model = RT_MODEL_TDV2200;

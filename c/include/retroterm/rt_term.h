@@ -47,19 +47,22 @@ typedef enum
 {
     RT_MODEL_TDV2200, /**< type 93, 80 x 25; the TDV 2200/9 S as measured (spec/tdv2200) */
     RT_MODEL_VT100,   /**< type 6, 80 x 24 */
-    RT_MODEL_TDV2215  /**< SINTRAN type unknown, 80 x 25; the TDV 2200 plus the commands of the
-                           2215 manual that the 2200/9 S firmware does not have: the rectangle
-                           commands, CSI SP @ / SP A, CSI d f r E F G and the CSI c answer */
+    RT_MODEL_ND1200   /**< SINTRAN type unknown, 80 x 25; the TDV 2200 plus the rectangle and
+                           work-area commands of the ND Display Terminal 1200 (ND-1200 5.36 to
+                           5.70: CSI p q s t u v z { | } ~, CSI SP @ and SP A), and CSI d f r E F
+                           G and the CSI c answer, whose source is not named (TS and C# have them).
+                           Not a full ND-1200: only what the library has. */
 } RtModel;
 
 /**
- * @brief Whether a model is one of the Tandberg TDV terminals (2200 or 2215).
+ * @brief Whether a model works as the TDV 2200 at its base (the TDV 2200, and the ND-1200 type,
+ *        which is the TDV 2200 with more commands).
  * @param model the terminal model
- * @return true for RT_MODEL_TDV2200 and RT_MODEL_TDV2215
+ * @return true for RT_MODEL_TDV2200 and RT_MODEL_ND1200
  */
 static inline bool rt_model_is_tdv(RtModel model)
 {
-    return (model == RT_MODEL_TDV2200) || (model == RT_MODEL_TDV2215);
+    return (model == RT_MODEL_TDV2200) || (model == RT_MODEL_ND1200);
 }
 
 /** Cell attribute bits; the values are those of CharacterAttributes in TS. */
