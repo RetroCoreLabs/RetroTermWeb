@@ -207,8 +207,10 @@ bool rt_tdv_edit(RtTerm *t, uint8_t final)
         return true;
     case 'L':
     case 'M':
+        /* The cursor stays in its column (spec/tdv2200/host-sequences.json B-csi-4C, B-csi-4D:
+           after CSI 2;4 H and CSI L or M, a * lands at row 1 column 3), not column 0 as the C#
+           emulator's FinishLineEdit did. */
         edit_lines(t, final);
-        rt_move_to(t, t->row, 0); /* FinishLineEdit of the C# emulator; 2215 8.7 says nothing */
         return true;
     default:
         return false;
