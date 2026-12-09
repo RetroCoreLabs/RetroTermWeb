@@ -166,8 +166,10 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
         const bool drawn = (item == ITEM_COLOURS) || (item == ITEM_FONT) || (item == ITEM_KEYBOARD);
         const bool test = (item == ITEM_TEST_GRID) || (item == ITEM_TEST_FRAME);
 
+        const bool board_off = (item == ITEM_QUIT) || (item == ITEM_CONNECT);
+
         if (((item == ITEM_CONNECT) && !menu->connected) || (drawn && !menu->has_colours) ||
-            (test && !menu->has_tests))
+            (test && !menu->has_tests) || (board_off && menu->is_board))
         {
             continue;
         }

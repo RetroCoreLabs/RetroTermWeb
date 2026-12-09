@@ -92,6 +92,8 @@ typedef struct
     bool keyboard_shown; /**< the drawn keyboard is shown; set by the program */
     bool has_tests;      /**< the program shows test pictures of its screen (RP2350pc): the two
                               Test picture rows */
+    bool is_board;       /**< a board with one fixed line (RP2350pc): nothing to quit to and
+                              no session to end, so no Quit and no Disconnect row */
     const char *program; /**< "ndterm" or "ndtermx", for "Quit ..."; NULL: "Quit" */
     /* The values of the action that was given back. */
     RtModel model;

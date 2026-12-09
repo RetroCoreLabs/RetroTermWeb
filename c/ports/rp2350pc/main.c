@@ -478,6 +478,7 @@ static bool start_program(const HdmiTiming *timing)
                                  (size_t)s_surface.width / 8u, RT_PIXEL_MONO1};
     s_fits = s_fits && ((s_term_surface.stride * (size_t)s_surface.height) <= sizeof s_term_pixels);
     s_app.menu.has_tests = true; /* the F12 menu shows the Test picture rows */
+    s_app.menu.is_board = true;  /* no Quit, no Disconnect rows (Ronny, 9 December 2026) */
     make_menu_layer();
     hello(timing);
     return true;
