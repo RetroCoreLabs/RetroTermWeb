@@ -39,6 +39,7 @@
 #include "debug_log.h"
 #include "build_id.h"
 #include "edid.h"
+#include "board_psram.h"
 #include "fault.h"
 #include "flash_store.h"
 #include "hdmi.h"
@@ -966,6 +967,7 @@ int main(void)
     debug_log_set_sink(usb_log_device_put); /* the start lines too wait for a PC */
 #endif
 #endif
+    board_psram_start(NULL); /* after the clock is set, before core 1 starts (board_psram.h) */
     gpio_init(PICO_DEFAULT_LED_PIN);
     gpio_set_dir(PICO_DEFAULT_LED_PIN, GPIO_OUT);
     if (k_edge_box && edge_box_fits(timing))

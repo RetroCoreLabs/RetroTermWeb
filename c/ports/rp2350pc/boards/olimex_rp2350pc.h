@@ -46,8 +46,15 @@ pico_board_cmake_set_default(PICO_FLASH_SIZE_BYTES, (16 * 1024 * 1024))
 
 /* Crystal Q1 is 12 MHz (hardware.md, BOM #64), the SDK's default XOSC_HZ. */
 
-/* The PSRAM (APS6404L) chip select is GPIO8 (hardware.md, net GPIO8\QMI_CS1n); not used yet. */
-#define OLIMEX_RP2350PC_PSRAM_CS_PIN 8
+/* The PSRAM (APS6404L, U10) chip select is GPIO8 (hardware.md, net GPIO8\QMI_CS1n). pico-sdk
+   sets it up at start and reads its size from the chip (hardware/psram.h); board_psram.c sets
+   the timing again for the clock main uses. */
+#ifndef PICO_PSRAM_CS_PIN
+#define PICO_PSRAM_CS_PIN 8
+#endif
+#ifndef PICO_AUTO_DETECT_PSRAM_SIZE
+#define PICO_AUTO_DETECT_PSRAM_SIZE 1
+#endif
 
 pico_board_cmake_set_default(PICO_RP2350_A2_SUPPORTED, 1)
 #ifndef PICO_RP2350_A2_SUPPORTED

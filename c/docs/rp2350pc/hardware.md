@@ -29,7 +29,7 @@ Anything not read in these files is marked **unknown**.
 | Flash U1: W25Q128JVSIQ, 16 MB (128 Mbit), on the QSPI pins, chip select QSPI_CSn (U3 pin 75) | BOM #19, KICAD net QSPI_CSn |
 | A second flash footprint U9 (W25Q128JV) exists but is not fitted | BOM #45 |
 | PSRAM U10: APS6404L-3SQR, SOIC-8 | BOM #44 |
-| PSRAM size 8 MB: stated by Olimex, not checked against the APS6404L datasheet (not downloaded) | MAN p.3, PAGE |
+| PSRAM size 8 MB: stated by Olimex; measured 9 December 2026: the chip's ID gives 8192 KB (pico-sdk psram_detect_size), all 8 MB written and read back with 0 bad bytes, 24198 KB/s write and 23344 KB/s read with the cache off at clk_sys / 2 (board_psram.c, build 20261209-224014-fa5ed9c+) | MAN p.3, PAGE, measured |
 | PSRAM shares QSPI_CLK and QSPI_SD0..SD3 with the flash; its chip select is GPIO8 (net "GPIO8\QMI_CS1n", U3 pin 6, U10 pin 1) | KICAD |
 | On-chip SRAM 520 KB | MAN p.3 |
 | 12 MHz crystal Q1 on XIN/XOUT | BOM #64, KICAD |
