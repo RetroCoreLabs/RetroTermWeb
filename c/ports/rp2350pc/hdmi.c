@@ -298,6 +298,14 @@ static void setup_dma(void)
  * (flash_safe_execute_core_init), the DMA ran out and HDMI stopped for good (0 frames a
  * second). The setup calls before the loop run once, before any save.
  */
+/* Core 1's stack, in main RAM. The pico-sdk's default puts it at the top of SCRATCH_X
+ * (__StackOneTop 20081000, kept ELF of build 20261209-203827-3eb1bb2), right under core 0's
+ * stack (SCRATCH_Y, __StackTop 20082000), and core 0's stack grows down into it unchecked. The
+ * fault of 9 December 2026 (rp2350pc.log: core 1, cfsr 00000001, pc fffffffe, lr in this
+ * loop, sp 20080fd8) is a core 1 exception frame overwritten 40 bytes under that top: inferred
+ * to be core 0's stack, not measured. Core 1 runs one interrupt handler and this loop. */
+static uint32_t s_core1_stack[512];
+
 static void __not_in_flash_func(video_core1)(void)
 {
     irq_set_exclusive_handler(DMA_IRQ_0, dma_irq_handler);
@@ -448,5 +456,5 @@ void hdmi_start(HdmiMode mode, const uint8_t *picture, uint32_t foreground)
     make_table(foreground, 0u);
     setup_hstx();
     setup_dma();
-    multicore_launch_core1(video_core1);
+    multicore_launch_core1_with_stack(video_core1, s_core1_stack, sizeof s_core1_stack);
 }

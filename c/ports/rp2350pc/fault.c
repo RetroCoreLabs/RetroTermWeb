@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "hardware/regs/addressmap.h"
 #include "hardware/structs/sio.h"
 #include "hardware/watchdog.h"
 #include "pico/platform.h"
@@ -63,6 +64,12 @@ static uint32_t __uninitialized_ram(s_restarts);
 unsigned fault_restarts(void)
 {
     return (s_restart_magic == FAULT_MAGIC) ? (unsigned)s_restarts : 0u;
+}
+
+void fault_guard_stack(void)
+{
+    /* SCRATCH_X start (hardware/regs/addressmap.h), __StackLimit of memmap_default.ld */
+    __asm volatile("msr msplim, %0" : : "r"((uint32_t)SRAM_SCRATCH_X_BASE));
 }
 
 void fault_running_ok(void)

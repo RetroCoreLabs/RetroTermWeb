@@ -952,6 +952,7 @@ static UsbMode start_usb(void)
 
 int main(void)
 {
+    fault_guard_stack(); /* core 0 stops at the end of its stack: fault.h */
     (void)edid_read(&s_edid); /* no EDID: blocks 0, the report says so */
     s_video_mode = video_mode_at_start();
     const HdmiTiming *const timing = hdmi_timing(s_video_mode);

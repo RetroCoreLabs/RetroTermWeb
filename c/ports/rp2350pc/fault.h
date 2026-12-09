@@ -36,4 +36,11 @@ unsigned fault_restarts(void);
 /** @brief The program has run long enough without trouble: the count of restarts is cleared. */
 void fault_running_ok(void);
 
+/**
+ * @brief Set core 0's hardware stack limit (MSPLIM, ARMv8-M) at the bottom of SCRATCH_X, so a
+ *        stack that grows past the 8 KB of SCRATCH_X and SCRATCH_Y stops with a fault (cfsr
+ *        bit 20, STKOF) instead of writing into other memory. Call on core 0 at start.
+ */
+void fault_guard_stack(void);
+
 #endif
