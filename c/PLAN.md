@@ -267,6 +267,26 @@ from the 4014 manual where it does not, checked against tek2plot, xterm and Tek4
 never copied. Research in `c/docs/research/tektronix/`.
 
 1. [ ] Ronny's decisions of section 7 of the design: 1, 3 and 4 decided, 2 waits for the C# work.
+1b. [ ] Memory per program (Ronny, 9 December 2026: the board must behave differently from
+        sintranx and the PC programs, as graphics needs more RAM). The library never chooses
+        memory itself and has no platform #if (house C standard 12.2); each program gives it a
+        memory description at start:
+        - `RtMemory`: a function to get a block, one to give it back, a cap in bytes, and a
+          name for the log. The Tektronix store (design section 3), and later the scrollback
+          and the RtTerm itself (today one malloc in `c/src/term.c`), take their room from it.
+        - At the cap: the oldest steps go and a flag says so (design section 3); the picture is
+          never left half-kept. A request that is refused is logged once, not per byte.
+        - PC programs and sintranx: the heap, a large cap (sintranx keeps one picture per SINTRAN
+          terminal, so its cap is per terminal and in its settings).
+        - RP2350pc board: an area of its 8 MB PSRAM (APS6404L; size stated by Olimex, to be
+          measured on the board) handed out by a small block allocator in
+          `c/ports/rp2350pc/`; main RAM stays for the screen, USB and the stacks. First a PSRAM
+          bring-up: set it up, measure its size and speed, log both.
+        - The board draws from the steps into its own 1-bit picture (the pixel drawer, item 5),
+          not through SDL; if PSRAM is too slow for redrawing every frame, the drawn picture is
+          kept and only new steps are drawn (measured first).
+        - A test runs the store with the board's cap and a tiny cap on the PC, so the board's
+          limits are checked without the board.
 2. [ ] Decoder and step list for the 4010 core, ported from the C# (modes, address bytes, omitted
        bytes, incremental plot, line styles, character sizes, margins, erase, bypass); unit tests.
 3. [ ] The 4014 parts the C# lacks, from the manual: Extra byte (4096 x 4096), special point plot
