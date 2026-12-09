@@ -63,7 +63,7 @@
 #if RP2350PC_USB_KEYBOARD
 static const char k_first_line[] = "serial:usb,9600,8N1";
 #else
-static const char k_first_line[] = "serial:uart1,9600,8N1";
+static const char k_first_line[] = "serial:uext2,9600,8N1";
 #endif
 
 /* The lit colour on the screen: the green of the TDV look. A choice, not from a manual. */
@@ -170,6 +170,47 @@ static void on_key(const KeyEvent *event, uint8_t usage, void *context)
     }
 }
 #endif
+
+/* The serial lines of the F12 Line page: UEXT1, UEXT2 and each USB serial adapter plugged in
+ * (Ronny, 9 December 2026: "uext1, uext2 and if there is 1 or more CDC ... list them"). Made
+ * again with the status line, so an adapter shows when it comes. */
+#define LINES_MAX (2 + 2)
+static char s_line_text[LINES_MAX][48];
+static const char *s_line_texts[LINES_MAX];
+static const char *s_line_names[LINES_MAX];
+
+static void update_lines(void)
+{
+    static const char *const k_usb_names[2] = {"usb1", "usb2"};
+    int count = 0;
+
+    (void)snprintf(s_line_text[count], sizeof s_line_text[count], "UEXT1  (UART0; the log gives way)");
+    s_line_names[count] = "uext1";
+    count++;
+    (void)snprintf(s_line_text[count], sizeof s_line_text[count], "UEXT2  (UART1)");
+    s_line_names[count] = "uext2";
+    count++;
+#if RP2350PC_USB_KEYBOARD
+    UsbSerialPort ports[USB_SERIAL_MAX];
+    const int n = usb_serial_list(ports);
+
+    for (int i = 0; (i < n) && (count < LINES_MAX) && (ports[i].index < 2); i++)
+    {
+        (void)snprintf(s_line_text[count], sizeof s_line_text[count], "USB %d  %s %04x:%04x%s",
+                       ports[i].index + 1, ports[i].name, (unsigned)ports[i].vid,
+                       (unsigned)ports[i].pid, ports[i].in_use ? "  (in use)" : "");
+        s_line_names[count] = k_usb_names[ports[i].index];
+        count++;
+    }
+#endif
+    for (int i = 0; i < count; i++)
+    {
+        s_line_texts[i] = s_line_text[i];
+    }
+    s_app.menu.line_names = s_line_names;
+    s_app.menu.line_texts = s_line_texts;
+    s_app.menu.line_count = count;
+}
 
 /* The monitor's EDID, read once at start (edid.c), and its report for the F12 menu. */
 static Edid s_edid;
@@ -509,6 +550,7 @@ static void paint_status(const HdmiTiming *timing)
     const int hint = (int)sizeof k_menu_hint - 1;
     AppLeds leds;
 
+    update_lines();
     app_status(&s_app, s_screen.lamps, &leds, cols - hint - 1, text, sizeof text);
     {
         const size_t used = strlen(text);
@@ -621,6 +663,7 @@ static bool start_program(const HdmiTiming *timing)
     {
         s_edid_rows[i] = s_edid_lines[i];
     }
+    update_lines(); /* the Line row in place of Hosts from the first F12 */
     s_app.menu.monitor = s_edid_rows;
     s_app.menu.monitor_count = edid_count;
     s_app.menu.video_modes = s_modes;

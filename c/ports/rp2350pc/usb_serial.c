@@ -1,11 +1,14 @@
 /*
- * usb_serial.c - the first USB serial adapter that connects, as the terminal's line, through the
- * TinyUSB CDC host (class/cdc/cdc_host.h of the TinyUSB in tinyusb-version.txt).
+ * usb_serial.c - a USB serial adapter as the terminal's line: the one chosen in the F12 Line page
+ * (usb_serial_choose, by TinyUSB CDC index), or the first that connects, through the TinyUSB CDC
+ * host (class/cdc/cdc_host.h of the TinyUSB in tinyusb-version.txt).
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
  */
 #include "usb_serial.h"
+
+#include <stdio.h>
 
 #include "tusb.h"
 
@@ -24,6 +27,7 @@ static cdc_line_coding_t s_frame = {.bit_rate = 9600u,
                                     .parity = CDC_LINE_CODING_PARITY_NONE,
                                     .data_bits = 8u};
 static uint8_t s_line = NO_LINE; /* TinyUSB CDC index of the line */
+static int s_want = -1;          /* the CDC index chosen; -1: the first that comes */
 static cdc_line_coding_t s_coding; /* kept: the request is answered after the call returns */
 static UsbSerialLog s_log;
 static void *s_log_context;
@@ -170,14 +174,78 @@ static void coding_done(tuh_xfer_t *xfer)
  * other. */
 void tuh_cdc_mount_cb(uint8_t idx)
 {
-    if (s_line != NO_LINE)
+    if ((s_line != NO_LINE) || ((s_want >= 0) && (s_want != (int)idx)))
     {
-        say("usb: a second serial adapter is not used");
+        say("usb: a serial adapter came that is not the line (F12, Line)");
         return;
     }
     s_line = idx;
     say("usb: serial adapter came");
     send_frame(idx);
+}
+
+void usb_serial_choose(int want)
+{
+    s_want = want;
+    if ((s_line != NO_LINE) && ((want < 0) || (want == (int)s_line)))
+    {
+        return; /* the one in use is the one chosen */
+    }
+    s_line = NO_LINE;
+    s_head = s_tail;
+    for (uint8_t idx = 0u; idx < CFG_TUH_CDC; idx++)
+    {
+        if (tuh_cdc_mounted(idx) && ((want < 0) || (want == (int)idx)))
+        {
+            s_line = idx;
+            send_frame(idx);
+            return;
+        }
+    }
+}
+
+/* Names of well-known adapter chips by USB vendor and product id (from the ids the vendors'
+   Linux drivers match: ftdi_sio, ch341, cp210x, pl2303). */
+static const char *chip_name(uint16_t vid, uint16_t pid)
+{
+    switch (vid)
+    {
+    case 0x0403u:
+        return "FTDI";
+    case 0x1A86u:
+        return (pid == 0x55D4u) ? "CH9102" : "CH340";
+    case 0x10C4u:
+        return "CP210x";
+    case 0x067Bu:
+        return "PL2303";
+    case 0x2E8Au:
+        return "Raspberry Pi";
+    default:
+        return "serial";
+    }
+}
+
+int usb_serial_list(UsbSerialPort ports[USB_SERIAL_MAX])
+{
+    int count = 0;
+
+    for (uint8_t idx = 0u; (idx < CFG_TUH_CDC) && (count < USB_SERIAL_MAX); idx++)
+    {
+        tuh_itf_info_t info;
+        uint16_t vid = 0u;
+        uint16_t pid = 0u;
+
+        if (!tuh_cdc_mounted(idx) || !tuh_cdc_itf_get_info(idx, &info))
+        {
+            continue;
+        }
+        (void)tuh_vid_pid_get(info.daddr, &vid, &pid);
+        ports[count] = (UsbSerialPort){.index = idx, .vid = vid, .pid = pid,
+                                       .in_use = idx == s_line};
+        (void)snprintf(ports[count].name, sizeof ports[count].name, "%s", chip_name(vid, pid));
+        count++;
+    }
+    return count;
 }
 
 void tuh_cdc_umount_cb(uint8_t idx)

@@ -16,14 +16,16 @@
 #include <stdint.h>
 
 /**
- * @brief Start UART1, or set it again with another speed and frame.
+ * @brief Start the UART of a UEXT connector, or set it again with another speed and frame; a
+ *        line open on the other connector is closed first. UEXT1 takes UART0 from the log.
+ * @param connector 1 (UEXT1, UART0, GPIO0/1) or 2 (UEXT2, UART1, GPIO38/39).
  * @param baud      Bits a second, 300 to 921600.
  * @param data_bits 5 to 8.
  * @param parity    'N', 'E' or 'O'.
  * @param stop_bits 1 or 2.
  * @return 0, or -1 for a value outside these.
  */
-int uart_line_open(uint32_t baud, int data_bits, char parity, int stop_bits);
+int uart_line_open(int connector, uint32_t baud, int data_bits, char parity, int stop_bits);
 
 /** @brief Stop UART1 and its interrupt; the buffers are emptied. */
 void uart_line_close(void);

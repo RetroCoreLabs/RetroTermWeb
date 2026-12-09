@@ -2,9 +2,10 @@
  * serial_rp2350pc.c - the serial lines of the RP2350pc for rtnet (conn_internal.h,
  * rt_serial_open), so the shared program code opens them as it opens /dev/ttyS0 on the PC:
  *
- *   serial:usb,9600,8N1    the USB serial adapter in one of the USB-A sockets (usb_serial.c,
- *                          keyboard build only)
- *   serial:uart1,9600,8N1  UART1 on UEXT2 pins 3 and 4 (uart_line.c)
+ *   serial:usb,9600,8N1    the first USB serial adapter in the USB-A sockets (usb_serial.c,
+ *                          keyboard build only); usb1 and usb2: that adapter only
+ *   serial:uext1,9600,8N1  UART0 on UEXT1 pins 3 and 4; the log gives way (uart_line.c)
+ *   serial:uext2,9600,8N1  UART1 on UEXT2 pins 3 and 4; "uart1" is the older name of it
  *
  * One line is open at a time. The "usb" line opens without an adapter plugged in: it reads
  * nothing and sends nothing until one comes, and takes the frame when it does.
@@ -30,7 +31,7 @@ typedef enum
 {
     LINE_NONE,
     LINE_USB,
-    LINE_UART1
+    LINE_UART /* UEXT1 or UEXT2 (uart_line.c) */
 } LineKind;
 
 static LineKind s_kind; /* the line open now; its value is the RtLine's line */
@@ -80,7 +81,7 @@ static int line_read(void *line, uint8_t *data, size_t cap)
         got = usb_serial_read(data, cap);
         break;
 #endif
-    case LINE_UART1:
+    case LINE_UART:
         got = uart_line_read(data, cap);
         break;
     default:
@@ -105,7 +106,7 @@ static int line_write(void *line, const uint8_t *data, size_t length)
         note_dropped(length, usb_serial_write(data, length));
         return 0;
 #endif
-    case LINE_UART1:
+    case LINE_UART:
         note_dropped(length, uart_line_write(data, length));
         return 0;
     default:
@@ -116,7 +117,7 @@ static int line_write(void *line, const uint8_t *data, size_t length)
 static int line_break(void *line)
 {
     (void)line;
-    return (s_kind == LINE_UART1) ? ((uart_line_break() == 0) ? 0 : RT_CONN_E_IO)
+    return (s_kind == LINE_UART) ? ((uart_line_break() == 0) ? 0 : RT_CONN_E_IO)
                                   : RT_CONN_E_UNSUPPORTED; /* not asked of the USB adapter yet */
 }
 
@@ -129,7 +130,7 @@ static int line_handle(const void *line)
 static void line_close(void *line)
 {
     (void)line;
-    if (s_kind == LINE_UART1)
+    if (s_kind == LINE_UART)
     {
         uart_line_close();
     }
@@ -146,20 +147,35 @@ int rt_serial_open(const RtConnAddress *address, RtLine *line, char *error, size
         (void)snprintf(error, cap, "a serial line is already open");
         return RT_CONN_E_IO;
     }
-    if (strcmp(address->host, "uart1") == 0)
+    const bool uext1 = strcmp(address->host, "uext1") == 0;
+    const bool uext2 = (strcmp(address->host, "uext2") == 0) || (strcmp(address->host, "uart1") == 0);
+
+    if (uext1 || uext2)
     {
-        if (uart_line_open((uint32_t)address->baud, address->data_bits, address->parity,
+        if (uart_line_open(uext1 ? 1 : 2, (uint32_t)address->baud, address->data_bits, address->parity,
                            address->stop_bits) != 0)
         {
-            (void)snprintf(error, cap, "uart1 can not take %d %d%c%d", address->baud,
-                           address->data_bits, address->parity, address->stop_bits);
+            (void)snprintf(error, cap, "%s can not take %d %d%c%d", address->host,
+                           address->baud, address->data_bits, address->parity,
+                           address->stop_bits);
             return RT_CONN_E_ADDRESS;
         }
-        s_kind = LINE_UART1;
+        s_kind = LINE_UART;
     }
 #if RP2350PC_USB_KEYBOARD
-    else if (strcmp(address->host, "usb") == 0)
+    else if (strncmp(address->host, "usb", 3u) == 0)
     {
+        const char *const n = &address->host[3];
+        const int want = (n[0] == '\0') ? -1 : ((n[0] >= '1') && (n[0] <= '9') && (n[1] == '\0'))
+                                                   ? (n[0] - '1')
+                                                   : -2;
+
+        if (want == -2)
+        {
+            (void)snprintf(error, cap, "no serial line \"%s\" (usb, usb1 or usb2)", address->host);
+            return RT_CONN_E_ADDRESS;
+        }
+        usb_serial_choose(want);
         if (usb_serial_set_frame((uint32_t)address->baud, address->data_bits, address->parity,
                                  address->stop_bits) != 0)
         {
@@ -172,7 +188,7 @@ int rt_serial_open(const RtConnAddress *address, RtLine *line, char *error, size
 #endif
     else
     {
-        (void)snprintf(error, cap, "no serial line \"%s\" on this board (usb or uart1)",
+        (void)snprintf(error, cap, "no serial line \"%s\" on this board (uext1, uext2, usb, usb1)",
                        address->host);
         return RT_CONN_E_ADDRESS;
     }

@@ -60,6 +60,7 @@ enum
 {
     ITEM_CONNECT,
     ITEM_HOSTS,
+    ITEM_LINE, /* the serial line of a board (line_names) in place of Hosts */
     ITEM_MODEL,
     ITEM_LANGUAGE,
     ITEM_COLOURS,
@@ -169,7 +170,9 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
         const bool test = (item == ITEM_TEST_GRID) || (item == ITEM_TEST_FRAME);
 
         const bool board_off = (item == ITEM_QUIT) || (item == ITEM_CONNECT);
-        const bool board_only = ((item == ITEM_VIDEO) && (menu->video_modes == NULL)) ||
+        const bool lines = menu->line_names != NULL;
+        const bool board_only = ((item == ITEM_HOSTS) && lines) ||
+                                ((item == ITEM_LINE) && !lines) || ((item == ITEM_VIDEO) && (menu->video_modes == NULL)) ||
                                 ((item == ITEM_MONITOR) && (menu->monitor == NULL));
 
         if (((item == ITEM_CONNECT) && !menu->connected) || (drawn && !menu->has_colours) ||
@@ -326,6 +329,8 @@ static int item_count(const Menu *menu)
         return (menu->video_modes != NULL) ? menu->video_count : 0;
     case MENU_PAGE_MONITOR:
         return (menu->monitor != NULL) ? menu->monitor_count : 0;
+    case MENU_PAGE_LINE:
+        return (menu->line_names != NULL) ? (menu->line_count + 2) : 0; /* speed and frame */
     case MENU_PAGE_QUIT:
         return 2;
     case MENU_PAGE_OWN:
@@ -392,6 +397,10 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_HOSTS:
         (void)snprintf(text, cap, "Hosts ...");
+        break;
+    case ITEM_LINE:
+        (void)snprintf(text, cap, "%-17s : %s ...", "Line",
+                       (strncmp(menu->last, "serial:", 7u) == 0) ? &menu->last[7] : menu->last);
         break;
     case ITEM_MODEL:
         (void)snprintf(text, cap, "%-17s : %s", "Emulation", model_name(menu->settings.model));
@@ -617,6 +626,20 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
     case MENU_PAGE_MONITOR:
         (void)snprintf(text, cap, "%s", menu->monitor[item]);
         break;
+    case MENU_PAGE_LINE:
+        if (item < menu->line_count)
+        {
+            (void)snprintf(text, cap, "%s", menu->line_texts[item]);
+        }
+        else if (item == menu->line_count)
+        {
+            (void)snprintf(text, cap, "%-6s : %d", "Speed", k_speeds[menu->line_speed]);
+        }
+        else
+        {
+            (void)snprintf(text, cap, "%-6s : %s", "Frame", k_frames[menu->line_frame]);
+        }
+        break;
     case MENU_PAGE_QUIT:
         (void)snprintf(text, cap, "%s",
                        (item == 0) ? "No, go back (N)" : "Yes, disconnect and quit (Y)");
@@ -645,6 +668,7 @@ static const char *page_title(const Menu *menu)
                                                              "Own colours",
                                                              "Video mode",
                                                              "Monitor (EDID)",
+                                                             "Line",
                                                              "Disconnect and quit?"};
 
     const unsigned page = (unsigned)menu->page;
@@ -669,6 +693,62 @@ static void go_main(Menu *menu, int item)
     go(menu, MENU_PAGE_MAIN, main_row_of(menu, item));
 }
 
+
+/* The Line page, with the line, speed and frame of the last address ("serial:uext2,9600,8N1")
+   chosen; 9600 8N1 when it has none. */
+static void line_page(Menu *menu)
+{
+    const char *const text = (strncmp(menu->last, "serial:", 7u) == 0) ? &menu->last[7] : "";
+    const char *const comma = strchr(text, ',');
+    int selected = 0;
+
+    menu->line_speed = 4; /* 9600 in k_speeds */
+    menu->line_frame = 0; /* 8N1 */
+    for (int i = 0; (comma != NULL) && (i < menu->line_count); i++)
+    {
+        const size_t n = strlen(menu->line_names[i]);
+
+        selected = ((n == (size_t)(comma - text)) && (strncmp(text, menu->line_names[i], n) == 0))
+                       ? i
+                       : selected;
+    }
+    if (comma != NULL)
+    {
+        const long speed = strtol(comma + 1, NULL, 10);
+        const char *const frame = strchr(comma + 1, ',');
+
+        for (int i = 0; i < SPEEDS; i++)
+        {
+            menu->line_speed = (k_speeds[i] == speed) ? i : menu->line_speed;
+        }
+        for (int i = 0; (frame != NULL) && (i < FRAMES); i++)
+        {
+            menu->line_frame = (strcmp(frame + 1, k_frames[i]) == 0) ? i : menu->line_frame;
+        }
+    }
+    go(menu, MENU_PAGE_LINE, selected);
+}
+
+/* Return on the Line page: a line connects with the speed and frame shown (MENU_CONNECT, as a
+   typed address); Speed and Frame step to the next value. */
+static MenuAction take_line(Menu *menu)
+{
+    if (menu->selected == menu->line_count)
+    {
+        menu->line_speed = (menu->line_speed + 1) % SPEEDS;
+        return MENU_NONE;
+    }
+    if (menu->selected > menu->line_count)
+    {
+        menu->line_frame = (menu->line_frame + 1) % FRAMES;
+        return MENU_NONE;
+    }
+    (void)snprintf(menu->line, sizeof menu->line, "serial:%s,%d,%s",
+                   menu->line_names[menu->selected], k_speeds[menu->line_speed],
+                   k_frames[menu->line_frame]);
+    return MENU_CONNECT;
+}
+
 /* Return on the first page. */
 static MenuAction take_main(Menu *menu)
 {
@@ -684,6 +764,9 @@ static MenuAction take_main(Menu *menu)
         return MENU_NONE;
     case ITEM_HOSTS:
         go(menu, MENU_PAGE_HOSTS, 0);
+        return MENU_NONE;
+    case ITEM_LINE:
+        line_page(menu);
         return MENU_NONE;
     case ITEM_MODEL:
         go(menu, MENU_PAGE_MODEL, (menu->settings.model == RT_MODEL_VT100) ? 1 : 0);
@@ -1177,6 +1260,8 @@ static MenuAction take(Menu *menu)
         return take_own(menu);
     case MENU_PAGE_MONITOR:
         return MENU_NONE; /* for reading only; Esc goes back */
+    case MENU_PAGE_LINE:
+        return take_line(menu);
     case MENU_PAGE_VIDEO:
         menu->slot = menu->selected;
         menu->open = false; /* the board saves it and restarts */
@@ -1218,6 +1303,7 @@ static MenuAction back(Menu *menu)
                                                         [MENU_PAGE_OWN] = 0,
                                                         [MENU_PAGE_VIDEO] = ITEM_VIDEO,
                                                         [MENU_PAGE_MONITOR] = ITEM_MONITOR,
+                                                        [MENU_PAGE_LINE] = ITEM_LINE,
                                                         [MENU_PAGE_QUIT] = ITEM_QUIT};
 
     if (menu->page == MENU_PAGE_MAIN)

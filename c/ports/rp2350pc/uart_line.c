@@ -1,7 +1,12 @@
 /*
- * uart_line.c - UART1 on UEXT2 as the terminal's line (uart_line.h).
+ * uart_line.c - a UART of a UEXT connector as the terminal's line (uart_line.h): UART0 on UEXT1
+ * (GPIO0 TX, GPIO1 RX, pins 3 and 4) or UART1 on UEXT2 (GPIO38 TX, GPIO39 RX).
  *
- * Pins: GPIO38 TX and GPIO39 RX are UART1 through the UART_AUX pin function, not the plain UART
+ * UART0 is also the log's UART (stdio, boards/olimex_rp2350pc.h). A connector is never both
+ * line and log (Ronny, 7 December 2026): opening UEXT1 as the line takes the UART away from
+ * stdio (stdio_set_driver_enabled) for as long as the line is open.
+ *
+ * Pins of UEXT2: GPIO38 TX and GPIO39 RX are UART1 through the UART_AUX pin function, not the plain UART
  * one: the pico-sdk picks UART_AUX for a GPIO whose bit 1 is set (UART_FUNCSEL_NUM,
  * hardware/uart.h of pico-sdk 2.3.1), and 38 and 39 have it.
  *
@@ -20,15 +25,24 @@
 #include "hardware/uart.h"
 #include "pico/time.h"
 
-#define LINE_UART   uart1
-#define TX_PIN      38u
-#define RX_PIN      39u
+#include "pico/stdio.h"
+#if LIB_PICO_STDIO_UART
+#include "pico/stdio_uart.h"
+#endif
+
+/* The UART open now and its pins (uart_line_open). */
+static uart_inst_t *s_uart = uart1;
+static uint s_tx_pin = 38u;
+static uint s_rx_pin = 39u;
+#define LINE_UART s_uart
+#define TX_PIN    s_tx_pin
+#define RX_PIN    s_rx_pin
 #define RING_BYTES  1024u /* a power of two: the indices wrap with a mask */
 #define BREAK_MS    250u  /* longer than one character at 300 baud (33 ms): a choice */
 
-/* The log (stdio, debug_log.c) must never share the line's UART or pins (Ronny, 7 December
-   2026). It is on UART0, GPIO0/1 on UEXT1 (boards/olimex_rp2350pc.h); a board header that moved
-   it onto UART1 or these pins stops the build here. */
+/* The log (stdio, debug_log.c) is on UART0, GPIO0/1 on UEXT1 (boards/olimex_rp2350pc.h); it
+   gives way while UEXT1 is the line. A board header that moved it onto UART1 or UEXT2's pins
+   stops the build here. */
 #if defined(PICO_DEFAULT_UART) && (PICO_DEFAULT_UART == 1)
 #error "stdio (the log) is on UART1, the terminal's line: put it back on UART0"
 #endif
@@ -96,11 +110,11 @@ static void kick(void)
     irq_set_enabled(UART_IRQ_NUM(LINE_UART), true);
 }
 
-int uart_line_open(uint32_t baud, int data_bits, char parity, int stop_bits)
+int uart_line_open(int connector, uint32_t baud, int data_bits, char parity, int stop_bits)
 {
     uart_parity_t sdk_parity = UART_PARITY_NONE;
 
-    if ((baud < 300u) || (baud > 921600u) || (data_bits < 5) || (data_bits > 8) ||
+    if (((connector != 1) && (connector != 2)) || (baud < 300u) || (baud > 921600u) || (data_bits < 5) || (data_bits > 8) ||
         ((stop_bits != 1) && (stop_bits != 2)))
     {
         return -1;
@@ -120,6 +134,15 @@ int uart_line_open(uint32_t baud, int data_bits, char parity, int stop_bits)
         return -1;
     }
     uart_line_close();
+    s_uart = (connector == 1) ? uart0 : uart1;
+    s_tx_pin = (connector == 1) ? 0u : 38u;
+    s_rx_pin = (connector == 1) ? 1u : 39u;
+#if LIB_PICO_STDIO_UART
+    if (connector == 1)
+    {
+        stdio_set_driver_enabled(&stdio_uart, false); /* the log gives UEXT1 to the line */
+    }
+#endif
     (void)uart_init(LINE_UART, baud); /* the speed it gives can differ a little: not reported */
     uart_set_format(LINE_UART, (uint)data_bits, (uint)stop_bits, sdk_parity);
     uart_set_hw_flow(LINE_UART, false, false);
@@ -144,6 +167,12 @@ void uart_line_close(void)
     uart_set_irqs_enabled(LINE_UART, false, false);
     irq_remove_handler(UART_IRQ_NUM(LINE_UART), on_uart_irq);
     uart_deinit(LINE_UART);
+#if LIB_PICO_STDIO_UART
+    if (s_uart == uart0)
+    {
+        stdio_uart_init(); /* UEXT1 back to the log */
+    }
+#endif
     s_rx.head = 0u;
     s_rx.tail = 0u;
     s_tx.head = 0u;

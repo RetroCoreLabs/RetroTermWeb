@@ -69,4 +69,30 @@ size_t usb_serial_write(const uint8_t *bytes, size_t length);
  */
 void usb_serial_counts(uint32_t *in, uint32_t *out);
 
+#define USB_SERIAL_MAX 2 /**< adapters at once: CFG_TUH_CDC of tusb_config.h */
+
+/** One adapter plugged in. */
+typedef struct
+{
+    int index;     /**< TinyUSB CDC index: "usb1" is 0, "usb2" is 1 */
+    uint16_t vid;  /**< USB vendor id */
+    uint16_t pid;  /**< USB product id */
+    bool in_use;   /**< it is the line now */
+    char name[16]; /**< the chip, from vid and pid: "FTDI", "CH340", ... or "serial" */
+} UsbSerialPort;
+
+/**
+ * @brief Use one adapter as the line, by CDC index, or -1 for the first that comes. Call from
+ *        the main loop (the thread of tuh_task).
+ * @param want The index, or -1.
+ */
+void usb_serial_choose(int want);
+
+/**
+ * @brief The adapters plugged in now, in CDC index order.
+ * @param ports Gets them.
+ * @return How many.
+ */
+int usb_serial_list(UsbSerialPort ports[USB_SERIAL_MAX]);
+
 #endif
