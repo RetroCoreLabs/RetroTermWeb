@@ -27,6 +27,15 @@
 void app_host_settings_load(App *app, AppSettings *settings, char *error, size_t cap);
 
 /**
+ * @brief The name of a serial line, as the status line shows it: on the RP2350pc "UEXT1",
+ *        "UEXT2" or "USB FTDI" (the adapter's chip), on a PC the device ("/dev/ttyS0", "COM3").
+ * @param host The host of the address (RtConnAddress.host): "uext1", "usb", "/dev/ttyS0".
+ * @param out  Gets the name.
+ * @param cap  Bytes of out.
+ */
+void app_host_line_name(const char *host, char *out, size_t cap);
+
+/**
  * @brief Keep the settings for the next start.
  * @param app      The program.
  * @param settings The settings to keep.

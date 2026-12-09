@@ -50,6 +50,15 @@ void app_host_settings_load(App *app, AppSettings *settings, char *error, size_t
     (void)settings_load(settings, use_old ? old : app->settings_file, error, cap);
 }
 
+void app_host_line_name(const char *host, char *out, size_t cap)
+{
+    if ((out == NULL) || (cap == 0u))
+    {
+        return;
+    }
+    (void)snprintf(out, cap, "%s", (host != NULL) ? host : ""); /* the device as it is */
+}
+
 int app_host_settings_save(App *app, const AppSettings *settings)
 {
     if (app->settings_file[0] == '\0')

@@ -498,6 +498,35 @@ static void add_part(char *text, int width, AppLeds *leds, const StatusPart *par
     }
 }
 
+/* Put the right-hand parts at the end of the line, with " |" before them and spaces between,
+ * when they fit in width columns; when they do not, the left parts that fit stay and the right
+ * ones are left out whole, as add_part does with one part. */
+static void place_right(char *line, int width, AppLeds *leds, const char *right,
+                        const AppLeds *right_leds)
+{
+    const size_t used = strlen(line);
+    const size_t length = strlen(right) + 1u; /* and the bar's "|" */
+
+    if ((right[0] == '\0') || ((used + length) > (size_t)width) ||
+        ((used + length) > APP_STATUS_MAX))
+    {
+        return;
+    }
+    const size_t at = (size_t)width - strlen(right); /* where right starts */
+
+    memset(&line[used], ' ', at - 1u - used);
+    line[at - 1u] = '|';
+    (void)snprintf(&line[at], (APP_STATUS_MAX + 1u) - at, "%s", right);
+    for (int i = 0; (leds != NULL) && (right_leds != NULL) && (i < right_leds->count) &&
+                    (leds->count < APP_LEDS_MAX);
+         i++)
+    {
+        leds->col[leds->count] = (int)at + right_leds->col[i];
+        leds->state[leds->count] = right_leds->state[i];
+        leds->count++;
+    }
+}
+
 void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds, int width,
                 char *text, size_t cap)
 {
@@ -526,15 +555,40 @@ void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds
     add_part(line, width, leds, &part);
     (void)snprintf(part.text, sizeof part.text, " %s", vt100 ? "VT100" : "TDV 2200");
     add_part(line, width, leds, &part);
-    /* the address, "not connected" or "closed: ..." (session_status): one word for the state */
-    (void)snprintf(part.text, sizeof part.text, " %.150s", status.text);
+    /* The line: a serial line as its port, speed and frame ("UEXT1 9600 8N1", "USB FTDI 9600
+       8N1"; Ronny, 9 December 2026: not the command line's words); otherwise the address,
+       "not connected" or "closed: ..." (session_status). */
+    const RtConnAddress *const address = &app->session.address;
+    if ((app->session.conn != NULL) && !app->session.lost && (address->kind == RT_CONN_SERIAL))
+    {
+        char name[48];
+
+        app_host_line_name(address->host, name, sizeof name);
+        (void)snprintf(part.text, sizeof part.text, " %s %d %d%c%d", name, address->baud,
+                       address->data_bits, address->parity, address->stop_bits);
+    }
+    else
+    {
+        (void)snprintf(part.text, sizeof part.text, " %.150s", status.text);
+    }
     add_part(line, width, leds, &part);
+
+    /* tx, rx and the lit lamps go at the right end, next to the F12 key of the key row below
+       (Ronny, 9 December 2026). They are put together on their own, then moved right. */
+    char right[APP_STATUS_MAX + 1u] = "";
+    AppLeds right_leds;
+    AppLeds *const rl = (leds != NULL) ? &right_leds : NULL;
+
+    if (rl != NULL)
+    {
+        rl->count = 0;
+    }
     memset(&part, 0, sizeof part);
     if (leds != NULL)
     {
         /* tx and rx each a part of their own, so a bar stands between them */
         part_lamp(&part, true, "tx", sent ? RT_LAMP_ON : RT_LAMP_OFF);
-        add_part(line, width, leds, &part);
+        add_part(right, width, rl, &part);
         memset(&part, 0, sizeof part);
         part_lamp(&part, true, "rx", received ? RT_LAMP_ON : RT_LAMP_OFF);
     }
@@ -543,12 +597,10 @@ void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds
         (void)snprintf(part.text, sizeof part.text, " tx (%c) rx (%c)", sent ? 'x' : ' ',
                        received ? 'x' : ' ');
     }
-    add_part(line, width, leds, &part);
-    /* The lamps of the keyboard, in text (ndterm) only those lit and no part when none is. A
-       window shows them only on its drawn keyboard (Ronny, 4 December 2026). */
-    memset(&part, 0, sizeof part);
+    add_part(right, width, rl, &part);
     /* The names of the lit lamps, unless the program shows them on its drawn keyboard
        (has_colours: ndtermx); the board draws no keyboard and shows them here. */
+    memset(&part, 0, sizeof part);
     for (int i = 0; ((leds == NULL) || !app->menu.has_colours) && (i < RT_LAMPS); i++)
     {
         if (lamps[i] != RT_LAMP_OFF)
@@ -556,7 +608,8 @@ void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds
             part_lamp(&part, false, vt100 ? k_vt_lamps[i] : k_tdv_lamps[i], lamps[i]);
         }
     }
-    add_part(line, width, leds, &part);
+    add_part(right, width, rl, &part);
+    place_right(line, width, leds, right, rl);
     /* No "F12 menu" here: the key row below says it (APP_KEY_ROW, Ronny, 6 December 2026). */
     (void)snprintf(text, cap, "%s", line);
 }

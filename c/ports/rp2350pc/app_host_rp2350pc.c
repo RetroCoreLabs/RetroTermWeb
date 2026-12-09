@@ -9,9 +9,13 @@
 #include "app_host.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "debug_log.h"
 #include "flash_store.h"
+#if RP2350PC_USB_KEYBOARD
+#include "usb_serial.h"
+#endif
 
 /* The settings text, out of the stack (SETTINGS_TEXT_MAX is 8 KB). */
 static char s_text[SETTINGS_TEXT_MAX + 1u];
@@ -35,6 +39,54 @@ void app_host_settings_load(App *app, AppSettings *settings, char *error, size_t
     /* bad lines left out, and named in error */
     (void)settings_parse(settings, s_text, "flash", error, cap);
     LOG(LOG_CAT_MAIN, LOG_INFO, "settings: %d bytes read from flash", length);
+}
+
+/* The names of serial_rp2350pc.c: uext1, uext2 (or its older name uart1), usb, usb1, usb2. */
+void app_host_line_name(const char *host, char *out, size_t cap)
+{
+    if ((out == NULL) || (cap == 0u))
+    {
+        return;
+    }
+    if (host == NULL)
+    {
+        out[0] = '\0';
+        return;
+    }
+    if (strcmp(host, "uext1") == 0)
+    {
+        (void)snprintf(out, cap, "UEXT1");
+        return;
+    }
+    if ((strcmp(host, "uext2") == 0) || (strcmp(host, "uart1") == 0))
+    {
+        (void)snprintf(out, cap, "UEXT2");
+        return;
+    }
+    if (strncmp(host, "usb", 3u) != 0)
+    {
+        (void)snprintf(out, cap, "%s", host);
+        return;
+    }
+#if RP2350PC_USB_KEYBOARD
+    /* The chip of the adapter (usb_serial_list: "FTDI", "CH340", "CP210x", ...). usbN is CDC
+       index N-1 and "usb" the first one mounted, as usb_serial_choose picks them. */
+    UsbSerialPort ports[USB_SERIAL_MAX];
+    const int count = usb_serial_list(ports);
+    const int want = ((host[3] >= '1') && (host[3] <= '9')) ? (host[3] - '1') : -1;
+
+    for (int i = 0; i < count; i++)
+    {
+        if ((want < 0) || ((int)ports[i].index == want))
+        {
+            (void)snprintf(out, cap, "USB %s", ports[i].name);
+            return;
+        }
+    }
+    (void)snprintf(out, cap, "USB none"); /* the line is open, no adapter is plugged in */
+#else
+    (void)snprintf(out, cap, "USB");
+#endif
 }
 
 int app_host_settings_save(App *app, const AppSettings *settings)

@@ -559,7 +559,10 @@ static void test_status(void)
     app_status(&app, none, NULL, 200, text, sizeof text);
     CHECK(strstr(text, "| - |") == NULL);
     /* The line ends with the lamps: "F12 menu" is on the key row now (APP_KEY_ROW). */
-    CHECK(strstr(text, "| not connected | tx ( ) rx ( )") != NULL);
+    CHECK(strstr(text, "| not connected ") != NULL);
+    /* tx and rx at the right end, next to the F12 key below (Ronny, 9 December 2026) */
+    CHECK_INT((int)strlen(text), 200);
+    CHECK(strcmp(&text[200 - strlen("| tx ( ) rx ( )")], "| tx ( ) rx ( )") == 0);
     CHECK(strstr(text, "F12") == NULL);
     CHECK(strstr(text, "disconnected") == NULL);
     app_status(&app, msg, NULL, 200, text, sizeof text);
