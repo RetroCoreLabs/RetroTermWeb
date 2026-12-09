@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "hardware/structs/sio.h"
 #include "hardware/watchdog.h"
 #include "pico/platform.h"
 
@@ -37,6 +38,10 @@ typedef struct
     uint32_t hfsr;
     uint32_t mmfar;
     uint32_t bfar;
+    uint32_t xpsr;       /* stacked xPSR: bits 8-0 are the interrupt that ran (0 = none) */
+    uint32_t exc_return; /* LR on entry to the fault handler (EXC_RETURN) */
+    uint32_t sp;         /* where the stacked frame is */
+    uint32_t core;       /* SIO CPUID: 0 or 1 */
     /* The build that crashed (build_id.h): the board restarts into the same program, but a
        record can also be read by the next program loaded, whose addresses are different. */
     char build[BUILD_ID_BYTES];
@@ -100,12 +105,18 @@ static void keep_build_id(void)
     s_fault.build[i] = '\0';
 }
 
-/* Called by isr_hardfault with the stacked frame. */
-void fault_record(const uint32_t *frame);
-void __attribute__((used)) fault_record(const uint32_t *frame)
+/* Called by isr_hardfault with the stacked frame and the EXC_RETURN value. When the fault is a
+   bad return from an interrupt (cfsr bit 18, INVPC) the stacked pc says nothing (fffffffe was
+   seen on 9 December 2026), so the interrupt number, the stack and the core are kept too. */
+void fault_record(const uint32_t *frame, uint32_t exc_return);
+void __attribute__((used)) fault_record(const uint32_t *frame, uint32_t exc_return)
 {
     s_fault.pc = frame[6];
     s_fault.lr = frame[5];
+    s_fault.xpsr = frame[7];
+    s_fault.exc_return = exc_return;
+    s_fault.sp = (uint32_t)frame;
+    s_fault.core = sio_hw->cpuid;
     s_fault.cfsr = *(volatile uint32_t *)0xE000ED28u;
     s_fault.hfsr = *(volatile uint32_t *)0xE000ED2Cu;
     s_fault.mmfar = *(volatile uint32_t *)0xE000ED34u;
@@ -151,6 +162,7 @@ void __attribute__((naked)) isr_hardfault(void)
                    "ite eq\n"
                    "mrseq r0, msp\n"
                    "mrsne r0, psp\n"
+                   "mov r1, lr\n"
                    "b fault_record\n");
 }
 
@@ -175,11 +187,15 @@ bool fault_take_report(char *out, size_t cap)
     {
         const int n = snprintf(out, cap,
                                "FAULT before restart: pc %08lx lr %08lx build %s\r\n"
-                               "  cfsr %08lx hfsr %08lx mmfar %08lx bfar %08lx\r\n",
+                               "  cfsr %08lx hfsr %08lx mmfar %08lx bfar %08lx\r\n"
+                               "  core %lu interrupt %lu xpsr %08lx exc_return %08lx sp %08lx\r\n",
                                (unsigned long)s_fault.pc, (unsigned long)s_fault.lr,
                                s_fault.build,
                                (unsigned long)s_fault.cfsr, (unsigned long)s_fault.hfsr,
-                               (unsigned long)s_fault.mmfar, (unsigned long)s_fault.bfar);
+                               (unsigned long)s_fault.mmfar, (unsigned long)s_fault.bfar,
+                               (unsigned long)s_fault.core, (unsigned long)(s_fault.xpsr & 0x1FFu),
+                               (unsigned long)s_fault.xpsr, (unsigned long)s_fault.exc_return,
+                               (unsigned long)s_fault.sp);
         used = ((n > 0) && ((size_t)n < cap)) ? (size_t)n : (cap - 1u);
     }
     else
