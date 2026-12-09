@@ -103,7 +103,7 @@ static uint32_t s_keys_in;
 static uint32_t s_keys_out;
 
 #if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
-/* Ctrl+Alt+S was pressed: the screenshot is taken in the main loop, as writing to the stick runs
+/* Win+S or Ctrl+Alt+S was pressed: the screenshot is taken in the main loop, as writing to the stick runs
    USB. */
 static bool s_screenshot_wanted;
 
@@ -116,14 +116,18 @@ static bool is_ctrl_alt(const KeyEvent *event, int letter)
            ((event->mods & both) == both);
 }
 
-/* The debug keys, before a key goes to the program: Ctrl+Alt+S a screenshot, Ctrl+Alt+T every
+/* The debug keys, before a key goes to the program: Win+S (Ronny, 9 December 2026) and
+   Ctrl+Alt+S a screenshot of the whole HDMI picture to the USB stick, Ctrl+Alt+T every
    category to LOG_TRACE (each key and the line's bytes) and back to LOG_DEBUG. True when the
    key was one of them. */
 static bool debug_key(const KeyEvent *event)
 {
     LOG(LOG_CAT_KEY, LOG_TRACE, "key: kind %d host %d mods %u codepoint %lu", (int)event->kind,
         event->host, event->mods, (unsigned long)event->codepoint);
-    if (is_ctrl_alt(event, 'S'))
+    const bool win_s = (event->kind == KEY_EVENT_KEY) && (event->host == 'S') &&
+                       ((event->mods & (unsigned)RT_MOD_META) != 0u); /* Windows key: META */
+
+    if (win_s || is_ctrl_alt(event, 'S'))
     {
         s_screenshot_wanted = true;
         return true;
