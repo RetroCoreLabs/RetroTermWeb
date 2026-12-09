@@ -37,6 +37,7 @@
 #include "app_host.h"
 #include "debug_log.h"
 #include "build_id.h"
+#include "edid.h"
 #include "fault.h"
 #include "flash_store.h"
 #include "hdmi.h"
@@ -170,18 +171,30 @@ static void on_key(const KeyEvent *event, uint8_t usage, void *context)
 }
 #endif
 
-/* The video mode kept in the settings, or k_video_mode. Read from flash before the clock is
- * set, as each mode has its own clk_sys (hdmi.c, k_timings). */
+/* The monitor's EDID, read once at start (edid.c), and its report for the F12 menu. */
+static Edid s_edid;
+static char s_edid_lines[EDID_LINES][EDID_LINE_LEN + 1u];
+static const char *s_edid_rows[EDID_LINES];
+
+/* The video mode at start. A mode chosen in the menu (kept in flash) wins. Otherwise from the
+ * monitor's EDID (Ronny, 9 December 2026): 720 x 400 at 70 Hz when the monitor lists it (it is
+ * not a mode an HDMI monitor must take), else 720 x 480 at 60 Hz, which every HDMI display that
+ * takes 60 Hz must take (HDMI 1.4 section 6.3); with no EDID, k_video_mode. Read before the
+ * clock is set, as each mode has its own clk_sys (hdmi.c, k_timings). */
 static HdmiMode video_mode_at_start(void)
 {
     char name[SETTINGS_VIDEO_MAX + 1u];
     HdmiMode mode = k_video_mode;
 
-    if (flash_store_find("video", name, sizeof name) && !hdmi_mode_of_name(name, &mode))
+    if (flash_store_find("video", name, sizeof name) && hdmi_mode_of_name(name, &mode))
     {
-        mode = k_video_mode; /* an unknown name: the default */
+        return mode;
     }
-    return mode;
+    if (s_edid.blocks == 0)
+    {
+        return k_video_mode;
+    }
+    return edid_has_720x400_70(&s_edid) ? HDMI_MODE_720X400 : HDMI_MODE_720X480;
 }
 
 /* Use a video mode: keep it in the settings and restart, as the clock, the HSTX and the picture are set up once at start. A watchdog restart
@@ -492,9 +505,20 @@ static void paint_status(const HdmiTiming *timing)
     char text[APP_STATUS_MAX + 1u];
     const int cols = (int)(s_surface.width / 8);
 
+    static const char k_menu_hint[] = "F12: Menu"; /* at the far right (Ronny, 9 December) */
+    const int hint = (int)sizeof k_menu_hint - 1;
     AppLeds leds;
 
-    app_status(&s_app, s_screen.lamps, &leds, cols, text, sizeof text);
+    app_status(&s_app, s_screen.lamps, &leds, cols - hint - 1, text, sizeof text);
+    {
+        const size_t used = strlen(text);
+
+        if ((cols < (int)sizeof text) && (cols > hint))
+        {
+            memset(&text[used], ' ', (size_t)(cols - hint) - used);
+            memcpy(&text[cols - hint], k_menu_hint, (size_t)hint + 1u);
+        }
+    }
     draw_band_text(timing, &s_surface, text, &leds);
 }
 
@@ -591,6 +615,14 @@ static bool start_program(const HdmiTiming *timing)
     {
         s_modes[i] = hdmi_mode_name((HdmiMode)i); /* the list of the Video mode page */
     }
+    const int edid_count = edid_report(&s_edid, s_edid_lines);
+
+    for (int i = 0; i < edid_count; i++)
+    {
+        s_edid_rows[i] = s_edid_lines[i];
+    }
+    s_app.menu.monitor = s_edid_rows;
+    s_app.menu.monitor_count = edid_count;
     s_app.menu.video_modes = s_modes;
     s_app.menu.video_count = (int)HDMI_MODE_COUNT;
     s_app.menu.is_board = true;  /* no Quit, no Disconnect rows (Ronny, 9 December 2026) */
@@ -741,6 +773,7 @@ static UsbMode start_usb(void)
 
 int main(void)
 {
+    (void)edid_read(&s_edid); /* no EDID: blocks 0, the report says so */
     s_video_mode = video_mode_at_start();
     const HdmiTiming *const timing = hdmi_timing(s_video_mode);
 

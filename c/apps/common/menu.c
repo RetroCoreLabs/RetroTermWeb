@@ -72,6 +72,7 @@ enum
     ITEM_ALT,
     ITEM_STATS,
     ITEM_VIDEO,      /* video mode of a board (is_board); also Win+Left and Win+Right */
+    ITEM_MONITOR,    /* what the monitor says of itself (EDID), when the program gives it */
     ITEM_TEST_GRID,  /* test pictures of the screen, RP2350pc only (has_tests) */
     ITEM_TEST_FRAME,
     ITEM_QUIT
@@ -168,7 +169,8 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
         const bool test = (item == ITEM_TEST_GRID) || (item == ITEM_TEST_FRAME);
 
         const bool board_off = (item == ITEM_QUIT) || (item == ITEM_CONNECT);
-        const bool board_only = (item == ITEM_VIDEO) && (menu->video_modes == NULL);
+        const bool board_only = ((item == ITEM_VIDEO) && (menu->video_modes == NULL)) ||
+                                ((item == ITEM_MONITOR) && (menu->monitor == NULL));
 
         if (((item == ITEM_CONNECT) && !menu->connected) || (drawn && !menu->has_colours) ||
             (test && !menu->has_tests) || (board_off && menu->is_board) ||
@@ -322,6 +324,8 @@ static int item_count(const Menu *menu)
         return menu->stat_count;
     case MENU_PAGE_VIDEO:
         return (menu->video_modes != NULL) ? menu->video_count : 0;
+    case MENU_PAGE_MONITOR:
+        return (menu->monitor != NULL) ? menu->monitor_count : 0;
     case MENU_PAGE_QUIT:
         return 2;
     case MENU_PAGE_OWN:
@@ -430,6 +434,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_VIDEO:
         (void)snprintf(text, cap, "%-17s : %s ...", "Video mode", menu->settings.video);
+        break;
+    case ITEM_MONITOR:
+        (void)snprintf(text, cap, "Monitor info (EDID) ...");
         break;
     case ITEM_TEST_GRID:
         (void)snprintf(text, cap, "Test picture: grid");
@@ -607,6 +614,9 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
     case MENU_PAGE_VIDEO:
         (void)snprintf(text, cap, "%s", menu->video_modes[item]);
         break;
+    case MENU_PAGE_MONITOR:
+        (void)snprintf(text, cap, "%s", menu->monitor[item]);
+        break;
     case MENU_PAGE_QUIT:
         (void)snprintf(text, cap, "%s",
                        (item == 0) ? "No, go back (N)" : "Yes, disconnect and quit (Y)");
@@ -634,6 +644,7 @@ static const char *page_title(const Menu *menu)
                                                              "Colours",
                                                              "Own colours",
                                                              "Video mode",
+                                                             "Monitor (EDID)",
                                                              "Disconnect and quit?"};
 
     const unsigned page = (unsigned)menu->page;
@@ -724,6 +735,9 @@ static MenuAction take_main(Menu *menu)
         go(menu, MENU_PAGE_VIDEO, in_use);
         return MENU_NONE;
     }
+    case ITEM_MONITOR:
+        go(menu, MENU_PAGE_MONITOR, 0);
+        return MENU_NONE;
     case ITEM_TEST_GRID:
         menu->open = false; /* the picture covers the screen */
         return MENU_TEST_GRID;
@@ -1161,6 +1175,8 @@ static MenuAction take(Menu *menu)
         return take_colours(menu);
     case MENU_PAGE_OWN:
         return take_own(menu);
+    case MENU_PAGE_MONITOR:
+        return MENU_NONE; /* for reading only; Esc goes back */
     case MENU_PAGE_VIDEO:
         menu->slot = menu->selected;
         menu->open = false; /* the board saves it and restarts */
@@ -1201,6 +1217,7 @@ static MenuAction back(Menu *menu)
                                                         [MENU_PAGE_COLOURS] = ITEM_COLOURS,
                                                         [MENU_PAGE_OWN] = 0,
                                                         [MENU_PAGE_VIDEO] = ITEM_VIDEO,
+                                                        [MENU_PAGE_MONITOR] = ITEM_MONITOR,
                                                         [MENU_PAGE_QUIT] = ITEM_QUIT};
 
     if (menu->page == MENU_PAGE_MAIN)

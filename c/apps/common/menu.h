@@ -49,6 +49,7 @@ typedef enum
     MENU_PAGE_COLOURS,  /**< the colour sets of rt_colours.h, and "Own colours" */
     MENU_PAGE_OWN,      /**< a line to type own colours on: "#RRGGBB #RRGGBB" */
     MENU_PAGE_VIDEO,    /**< the video modes of a board (video_modes); Return picks one */
+    MENU_PAGE_MONITOR,  /**< what the monitor says of itself (monitor), for reading only */
     MENU_PAGE_QUIT      /**< "Disconnect and quit?" while connected; Y or N */
 } MenuPage;
 
@@ -98,6 +99,9 @@ typedef struct
     const char *const *video_modes; /**< names of the video modes of a board, set by the
                                          program; NULL: no Video mode row */
     int video_count;                 /**< how many */
+    const char *const *monitor; /**< lines about the monitor (the board's EDID report), set by
+                                     the program; NULL: no Monitor row */
+    int monitor_count;          /**< how many */
     bool is_board;       /**< a board with one fixed line (RP2350pc): nothing to quit to and
                               no session to end, so no Quit and no Disconnect row */
     const char *program; /**< "ndterm" or "ndtermx", for "Quit ..."; NULL: "Quit" */
