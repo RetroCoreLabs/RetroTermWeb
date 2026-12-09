@@ -412,7 +412,7 @@ static void test_character_sets(void)
 
     put(&f, "\x1bN!a\x1bO0\x1bO!b\x1b"
             "1x");
-    put(&f, "\x1bOP");
+    put(&f, "\x1bOp"); /* 70: above what SS3 takes, 30 to 6F on the 9 S (U93 28D1) */
     CHECK_CURSOR(&f, 0, 5);
     CHECK_INT(rt_term_row(f.t, 0)[0].font, 2);
     CHECK_INT(rt_term_row(f.t, 0)[1].font, 0);

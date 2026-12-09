@@ -252,7 +252,9 @@ static void choose_font(RtTerm *t, RtCell *cell)
     }
 }
 
-/* SS3 takes 30 to 4F only, SS2 and NDSS 21 to 7E, 2215 8.5 and ND-1200 5.54. */
+/* SS3 takes 30 to 4F, SS2 and NDSS 21 to 7E, 2215 8.5 and ND-1200 5.54. The 2200/9 S SS3 also
+   takes 50 to 6F when Graphic Rendition is not Attr. (U93 28D1; measured: ESC O a is stored 11,
+   spec/tdv2200/host-sequences.json B-esc-4F). */
 static bool shift_accepts(const RtTerm *t, uint32_t codepoint)
 {
     if ((t->single_shift == 0) || (codepoint == 0x20u))
@@ -261,7 +263,9 @@ static bool shift_accepts(const RtTerm *t, uint32_t codepoint)
     }
     if (t->single_shift == 3)
     {
-        return (codepoint >= 0x30u) && (codepoint <= 0x4Fu);
+        const uint32_t top = (t->sw.grm != RT_GRM_ATTR) ? 0x6Fu : 0x4Fu;
+
+        return (codepoint >= 0x30u) && (codepoint <= top);
     }
     return (codepoint >= 0x21u) && (codepoint <= 0x7Eu);
 }
