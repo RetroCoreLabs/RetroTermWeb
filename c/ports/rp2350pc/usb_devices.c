@@ -1,0 +1,151 @@
+/*
+ * usb_devices.c - the list of usb_devices.h.
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ */
+#include "usb_devices.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "icons.h"
+#include "tusb.h"
+
+typedef struct
+{
+    bool used;
+    uint8_t address;
+    uint16_t vid;
+    uint16_t pid;
+    unsigned kinds; /* UsbKind bits */
+} Device;
+
+static Device s_devices[USB_DEVICES_MAX];
+
+static Device *find(uint8_t address)
+{
+    for (int i = 0; i < USB_DEVICES_MAX; i++)
+    {
+        if (s_devices[i].used && (s_devices[i].address == address))
+        {
+            return &s_devices[i];
+        }
+    }
+    return NULL;
+}
+
+void usb_devices_came(uint8_t address)
+{
+    Device *d = find(address);
+
+    for (int i = 0; (d == NULL) && (i < USB_DEVICES_MAX); i++)
+    {
+        d = s_devices[i].used ? NULL : &s_devices[i];
+    }
+    if (d == NULL)
+    {
+        return; /* more than USB_DEVICES_MAX: the rest are not listed */
+    }
+    *d = (Device){.used = true, .address = address};
+    (void)tuh_vid_pid_get(address, &d->vid, &d->pid);
+}
+
+void usb_devices_went(uint8_t address)
+{
+    Device *const d = find(address);
+
+    if (d != NULL)
+    {
+        d->used = false;
+    }
+}
+
+void usb_devices_mark(uint8_t address, UsbKind kind)
+{
+    Device *d = find(address);
+
+    if (d == NULL)
+    {
+        /* the class driver can call before tuh_mount_cb (TinyUSB mounts interfaces first) */
+        usb_devices_came(address);
+        d = find(address);
+    }
+    if (d != NULL)
+    {
+        d->kinds |= (unsigned)kind;
+    }
+}
+
+bool usb_devices_present(UsbKind kind)
+{
+    for (int i = 0; i < USB_DEVICES_MAX; i++)
+    {
+        if (s_devices[i].used && ((s_devices[i].kinds & (unsigned)kind) != 0u))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Add a line when there is room. */
+static void add(char lines[USB_DEVICES_LINES][USB_DEVICES_LINE_LEN + 1u], int *count,
+                const char *text)
+{
+    if (*count < USB_DEVICES_LINES)
+    {
+        (void)snprintf(lines[*count], USB_DEVICES_LINE_LEN + 1u, "%s", text);
+        (*count)++;
+    }
+}
+
+int usb_devices_report(char lines[USB_DEVICES_LINES][USB_DEVICES_LINE_LEN + 1u])
+{
+    static const struct
+    {
+        unsigned kind; /* 0: devices with no kind (the hub, others) */
+        const char *icon;
+        const char *name;
+    } k_groups[] = {
+        {USB_KIND_KEYBOARD, ICON_KEYBOARD_UTF8, "Keyboards"},
+        {USB_KIND_MOUSE, ICON_MOUSE_UTF8, "Mice (not used yet)"},
+        {USB_KIND_STICK, ICON_STICK_UTF8, "Memory sticks"},
+        {USB_KIND_SERIAL, ICON_SERIAL_UTF8, "Serial adapters"},
+        {USB_KIND_OTHER_HID, " ", "Other HID"},
+        {0u, " ", "Other devices (the hub among them)"},
+    };
+    int count = 0;
+    char line[USB_DEVICES_LINE_LEN + 1u];
+
+    for (size_t g = 0u; g < (sizeof k_groups / sizeof k_groups[0]); g++)
+    {
+        bool heading = false;
+
+        for (int i = 0; i < USB_DEVICES_MAX; i++)
+        {
+            const Device *const d = &s_devices[i];
+            const bool in = d->used && ((k_groups[g].kind == 0u) ? (d->kinds == 0u)
+                                                                  : ((d->kinds & k_groups[g].kind) != 0u));
+
+            if (!in)
+            {
+                continue;
+            }
+            if (!heading)
+            {
+                (void)snprintf(line, sizeof line, "%s %s", k_groups[g].icon, k_groups[g].name);
+                add(lines, &count, line);
+                heading = true;
+            }
+            (void)snprintf(line, sizeof line, "    address %u  vid %04x  pid %04x",
+                           (unsigned)d->address, (unsigned)d->vid, (unsigned)d->pid);
+            add(lines, &count, line);
+        }
+    }
+    if (count == 0)
+    {
+        add(lines, &count, "No USB device seen. The PC cable in USB-PGM1 keeps the hub off.");
+    }
+    return count;
+}

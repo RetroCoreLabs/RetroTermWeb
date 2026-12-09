@@ -42,11 +42,13 @@
 #include "fault.h"
 #include "flash_store.h"
 #include "hdmi.h"
+#include "icons.h"
 #include "test_picture.h"
 #include "text_layer.h"
 #include "version.h"
 #if RP2350PC_USB_KEYBOARD
 #include "usb_keyboard.h"
+#include "usb_devices.h"
 #include "usb_serial.h"
 #endif
 #if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
@@ -231,6 +233,59 @@ static void update_lines(void)
     s_app.menu.line_names = s_line_names;
     s_app.menu.line_texts = s_line_texts;
     s_app.menu.line_count = count;
+}
+
+#if RP2350PC_USB_KEYBOARD
+/* The F12 USB devices page, made again with the status line (usb_devices.c). */
+static char s_usb_text[USB_DEVICES_LINES][USB_DEVICES_LINE_LEN + 1u];
+static const char *s_usb_rows[USB_DEVICES_LINES];
+
+static void update_usb_page(void)
+{
+    const int count = usb_devices_report(s_usb_text);
+
+    for (int i = 0; i < count; i++)
+    {
+        s_usb_rows[i] = s_usb_text[i];
+    }
+    s_app.menu.usb_lines = s_usb_rows;
+    s_app.menu.usb_count = count;
+}
+#endif
+
+/* The device icons (icons.h) over the cells of the menu layer that hold one: the menu's VT100
+ * stores U+E001 to U+E004 and its font has no picture for them. */
+static void draw_menu_icons(void)
+{
+    const RtScreen *const sc = &s_menu_layer.screen;
+    const RtSurface *const sf = &s_menu_layer.surface;
+    const int cell_h = (sc->rows > 0) ? (sf->height / sc->rows) : 0;
+    const size_t cell_bytes = (size_t)s_menu_layer.look.scale_x;
+
+    for (int row = 0; (cell_h > 0) && (row < sc->rows); row++)
+    {
+        for (int col = 0; col < sc->cols; col++)
+        {
+            const uint32_t cp = sc->cells[row][col].codepoint;
+
+            if ((cp < ICON_FIRST) || (cp > ICON_LAST))
+            {
+                continue;
+            }
+            for (int y = 0; y < cell_h; y++)
+            {
+                uint8_t *const at = (uint8_t *)sf->pixels + ((size_t)((row * cell_h) + y) * sf->stride) +
+                                    ((size_t)col * cell_bytes);
+                const uint8_t bits = icon_row(cp, (y * RT_RENDER_TDV_GLYPH_ROWS) / cell_h);
+
+                for (size_t b = 0u; b < cell_bytes; b++)
+                {
+                    at[b] = (cell_bytes == 1u) ? bits : 0u;
+                }
+                at[0] = bits;
+            }
+        }
+    }
 }
 
 /* The monitor's EDID, read once at start (edid.c), and its report for the F12 menu. */
@@ -447,7 +502,11 @@ static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const 
             const uint8_t *const glyph = rt_render_tdv_glyph((uint32_t)(uint8_t)text[i]);
             const bool in_text = (r >= 0) && (r < rows);
 
-            line[left + i] = (text[i] == '|')                     ? 0x10u
+            const uint8_t c = (uint8_t)text[i];
+
+            line[left + i] = ((c >= 1u) && (c <= 4u))
+                                 ? (in_text ? icon_row(ICON_FIRST + c - 1u, r) : 0u)
+                             : (text[i] == '|')                     ? 0x10u
                              : (in_text && (glyph != NULL)) ? glyph[r]
                                                             : 0u;
         }
@@ -565,6 +624,7 @@ static void paint(uint32_t now_ms)
     if (box_new && menu_open)
     {
         text_layer_paint_menu(&s_menu_layer, &s_app);
+        draw_menu_icons();
     }
     const RtLook look = rt_render_look(s_screen.model);
     const RtPaint job = {.now_ms = now_ms};
@@ -587,18 +647,48 @@ static void paint_status(const HdmiTiming *timing)
     const int hint = (int)sizeof k_menu_hint - 1;
     AppLeds leds;
 
+    /* The right end: "| <icons> |F12: Menu", the icons of the devices plugged in (bytes 1 to 4
+       stand for ICON_KEYBOARD .. ICON_SERIAL in draw_band_text), then a blank last cell. */
+    char tail[24];
+    size_t t = 0u;
+
     update_lines();
     apply_colours();
-    app_status(&s_app, s_screen.lamps, &leds, cols - hint - 3, text, sizeof text);
+#if RP2350PC_USB_KEYBOARD
+    update_usb_page();
+    static const UsbKind k_kinds[4] = {USB_KIND_KEYBOARD, USB_KIND_STICK, USB_KIND_MOUSE,
+                                       USB_KIND_SERIAL};
+    bool any = false;
+
+    for (int k = 0; k < 4; k++)
+    {
+        any = any || usb_devices_present(k_kinds[k]);
+    }
+    if (any)
+    {
+        tail[t++] = '|';
+        tail[t++] = ' ';
+        for (int k = 0; k < 4; k++)
+        {
+            if (usb_devices_present(k_kinds[k]))
+            {
+                tail[t++] = (char)(k + 1);
+            }
+        }
+        tail[t++] = ' ';
+    }
+#endif
+    tail[t++] = '|';
+    memcpy(&tail[t], k_menu_hint, (size_t)hint + 1u);
+    t += (size_t)hint;
+    app_status(&s_app, s_screen.lamps, &leds, cols - (int)t - 2, text, sizeof text);
     {
         const size_t used = strlen(text);
 
-        if ((cols < (int)sizeof text) && (cols > hint))
+        if ((cols < (int)sizeof text) && (cols > (int)t + 1))
         {
-            memset(&text[used], ' ', (size_t)(cols - hint - 1) - used);
-            text[cols - hint - 2] = '|'; /* its own part of the box */
-            memcpy(&text[cols - hint - 1], k_menu_hint, (size_t)hint + 1u); /* a blank cell
-                                                         before the box's right side */
+            memset(&text[used], ' ', (size_t)(cols - 1 - (int)t) - used);
+            memcpy(&text[cols - 1 - (int)t], tail, t + 1u); /* a blank cell before the side */
         }
     }
     draw_band_text(timing, &s_surface, text, &leds);

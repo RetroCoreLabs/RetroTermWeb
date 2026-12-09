@@ -11,6 +11,7 @@
 #include <stdio.h>
 
 #include "tusb.h"
+#include "usb_devices.h"
 
 #define NO_LINE 0xFFu
 #define RING_BYTES 1024u /* a power of two: the indices wrap with a mask */
@@ -174,6 +175,12 @@ static void coding_done(tuh_xfer_t *xfer)
  * other. */
 void tuh_cdc_mount_cb(uint8_t idx)
 {
+    tuh_itf_info_t info;
+
+    if (tuh_cdc_itf_get_info(idx, &info))
+    {
+        usb_devices_mark(info.daddr, USB_KIND_SERIAL);
+    }
     if ((s_line != NO_LINE) || ((s_want >= 0) && (s_want != (int)idx)))
     {
         say("usb: a serial adapter came that is not the line (F12, Line)");

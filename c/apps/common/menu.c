@@ -74,6 +74,7 @@ enum
     ITEM_STATS,
     ITEM_VIDEO,      /* video mode of a board (is_board); also Win+Left and Win+Right */
     ITEM_MONITOR,    /* what the monitor says of itself (EDID), when the program gives it */
+    ITEM_USB,        /* the USB devices, when the program gives them */
     ITEM_TEST_GRID,  /* test pictures of the screen, RP2350pc only (has_tests) */
     ITEM_TEST_FRAME,
     ITEM_QUIT
@@ -173,7 +174,8 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
         const bool lines = menu->line_names != NULL;
         const bool board_only = ((item == ITEM_HOSTS) && lines) ||
                                 ((item == ITEM_LINE) && !lines) || ((item == ITEM_VIDEO) && (menu->video_modes == NULL)) ||
-                                ((item == ITEM_MONITOR) && (menu->monitor == NULL));
+                                ((item == ITEM_MONITOR) && (menu->monitor == NULL)) ||
+                                ((item == ITEM_USB) && (menu->usb_lines == NULL));
 
         const bool board_colours = (item == ITEM_COLOURS) && menu->is_board; /* HDMI colours */
 
@@ -332,6 +334,8 @@ static int item_count(const Menu *menu)
         return (menu->video_modes != NULL) ? menu->video_count : 0;
     case MENU_PAGE_MONITOR:
         return (menu->monitor != NULL) ? menu->monitor_count : 0;
+    case MENU_PAGE_USB:
+        return (menu->usb_lines != NULL) ? menu->usb_count : 0;
     case MENU_PAGE_LINE:
         return (menu->line_names != NULL) ? (menu->line_count + 2) : 0; /* speed and frame */
     case MENU_PAGE_QUIT:
@@ -449,6 +453,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_MONITOR:
         (void)snprintf(text, cap, "Monitor info (EDID) ...");
+        break;
+    case ITEM_USB:
+        (void)snprintf(text, cap, "USB devices ...");
         break;
     case ITEM_TEST_GRID:
         (void)snprintf(text, cap, "Test picture: grid");
@@ -629,6 +636,9 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
     case MENU_PAGE_MONITOR:
         (void)snprintf(text, cap, "%s", menu->monitor[item]);
         break;
+    case MENU_PAGE_USB:
+        (void)snprintf(text, cap, "%s", menu->usb_lines[item]);
+        break;
     case MENU_PAGE_LINE:
         if (item < menu->line_count)
         {
@@ -672,6 +682,7 @@ static const char *page_title(const Menu *menu)
                                                              "Video mode",
                                                              "Monitor (EDID)",
                                                              "Line",
+                                                             "USB devices",
                                                              "Disconnect and quit?"};
 
     const unsigned page = (unsigned)menu->page;
@@ -823,6 +834,9 @@ static MenuAction take_main(Menu *menu)
     }
     case ITEM_MONITOR:
         go(menu, MENU_PAGE_MONITOR, 0);
+        return MENU_NONE;
+    case ITEM_USB:
+        go(menu, MENU_PAGE_USB, 0);
         return MENU_NONE;
     case ITEM_TEST_GRID:
         menu->open = false; /* the picture covers the screen */
@@ -1262,6 +1276,7 @@ static MenuAction take(Menu *menu)
     case MENU_PAGE_OWN:
         return take_own(menu);
     case MENU_PAGE_MONITOR:
+    case MENU_PAGE_USB:
         return MENU_NONE; /* for reading only; Esc goes back */
     case MENU_PAGE_LINE:
         return take_line(menu);
@@ -1307,6 +1322,7 @@ static MenuAction back(Menu *menu)
                                                         [MENU_PAGE_VIDEO] = ITEM_VIDEO,
                                                         [MENU_PAGE_MONITOR] = ITEM_MONITOR,
                                                         [MENU_PAGE_LINE] = ITEM_LINE,
+                                                        [MENU_PAGE_USB] = ITEM_USB,
                                                         [MENU_PAGE_QUIT] = ITEM_QUIT};
 
     if (menu->page == MENU_PAGE_MAIN)

@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "retroterm/rt_keys.h"
+#include "usb_devices.h"
 #include "tusb.h"
 
 #define BOOT_REPORT_BYTES 8u
@@ -61,11 +62,13 @@ void tuh_mount_cb(uint8_t address)
 
     (void)tuh_vid_pid_get(address, &vid, &pid);
     say("usb: device %u came, vid %04x pid %04x", address, vid, pid);
+    usb_devices_came(address);
 }
 
 void tuh_umount_cb(uint8_t address)
 {
     say("usb: device %u went", address, 0u, 0u);
+    usb_devices_went(address);
 }
 
 // clang-format off
@@ -189,7 +192,12 @@ void tuh_hid_mount_cb(uint8_t address, uint8_t instance, const uint8_t *desc, ui
     (void)length;
     say("usb: device %u HID %u, protocol %u (1 keyboard, 2 mouse)", address, instance,
         tuh_hid_interface_protocol(address, instance));
-    if (tuh_hid_interface_protocol(address, instance) != HID_ITF_PROTOCOL_KEYBOARD)
+    const uint8_t protocol = tuh_hid_interface_protocol(address, instance);
+
+    usb_devices_mark(address, (protocol == HID_ITF_PROTOCOL_KEYBOARD) ? USB_KIND_KEYBOARD
+                              : (protocol == HID_ITF_PROTOCOL_MOUSE)  ? USB_KIND_MOUSE
+                                                                      : USB_KIND_OTHER_HID);
+    if (protocol != HID_ITF_PROTOCOL_KEYBOARD)
     {
         return; /* a mouse or another HID: not used yet */
     }

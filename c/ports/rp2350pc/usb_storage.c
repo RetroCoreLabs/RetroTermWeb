@@ -28,6 +28,7 @@
 #include "diskio.h"
 #include "hardware/watchdog.h"
 #include "pico/time.h"
+#include "usb_devices.h"
 #include "tusb.h"
 
 #include "debug_log.h"
@@ -65,6 +66,7 @@ void tuh_msc_mount_cb(uint8_t address)
     }
     s_address = address;
     s_state = STICK_CAME;
+    usb_devices_mark(address, USB_KIND_STICK);
     LOG(LOG_CAT_STORE, LOG_INFO, "stick: device %u came, %lu blocks of %lu bytes",
         (unsigned)address, (unsigned long)tuh_msc_get_block_count(address, LUN),
         (unsigned long)tuh_msc_get_block_size(address, LUN));
