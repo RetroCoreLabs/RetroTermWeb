@@ -85,6 +85,8 @@ static RtTerm *s_menu_term; /* the VT100 the menu box is written into (text_laye
 static TextLayer s_menu_layer;
 static bool s_menu_ready; /* s_menu_term and s_menu_layer were made */
 static bool s_menu_shown; /* the box is on the screen now */
+/* When the cursor or blinking text next changes (rt_render_next); UINT32_MAX: nothing blinks. */
+static uint32_t s_blink_due_ms;
 
 static KeyEvent s_keys[KEY_QUEUE];
 static uint32_t s_keys_in;
@@ -337,8 +339,12 @@ static void paint(uint32_t now_ms)
     }
     s_app.menu_changed = false;
     const bool term_new = rt_term_copy(term, &s_screen);
+    /* The cursor and blinking text change with time alone, with no change on the screen: paint
+       again when rt_render_next said they would (rt_render.h: cursor half a second, text one
+       second). Without this the cursor stood still after the last change. */
+    const bool blink_due = now_ms >= s_blink_due_ms;
 
-    if (!term_new && !box_new)
+    if (!term_new && !box_new && !blink_due)
     {
         return;
     }
@@ -350,6 +356,9 @@ static void paint(uint32_t now_ms)
     const RtPaint job = {.now_ms = now_ms};
 
     (void)rt_render_paint(&s_painter, &s_screen, &look, &s_term_surface, &job);
+    const uint32_t wait_ms = rt_render_next(&s_screen, now_ms);
+
+    s_blink_due_ms = (wait_ms == UINT32_MAX) ? UINT32_MAX : (now_ms + wait_ms);
     compose(menu_open);
     s_menu_shown = menu_open;
 }
