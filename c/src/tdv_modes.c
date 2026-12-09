@@ -160,6 +160,14 @@ bool rt_tdv_sgr_bits(const RtTerm *t, int from, uint16_t *attrs)
     {
         bits |= sgr_bit(t->p.params[i]);
     }
+    if ((bits & RT_ATTR_HIDDEN) != 0u)
+    {
+        /* 8 with others gives invisible alone: CSI 7;8 m stores attribute 0F, measured
+           (spec/tdv2200/host-sequences.json B-sgr-pair-7-8); the 9 S firmware treats 8 apart
+           from the table of the others (U93 3B3A). That 8 wins with every other value is
+           inferred from that one case. */
+        bits = RT_ATTR_HIDDEN;
+    }
     for (size_t i = 0; i < (sizeof k_accepted / sizeof k_accepted[0]); i++)
     {
         if (k_accepted[i] == bits)
