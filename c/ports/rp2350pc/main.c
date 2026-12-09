@@ -112,6 +112,9 @@ static uint32_t s_keys_out;
 /* Win+S or Ctrl+Alt+S was pressed: the screenshot is taken in the main loop, as writing to the stick runs
    USB. */
 static bool s_screenshot_wanted;
+/* What the status line says for a moment after Win+S, and until when (ms since boot). */
+static char s_notice[48];
+static uint32_t s_notice_until_ms;
 
 /* Is this Ctrl+Alt and a letter (upper case host code, usb_keyboard_event)? */
 static bool is_ctrl_alt(const KeyEvent *event, int letter)
@@ -714,6 +717,13 @@ static void paint_status(const HdmiTiming *timing)
     memcpy(&tail[t], k_menu_hint, (size_t)hint + 1u);
     t += (size_t)hint;
     app_status(&s_app, s_screen.lamps, &leds, cols - (int)t - 2, text, sizeof text);
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+    if ((s_notice[0] != '\0') && (to_ms_since_boot(get_absolute_time()) < s_notice_until_ms))
+    {
+        (void)snprintf(text, sizeof text, "%s", s_notice); /* in place of the status text */
+        leds.count = 0;
+    }
+#endif
     {
         const size_t used = strlen(text);
 
@@ -923,11 +933,18 @@ static void take_screenshot(const HdmiTiming *timing)
         return;
     }
     s_screenshot_wanted = false;
-    if (screenshot_save(s_picture, timing->width, timing->height, (size_t)timing->width / 8u,
-                        SCREEN_GREEN, name, sizeof name) != 0)
+    const bool saved = screenshot_save(s_picture, timing->width, timing->height,
+                                       (size_t)timing->width / 8u, SCREEN_GREEN, name,
+                                       sizeof name) == 0;
+
+    if (!saved)
     {
         LOG(LOG_CAT_STORE, LOG_WARN, "screenshot: not saved (stick in and FAT?)");
     }
+    /* feedback on the status line for 3 seconds (Ronny, 9 December 2026) */
+    (void)snprintf(s_notice, sizeof s_notice, saved ? " Screenshot %s saved" :
+                   " Screenshot not saved: no USB stick?", name);
+    s_notice_until_ms = to_ms_since_boot(get_absolute_time()) + 3000u;
 }
 #endif
 
