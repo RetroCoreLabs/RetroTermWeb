@@ -76,6 +76,7 @@ typedef enum
     MENU_SET_FONT,     /**< use the screen font in font */
     MENU_KEYBOARD,     /**< show or hide the drawn keyboard (ndtermx); the menu closed */
     MENU_SET_ECHO,     /**< local echo as in the menu's settings.echo */
+    MENU_SET_STATUSBAR, /**< the status line as in the menu's settings.statusbar */
     MENU_SET_VIDEO,    /**< use video mode number slot of video_modes (RP2350pc); the board
                             restarts */
     MENU_TEST_GRID,    /**< show the grid test picture (RP2350pc); the menu closed */
@@ -88,6 +89,7 @@ typedef struct
 {
     bool open;
     MenuPage page;
+    int group; /**< on MENU_PAGE_MAIN: the group of rows shown; 0 the first page */
     int selected; /**< item of the page */
     char line[MENU_LINE_MAX + 1u];
     char last[MENU_LINE_MAX + 1u];       /**< the connect page starts with this; see menu_last */

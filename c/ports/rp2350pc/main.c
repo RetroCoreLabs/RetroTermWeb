@@ -370,6 +370,12 @@ static bool video_key(const KeyEvent *event)
     {
         return false;
     }
+    if ((event->host == 'B') && ((event->mods & (unsigned)RT_MOD_SHIFT) == 0u))
+    {
+        /* Win+B: the status bar on or off, kept as the F12 Screen row keeps it (app.c) */
+        app_set_statusbar(&s_app, !s_app.session.settings.statusbar);
+        return true;
+    }
     if (event->host == (int)RT_HOST_LEFT)
     {
         use_video(next_video(-1));
@@ -716,6 +722,24 @@ static void paint_status(const HdmiTiming *timing)
             memset(&text[used], ' ', (size_t)(cols - 1 - (int)t) - used);
             memcpy(&text[cols - 1 - (int)t], tail, t + 1u); /* a blank cell before the side */
         }
+    }
+    if (!s_app.session.settings.statusbar)
+    {
+        /* off (F12 Screen, or Win+B): the band under the terminal left empty; the terminal
+           stays 80 x 25, so no room is won (Ronny, 9 December 2026) */
+        const size_t stride = (size_t)timing->width / 8u;
+        const int band = (timing->height - s_surface.height) / 2;
+        const size_t left = (size_t)((timing->width - s_surface.width) / 2) / 8u;
+
+        for (int y = timing->height - band; y < timing->height; y++)
+        {
+            memset(&s_picture[((size_t)y * stride) + left], 0, (size_t)s_surface.width / 8u);
+        }
+        if (k_edge_box && edge_box_fits(timing))
+        {
+            draw_edge_box(timing); /* the bottom row of the box was in the band */
+        }
+        return;
     }
     draw_band_text(timing, &s_surface, text, &leds);
 }

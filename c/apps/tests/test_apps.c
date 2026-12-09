@@ -273,22 +273,32 @@ static void test_menu(void)
     CHECK(strstr(box, "Connect ...") == NULL); /* Hosts has Quick connect */
     CHECK(strstr(box, "Disconnect") == NULL);  /* only while connected */
     CHECK(strstr(box, "Hosts ...") != NULL);
-    CHECK(strstr(box, "Emulation         : TDV 2200") != NULL);
-    CHECK(strstr(box, "Config keys ...") != NULL);
+    CHECK(strstr(box, "Terminal ...") != NULL); /* the rows are in groups, each a page */
+    CHECK(strstr(box, "Emulation") == NULL);
     menu_sync(&menu, &settings, true);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Disconnect") != NULL);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_DISCONNECT);
 
-    /* Emulation: third item, then VT100. */
+    /* Terminal: the fourth row (Disconnect, Hosts, Send, Terminal) opens its group's page. */
     CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_MAIN);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Emulation         : TDV 2200") != NULL);
+    CHECK(strstr(box, "Config keys ...") != NULL);
+
+    /* Emulation: the first row, then VT100; back on the Terminal page. */
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_MODEL);
     CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_MODEL);
     CHECK_INT(menu.model, RT_MODEL_VT100);
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Keyboard language") != NULL); /* still the Terminal page */
 
     /* Language: N jumps to Norwegian. */
     CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
@@ -304,8 +314,14 @@ static void test_menu(void)
     CHECK_INT(menu.settings.echo, true);
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
 
+    /* Esc: one level up, to the first page on the Terminal row; Up to Send, which opens. */
+    CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+    CHECK_INT(menu.group, 0);
+    CHECK_INT(menu.selected, 3);
+    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+
     /* Send a key: H jumps to the first key whose name starts with H. */
-    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_SEND);
     CHECK_INT(menu_char(&menu, 'h'), MENU_NONE);
@@ -321,11 +337,26 @@ static void test_menu(void)
     CHECK_STR(rt_keys_info(menu.key)->name, "HJELP");
     CHECK(!menu.open);
 
-    /* Alt keys: Alt+H is the first; give it no TDV key. */
+    /* Screen: the Status bar row turns it off, and the menu stays on the row. */
     menu_open(&menu, MENU_PAGE_MAIN);
+    for (int i = 0; i < 4; i++)
+    {
+        CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    }
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Status bar        : on") != NULL);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_STATUSBAR); /* its only row here */
+    CHECK_INT(menu.settings.statusbar, false);
+
+    /* Alt keys: Config keys is the last row of Terminal; Alt+H is the first; give it no key. */
+    menu_open(&menu, MENU_PAGE_MAIN);
+    for (int i = 0; i < 3; i++)
+    {
+        CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    }
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
-    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
-    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_ALT);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
@@ -337,7 +368,9 @@ static void test_menu(void)
     CHECK_INT(menu.slot, 0);
     CHECK_INT(menu.key, RT_KEYMAP_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
-    CHECK_INT(menu.page, MENU_PAGE_MAIN);
+    CHECK_INT(menu.page, MENU_PAGE_MAIN); /* the Terminal page */
+    CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+    CHECK_INT(menu.group, 0); /* the first page */
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_CLOSE);
     CHECK(!menu.open);
     CHECK_INT(menu_draw(&menu, 25, 80, box, sizeof box), 0);
@@ -433,13 +466,15 @@ static void test_menu_colours(void)
     CHECK(strstr(box, "Colours") == NULL); /* ndterm */
     CHECK(strstr(box, "Screen font") == NULL);
     menu.has_colours = true;
-    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
-    CHECK(strstr(box, "Colours           : RetroTerm") != NULL);
-    /* Hosts, Emulation, Keyboard language, Colours (no Disconnect: not connected) */
+    /* Hosts, Send, Terminal, Screen (no Disconnect: not connected); Screen opens its page,
+       Colours its first row. */
     for (int i = 0; i < 3; i++)
     {
         CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     }
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Colours           : RetroTerm") != NULL);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_COLOURS);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
@@ -448,7 +483,7 @@ static void test_menu_colours(void)
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_COLOURS);
     CHECK_INT(menu.colours.set, 1); /* Amber */
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
-    CHECK_INT(menu.selected, 3);
+    CHECK_INT(menu.selected, 0); /* the Colours row of the Screen page */
 
     /* Screen font: the next row; Return goes ROM, TrueType, ROM and stays on the row. */
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
@@ -456,7 +491,7 @@ static void test_menu_colours(void)
     CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_FONT);
     CHECK_STR(menu.font, "truetype");
-    CHECK_INT(menu.selected, 4);
+    CHECK_INT(menu.selected, 1);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Screen font       : TrueType") != NULL);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_FONT);
@@ -487,7 +522,7 @@ static void test_menu_colours(void)
     CHECK_INT(menu.page, MENU_PAGE_COLOURS);
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
-    CHECK_INT(menu.selected, 3);
+    CHECK_INT(menu.selected, 0); /* Colours, on the Screen page */
 }
 
 static void test_menu_quit_stats(void)
@@ -514,8 +549,9 @@ static void test_menu_quit_stats(void)
 
     menu_open(&menu, MENU_PAGE_MAIN);
     CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
-    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE); /* Information, above Quit */
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE); /* Statistics, its first row */
     CHECK_INT(menu.page, MENU_PAGE_STATS);
     menu_stats_clear(&menu);
     menu_stat(&menu, "Keys sent : 12");
@@ -524,15 +560,14 @@ static void test_menu_quit_stats(void)
     CHECK(strstr(box, "\x1b[0;30;46m Up/Down, Return") != NULL); /* help line: its own bar */
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
-    CHECK_INT(menu.selected, 9); /* back on Statistics, below Local echo */
+    CHECK_INT(menu.selected, 0); /* back on Statistics, on the Information page */
 
-    /* Clear screen: two items above Config keys and Statistics. */
+    /* Clear screen: the last row of the Send page (Disconnect, Hosts, Send). */
     menu_open(&menu, MENU_PAGE_MAIN);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
-    for (int i = 0; i < 3; i++)
-    {
-        CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
-    }
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_CLEAR);
     CHECK(!menu.open);
 }

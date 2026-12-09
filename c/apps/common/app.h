@@ -148,6 +148,14 @@ void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds
                 char *text, size_t cap);
 
 /**
+ * @brief Show or hide the status line, and keep the choice in the settings (the F12 Screen
+ *        page, or a key of the program: Win+B on the RP2350pc).
+ * @param app The program.
+ * @param on  true to show it.
+ */
+void app_set_statusbar(App *app, bool on);
+
+/**
  * @brief Bring the menu up to date before it is drawn: how things stand and the statistics.
  * @param app The program.
  */

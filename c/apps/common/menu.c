@@ -58,29 +58,73 @@ static const char *const k_frames[] = {"8N1", "7E1", "7O1", "8E1", "8O1", "8N2",
 /* The items of the first page, in this order. */
 enum
 {
-    ITEM_CONNECT,
+    /* the first page */
+    ITEM_CONNECT, /* Disconnect, while connected */
     ITEM_HOSTS,
     ITEM_LINE, /* the serial line of a board (line_names) in place of Hosts */
-    ITEM_MODEL,
-    ITEM_LANGUAGE,
-    ITEM_COLOURS,
-    ITEM_FONT,
-    ITEM_KEYBOARD, /* the drawn keyboard of ndtermx; also Shift+F11 */
-    ITEM_ECHO,     /* local echo on or off */
+    ITEM_GROUP_SEND,
+    ITEM_GROUP_TERMINAL,
+    ITEM_GROUP_SCREEN,
+    ITEM_GROUP_INFO,
+    /* Send (GROUP_SEND) */
     ITEM_SEND,
     ITEM_BREAK,
     ITEM_CLEAR,
+    /* Terminal (GROUP_TERMINAL) */
+    ITEM_MODEL,
+    ITEM_LANGUAGE,
+    ITEM_ECHO, /* local echo on or off */
     ITEM_ALT,
-    ITEM_STATS,
-    ITEM_VIDEO,      /* video mode of a board (is_board); also Win+Left and Win+Right */
-    ITEM_MONITOR,    /* what the monitor says of itself (EDID), when the program gives it */
-    ITEM_HARDWARE,   /* the board's chip, memory and PSRAM, when the program gives them */
-    ITEM_USB,        /* the USB devices, when the program gives them */
-    ITEM_LOG,        /* the last log lines, when the program gives them */
-    ITEM_TEST_GRID,  /* test pictures of the screen, RP2350pc only (has_tests) */
+    /* Screen (GROUP_SCREEN) */
+    ITEM_VIDEO,     /* video mode of a board; also Win+Left and Win+Right */
+    ITEM_COLOURS,
+    ITEM_FONT,
+    ITEM_KEYBOARD,  /* the drawn keyboard of ndtermx; also Shift+F11 */
+    ITEM_STATUSBAR, /* the status line on or off; also Win+B on a board */
+    ITEM_MONITOR,   /* what the monitor says of itself (EDID), when the program gives it */
+    ITEM_TEST_GRID, /* test pictures of the screen, RP2350pc only (has_tests) */
     ITEM_TEST_FRAME,
+    /* Information (GROUP_INFO) */
+    ITEM_STATS,
+    ITEM_HARDWARE, /* the board's chip, memory and PSRAM, when the program gives them */
+    ITEM_USB,      /* the USB devices, when the program gives them */
+    ITEM_LOG,      /* the last log lines, when the program gives them */
+    /* the first page, last */
     ITEM_QUIT
 };
+
+/* The groups of rows of the first page (Ronny, 9 December 2026: "groups with pages"); Menu.group
+   is the one shown, GROUP_MAIN the first page itself. */
+enum
+{
+    GROUP_MAIN,
+    GROUP_SEND,
+    GROUP_TERMINAL,
+    GROUP_SCREEN,
+    GROUP_INFO
+};
+
+/* The group a row belongs to: by its place in the item list above. */
+static int item_group(int item)
+{
+    if ((item >= ITEM_SEND) && (item <= ITEM_CLEAR))
+    {
+        return GROUP_SEND;
+    }
+    if ((item >= ITEM_MODEL) && (item <= ITEM_ALT))
+    {
+        return GROUP_TERMINAL;
+    }
+    if ((item >= ITEM_VIDEO) && (item <= ITEM_TEST_FRAME))
+    {
+        return GROUP_SCREEN;
+    }
+    if ((item >= ITEM_STATS) && (item <= ITEM_LOG))
+    {
+        return GROUP_INFO;
+    }
+    return GROUP_MAIN;
+}
 
 const char *menu_language_name(RtLanguage language)
 {
@@ -109,6 +153,7 @@ void menu_open(Menu *menu, MenuPage page)
     menu->open = true;
     menu->page = page;
     menu->selected = 0;
+    menu->group = GROUP_MAIN;
     menu->editing = ROW_NONE;
     (void)snprintf(menu->line, sizeof menu->line, "%s", menu->last);
     menu->message[0] = '\0';
@@ -183,7 +228,7 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
 
         const bool board_colours = (item == ITEM_COLOURS) && menu->is_board; /* HDMI colours */
 
-        if (((item == ITEM_CONNECT) && !menu->connected) ||
+        if ((item_group(item) != menu->group) || ((item == ITEM_CONNECT) && !menu->connected) ||
             (drawn && !menu->has_colours && !board_colours) ||
             (test && !menu->has_tests) || (board_off && menu->is_board) ||
             board_only)
@@ -440,6 +485,21 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_ECHO:
         (void)snprintf(text, cap, "%-17s : %s", "Local echo", menu->settings.echo ? "on" : "off");
+        break;
+    case ITEM_STATUSBAR:
+        (void)snprintf(text, cap, "%-17s : %s", "Status bar", menu->settings.statusbar ? "on" : "off");
+        break;
+    case ITEM_GROUP_SEND:
+        (void)snprintf(text, cap, "Send ...");
+        break;
+    case ITEM_GROUP_TERMINAL:
+        (void)snprintf(text, cap, "Terminal ...");
+        break;
+    case ITEM_GROUP_SCREEN:
+        (void)snprintf(text, cap, "Screen ...");
+        break;
+    case ITEM_GROUP_INFO:
+        (void)snprintf(text, cap, "Information ...");
         break;
     case ITEM_SEND:
         (void)snprintf(text, cap, "Send a TDV key ...");
@@ -708,6 +768,13 @@ static const char *page_title(const Menu *menu)
 
     const unsigned page = (unsigned)menu->page;
 
+    static const char *const k_groups[] = {NULL, "Send", "Terminal", "Screen", "Information"};
+
+    if ((page == (unsigned)MENU_PAGE_MAIN) && (menu->group > GROUP_MAIN) &&
+        (menu->group <= GROUP_INFO))
+    {
+        return k_groups[menu->group];
+    }
     if ((page == (unsigned)MENU_PAGE_MAIN) && (menu->program != NULL))
     {
         return menu->program;
@@ -725,6 +792,7 @@ static void go(Menu *menu, MenuPage page, int selected)
 /* Go to the first page with an item (ITEM_...) chosen. */
 static void go_main(Menu *menu, int item)
 {
+    menu->group = item_group(item); /* the page of the row's group: one level up */
     go(menu, MENU_PAGE_MAIN, main_row_of(menu, item));
 }
 
@@ -822,6 +890,16 @@ static MenuAction take_main(Menu *menu)
     case ITEM_KEYBOARD:
         menu->open = false; /* the keyboard is seen at once */
         return MENU_KEYBOARD;
+    case ITEM_STATUSBAR:
+        menu->settings.statusbar = !menu->settings.statusbar; /* the menu stays on the row */
+        return MENU_SET_STATUSBAR;
+    case ITEM_GROUP_SEND:
+    case ITEM_GROUP_TERMINAL:
+    case ITEM_GROUP_SCREEN:
+    case ITEM_GROUP_INFO:
+        menu->group = GROUP_SEND + (main_item_of(menu, menu->selected) - ITEM_GROUP_SEND);
+        menu->selected = 0;
+        return MENU_NONE;
     case ITEM_ECHO:
         /* Return turns it on or off; the menu stays on the row. */
         menu->settings.echo = !menu->settings.echo;
@@ -1356,6 +1434,15 @@ static MenuAction back(Menu *menu)
                                                         [MENU_PAGE_LOG] = ITEM_LOG,
                                                         [MENU_PAGE_QUIT] = ITEM_QUIT};
 
+    if ((menu->page == MENU_PAGE_MAIN) && (menu->group != GROUP_MAIN))
+    {
+        /* a group's page: back to the first page, on the group's row */
+        static const int k_group_rows[] = {ITEM_HOSTS, ITEM_GROUP_SEND, ITEM_GROUP_TERMINAL,
+                                           ITEM_GROUP_SCREEN, ITEM_GROUP_INFO};
+
+        go_main(menu, k_group_rows[menu->group]);
+        return MENU_NONE;
+    }
     if (menu->page == MENU_PAGE_MAIN)
     {
         menu->open = false;

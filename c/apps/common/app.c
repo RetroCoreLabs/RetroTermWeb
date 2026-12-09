@@ -189,6 +189,18 @@ int app_connect_host(App *app, const char *name, char *error, size_t cap)
     return -1;
 }
 
+void app_set_statusbar(App *app, bool on)
+{
+    if (app == NULL)
+    {
+        return;
+    }
+    app->session.settings.statusbar = on;
+    app->saved.statusbar = on;
+    app->menu.settings.statusbar = on;
+    save_settings(app);
+}
+
 /* Carry out what the menu gave back. */
 static void menu_action(App *app, MenuAction action)
 {
@@ -247,6 +259,9 @@ static void menu_action(App *app, MenuAction action)
         break;
     case MENU_TEST_FRAME:
         app->test_picture = 2;
+        break;
+    case MENU_SET_STATUSBAR:
+        app_set_statusbar(app, app->menu.settings.statusbar);
         break;
     case MENU_SET_ECHO:
         session->settings.echo = app->menu.settings.echo;
