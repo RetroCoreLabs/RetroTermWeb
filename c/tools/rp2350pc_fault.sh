@@ -18,7 +18,8 @@ if [ ! -f "$LOG" ]; then
     echo "no log file: $LOG"
     exit 1
 fi
-grep -a "FAULT before restart" "$LOG" | while IFS= read -r line; do
+# The log is written on Windows: strip the CR of each CRLF line end, or it ends up in the build id.
+grep -a "FAULT before restart" "$LOG" | tr -d '\r' | while IFS= read -r line; do
     echo "$line"
     pc=$(echo "$line" | sed -n 's/.* pc \([0-9a-fA-F]*\).*/\1/p')
     lr=$(echo "$line" | sed -n 's/.* lr \([0-9a-fA-F]*\).*/\1/p')
