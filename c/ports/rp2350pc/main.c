@@ -35,6 +35,7 @@
 
 #include "app.h"
 #include "app_host.h"
+#include "retroterm/rt_colours.h"
 #include "debug_log.h"
 #include "build_id.h"
 #include "edid.h"
@@ -170,6 +171,26 @@ static void on_key(const KeyEvent *event, uint8_t usage, void *context)
     }
 }
 #endif
+
+/* The screen colours of the F12 Colours page (Ronny, 9 December 2026: "colour/themes"), from
+ * the settings' colours (rt_colours.h sets, or own colours); given to the HDMI table when they
+ * change. */
+static void apply_colours(void)
+{
+    static RtColours s_applied;
+    static bool s_done;
+    const RtColours *const now = &s_app.session.settings.colours;
+    RtLook look = rt_render_look(RT_MODEL_TDV2200);
+
+    if (s_done && (memcmp(now, &s_applied, sizeof s_applied) == 0))
+    {
+        return;
+    }
+    s_applied = *now;
+    s_done = true;
+    rt_colours_apply(now, &look);
+    hdmi_set_colours(look.foreground & 0xFFFFFFu, look.background & 0xFFFFFFu);
+}
 
 /* The serial lines of the F12 Line page: UEXT1, UEXT2 and each USB serial adapter plugged in
  * (Ronny, 9 December 2026: "uext1, uext2 and if there is 1 or more CDC ... list them"). Made
@@ -551,6 +572,7 @@ static void paint_status(const HdmiTiming *timing)
     AppLeds leds;
 
     update_lines();
+    apply_colours();
     app_status(&s_app, s_screen.lamps, &leds, cols - hint - 1, text, sizeof text);
     {
         const size_t used = strlen(text);

@@ -198,10 +198,13 @@ static void __not_in_flash_func(dma_irq_handler)(void)
     s_frames++;
 }
 
-/* The table of 8 pixels a byte: bit 7 is the leftmost pixel (RT_PIXEL_MONO1). */
-static void make_table(uint32_t foreground)
+/* The table of 8 pixels a byte: bit 7 is the leftmost pixel (RT_PIXEL_MONO1); a 1 bit is the
+ * foreground, a 0 bit the background, each cut to RGB332 (3 bits red and green, 2 blue), so a
+ * dark background such as 0x001911 can come out black. */
+static void make_table(uint32_t foreground, uint32_t background)
 {
     const uint32_t on = rgb332(foreground);
+    const uint32_t off = rgb332(background);
 
     for (uint32_t v = 0u; v < 256u; v++)
     {
@@ -213,7 +216,7 @@ static void make_table(uint32_t foreground)
             {
                 const uint32_t bit = 7u - ((half * 4u) + p);
 
-                word |= (((v >> bit) & 1u) != 0u) ? (on << (8u * p)) : 0u;
+                word |= ((((v >> bit) & 1u) != 0u) ? on : off) << (8u * p);
             }
             s_expand[v][half] = word;
         }
@@ -415,6 +418,13 @@ static void build_lists(void)
     }
 }
 
+void hdmi_set_colours(uint32_t foreground, uint32_t background)
+{
+    /* Core 1 reads the table while it is made again: the lines made meanwhile can have the old
+       and the new colours mixed, for one frame. */
+    make_table(foreground, background);
+}
+
 void hdmi_start(HdmiMode mode, const uint8_t *picture, uint32_t foreground)
 {
     if (picture == NULL)
@@ -435,7 +445,7 @@ void hdmi_start(HdmiMode mode, const uint8_t *picture, uint32_t foreground)
     }
     s_picture = picture;
     build_lists();
-    make_table(foreground);
+    make_table(foreground, 0u);
     setup_hstx();
     setup_dma();
     multicore_launch_core1(video_core1);

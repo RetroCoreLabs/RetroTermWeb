@@ -175,7 +175,10 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
                                 ((item == ITEM_LINE) && !lines) || ((item == ITEM_VIDEO) && (menu->video_modes == NULL)) ||
                                 ((item == ITEM_MONITOR) && (menu->monitor == NULL));
 
-        if (((item == ITEM_CONNECT) && !menu->connected) || (drawn && !menu->has_colours) ||
+        const bool board_colours = (item == ITEM_COLOURS) && menu->is_board; /* HDMI colours */
+
+        if (((item == ITEM_CONNECT) && !menu->connected) ||
+            (drawn && !menu->has_colours && !board_colours) ||
             (test && !menu->has_tests) || (board_off && menu->is_board) ||
             board_only)
         {

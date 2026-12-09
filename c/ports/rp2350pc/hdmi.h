@@ -75,6 +75,14 @@ const HdmiTiming *hdmi_timing(HdmiMode mode);
 void hdmi_start(HdmiMode mode, const uint8_t *picture, uint32_t foreground);
 
 /**
+ * @brief Change the colours while sending: the colour of a 1 bit and of a 0 bit, 0xRRGGBB
+ *        (a higher byte is left out). Each is cut to RGB332, 256 colours.
+ * @param foreground The colour of a 1 bit.
+ * @param background The colour of a 0 bit.
+ */
+void hdmi_set_colours(uint32_t foreground, uint32_t background);
+
+/**
  * @brief Frames sent since hdmi_start: counts up at the mode's frame rate while the DMA runs.
  * @return The count.
  */
