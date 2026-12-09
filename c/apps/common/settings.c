@@ -23,6 +23,9 @@ void settings_defaults(AppSettings *settings)
     {
         return;
     }
+    /* Every field not set below (echo off, no video mode, no hosts) is zero, not what was on
+       the stack: test_local_echo found echo on by chance when the struct grew. */
+    memset(settings, 0, sizeof *settings);
     settings->model = RT_MODEL_TDV2200;
     settings->language = RT_LANG_USASCII;
     settings->last[0] = '\0';
@@ -209,6 +212,10 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     {
         return on_off_of(value, &settings->echo);
     }
+    if (strcmp(name, "video") == 0)
+    {
+        return fill(settings->video, sizeof settings->video, value); /* the board checks it */
+    }
     if (strcmp(name, "statusbar") == 0)
     {
         return on_off_of(value, &settings->statusbar);
@@ -325,6 +332,10 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
     if (ok && settings->echo)
     {
         ok = add_text(buffer, cap, &used, "echo = on\n"); /* off is the default */
+    }
+    if (ok && (settings->video[0] != '\0'))
+    {
+        ok = add_text(buffer, cap, &used, "video = %s\n", settings->video);
     }
     for (int i = 0; ok && (i < settings->host_count) && (i < SETTINGS_HOSTS_MAX); i++)
     {
