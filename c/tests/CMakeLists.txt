@@ -7,6 +7,18 @@ add_executable(test_tdv test_tdv.c)
 target_link_libraries(test_tdv PRIVATE test_support)
 add_test(NAME tdv COMMAND test_tdv)
 
+# Every case of the TDV 2200/9 S spec measured on the real firmware (spec/tdv2200/, read
+# README.md there): keys.json, host-sequences.json and pc-keymap.json. A failing case fails by its
+# id; there is no tolerance and no skip list (Ronny, 8 December 2026). json.c and writer.c of the
+# programs read the files.
+add_executable(test_tdv_spec test_tdv_spec.c ${RT_SOURCE_ROOT}/apps/common/json.c
+    ${RT_SOURCE_ROOT}/apps/common/writer.c)
+target_include_directories(test_tdv_spec PRIVATE ${RT_SOURCE_ROOT}/apps/common)
+target_link_libraries(test_tdv_spec PRIVATE retroterm rt_warnings)
+target_compile_definitions(test_tdv_spec PRIVATE
+    RT_SPEC_DIR="${RT_SOURCE_ROOT}/../spec/tdv2200")
+add_test(NAME tdv_spec COMMAND test_tdv_spec)
+
 add_executable(test_vt100 test_vt100.c)
 target_link_libraries(test_vt100 PRIVATE test_support)
 add_test(NAME vt100 COMMAND test_vt100)
