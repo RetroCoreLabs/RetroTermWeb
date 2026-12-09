@@ -231,8 +231,9 @@ static unsigned level_of(RtPixelFormat format, uint32_t color)
 
 /* The packed formats of the RP2350pc build (1 and 2 bits a pixel): the same screen drawn into
  * them gives, pixel for pixel, the level of the 4-byte picture's colour, in plain and in
- * reverse text; a stride too small for the width is refused. */
-static void test_packed(void)
+ * reverse text; a stride too small for the width is refused. Both models: the TDV 2200's cells
+ * are 8 pixels at scale 1, which draw.c writes a byte at a time (glyph_bytes). */
+static void test_packed_model(RtModel model)
 {
     static uint8_t packed[MAX_H][(MAX_W / 4) + 1];
     static const RtPixelFormat k_formats[2] = {RT_PIXEL_MONO1, RT_PIXEL_GREY2};
@@ -240,7 +241,7 @@ static void test_packed(void)
     int width = 0;
     int height = 0;
 
-    open_picture(&p, RT_MODEL_VT100);
+    open_picture(&p, model);
     show(&p, "A\x1b[7mB\x1b[0m.");
     rt_render_size(&p.screen, &p.look, &width, &height);
     for (int f = 0; f < 2; f++)
@@ -275,6 +276,12 @@ static void test_packed(void)
     memset(&painter, 0, sizeof painter);
     CHECK_INT(rt_render_paint(&painter, &p.screen, &p.look, &narrow, NULL), RT_RENDER_E_SURFACE);
     close_fixture(&p.f);
+}
+
+static void test_packed(void)
+{
+    test_packed_model(RT_MODEL_VT100);
+    test_packed_model(RT_MODEL_TDV2200);
 }
 
 static void test_scale(void)

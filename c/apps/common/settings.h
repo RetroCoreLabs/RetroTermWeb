@@ -22,6 +22,9 @@
  *                              a host of the menu's list: name, address, model, language
  *   statusbar = off            on (the default) or off: the status line and the key row
  *                              below the screen are not drawn; written only when off
+ *   echo = on                  off (the default) or on: what is typed is also shown on the
+ *                              screen (local echo), for a line that does not echo; written
+ *                              only when on
  *
  * Only keys that were changed are written. The command line wins over the file. The text is
  * read and made here, in a buffer (settings_parse, settings_write); the file on disk is
@@ -63,6 +66,7 @@ typedef struct
     char font[SETTINGS_LAST_MAX + 1u]; /**< screen font (ndtermx): rom, truetype or a .ttf path */
     char last[SETTINGS_LAST_MAX + 1u]; /**< address of the last connect; empty: none yet */
     bool statusbar; /**< the status line and the key row are drawn; "statusbar" */
+    bool echo;      /**< what is typed is also fed to the terminal (local echo); "echo" */
     SettingsHost hosts[SETTINGS_HOSTS_MAX];
     int host_count;
 } AppSettings;

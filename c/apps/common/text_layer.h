@@ -35,6 +35,11 @@ typedef enum
     TEXT_LAYER_BUTTON_QUIT
 } TextLayerButton;
 
+/** Room for the menu box's text (menu_draw). The largest page measured 2,722 bytes (test_apps
+ *  menu_text_size, every page with a full hosts list and full statistics); three times that,
+ *  as the RP2350pc's RAM is short (it was 32,768). */
+#define TEXT_LAYER_MENU_BYTES 8192u
+
 /** A layer: the shared VT100, its copy, and the picture drawn from it. */
 typedef struct
 {

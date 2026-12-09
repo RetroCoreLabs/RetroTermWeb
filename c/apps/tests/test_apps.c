@@ -297,6 +297,13 @@ static void test_menu(void)
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_LANGUAGE);
     CHECK_INT(menu.language, RT_LANG_NORWEGIAN);
 
+    /* Local echo: Return turns it on, and the menu stays on the row. */
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu.settings.echo, false);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_ECHO);
+    CHECK_INT(menu.settings.echo, true);
+    CHECK_INT(menu.page, MENU_PAGE_MAIN);
+
     /* Send a key: H jumps to the first key whose name starts with H. */
     CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
@@ -517,7 +524,7 @@ static void test_menu_quit_stats(void)
     CHECK(strstr(box, "\x1b[0;30;46m Up/Down, Return") != NULL); /* help line: its own bar */
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
-    CHECK_INT(menu.selected, 8); /* back on Statistics */
+    CHECK_INT(menu.selected, 9); /* back on Statistics, below Local echo */
 
     /* Clear screen: two items above Config keys and Statistics. */
     menu_open(&menu, MENU_PAGE_MAIN);
@@ -812,6 +819,15 @@ static void test_settings_text(void)
     CHECK_INT(settings_parse(&read, text, NULL, error, sizeof error), 0);
     CHECK_INT(read.model, RT_MODEL_VT100);
     CHECK_STR(read.last, "nd100 2323");
+    CHECK_INT(read.echo, false);  /* off is the default and is not written */
+    CHECK(strstr(text, "echo") == NULL);
+
+    settings.echo = true;
+    CHECK(settings_write(&settings, text, sizeof text) > 0);
+    CHECK(strstr(text, "echo = on\n") != NULL);
+    settings_defaults(&read);
+    CHECK_INT(settings_parse(&read, text, NULL, error, sizeof error), 0);
+    CHECK_INT(read.echo, true);
 
     settings_defaults(&read);
     CHECK_INT(settings_parse(&read, "model = vt100\r\n# note\r\nlanguage = sv\r\n", NULL, error,
@@ -909,6 +925,71 @@ static void test_pictures_in(void)
     rt_term_destroy(term);
 }
 
+/* The largest menu box text of any page, at the size the windows draw it (24 rows, 80 columns,
+ * text_layer.c OVERLAY_ROWS), with the colour rows, a full hosts list and full statistics: it
+ * must fit text_layer.c's buffer of TEXT_LAYER_MENU_BYTES. */static void test_menu_text_size(void)
+{
+    static char box[65536];
+    Menu menu;
+    AppSettings settings;
+    size_t largest = 0u;
+
+    settings_defaults(&settings);
+    settings.host_count = SETTINGS_HOSTS_MAX; /* a full list, every name and address long */
+    for (int i = 0; i < SETTINGS_HOSTS_MAX; i++)
+    {
+        memset(settings.hosts[i].name, 'N', SETTINGS_NAME_MAX);
+        settings.hosts[i].name[SETTINGS_NAME_MAX] = '\0';
+        memset(settings.hosts[i].address, 'a', SETTINGS_LAST_MAX);
+        settings.hosts[i].address[SETTINGS_LAST_MAX] = '\0';
+    }
+    memset(settings.last, 'l', SETTINGS_LAST_MAX);
+    settings.last[SETTINGS_LAST_MAX] = '\0';
+    for (int page = MENU_PAGE_MAIN; page <= MENU_PAGE_QUIT; page++)
+    {
+        for (int connected = 0; connected < 2; connected++)
+        {
+            memset(&menu, 0, sizeof menu);
+            menu.has_colours = true;
+            menu.program = "ndtermx";
+            menu_sync(&menu, &settings, connected != 0);
+            menu_open(&menu, (MenuPage)page);
+            menu_stats_clear(&menu);
+            for (int i = 0; i < MENU_STATS_MAX; i++)
+            {
+                menu_stat(&menu, "Sequences not carried out : 4294967295 and a long tail of text");
+            }
+            const size_t bytes = menu_draw(&menu, 24, 80, box, sizeof box);
+
+            largest = (bytes > largest) ? bytes : largest;
+        }
+    }
+    printf("largest menu text: %u bytes\n", (unsigned)largest);
+    CHECK(largest > 0u);
+    CHECK(largest < TEXT_LAYER_MENU_BYTES);
+}
+
+/* Local echo (settings "echo"): what is typed is fed to the terminal too, also with no line;
+ * with echo off nothing typed shows. */
+static void test_local_echo(void)
+{
+    Session session;
+    AppSettings settings;
+
+    settings_defaults(&settings);
+    settings.model = RT_MODEL_VT100;
+    CHECK_INT(session_create(&session, &settings), 0);
+    session_text(&session, 'A', 0u);
+    CHECK(rt_term_copy(session.term, &s_screen));
+    CHECK_INT((int)s_screen.cells[0][0].codepoint, ' '); /* off: not shown */
+
+    session.settings.echo = true;
+    session_text(&session, 'B', 0u);
+    CHECK(rt_term_copy(session.term, &s_screen));
+    CHECK_INT((int)s_screen.cells[0][0].codepoint, 'B');
+    session_destroy(&session);
+}
+
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
@@ -928,6 +1009,8 @@ int main(int argc, char **argv)
         {"status", test_status},
         {"session_memory", test_session_memory},
         {"settings_text", test_settings_text},
+        {"local_echo", test_local_echo},
+        {"menu_text_size", test_menu_text_size},
         {"pictures_in", test_pictures_in},
     };
 

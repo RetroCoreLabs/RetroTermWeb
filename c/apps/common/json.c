@@ -160,6 +160,38 @@ bool json_is(JsonValue value, char kind)
     return (value.at != NULL) && (value.length > 0u) && (value.at[0] == kind);
 }
 
+bool json_item(JsonValue array, size_t *offset, JsonValue *value)
+{
+    if (!json_is(array, '[') || (offset == NULL))
+    {
+        return false;
+    }
+    Cursor c = {array.at + ((*offset == 0u) ? 1u : *offset), array.at + array.length};
+
+    if ((*offset != 0u) && !take(&c, ','))
+    {
+        return false; /* the "]" after the last item */
+    }
+    skip_blanks(&c);
+    const char *value_start = c.at;
+
+    if ((c.at < c.end) && (*c.at == ']'))
+    {
+        return false; /* an empty array */
+    }
+    if (!skip_value(&c, 1))
+    {
+        return false;
+    }
+    if (value != NULL)
+    {
+        value->at = value_start;
+        value->length = (size_t)(c.at - value_start);
+    }
+    *offset = (size_t)(c.at - array.at);
+    return true;
+}
+
 bool json_each(JsonValue object, size_t *offset, char *name, size_t cap, JsonValue *value)
 {
     if (!json_is(object, '{') || (offset == NULL) || (name == NULL) || (cap == 0u))

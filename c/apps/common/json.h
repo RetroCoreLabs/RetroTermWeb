@@ -55,6 +55,15 @@ bool json_member(JsonValue object, const char *name, JsonValue *member);
 bool json_each(JsonValue object, size_t *offset, char *name, size_t cap, JsonValue *value);
 
 /**
+ * @brief The items of an array one after the other, as json_each walks an object.
+ * @param array  The array.
+ * @param offset Where the walk is; set it to 0 for the first item.
+ * @param value  Gets the item; may be NULL.
+ * @return true when there was an item; false at the end, or when the text is no array.
+ */
+bool json_item(JsonValue array, size_t *offset, JsonValue *value);
+
+/**
  * @brief Read a string, its escapes undone (\u as UTF-8).
  * @param value The value.
  * @param out   Gets the text with a NUL; a NUL in the string ends it there.

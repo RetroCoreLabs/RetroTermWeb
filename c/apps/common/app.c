@@ -239,6 +239,11 @@ static void menu_action(App *app, MenuAction action)
     case MENU_KEYBOARD:
         app->toggle_keyboard = true; /* the window shows or hides it (ndtermx) */
         break;
+    case MENU_SET_ECHO:
+        session->settings.echo = app->menu.settings.echo;
+        app->saved.echo = app->menu.settings.echo;
+        save_settings(app);
+        break;
     case MENU_SET_COLOURS:
         /* The program draws with session->settings.colours (rt_colours_apply). */
         session->settings.colours = app->menu.colours;

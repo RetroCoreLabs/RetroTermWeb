@@ -69,6 +69,7 @@ typedef enum
     MENU_SET_COLOURS,  /**< use colours (rt_colours.h) */
     MENU_SET_FONT,     /**< use the screen font in font */
     MENU_KEYBOARD,     /**< show or hide the drawn keyboard (ndtermx); the menu closed */
+    MENU_SET_ECHO,     /**< local echo as in the menu's settings.echo */
     MENU_QUIT          /**< end the program */
 } MenuAction;
 

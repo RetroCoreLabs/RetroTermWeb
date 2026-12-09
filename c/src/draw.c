@@ -63,26 +63,82 @@ static unsigned packed_level(RtPixelFormat format, uint32_t color)
     return (format == RT_PIXEL_MONO1) ? ((y >= 128u) ? 1u : 0u) : (y >> 6u);
 }
 
-/* A rectangle (already clipped) in a packed format: each pixel's bits set in its byte. */
+/* One pixel of a packed format: its bits set in its byte. */
+static void set_packed(uint8_t *at, int x, unsigned bits, unsigned level)
+{
+    const unsigned per_byte = 8u / bits;
+    const unsigned mask = (1u << bits) - 1u;
+    const unsigned shift = (8u - bits) - (((unsigned)x % per_byte) * bits);
+    uint8_t *byte = &at[(unsigned)x / per_byte];
+
+    *byte = (uint8_t)((*byte & ~(mask << shift)) | (level << shift));
+}
+
+/* A rectangle (already clipped) in a packed format. The pixels of the bytes it covers whole are
+ * written a byte at a time, the level repeated across the byte; only the part bytes at its two
+ * ends a pixel at a time. Pixel by pixel throughout, a 1-bit screen of the RP2350pc took tens
+ * of milliseconds (Ronny, 7 December 2026: the menu "horribly slow"); the pixels are the same. */
 static void fill_packed(const RtSurface *s, RtRect r, uint32_t color)
 {
     const unsigned bits = bits_per_pixel(s->format);
-    const unsigned per_byte = 8u / bits;
-    const unsigned mask = (1u << bits) - 1u;
+    const int per_byte = (int)(8u / bits);
     const unsigned level = packed_level(s->format, color);
+    uint8_t whole = 0u;
 
+    for (unsigned i = 0u; i < 8u; i += bits)
+    {
+        whole = (uint8_t)(whole | (level << i));
+    }
     for (int y = r.y; y < (r.y + r.h); y++)
     {
         uint8_t *at = (uint8_t *)s->pixels + ((size_t)y * s->stride);
+        const int end = r.x + r.w;
+        int x = r.x;
 
-        for (int x = r.x; x < (r.x + r.w); x++)
+        while ((x < end) && ((x % per_byte) != 0))
         {
-            const unsigned shift = (8u - bits) - (((unsigned)x % per_byte) * bits);
-            uint8_t *byte = &at[(unsigned)x / per_byte];
+            set_packed(at, x, bits, level);
+            x++;
+        }
+        const int bytes = (end - x) / per_byte;
 
-            *byte = (uint8_t)((*byte & ~(mask << shift)) | (level << shift));
+        if (bytes > 0)
+        {
+            memset(&at[x / per_byte], whole, (size_t)bytes);
+            x += bytes * per_byte;
+        }
+        while (x < end)
+        {
+            set_packed(at, x, bits, level);
+            x++;
         }
     }
+}
+
+/* A glyph of 8 pixels across at scale 1 on a 1-bit surface, starting on a byte and wholly in
+ * the clip: each glyph row is one byte of the surface (bit 7 the leftmost pixel in both), its
+ * lit bits set or cleared. False when the glyph is not such a one; it is then drawn by runs.
+ * The same pixels as the runs, a byte at a time. */
+static bool glyph_bytes(const RtSurface *s, const RtGlyphDraw *g, int x, int y, RtRect clip,
+                        uint32_t color)
+{
+    const int left = x + g->advance;
+
+    if ((s->format != RT_PIXEL_MONO1) || (g->scale_x != 1) || (g->scale_y != 1) ||
+        ((left % 8) != 0) || (left < clip.x) || ((left + RT_FONT_WIDTH) > (clip.x + clip.w)) ||
+        (y < clip.y) || ((y + g->height) > (clip.y + clip.h)) || (RT_FONT_WIDTH != 8))
+    {
+        return false;
+    }
+    const bool lit = packed_level(s->format, color) != 0u;
+
+    for (int row = 0; row < g->height; row++)
+    {
+        uint8_t *byte = (uint8_t *)s->pixels + ((size_t)(y + row) * s->stride) + (left / 8);
+
+        *byte = lit ? (uint8_t)(*byte | g->rows[row]) : (uint8_t)(*byte & ~g->rows[row]);
+    }
+    return true;
 }
 
 void rt_draw_fill(const RtSurface *s, RtRect rect, RtRect clip, uint32_t color)
@@ -111,6 +167,10 @@ void rt_draw_fill(const RtSurface *s, RtRect rect, RtRect clip, uint32_t color)
 void rt_draw_glyph(const RtSurface *s, const RtGlyphDraw *g, int x, int y, RtRect clip,
                    uint32_t color)
 {
+    if (glyph_bytes(s, g, x, y, clip, color))
+    {
+        return;
+    }
     for (int row = 0; row < g->height; row++)
     {
         int col = 0;

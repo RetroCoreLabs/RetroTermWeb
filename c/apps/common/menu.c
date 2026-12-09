@@ -65,6 +65,7 @@ enum
     ITEM_COLOURS,
     ITEM_FONT,
     ITEM_KEYBOARD, /* the drawn keyboard of ndtermx; also Shift+F11 */
+    ITEM_ECHO,     /* local echo on or off */
     ITEM_SEND,
     ITEM_BREAK,
     ITEM_CLEAR,
@@ -398,6 +399,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         (void)snprintf(text, cap, "%s keyboard (Shift+F11)",
                        menu->keyboard_shown ? "Hide" : "Show");
         break;
+    case ITEM_ECHO:
+        (void)snprintf(text, cap, "%-17s : %s", "Local echo", menu->settings.echo ? "on" : "off");
+        break;
     case ITEM_SEND:
         (void)snprintf(text, cap, "Send a TDV key ...");
         break;
@@ -665,6 +669,10 @@ static MenuAction take_main(Menu *menu)
     case ITEM_KEYBOARD:
         menu->open = false; /* the keyboard is seen at once */
         return MENU_KEYBOARD;
+    case ITEM_ECHO:
+        /* Return turns it on or off; the menu stays on the row. */
+        menu->settings.echo = !menu->settings.echo;
+        return MENU_SET_ECHO;
     case ITEM_SEND:
         go(menu, MENU_PAGE_SEND, 0);
         return MENU_NONE;

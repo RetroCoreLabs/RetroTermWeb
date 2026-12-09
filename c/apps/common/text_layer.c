@@ -14,7 +14,6 @@
 
 #define PIXEL_BYTES  4u
 #define OVERLAY_ROWS 24 /* rows of the VT100 that the menu box is drawn on */
-#define MENU_BYTES   32768u
 #define BAR_BYTES    1024u
 #define LED_ON       0xFF40FF40u /* lamp lit: bright green, 0xAARRGGBB as the surfaces */
 #define LED_OFF      0xFF1C3C1Cu /* lamp out: dark green */
@@ -22,7 +21,7 @@
 #define LED_CELL_W   8           /* width of a cell of the TDV font, in pixels at scale 1 */
 
 /* The menu text; large, so kept out of the stack. */
-static char s_bytes[MENU_BYTES];
+static char s_bytes[TEXT_LAYER_MENU_BYTES];
 
 RtSurface text_layer_make_surface(int width, int height)
 {

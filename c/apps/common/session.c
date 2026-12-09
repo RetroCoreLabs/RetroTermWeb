@@ -24,6 +24,18 @@ static void send_bytes(Session *session, const uint8_t *data, size_t length)
     }
 }
 
+/* Typed bytes to the host, and with local echo on (settings "echo") into the terminal too, as
+ * a line that does not echo shows nothing of what is typed (Ronny, 7 December 2026: "we need a
+ * function to enable echo to test"). The terminal's own answers (on_send) are not echoed. */
+static void send_typed(Session *session, const uint8_t *data, size_t length)
+{
+    send_bytes(session, data, length);
+    if (session->settings.echo && (session->term != NULL) && (length > 0u))
+    {
+        rt_term_feed(session->term, data, length);
+    }
+}
+
 /* The terminal's answers to the host. */
 static void on_send(void *ctx, const uint8_t *data, size_t length)
 {
@@ -185,14 +197,14 @@ static void carry_out(Session *session, const RtKeyPress *press, const uint8_t *
 
     if (press->bytes > 0)
     {
-        send_bytes(session, bytes, (size_t)press->bytes);
+        send_typed(session, bytes, (size_t)press->bytes);
         session->keys++;
     }
     else if (press->push > 0)
     {
         const uint8_t *text = rt_term_push_key(session->term, press->push, &length);
 
-        send_bytes(session, text, (text != NULL) ? length : 0u);
+        send_typed(session, text, (text != NULL) ? length : 0u);
         session->keys++;
     }
     else if ((press->bytes == RT_KEYS_E_LOCAL) && (press->local == RT_LOCAL_CLEAR))
@@ -301,7 +313,7 @@ void session_send(Session *session, const uint8_t *data, size_t length)
 {
     if ((session != NULL) && (data != NULL))
     {
-        send_bytes(session, data, length);
+        send_typed(session, data, length);
     }
 }
 
@@ -319,7 +331,7 @@ void session_text(Session *session, uint32_t codepoint, unsigned mods)
 
     if (length > 0)
     {
-        send_bytes(session, bytes, (size_t)length);
+        send_typed(session, bytes, (size_t)length);
         session->keys++;
     }
 }

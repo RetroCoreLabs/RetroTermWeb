@@ -187,6 +187,10 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     {
         return language_of(value, &settings->language);
     }
+    if (strcmp(name, "echo") == 0)
+    {
+        return on_off_of(value, &settings->echo);
+    }
     if (strcmp(name, "statusbar") == 0)
     {
         return on_off_of(value, &settings->statusbar);
@@ -299,6 +303,10 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
     if (ok && !settings->statusbar)
     {
         ok = add_text(buffer, cap, &used, "statusbar = off\n"); /* on is the default */
+    }
+    if (ok && settings->echo)
+    {
+        ok = add_text(buffer, cap, &used, "echo = on\n"); /* off is the default */
     }
     for (int i = 0; ok && (i < settings->host_count) && (i < SETTINGS_HOSTS_MAX); i++)
     {
