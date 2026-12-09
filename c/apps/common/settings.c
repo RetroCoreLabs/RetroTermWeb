@@ -212,6 +212,20 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     {
         return on_off_of(value, &settings->echo);
     }
+    if (strcmp(name, "enter") == 0)
+    {
+        static const char *const k_enter[] = {"cr", "lf", "crlf"};
+
+        for (int i = 0; i < 3; i++)
+        {
+            if (strcmp(value, k_enter[i]) == 0)
+            {
+                settings->enter = i;
+                return true;
+            }
+        }
+        return false;
+    }
     if (strcmp(name, "video") == 0)
     {
         return fill(settings->video, sizeof settings->video, value); /* the board checks it */
@@ -328,6 +342,14 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
     if (ok && !settings->statusbar)
     {
         ok = add_text(buffer, cap, &used, "statusbar = off\n"); /* on is the default */
+    }
+    if (ok && (settings->enter == 1))
+    {
+        ok = add_text(buffer, cap, &used, "enter = lf\n"); /* cr is the default */
+    }
+    if (ok && (settings->enter == 2))
+    {
+        ok = add_text(buffer, cap, &used, "enter = crlf\n");
     }
     if (ok && settings->echo)
     {

@@ -73,7 +73,8 @@ enum
     /* Terminal (GROUP_TERMINAL) */
     ITEM_MODEL,
     ITEM_LANGUAGE,
-    ITEM_ECHO, /* local echo on or off */
+    ITEM_ECHO,  /* local echo on or off */
+    ITEM_ENTER, /* what Return sends: CR, LF or CR LF */
     ITEM_ALT,
     /* Screen (GROUP_SCREEN) */
     ITEM_VIDEO,     /* video mode of a board; also Win+Left and Win+Right */
@@ -489,6 +490,14 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
     case ITEM_ECHO:
         (void)snprintf(text, cap, "%-17s : %s", "Local echo", menu->settings.echo ? "on" : "off");
         break;
+    case ITEM_ENTER:
+    {
+        static const char *const k_enter[] = {"CR", "LF", "CR LF"};
+        const int e = menu->settings.enter;
+
+        (void)snprintf(text, cap, "%-17s : %s", "Enter sends", k_enter[((e >= 0) && (e < 3)) ? e : 0]);
+        break;
+    }
     case ITEM_STATUSBAR:
         (void)snprintf(text, cap, "%-17s : %s", "Status bar", menu->settings.statusbar ? "on" : "off");
         break;
@@ -904,6 +913,9 @@ static MenuAction take_main(Menu *menu)
     case ITEM_KEYBOARD:
         menu->open = false; /* the keyboard is seen at once */
         return MENU_KEYBOARD;
+    case ITEM_ENTER:
+        menu->settings.enter = (menu->settings.enter + 1) % 3; /* CR, LF, CR LF; stays on the row */
+        return MENU_SET_ENTER;
     case ITEM_STATUSBAR:
         menu->settings.statusbar = !menu->settings.statusbar; /* the menu stays on the row */
         return MENU_SET_STATUSBAR;

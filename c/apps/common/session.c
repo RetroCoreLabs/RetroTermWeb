@@ -289,6 +289,23 @@ bool session_key(Session *session, int host, unsigned mods)
     {
         return false;
     }
+    if ((host == (int)RT_HOST_RETURN) && (mods == 0u) && (session->settings.enter != 0))
+    {
+        /* Return as set in F12 Terminal: LF or CR LF; CR goes the normal way below */
+        static const uint8_t k_lf[] = {0x0Au};
+        static const uint8_t k_crlf[] = {0x0Du, 0x0Au};
+
+        if (session->settings.enter == 1)
+        {
+            send_typed(session, k_lf, sizeof k_lf);
+        }
+        else
+        {
+            send_typed(session, k_crlf, sizeof k_crlf);
+        }
+        session->keys++;
+        return false;
+    }
     const RtKeyModes modes = modes_of(session);
 
     if (session->settings.model == RT_MODEL_VT100)

@@ -22,6 +22,8 @@
  *                              a host of the menu's list: name, address, model, language
  *   statusbar = off            on (the default) or off: the status line and the key row
  *                              below the screen are not drawn; written only when off
+ *   enter = lf | crlf          what Return sends: cr (the default, as the TDV RETURN key,
+ *                              keys_table.c C13), lf or crlf; written only when not cr
  *   echo = on                  off (the default) or on: what is typed is also shown on the
  *                              screen (local echo), for a line that does not echo; written
  *                              only when on
@@ -68,6 +70,7 @@ typedef struct
     char last[SETTINGS_LAST_MAX + 1u]; /**< address of the last connect; empty: none yet */
     bool statusbar; /**< the status line and the key row are drawn; "statusbar" */
     bool echo;      /**< what is typed is also fed to the terminal (local echo); "echo" */
+    int enter;      /**< what Return sends: 0 CR (the default), 1 LF, 2 CR LF; "enter" */
     char video[SETTINGS_VIDEO_MAX + 1u]; /**< video mode of a board (RP2350pc): "640x480",
                                               "720x400", "720x480"; empty: the board's own */
     SettingsHost hosts[SETTINGS_HOSTS_MAX];

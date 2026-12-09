@@ -260,6 +260,11 @@ static void menu_action(App *app, MenuAction action)
     case MENU_TEST_FRAME:
         app->test_picture = 2;
         break;
+    case MENU_SET_ENTER:
+        session->settings.enter = app->menu.settings.enter;
+        app->saved.enter = app->menu.settings.enter;
+        save_settings(app);
+        break;
     case MENU_SET_STATUSBAR:
         app_set_statusbar(app, app->menu.settings.statusbar);
         break;
