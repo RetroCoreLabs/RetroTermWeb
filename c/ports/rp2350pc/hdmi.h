@@ -16,7 +16,9 @@
 typedef enum
 {
     HDMI_MODE_640X480, /**< 640 x 480 at 60 Hz */
-    HDMI_MODE_720X400  /**< 720 x 400 at 70 Hz, the PC text mode */
+    HDMI_MODE_720X400, /**< 720 x 400 at 70 Hz, the PC text mode */
+    HDMI_MODE_720X480, /**< 720 x 480 at 60 Hz, the TV mode 480p */
+    HDMI_MODE_COUNT
 } HdmiMode;
 
 /** A mode's numbers. */
@@ -35,8 +37,23 @@ typedef struct
     bool v_sync_high;
 } HdmiTiming;
 
-/** Bytes of the largest picture of any mode (640 x 480 at 1 bit a dot). */
-#define HDMI_PICTURE_BYTES (640u * 480u / 8u)
+/** Bytes of the largest picture of any mode (720 x 480 at 1 bit a dot). */
+#define HDMI_PICTURE_BYTES (720u * 480u / 8u)
+
+/**
+ * @brief The name of a mode in the settings ("video = 640x480").
+ * @param mode The mode; an unknown value gives the name of 640 x 480.
+ * @return "640x480", "720x400" or "720x480"; never NULL.
+ */
+const char *hdmi_mode_name(HdmiMode mode);
+
+/**
+ * @brief The mode of a name of hdmi_mode_name.
+ * @param name The name, or NULL.
+ * @param mode Set when the name is known.
+ * @return true when it is.
+ */
+bool hdmi_mode_of_name(const char *name, HdmiMode *mode);
 
 /**
  * @brief The numbers of a mode.

@@ -55,6 +55,8 @@ typedef struct
     bool menu_changed;     /**< the menu box must be drawn again; the program sets it false */
     bool toggle_keyboard;  /**< the menu asked to show or hide the drawn keyboard; the program
                                 does it and sets it false */
+    int video_step;        /**< the menu asked for the next video mode (RP2350pc): +1; the
+                                board changes it and sets it 0 */
     int test_picture;      /**< the menu asked for a test picture of the screen (RP2350pc):
                                 1 grid, 2 frame and characters; the program shows it and sets
                                 it 0 */

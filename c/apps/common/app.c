@@ -239,6 +239,9 @@ static void menu_action(App *app, MenuAction action)
     case MENU_KEYBOARD:
         app->toggle_keyboard = true; /* the window shows or hides it (ndtermx) */
         break;
+    case MENU_NEXT_VIDEO:
+        app->video_step = 1; /* the board saves it and restarts (ports/rp2350pc/main.c) */
+        break;
     case MENU_TEST_GRID:
         app->test_picture = 1; /* the board shows it (ports/rp2350pc/test_picture.c) */
         break;

@@ -11,6 +11,7 @@
 #ifndef FLASH_STORE_H
 #define FLASH_STORE_H
 
+#include <stdbool.h>
 #include <stddef.h>
 
 /** Most bytes of text kept: the 12 KB area less its header. */
@@ -24,6 +25,17 @@
  *         or -1 when it does not fit cap.
  */
 int flash_store_load(char *text, size_t cap);
+
+/**
+ * @brief The value of one "name = value" line of the kept text, read in place, with no copy of
+ *        the text: for the video mode, which is needed before the clock is set and long before
+ *        the settings are read.
+ * @param name  The name, as settings_write writes it ("video").
+ * @param value Gets the value, ended by a NUL; cut to cap.
+ * @param cap   Room in value.
+ * @return true when the line is there.
+ */
+bool flash_store_find(const char *name, char *value, size_t cap);
 
 /**
  * @brief Keep text, in place of what was kept. Core 0 stops for the erase and write (about

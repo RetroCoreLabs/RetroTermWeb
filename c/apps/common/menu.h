@@ -70,6 +70,7 @@ typedef enum
     MENU_SET_FONT,     /**< use the screen font in font */
     MENU_KEYBOARD,     /**< show or hide the drawn keyboard (ndtermx); the menu closed */
     MENU_SET_ECHO,     /**< local echo as in the menu's settings.echo */
+    MENU_NEXT_VIDEO,   /**< go to the next video mode (RP2350pc); the board restarts */
     MENU_TEST_GRID,    /**< show the grid test picture (RP2350pc); the menu closed */
     MENU_TEST_FRAME,   /**< show the frame-and-characters test picture (RP2350pc); menu closed */
     MENU_QUIT          /**< end the program */

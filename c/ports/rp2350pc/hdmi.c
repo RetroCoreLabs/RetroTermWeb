@@ -32,6 +32,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <string.h>
 
 #include "hardware/dma.h"
 #include "hardware/gpio.h"
@@ -46,13 +47,18 @@
  * the example); lanes 1 and 2 send symbol 00. */
 static const uint32_t k_tmds_ctrl[4] = {0x354u, 0x0abu, 0x154u, 0x2abu};
 
-/* The modes. 640 x 480: the example's numbers, both syncs low, 25.2 MHz. 720 x 400 at 70 Hz:
- * Linux drivers/gpu/drm/drm_edid.c, established timing "720x400@70Hz": 28.32 MHz, 720 738 846
- * 900, 400 412 414 449, hsync low, vsync high. */
-static const HdmiTiming k_timings[2] = {
+/* The modes, in the order of HdmiMode. 640 x 480: the example's numbers, both syncs low,
+ * 25.2 MHz. 720 x 400 at 70 Hz: Linux drivers/gpu/drm/drm_edid.c, established timing
+ * "720x400@70Hz": 28.32 MHz, 720 738 846 900, 400 412 414 449, hsync low, vsync high.
+ * 720 x 480 at 60 Hz: the same file, CEA mode 2 "720x480@60Hz 4:3": 27.000 MHz, 720 736 798 858,
+ * 480 489 495 525, both syncs low; clk_sys 135 MHz, which the pico-sdk's check_sys_clock_khz
+ * reaches with the default REFDIV 1 (VCO 1080 MHz / 4 / 2). */
+static const HdmiTiming k_timings[HDMI_MODE_COUNT] = {
     {640, 480, 126000u, 16u, 96u, 48u, 10u, 2u, 33u, false, false},
     {720, 400, 141600u, 18u, 108u, 54u, 12u, 2u, 35u, false, true},
+    {720, 480, 135000u, 16u, 62u, 60u, 9u, 6u, 30u, false, false},
 };
+static const char *const k_names[HDMI_MODE_COUNT] = {"640x480", "720x400", "720x480"};
 
 #define MAX_WIDTH 720u
 
@@ -325,7 +331,29 @@ uint32_t hdmi_fifo_status(void)
 
 const HdmiTiming *hdmi_timing(HdmiMode mode)
 {
-    return (mode == HDMI_MODE_720X400) ? &k_timings[1] : &k_timings[0];
+    return ((unsigned)mode < (unsigned)HDMI_MODE_COUNT) ? &k_timings[mode] : &k_timings[0];
+}
+
+const char *hdmi_mode_name(HdmiMode mode)
+{
+    return ((unsigned)mode < (unsigned)HDMI_MODE_COUNT) ? k_names[mode] : k_names[0];
+}
+
+bool hdmi_mode_of_name(const char *name, HdmiMode *mode)
+{
+    if ((name == NULL) || (mode == NULL))
+    {
+        return false;
+    }
+    for (int i = 0; i < (int)HDMI_MODE_COUNT; i++)
+    {
+        if (strcmp(name, k_names[i]) == 0)
+        {
+            *mode = (HdmiMode)i;
+            return true;
+        }
+    }
+    return false;
 }
 
 /* The word of a control period: the levels of the two syncs, from "pulse or not" and the

@@ -71,6 +71,7 @@ enum
     ITEM_CLEAR,
     ITEM_ALT,
     ITEM_STATS,
+    ITEM_VIDEO,      /* video mode of a board (is_board); also Win+Left and Win+Right */
     ITEM_TEST_GRID,  /* test pictures of the screen, RP2350pc only (has_tests) */
     ITEM_TEST_FRAME,
     ITEM_QUIT
@@ -167,9 +168,11 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
         const bool test = (item == ITEM_TEST_GRID) || (item == ITEM_TEST_FRAME);
 
         const bool board_off = (item == ITEM_QUIT) || (item == ITEM_CONNECT);
+        const bool board_only = item == ITEM_VIDEO;
 
         if (((item == ITEM_CONNECT) && !menu->connected) || (drawn && !menu->has_colours) ||
-            (test && !menu->has_tests) || (board_off && menu->is_board))
+            (test && !menu->has_tests) || (board_off && menu->is_board) ||
+            (board_only && !menu->is_board))
         {
             continue;
         }
@@ -422,6 +425,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_STATS:
         (void)snprintf(text, cap, "Statistics ...");
+        break;
+    case ITEM_VIDEO:
+        (void)snprintf(text, cap, "%-17s : %s (Win+arrows)", "Video mode", menu->settings.video);
         break;
     case ITEM_TEST_GRID:
         (void)snprintf(text, cap, "Test picture: grid");
@@ -700,6 +706,9 @@ static MenuAction take_main(Menu *menu)
     case ITEM_STATS:
         go(menu, MENU_PAGE_STATS, 0);
         return MENU_NONE;
+    case ITEM_VIDEO:
+        menu->open = false; /* the board restarts in the next mode */
+        return MENU_NEXT_VIDEO;
     case ITEM_TEST_GRID:
         menu->open = false; /* the picture covers the screen */
         return MENU_TEST_GRID;

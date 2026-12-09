@@ -34,9 +34,11 @@
 #include "rtnet/rt_conn.h"
 
 #include "app.h"
+#include "app_host.h"
 #include "debug_log.h"
 #include "build_id.h"
 #include "fault.h"
+#include "flash_store.h"
 #include "hdmi.h"
 #include "test_picture.h"
 #include "text_layer.h"
@@ -70,8 +72,10 @@ static const char k_first_line[] = "serial:uart1,9600,8N1";
  * which must not happen inside USB handling, where the keys come from (tuh_task). */
 #define KEY_QUEUE 32u
 
-/* The screen settings. TODO(ronny): items of the F12 menu (phase 4) and kept in flash. */
-static const HdmiMode k_video_mode = HDMI_MODE_640X480; /* 60 Hz: Ronny, 7 December 2026 */
+/* The video mode when the settings name none: 640 x 480 at 60 Hz (Ronny, 7 December 2026).
+ * The mode in use is s_video_mode, from "video = " of the kept settings (video_mode_at_start). */
+static const HdmiMode k_video_mode = HDMI_MODE_640X480;
+static HdmiMode s_video_mode;
 /* Edge test: a box on the outermost dots of the signal, to see whether the monitor shows every
  * edge (Ronny, 6 December 2026). */
 static const bool k_edge_box = true;
@@ -162,6 +166,67 @@ static void on_key(const KeyEvent *event, uint8_t usage, void *context)
 }
 #endif
 
+/* The video mode kept in the settings, or k_video_mode. Read from flash before the clock is
+ * set, as each mode has its own clk_sys (hdmi.c, k_timings). */
+static HdmiMode video_mode_at_start(void)
+{
+    char name[SETTINGS_VIDEO_MAX + 1u];
+    HdmiMode mode = k_video_mode;
+
+    if (flash_store_find("video", name, sizeof name) && !hdmi_mode_of_name(name, &mode))
+    {
+        mode = k_video_mode; /* an unknown name: the default */
+    }
+    return mode;
+}
+
+/* Go to the next (step 1) or the previous (step -1) video mode: keep it in the settings and
+ * restart, as the clock, the HSTX and the picture are set up once at start. A watchdog restart
+ * with no fault kept is not reported as a fault (fault.c, fault_take_report). A monitor that
+ * can not show the mode shows nothing; the same keys go on to the next one. */
+static void change_video(int step)
+{
+    const int count = (int)HDMI_MODE_COUNT;
+    const HdmiMode next = (HdmiMode)((((int)s_video_mode + step) % count + count) % count);
+    const char *const name = hdmi_mode_name(next);
+
+    (void)snprintf(s_app.session.settings.video, sizeof s_app.session.settings.video, "%s", name);
+    (void)snprintf(s_app.saved.video, sizeof s_app.saved.video, "%s", name);
+    if (app_host_settings_save(&s_app, &s_app.saved) != 0)
+    {
+        LOG(LOG_CAT_MAIN, LOG_ERROR, "video %s: the settings could not be saved", name);
+        return; /* no restart: it would come back in the same mode */
+    }
+    LOG(LOG_CAT_MAIN, LOG_INFO, "video %s: restart", name);
+    watchdog_reboot(0u, 0u, 10u);
+    for (;;)
+    {
+        tight_loop_contents();
+    }
+}
+
+/* Win+Left and Win+Right: the previous and the next video mode, so a monitor that shows
+ * nothing can be stepped on blind (Ronny, 9 December 2026). The Windows key is the HID GUI
+ * modifier, RT_MOD_META (usb_keyboard.c, mods_of). */
+static bool video_key(const KeyEvent *event)
+{
+    if ((event->kind != KEY_EVENT_KEY) || ((event->mods & (unsigned)RT_MOD_META) == 0u))
+    {
+        return false;
+    }
+    if (event->host == (int)RT_HOST_LEFT)
+    {
+        change_video(-1);
+        return true;
+    }
+    if (event->host == (int)RT_HOST_RIGHT)
+    {
+        change_video(1);
+        return true;
+    }
+    return false;
+}
+
 /* The keys that came, to the program (app.c: the terminal, F12 for the menu). */
 static void take_keys(void)
 {
@@ -174,6 +239,10 @@ static void take_keys(void)
         {
             s_test_shown = false; /* the key only takes the test picture away */
             s_test_ended = true;
+            continue;
+        }
+        if (video_key(&event))
+        {
             continue;
         }
 #if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
@@ -478,6 +547,9 @@ static bool start_program(const HdmiTiming *timing)
                                  (size_t)s_surface.width / 8u, RT_PIXEL_MONO1};
     s_fits = s_fits && ((s_term_surface.stride * (size_t)s_surface.height) <= sizeof s_term_pixels);
     s_app.menu.has_tests = true; /* the F12 menu shows the Test picture rows */
+    /* The menu shows the mode in use; a file without "video" is written with it from now on. */
+    (void)snprintf(s_app.session.settings.video, sizeof s_app.session.settings.video, "%s",
+                   hdmi_mode_name(s_video_mode));
     s_app.menu.is_board = true;  /* no Quit, no Disconnect rows (Ronny, 9 December 2026) */
     make_menu_layer();
     hello(timing);
@@ -626,7 +698,8 @@ static UsbMode start_usb(void)
 
 int main(void)
 {
-    const HdmiTiming *const timing = hdmi_timing(k_video_mode);
+    s_video_mode = video_mode_at_start();
+    const HdmiTiming *const timing = hdmi_timing(s_video_mode);
 
     /* Before anything that takes its rate from clk_sys (UART); USB has its own PLL. */
     (void)set_sys_clock_khz(timing->sys_clock_khz, true);
@@ -643,7 +716,7 @@ int main(void)
     {
         draw_edge_box(timing);
     }
-    hdmi_start(k_video_mode, s_picture, SCREEN_GREEN);
+    hdmi_start(s_video_mode, s_picture, SCREEN_GREEN);
     /* Hot plug detect: HDMI pin 19 through R71/R72 to GPIO21 (hardware.md); high = a monitor. */
     gpio_init(21u);
     gpio_set_dir(21u, GPIO_IN);
@@ -727,6 +800,13 @@ int main(void)
                               s_picture, timing->width, timing->height);
             s_app.test_picture = 0;
             s_test_shown = true;
+        }
+        if (running && (s_app.video_step != 0))
+        {
+            const int step = s_app.video_step;
+
+            s_app.video_step = 0;
+            change_video(step);
         }
         if (s_test_ended)
         {

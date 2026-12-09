@@ -41,6 +41,7 @@
 #include "retroterm/rt_keys.h"
 
 #define SETTINGS_LAST_MAX  120u /**< longest last address, without the NUL */
+#define SETTINGS_VIDEO_MAX 15u  /**< longest video mode name, without the NUL */
 #define SETTINGS_HOSTS_MAX 16   /**< hosts in the list */
 #define SETTINGS_NAME_MAX  24u  /**< longest name of a host, without the NUL */
 /** Longest settings text. Worked out: 16 hosts of up to about 180 bytes, the RT_KEYMAP_SLOTS (52)
@@ -67,6 +68,8 @@ typedef struct
     char last[SETTINGS_LAST_MAX + 1u]; /**< address of the last connect; empty: none yet */
     bool statusbar; /**< the status line and the key row are drawn; "statusbar" */
     bool echo;      /**< what is typed is also fed to the terminal (local echo); "echo" */
+    char video[SETTINGS_VIDEO_MAX + 1u]; /**< video mode of a board (RP2350pc): "640x480",
+                                              "720x400", "720x480"; empty: the board's own */
     SettingsHost hosts[SETTINGS_HOSTS_MAX];
     int host_count;
 } AppSettings;

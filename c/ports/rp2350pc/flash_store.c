@@ -81,6 +81,58 @@ static bool read_header(StoreHeader *header)
            (header->check == check_of(&stored()[HEADER_BYTES], header->length));
 }
 
+bool flash_store_find(const char *name, char *value, size_t cap)
+{
+    StoreHeader header;
+
+    if ((name == NULL) || (value == NULL) || (cap == 0u) || !read_header(&header))
+    {
+        return false;
+    }
+    const char *const text = (const char *)&stored()[HEADER_BYTES];
+    const size_t name_length = strlen(name);
+    size_t at = 0u;
+
+    while (at < header.length)
+    {
+        size_t end = at;
+
+        while ((end < header.length) && (text[end] != '\n'))
+        {
+            end++;
+        }
+        size_t i = at + name_length;
+
+        if (((at + name_length) <= end) && (strncmp(&text[at], name, name_length) == 0))
+        {
+            while ((i < end) && (text[i] == ' '))
+            {
+                i++;
+            }
+            if ((i < end) && (text[i] == '='))
+            {
+                size_t n = 0u;
+
+                i++;
+                while ((i < end) && (text[i] == ' '))
+                {
+                    i++;
+                }
+                while ((i < end) && (text[i] != '\r') && ((n + 1u) < cap))
+                {
+                    value[n] = text[i];
+                    n++;
+                    i++;
+                }
+                value[n] = '\0';
+                return true;
+            }
+        }
+        at = end + 1u;
+    }
+    return false;
+}
+
 int flash_store_load(char *text, size_t cap)
 {
     StoreHeader header;
