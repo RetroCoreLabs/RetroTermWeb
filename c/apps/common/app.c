@@ -239,6 +239,12 @@ static void menu_action(App *app, MenuAction action)
     case MENU_KEYBOARD:
         app->toggle_keyboard = true; /* the window shows or hides it (ndtermx) */
         break;
+    case MENU_TEST_GRID:
+        app->test_picture = 1; /* the board shows it (ports/rp2350pc/test_picture.c) */
+        break;
+    case MENU_TEST_FRAME:
+        app->test_picture = 2;
+        break;
     case MENU_SET_ECHO:
         session->settings.echo = app->menu.settings.echo;
         app->saved.echo = app->menu.settings.echo;

@@ -71,6 +71,8 @@ enum
     ITEM_CLEAR,
     ITEM_ALT,
     ITEM_STATS,
+    ITEM_TEST_GRID,  /* test pictures of the screen, RP2350pc only (has_tests) */
+    ITEM_TEST_FRAME,
     ITEM_QUIT
 };
 
@@ -162,8 +164,10 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
     for (int item = ITEM_CONNECT; item <= ITEM_QUIT; item++)
     {
         const bool drawn = (item == ITEM_COLOURS) || (item == ITEM_FONT) || (item == ITEM_KEYBOARD);
+        const bool test = (item == ITEM_TEST_GRID) || (item == ITEM_TEST_FRAME);
 
-        if (((item == ITEM_CONNECT) && !menu->connected) || (drawn && !menu->has_colours))
+        if (((item == ITEM_CONNECT) && !menu->connected) || (drawn && !menu->has_colours) ||
+            (test && !menu->has_tests))
         {
             continue;
         }
@@ -416,6 +420,12 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_STATS:
         (void)snprintf(text, cap, "Statistics ...");
+        break;
+    case ITEM_TEST_GRID:
+        (void)snprintf(text, cap, "Test picture: grid");
+        break;
+    case ITEM_TEST_FRAME:
+        (void)snprintf(text, cap, "Test picture: frame and characters");
         break;
     case ITEM_QUIT:
     default:
@@ -688,6 +698,12 @@ static MenuAction take_main(Menu *menu)
     case ITEM_STATS:
         go(menu, MENU_PAGE_STATS, 0);
         return MENU_NONE;
+    case ITEM_TEST_GRID:
+        menu->open = false; /* the picture covers the screen */
+        return MENU_TEST_GRID;
+    case ITEM_TEST_FRAME:
+        menu->open = false;
+        return MENU_TEST_FRAME;
     case ITEM_QUIT:
     default:
         if (menu->connected)

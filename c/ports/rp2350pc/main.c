@@ -38,6 +38,7 @@
 #include "build_id.h"
 #include "fault.h"
 #include "hdmi.h"
+#include "test_picture.h"
 #include "text_layer.h"
 #include "version.h"
 #if RP2350PC_USB_KEYBOARD
@@ -87,6 +88,11 @@ static bool s_menu_ready; /* s_menu_term and s_menu_layer were made */
 static bool s_menu_shown; /* the box is on the screen now */
 /* When the cursor or blinking text next changes (rt_render_next); UINT32_MAX: nothing blinks. */
 static uint32_t s_blink_due_ms;
+/* A test picture of the F12 menu covers the screen (test_picture.c): painting waits, and any
+   key takes it away. s_test_ended: a key took it away, the screen must be put back whole. */
+static bool s_test_shown;
+static bool s_test_ended;
+static bool s_repaint_all; /* paint the whole terminal, not only what changed */
 
 static KeyEvent s_keys[KEY_QUEUE];
 static uint32_t s_keys_in;
@@ -164,6 +170,12 @@ static void take_keys(void)
         const KeyEvent event = s_keys[s_keys_out % KEY_QUEUE];
 
         s_keys_out++;
+        if (s_test_shown)
+        {
+            s_test_shown = false; /* the key only takes the test picture away */
+            s_test_ended = true;
+            continue;
+        }
 #if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
         if (debug_key(&event))
         {
@@ -206,6 +218,14 @@ static bool make_surface(RtTerm *term, const RtLook *look, const HdmiTiming *t,
     *surface =
         (RtSurface){&s_picture[(top * stride) + left], width, height, stride, RT_PIXEL_MONO1};
     return true;
+}
+
+/* The edge box fits only where the screen has a byte to spare on each side of the text: not in
+ * 640 x 480, where 80 columns of 8 dots are the whole width and the text wrote over the box's
+ * sides (seen on the board, 9 December 2026). There the box is in the test picture only. */
+static bool edge_box_fits(const HdmiTiming *t)
+{
+    return ((size_t)t->width / 8u) >= ((size_t)RT_MAX_COLS + 2u);
 }
 
 /* The edge test: a box one dot wide on the outermost rows and columns of the signal. */
@@ -331,9 +351,10 @@ static void paint(uint32_t now_ms)
     const bool menu_open = s_app.menu.open && s_menu_ready;
     const bool box_new = s_app.menu_changed || (menu_open != s_menu_shown);
 
-    if (s_app.model_changed)
+    if (s_app.model_changed || s_repaint_all)
     {
         s_app.model_changed = false;
+        s_repaint_all = false;
         memset(&s_screen, 0, sizeof s_screen);
         memset(&s_painter, 0, sizeof s_painter);
     }
@@ -456,6 +477,7 @@ static bool start_program(const HdmiTiming *timing)
     s_term_surface = (RtSurface){s_term_pixels, s_surface.width, s_surface.height,
                                  (size_t)s_surface.width / 8u, RT_PIXEL_MONO1};
     s_fits = s_fits && ((s_term_surface.stride * (size_t)s_surface.height) <= sizeof s_term_pixels);
+    s_app.menu.has_tests = true; /* the F12 menu shows the Test picture rows */
     make_menu_layer();
     hello(timing);
     return true;
@@ -616,7 +638,7 @@ int main(void)
 #endif
     gpio_init(PICO_DEFAULT_LED_PIN);
     gpio_set_dir(PICO_DEFAULT_LED_PIN, GPIO_OUT);
-    if (k_edge_box)
+    if (k_edge_box && edge_box_fits(timing))
     {
         draw_edge_box(timing);
     }
@@ -697,12 +719,33 @@ int main(void)
             ran_ok = true;
             fault_running_ok(); /* 10 s without trouble */
         }
-        if (running && s_fits && (now_ms >= next_paint_ms))
+        if (running && (s_app.test_picture != 0))
+        {
+            test_picture_draw((s_app.test_picture == 1) ? TEST_PICTURE_GRID
+                                                        : TEST_PICTURE_FRAME_TEXT,
+                              s_picture, timing->width, timing->height);
+            s_app.test_picture = 0;
+            s_test_shown = true;
+        }
+        if (s_test_ended)
+        {
+            /* Back to the normal screen: blank, the box where it fits, then the whole terminal
+               and the status line on their next turn. */
+            s_test_ended = false;
+            memset(s_picture, 0, sizeof s_picture);
+            if (k_edge_box && edge_box_fits(timing))
+            {
+                draw_edge_box(timing);
+            }
+            s_repaint_all = true;
+            s_app.menu_changed = true;
+        }
+        if (running && s_fits && !s_test_shown && (now_ms >= next_paint_ms))
         {
             next_paint_ms = now_ms + 20u; /* a copy of the screen at most 50 times a second */
             paint(now_ms);
         }
-        if (running && s_fits && (now_ms >= next_status_ms))
+        if (running && s_fits && !s_test_shown && (now_ms >= next_status_ms))
         {
             next_status_ms = now_ms + 250u; /* the tx and rx lamps go out on time */
             paint_status(timing);
