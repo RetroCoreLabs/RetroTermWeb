@@ -48,6 +48,7 @@ typedef enum
     MENU_PAGE_STATS,    /**< rows given by the program with menu_stat */
     MENU_PAGE_COLOURS,  /**< the colour sets of rt_colours.h, and "Own colours" */
     MENU_PAGE_OWN,      /**< a line to type own colours on: "#RRGGBB #RRGGBB" */
+    MENU_PAGE_VIDEO,    /**< the video modes of a board (video_modes); Return picks one */
     MENU_PAGE_QUIT      /**< "Disconnect and quit?" while connected; Y or N */
 } MenuPage;
 
@@ -70,7 +71,8 @@ typedef enum
     MENU_SET_FONT,     /**< use the screen font in font */
     MENU_KEYBOARD,     /**< show or hide the drawn keyboard (ndtermx); the menu closed */
     MENU_SET_ECHO,     /**< local echo as in the menu's settings.echo */
-    MENU_NEXT_VIDEO,   /**< go to the next video mode (RP2350pc); the board restarts */
+    MENU_SET_VIDEO,    /**< use video mode number slot of video_modes (RP2350pc); the board
+                            restarts */
     MENU_TEST_GRID,    /**< show the grid test picture (RP2350pc); the menu closed */
     MENU_TEST_FRAME,   /**< show the frame-and-characters test picture (RP2350pc); menu closed */
     MENU_QUIT          /**< end the program */
@@ -93,6 +95,9 @@ typedef struct
     bool keyboard_shown; /**< the drawn keyboard is shown; set by the program */
     bool has_tests;      /**< the program shows test pictures of its screen (RP2350pc): the two
                               Test picture rows */
+    const char *const *video_modes; /**< names of the video modes of a board, set by the
+                                         program; NULL: no Video mode row */
+    int video_count;                 /**< how many */
     bool is_board;       /**< a board with one fixed line (RP2350pc): nothing to quit to and
                               no session to end, so no Quit and no Disconnect row */
     const char *program; /**< "ndterm" or "ndtermx", for "Quit ..."; NULL: "Quit" */

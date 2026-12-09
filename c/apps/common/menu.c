@@ -168,11 +168,11 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
         const bool test = (item == ITEM_TEST_GRID) || (item == ITEM_TEST_FRAME);
 
         const bool board_off = (item == ITEM_QUIT) || (item == ITEM_CONNECT);
-        const bool board_only = item == ITEM_VIDEO;
+        const bool board_only = (item == ITEM_VIDEO) && (menu->video_modes == NULL);
 
         if (((item == ITEM_CONNECT) && !menu->connected) || (drawn && !menu->has_colours) ||
             (test && !menu->has_tests) || (board_off && menu->is_board) ||
-            (board_only && !menu->is_board))
+            board_only)
         {
             continue;
         }
@@ -320,6 +320,8 @@ static int item_count(const Menu *menu)
     }
     case MENU_PAGE_STATS:
         return menu->stat_count;
+    case MENU_PAGE_VIDEO:
+        return (menu->video_modes != NULL) ? menu->video_count : 0;
     case MENU_PAGE_QUIT:
         return 2;
     case MENU_PAGE_OWN:
@@ -427,7 +429,7 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         (void)snprintf(text, cap, "Statistics ...");
         break;
     case ITEM_VIDEO:
-        (void)snprintf(text, cap, "%-17s : %s (Win+arrows)", "Video mode", menu->settings.video);
+        (void)snprintf(text, cap, "%-17s : %s ...", "Video mode", menu->settings.video);
         break;
     case ITEM_TEST_GRID:
         (void)snprintf(text, cap, "Test picture: grid");
@@ -602,6 +604,9 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
     case MENU_PAGE_STATS:
         (void)snprintf(text, cap, "%s", menu->stats[item]);
         break;
+    case MENU_PAGE_VIDEO:
+        (void)snprintf(text, cap, "%s", menu->video_modes[item]);
+        break;
     case MENU_PAGE_QUIT:
         (void)snprintf(text, cap, "%s",
                        (item == 0) ? "No, go back (N)" : "Yes, disconnect and quit (Y)");
@@ -628,6 +633,7 @@ static const char *page_title(const Menu *menu)
                                                              "Statistics",
                                                              "Colours",
                                                              "Own colours",
+                                                             "Video mode",
                                                              "Disconnect and quit?"};
 
     const unsigned page = (unsigned)menu->page;
@@ -707,8 +713,17 @@ static MenuAction take_main(Menu *menu)
         go(menu, MENU_PAGE_STATS, 0);
         return MENU_NONE;
     case ITEM_VIDEO:
-        menu->open = false; /* the board restarts in the next mode */
-        return MENU_NEXT_VIDEO;
+    {
+        /* The list of modes with the one in use chosen; nothing changes before Return. */
+        int in_use = 0;
+
+        for (int i = 0; i < menu->video_count; i++)
+        {
+            in_use = (strcmp(menu->video_modes[i], menu->settings.video) == 0) ? i : in_use;
+        }
+        go(menu, MENU_PAGE_VIDEO, in_use);
+        return MENU_NONE;
+    }
     case ITEM_TEST_GRID:
         menu->open = false; /* the picture covers the screen */
         return MENU_TEST_GRID;
@@ -1146,6 +1161,10 @@ static MenuAction take(Menu *menu)
         return take_colours(menu);
     case MENU_PAGE_OWN:
         return take_own(menu);
+    case MENU_PAGE_VIDEO:
+        menu->slot = menu->selected;
+        menu->open = false; /* the board saves it and restarts */
+        return MENU_SET_VIDEO;
     case MENU_PAGE_QUIT:
         if (menu->selected == 0)
         {
@@ -1181,6 +1200,7 @@ static MenuAction back(Menu *menu)
                                                         [MENU_PAGE_STATS] = ITEM_STATS,
                                                         [MENU_PAGE_COLOURS] = ITEM_COLOURS,
                                                         [MENU_PAGE_OWN] = 0,
+                                                        [MENU_PAGE_VIDEO] = ITEM_VIDEO,
                                                         [MENU_PAGE_QUIT] = ITEM_QUIT};
 
     if (menu->page == MENU_PAGE_MAIN)

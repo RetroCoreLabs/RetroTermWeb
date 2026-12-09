@@ -180,14 +180,11 @@ static HdmiMode video_mode_at_start(void)
     return mode;
 }
 
-/* Go to the next (step 1) or the previous (step -1) video mode: keep it in the settings and
- * restart, as the clock, the HSTX and the picture are set up once at start. A watchdog restart
+/* Use a video mode: keep it in the settings and restart, as the clock, the HSTX and the picture are set up once at start. A watchdog restart
  * with no fault kept is not reported as a fault (fault.c, fault_take_report). A monitor that
  * can not show the mode shows nothing; the same keys go on to the next one. */
-static void change_video(int step)
+static void use_video(HdmiMode next)
 {
-    const int count = (int)HDMI_MODE_COUNT;
-    const HdmiMode next = (HdmiMode)((((int)s_video_mode + step) % count + count) % count);
     const char *const name = hdmi_mode_name(next);
 
     (void)snprintf(s_app.session.settings.video, sizeof s_app.session.settings.video, "%s", name);
@@ -205,6 +202,14 @@ static void change_video(int step)
     }
 }
 
+/* The next (step 1) or the previous (step -1) video mode, round. */
+static HdmiMode next_video(int step)
+{
+    const int count = (int)HDMI_MODE_COUNT;
+
+    return (HdmiMode)(((((int)s_video_mode + step) % count) + count) % count);
+}
+
 /* Win+Left and Win+Right: the previous and the next video mode, so a monitor that shows
  * nothing can be stepped on blind (Ronny, 9 December 2026). The Windows key is the HID GUI
  * modifier, RT_MOD_META (usb_keyboard.c, mods_of). */
@@ -216,12 +221,12 @@ static bool video_key(const KeyEvent *event)
     }
     if (event->host == (int)RT_HOST_LEFT)
     {
-        change_video(-1);
+        use_video(next_video(-1));
         return true;
     }
     if (event->host == (int)RT_HOST_RIGHT)
     {
-        change_video(1);
+        use_video(next_video(1));
         return true;
     }
     return false;
@@ -576,6 +581,14 @@ static bool start_program(const HdmiTiming *timing)
     /* The menu shows the mode in use; a file without "video" is written with it from now on. */
     (void)snprintf(s_app.session.settings.video, sizeof s_app.session.settings.video, "%s",
                    hdmi_mode_name(s_video_mode));
+    static const char *s_modes[HDMI_MODE_COUNT];
+
+    for (int i = 0; i < (int)HDMI_MODE_COUNT; i++)
+    {
+        s_modes[i] = hdmi_mode_name((HdmiMode)i); /* the list of the Video mode page */
+    }
+    s_app.menu.video_modes = s_modes;
+    s_app.menu.video_count = (int)HDMI_MODE_COUNT;
     s_app.menu.is_board = true;  /* no Quit, no Disconnect rows (Ronny, 9 December 2026) */
     make_menu_layer();
     hello(timing);
@@ -827,12 +840,15 @@ int main(void)
             s_app.test_picture = 0;
             s_test_shown = true;
         }
-        if (running && (s_app.video_step != 0))
+        if (running && (s_app.video_pick != 0))
         {
-            const int step = s_app.video_step;
+            const int pick = s_app.video_pick - 1;
 
-            s_app.video_step = 0;
-            change_video(step);
+            s_app.video_pick = 0;
+            if (pick != (int)s_video_mode)
+            {
+                use_video((HdmiMode)pick); /* the same mode again: nothing to do */
+            }
         }
         if (s_test_ended)
         {
