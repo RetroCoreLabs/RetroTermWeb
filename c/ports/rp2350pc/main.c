@@ -822,6 +822,11 @@ static void run_command(const HdmiTiming *timing)
     {
         format_card(timing);
     }
+    else if (strcmp(line, "sd format quiet") == 0)
+    {
+        /* no progress bar: a test of whether painting during the card writes matters */
+        LOG(LOG_CAT_MAIN, LOG_INFO, "sd: format quiet: %d", usb_storage_sd_format(NULL));
+    }
     else if (strcmp(line, "sd ls") == 0)
     {
         (void)usb_storage_list();
