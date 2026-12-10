@@ -93,6 +93,9 @@ typedef struct RtTd720
     bool coordinates_are_dots; /**< ESC "5;1h: board dots, not Tektronix units */
     int last_x;                /**< last point in Tektronix units */
     int last_y;
+    int text_x;      /**< F014: where the next character is drawn, in dots */
+    int text_y;      /**< F016: its bottom row, in dots from the bottom */
+    int text_margin; /**< F07A: where CR goes, 0 or 360 */
 } RtTd720;
 
 /**
@@ -163,6 +166,17 @@ int rt_td720_dot_x(int x);
 /** @brief Tektronix units to board dot y (board 0B80, rounded by 0BB6). @param y Units.
 @return The dot. */
 int rt_td720_dot_y(int y);
+
+/**
+ * @brief A byte for the board's text (after US, between drawings): 20h-7Eh drawn in ROM font 0,
+ *        set dots only (0F7E, 125D); CR to the margin (0662); LF, VT, BS, HT by a line or an
+ *        advance (0647, 0656, 062C, 063B) with the board's edge rules (06A2-072D).
+ * @param b    The board.
+ * @param byte The byte.
+ * @return true when the board took it; false for BEL and ESC, which the caller handles, and for
+ *         bytes the board ignores.
+ */
+bool rt_td720_text(RtTd720 *b, uint8_t byte);
 
 /**
  * @brief The point callback for rt_tek_feed: a move, a point (FS) or a vector into the picture.

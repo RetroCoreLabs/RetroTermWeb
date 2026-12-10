@@ -208,8 +208,9 @@ void rt_tdv_execute(RtTerm *t, uint8_t control)
  * A host byte in graphics mode: the main board sends it to the board with bit 7 dropped (U32
  * 97A9). On the board: ESC FF erases its picture and, through board code 84h, the text screen
  * too (U61 02DB, main board U32 9754; emu-tdv2200-9 answer 6, measured); ESC ` to ESC z pick a
- * line pattern (board 03BC); everything else goes to the Tektronix decoder (rt_tek.h). What the
- * board does with its other ESC sequences and with text after US (its own font) is not built.
+ * line pattern (board 03BC); everything else goes to the Tektronix decoder (rt_tek.h), and what it
+ * leaves in its alpha mode is the board's own text (rt_td720_text). The board's other ESC
+ * sequences are not built.
  */
 void rt_tdv_board_byte(RtTerm *t, uint8_t byte)
 {
@@ -231,7 +232,10 @@ void rt_tdv_board_byte(RtTerm *t, uint8_t byte)
         t->board_esc = true;
         return;
     }
-    (void)rt_tek_feed(&t->tek, byte, rt_td720_point, &t->board);
+    if (!rt_tek_feed(&t->tek, byte, rt_td720_point, &t->board) && (t->tek.mode == RT_TEK_ALPHA))
+    {
+        (void)rt_td720_text(&t->board, byte); /* the board's own text (00FA-0146) */
+    }
 }
 
 /* Cursor Load, 2215 8.4 and 7.9.1: line 0 to 24, column 0 to 79, else ignored. */

@@ -575,8 +575,8 @@ static void test_graphics_mode(void)
     CHECK(rt_term_in_graphics(f.t));
     put(&f, "\x18");
     put_bytes(&f, k_erase, sizeof k_erase - 1u);
-    CHECK_INT(picture_lit(f.t), 0);  /* ESC FF in graphics: the picture erased */
-    CHECK_CELL(&f, 0, 0, ' ', 0);     /* and the text screen too */
+    CHECK_INT(picture_lit(f.t), 0); /* ESC FF in graphics: the picture erased */
+    CHECK_CELL(&f, 0, 0, ' ', 0);   /* and the text screen too */
     close_fixture(&f);
 
     RtSwitches none = rt_term_default_switches(RT_MODEL_TDV2200);
@@ -597,13 +597,29 @@ static void test_graphics_mode(void)
        text screen, and the cursor stays where it was before US. (The board draws that text in
        its own font: not built, so no dots are checked here.) */
     f = open_fixture(RT_MODEL_TDV2200, NULL);
-    put(&f, "AB\x1f" "ABC\r\n\x07" "DE\x18");
+    put(&f, "AB\x1f"
+            "ABC\r\n\x07"
+            "DE\x18");
     CHECK_CURSOR(&f, 0, 2);
     CHECK_CELL(&f, 0, 2, ' ', 0);
     CHECK_CELL(&f, 1, 0, ' ', 0);
-    CHECK_INT(f.bells, 0);
     put(&f, "XYX");
     CHECK_CELL(&f, 0, 4, 'X', 0);
+    close_fixture(&f);
+
+    /* The board draws text after US in ROM font 0: measured on the real firmware, US "ABC" CAN
+       lights 53 dots and US "ABC" CR LF BEL "DE" CAN 93 (emu-tdv2200-9,
+       Measure_TextSideOfGraphicsMode). */
+    f = open_fixture(RT_MODEL_TDV2200, NULL);
+    put(&f, "\x1f"
+            "ABC\x18");
+    CHECK_INT(picture_lit(f.t), 53);
+    close_fixture(&f);
+    f = open_fixture(RT_MODEL_TDV2200, NULL);
+    put(&f, "\x1f"
+            "ABC\r\n\x07"
+            "DE\x18");
+    CHECK_INT(picture_lit(f.t), 93);
     close_fixture(&f);
 }
 

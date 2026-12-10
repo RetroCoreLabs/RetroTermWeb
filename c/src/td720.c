@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "draw_internal.h"
+#include "td720_font.h"
 
 /* The board's rounded scaling, 0BB6, and its limits (0B4A/0B65, 0B80/0B9B). */
 #define DOT_MAX_X 719
@@ -73,6 +74,9 @@ void rt_td720_reset(RtTd720 *b)
     b->coordinates_are_dots = false;
     b->last_x = 0;
     b->last_y = 0;
+    b->text_x = 0; /* after start-up the point is 0,0 dots and the margin 0 (C# 341) */
+    b->text_y = 0;
+    b->text_margin = 0;
 }
 
 bool rt_td720_set_writing_mode(RtTd720 *b, int mode)
@@ -330,6 +334,125 @@ void rt_td720_point(void *context, const RtTekDecoder *decoder, int x, int y)
     }
     b->last_x = x;
     b->last_y = y;
+    /* every point is also the text position, and puts the margin back to 0 (05AF) */
+    b->text_x = rt_td720_dot_x(x);
+    b->text_y = rt_td720_dot_y(y);
+    b->text_margin = 0;
+}
+
+/* The board's limits for text: right edge 2D0h, top line 146h, second margin 168h (06B1, 06DD,
+   0717). */
+#define TEXT_RIGHT_EDGE 0x2D0
+#define TEXT_TOP_LINE   0x146
+#define TEXT_MARGIN_2   0x168
+
+/* 0647 and 06EC: a line down; below the bottom, back to the top line with the margin swapped
+   between 0 and 360, the column kept relative to the margin (0717). */
+static void text_line_feed(RtTd720 *b)
+{
+    b->text_y -= TD720_LINE;
+    if (b->text_y >= 0)
+    {
+        return;
+    }
+    const int from_margin = (b->text_x > b->text_margin) ? (b->text_x - b->text_margin) : 0;
+
+    b->text_y = TEXT_TOP_LINE;
+    b->text_margin = (b->text_margin == 0) ? TEXT_MARGIN_2 : 0;
+    b->text_x = from_margin + b->text_margin;
+}
+
+/* 06CA: past the left edge, to the last place a character fits on the right. */
+static void text_fit_left(RtTd720 *b)
+{
+    if (b->text_x < 0)
+    {
+        b->text_x = (TEXT_RIGHT_EDGE - 1) - TD720_ADVANCE;
+    }
+}
+
+/* 06B1: no room for another character on the right: CR, then LF. */
+static void text_fit_right(RtTd720 *b)
+{
+    if ((TEXT_RIGHT_EDGE - TD720_ADVANCE - b->text_x) < 0)
+    {
+        b->text_x = b->text_margin;
+        text_line_feed(b);
+    }
+}
+
+/* 06DD: never above the top line. */
+static void text_fit_top(RtTd720 *b)
+{
+    if (b->text_y > TEXT_TOP_LINE)
+    {
+        b->text_y = TEXT_TOP_LINE;
+    }
+}
+
+/* 125D: one character of font 0 at the text position, set dots only, through the writing
+   mode; a flagged character two rows lower (0F8B). Font choice (ESC " 1 ; p h), size
+   multipliers, slant and downloaded fonts are not built: font 0 at size 1. */
+static void text_draw(RtTd720 *b, uint8_t code)
+{
+    const int index = code - 0x20;
+    const int bottom = b->text_y + ((g_td720_font_drop[0][index] == '1') ? TD720_DROP : 0);
+
+    for (int row = 0; row < TD720_FONT_ROWS; row++)
+    {
+        const uint8_t dots = g_td720_font[0][index][row];
+
+        for (int column = 0; column < TD720_FONT_COLS; column++)
+        {
+            if ((dots & (0x40u >> (unsigned)column)) != 0u)
+            {
+                rt_td720_write_dot(b, b->text_x + column, bottom + row);
+            }
+        }
+    }
+}
+
+bool rt_td720_text(RtTd720 *b, uint8_t byte)
+{
+    if (b == NULL)
+    {
+        return false;
+    }
+    /* each control runs only the edge check its routine jumps to; a character runs all of
+       06A2 (left, right, top) */
+    switch (byte)
+    {
+    case 0x0D:
+        b->text_x = b->text_margin;
+        return true;
+    case 0x0A:
+        text_line_feed(b);
+        return true;
+    case 0x0B:
+        b->text_y += TD720_LINE;
+        text_fit_top(b);
+        return true;
+    case 0x08:
+        b->text_x -= TD720_ADVANCE;
+        text_fit_left(b);
+        return true;
+    case 0x09:
+        b->text_x += TD720_ADVANCE;
+        text_fit_right(b);
+        return true;
+    default:
+        break;
+    }
+    if ((byte < 0x20u) || (byte > 0x7Eu))
+    {
+        return false; /* BEL and ESC go on (0EF9, 0284); the rest the board ignores */
+    }
+    text_draw(b, byte);
+    b->text_x += TD720_ADVANCE;
+    text_fit_left(b);
+    text_fit_right(b);
+    text_fit_top(b);
+    return true;
 }
 
 void rt_td720_paint(const RtTd720 *b, const RtSurface *surface, RtRect area, uint32_t ink,
