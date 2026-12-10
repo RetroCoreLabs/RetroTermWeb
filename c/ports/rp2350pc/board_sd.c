@@ -334,6 +334,59 @@ int board_sd_read(uint32_t block, uint8_t out[512])
     return 0;
 }
 
+/* One data packet of a write: token, 512 bytes, CRC (not checked in SPI mode), then the data
+   response (05h: accepted) and the busy time. */
+static bool send_block(uint8_t token, const uint8_t *data)
+{
+    (void)xfer(token);
+    for (int i = 0; i < 512; i++)
+    {
+        (void)xfer(data[i]);
+    }
+    (void)xfer(0xFFu);
+    (void)xfer(0xFFu);
+    if ((xfer(0xFFu) & 0x1Fu) != 0x05u)
+    {
+        return false;
+    }
+    return wait_for(true) == 0xFFu; /* the card holds the line low while busy */
+}
+
+int board_sd_write_blocks(uint32_t block, const uint8_t *data, uint32_t count,
+                          void (*progress)(uint32_t written))
+{
+    if ((count == 1u) || (data == NULL))
+    {
+        const int result = board_sd_write(block, data);
+
+        if ((result == 0) && (progress != NULL))
+        {
+            progress(1u);
+        }
+        return result;
+    }
+    if (!s_open || (count == 0u) || (command(25u, address_of(block)) != 0x00u))
+    {
+        return -1;
+    }
+    (void)xfer(0xFFu);
+    bool ok = true;
+
+    for (uint32_t i = 0u; ok && (i < count); i++)
+    {
+        ok = send_block(0xFCu, &data[(size_t)i * 512u]); /* FCh: a block of CMD25 */
+        if (ok && (progress != NULL))
+        {
+            progress(i + 1u);
+        }
+    }
+    (void)xfer(0xFDu); /* stop token, sent after a failed block too, so the card leaves CMD25 */
+    (void)xfer(0xFFu);
+    const bool idle = wait_for(true) == 0xFFu;
+
+    return (ok && idle) ? 0 : -1;
+}
+
 int board_sd_write(uint32_t block, const uint8_t data[512])
 {
     if (!s_open || (data == NULL) || (command(24u, address_of(block)) != 0x00u))
@@ -341,18 +394,5 @@ int board_sd_write(uint32_t block, const uint8_t data[512])
         return -1;
     }
     (void)xfer(0xFFu);
-    (void)xfer(0xFEu); /* start token */
-    for (int i = 0; i < 512; i++)
-    {
-        (void)xfer(data[i]);
-    }
-    (void)xfer(0xFFu); /* CRC, not checked */
-    (void)xfer(0xFFu);
-    const uint8_t answer = xfer(0xFFu) & 0x1Fu; /* data response: 05h accepted */
-
-    if (answer != 0x05u)
-    {
-        return -1;
-    }
-    return (wait_for(true) == 0xFFu) ? 0 : -1; /* the card holds the line low while busy */
+    return send_block(0xFEu, data) ? 0 : -1; /* FEh: the start token of a single block */
 }

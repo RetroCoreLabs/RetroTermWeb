@@ -24,6 +24,7 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "ff.h"
@@ -161,26 +162,46 @@ DSTATUS disk_status(BYTE drive)
     return ((drive == DRIVE_STICK) && is_usable()) ? 0u : STA_NOINIT;
 }
 
-/* Blocks of the card one at a time (board_sd.c has no multi-block command). */
+/* Progress of a format, per block (board_sd_write_blocks calls it). */
+static uint32_t s_run_start; /* s_progress_done when the run began */
+
+static void block_written(uint32_t written)
+{
+    s_progress_done = s_run_start + written;
+    if ((s_progress_done % 64u) == 0u)
+    {
+        s_progress(s_progress_done, s_progress_total);
+    }
+}
+
+/* Reads one block at a time; writes as one run (CMD25). */
 static DRESULT sd_transfer(bool write, BYTE *buffer, LBA_t sector, UINT count)
 {
+    if (write)
+    {
+        s_run_start = s_progress_done;
+        if (board_sd_write_blocks((uint32_t)sector, buffer, (uint32_t)count,
+                                  (s_progress != NULL) ? block_written : NULL) != 0)
+        {
+            LOG(LOG_CAT_STORE, LOG_ERROR, "card: write of %u blocks at %lu failed",
+                (unsigned)count, (unsigned long)sector);
+            s_sd_next_ms = 0u; /* look at the card again at once */
+            return RES_ERROR;
+        }
+        return RES_OK;
+    }
     for (UINT i = 0u; i < count; i++)
     {
-        const int result = write ? board_sd_write((uint32_t)(sector + i), buffer)
-                                 : board_sd_read((uint32_t)(sector + i), buffer);
+        const int result = board_sd_read((uint32_t)(sector + i), buffer);
 
         if (result != 0)
         {
-            LOG(LOG_CAT_STORE, LOG_ERROR, "card: %s of block %lu failed",
-                write ? "write" : "read", (unsigned long)(sector + i));
+            LOG(LOG_CAT_STORE, LOG_ERROR, "card: read of block %lu failed",
+                (unsigned long)(sector + i));
             s_sd_next_ms = 0u; /* look at the card again at once */
             return RES_ERROR;
         }
         buffer += SECTOR_BYTES;
-        if (write && (s_progress != NULL) && ((++s_progress_done % 64u) == 0u))
-        {
-            s_progress(s_progress_done, s_progress_total);
-        }
     }
     return RES_OK;
 }
@@ -455,17 +476,29 @@ int usb_storage_sd_format(UsbStorageProgress progress)
     /* FAT32 with two FATs and 32 KB clusters, what Windows uses for a card of this size; a
        partition table first (no FM_SFD), so a PC reads it as any card (FatFs ff.h, MKFS_PARM) */
     static const MKFS_PARM k_parm = {FM_FAT32, 2u, 0u, 0u, 32768u};
-    static BYTE work[FF_MAX_SS];
+    /* 16 KB: f_mkfs writes the FATs in runs of the work buffer's size (ff.c, sz_buf), so 32
+       blocks per CMD25. From the heap only while formatting; the terminals are in PSRAM, so the
+       heap has room. Without it, one block per write as before. */
+    enum
+    {
+        WORK_BYTES = 16384
+    };
+    static BYTE small[FF_MAX_SS];
+    BYTE *const big = malloc(WORK_BYTES);
+    BYTE *const work = (big != NULL) ? big : small;
+    const UINT work_bytes = (big != NULL) ? WORK_BYTES : (UINT)sizeof small;
     BoardSd card;
 
     if (s_busy || s_file_open)
     {
+        free(big);
         return -1;
     }
     board_sd_probe(&card);
     if (!board_sd_is_open())
     {
         LOG(LOG_CAT_STORE, LOG_ERROR, "card: format: no card");
+        free(big);
         return -1;
     }
     /* Blocks written, roughly: two FATs of 4 bytes a cluster, the first cluster, the start. Only
@@ -478,17 +511,22 @@ int usb_storage_sd_format(UsbStorageProgress progress)
     s_busy = true;
     (void)f_mount(NULL, "1:", 0u);
     s_sd_state = SD_NONE;
-    LOG(LOG_CAT_STORE, LOG_INFO, "card: format FAT32 started, about %lu blocks to write",
-        (unsigned long)s_progress_total);
-    const FRESULT result = f_mkfs("1:", &k_parm, work, sizeof work);
+    LOG(LOG_CAT_STORE, LOG_INFO, "card: format FAT32 started, about %lu blocks to write, %u "
+        "per write", (unsigned long)s_progress_total, (unsigned)(work_bytes / SECTOR_BYTES));
+    const uint32_t start_ms = to_ms_since_boot(get_absolute_time());
+    const FRESULT result = f_mkfs("1:", &k_parm, work, work_bytes);
+    const uint32_t took_ms = to_ms_since_boot(get_absolute_time()) - start_ms;
+
+    free(big);
 
     s_busy = false;
     s_progress = NULL;
     s_sd_serial = 0u;
     s_sd_next_ms = 0u; /* sd_poll mounts it at once */
     s_sd_dirty = true;
-    LOG(LOG_CAT_STORE, LOG_INFO, "card: format %s, FatFs result %d, %lu blocks written",
-        (result == FR_OK) ? "done" : "FAILED", (int)result, (unsigned long)s_progress_done);
+    LOG(LOG_CAT_STORE, LOG_INFO, "card: format %s, FatFs result %d, %lu blocks written in %lu ms",
+        (result == FR_OK) ? "done" : "FAILED", (int)result, (unsigned long)s_progress_done,
+        (unsigned long)took_ms);
     return (result == FR_OK) ? 0 : -1;
 }
 

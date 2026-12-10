@@ -70,4 +70,17 @@ int board_sd_read(uint32_t block, uint8_t out[512]);
  */
 int board_sd_write(uint32_t block, const uint8_t data[512]);
 
+/**
+ * @brief Write blocks that follow each other with one command (CMD25, WRITE_MULTIPLE_BLOCK):
+ *        the card's busy time comes once per block, not a whole command per block (the way
+ *        carlk3's Pico FatFs driver and Zephyr's SD driver write; 10 December 2026).
+ * @param block    First block number.
+ * @param data     count x 512 bytes.
+ * @param count    Blocks; 1 is written with CMD24.
+ * @param progress Called after each block with the blocks written so far; NULL for none.
+ * @return 0, or -1 (no card, the card refused a block, or it stayed busy).
+ */
+int board_sd_write_blocks(uint32_t block, const uint8_t *data, uint32_t count,
+                          void (*progress)(uint32_t written));
+
 #endif
