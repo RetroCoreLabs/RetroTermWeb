@@ -11,7 +11,8 @@
 # Y low (each (v >> 5) + 20h and (v & 1Fh) + 20h, X first), and the end byte CR. The bytes are
 # those of the TD720 board ROM 067141 as the C# RetroTerm ports them: US starts graphics, GS
 # draws, ESC " 1 q selects the pen, ESC SUB waits for the hit (1EB1), CAN ends graphics.
-# Keys: RETURN for another hit, Q to quit.
+# After each hit it marks the spot, prints the report on the text screen and arms the pen again
+# at once, as a host follows a pen (the board itself gives one hit per ESC SUB, 1EB1). Q quits.
 
 import os
 import sys
@@ -32,22 +33,36 @@ def line(points):
     return GS + b''.join(point(x, y) for x, y in points)
 
 
-def draw():
+def start():
     out = sys.stdout.buffer
     # ESC FF in graphics erases the picture and the text screen (U61 02DB, U32 9754)
     out.write(US + ESC + b'\x0c')
     out.write(line([(0, 0), (1023, 0), (1023, 779), (0, 779), (0, 0)]))  # the frame
     out.write(line([(462, 390), (562, 390)]) + line([(512, 340), (512, 440)]))  # a cross
-    out.write(US + b'CLICK ANYWHERE')  # board text at the last point
-    out.write(ESC + b'"1q' + ESC + SUB)  # the light pen, then wait for one hit
+    out.write(US + b'CLICK ANYWHERE, Q QUITS')  # board text at the last point
     out.flush()
 
 
+def arm():
+    """US (graphics), then the light pen and wait for one hit."""
+    sys.stdout.buffer.write(US + ESC + b'"1q' + ESC + SUB)
+    sys.stdout.buffer.flush()
+
+
+def mark(x, y):
+    """A small cross on the picture where the hit was, in Tektronix units."""
+    sys.stdout.buffer.write(US + line([(x - 8, y), (x + 8, y)]) + line([(x, y - 8), (x, y + 8)]))
+
+
 def read_report(fd):
-    """Bytes up to and with the CR that ends the report."""
+    """Bytes up to and with the CR that ends the report; None when Q is pressed instead."""
     got = b''
     while not got.endswith(b'\r') and len(got) < 16:
-        got += os.read(fd, 1)
+        b = os.read(fd, 1)
+        if not got and b in (b'q', b'Q'):
+            return None
+        if got or b == b'@':
+            got += b
     return got
 
 
@@ -61,21 +76,29 @@ def decode(r):
         x, y, (x * 719 + 511) // 1023, (y * 335 + 389) // 779)
 
 
+def position(r):
+    return ((r[1] - 0x20) << 5) | (r[2] - 0x20), ((r[3] - 0x20) << 5) | (r[4] - 0x20)
+
+
 def main():
     fd = sys.stdin.fileno()
     saved = termios.tcgetattr(fd)
     try:
         tty.setraw(fd)
+        start()
         while True:
-            draw()
+            arm()
             report = read_report(fd)
-            sys.stdout.buffer.write(CAN)  # back to text
-            sys.stdout.write('\r\nreport: %s\r\n%s\r\nRETURN: again, Q: quit\r\n' % (
-                ' '.join('%02X' % b for b in report), decode(report)))
-            sys.stdout.flush()
-            key = os.read(fd, 1)
-            if key in (b'q', b'Q'):
+            if report is None:
                 break
+            sys.stdout.buffer.write(CAN)  # back to text for the line
+            sys.stdout.write('report: %s  %s\r\n' % (
+                ' '.join('%02X' % b for b in report), decode(report)))
+            if len(report) >= 5 and report[0] == 0x40:
+                mark(*position(report))
+            sys.stdout.flush()
+        sys.stdout.buffer.write(CAN)
+        sys.stdout.flush()
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, saved)
 

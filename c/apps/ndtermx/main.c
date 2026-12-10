@@ -89,6 +89,10 @@ typedef struct
     RtSurface graphics_surface;
     uint8_t graphics_drawn[RT_TD720_HEIGHT][RT_TD720_ROW_BYTES]; /* the dots last painted */
     bool graphics_any;                                             /* some dot is lit */
+    /* The mouse pointer is the light pen: a crosshair while the pen waits for its hit (the board
+       itself draws no cross-hair then, 1EB1; the real pen was seen on the glass). */
+    SDL_Cursor *pen_cursor;
+    bool pen_shown;
     int keyboard_percent;
     bool keyboard_shown;
     bool fullscreen; /* F11: the window fills the PC screen and the status bar is left out */
@@ -336,6 +340,10 @@ static void close_window(Window *w)
     if (w->graphics_texture != NULL)
     {
         SDL_DestroyTexture(w->graphics_texture);
+    }
+    if (w->pen_cursor != NULL)
+    {
+        SDL_FreeCursor(w->pen_cursor);
     }
     free(w->graphics_surface.pixels);
     if (w->texture != NULL)
@@ -945,6 +953,23 @@ static int ask_user(void *ctx, RtConnAsk kind, const char *text, char *answer, s
 }
 
 /* The board's picture into its texture when its dots have changed; true unless SDL fails. */
+/* The pointer: a crosshair while the light pen waits, the normal arrow otherwise. */
+static void show_pen(Window *w)
+{
+    const bool waiting = rt_term_light_pen_waiting(w->app.session.term);
+
+    if (waiting == w->pen_shown)
+    {
+        return;
+    }
+    if (waiting && (w->pen_cursor == NULL))
+    {
+        w->pen_cursor = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_CROSSHAIR);
+    }
+    SDL_SetCursor((waiting && (w->pen_cursor != NULL)) ? w->pen_cursor : SDL_GetDefaultCursor());
+    w->pen_shown = waiting;
+}
+
 static bool paint_graphics(Window *w)
 {
     const RtTd720 *const board = rt_term_graphics(w->app.session.term);
@@ -1001,6 +1026,7 @@ static bool update(Window *w, uint32_t now_ms)
                                (int)w->view.surface.stride) == 0;
     }
     ok = ok && paint_graphics(w);
+    show_pen(w);
     paint_bar(w, now_ms);
     ok = ok && (SDL_UpdateTexture(w->bar.texture, NULL, w->bar.text.surface.pixels,
                                   (int)w->bar.text.surface.stride) == 0);
