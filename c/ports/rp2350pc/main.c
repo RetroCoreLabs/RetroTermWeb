@@ -1131,11 +1131,13 @@ int main(void)
         if (usb == USB_HOST)
         {
             usb_keyboard_poll();
-#if RP2350PC_DEBUG
-            usb_storage_poll();
-            take_screenshot(timing);
-#endif
         }
+#if RP2350PC_DEBUG
+        /* in both USB modes: the microSD card needs no USB, and a screenshot goes to the card
+           when there is no stick (the stick part does nothing until a stick has come) */
+        usb_storage_poll();
+        take_screenshot(timing);
+#endif
 #else
         (void)usb;
 #endif
