@@ -809,7 +809,13 @@ static void log_screen(const char *what, const RtScreen *screen)
         {
             const uint32_t u = rt_cell_unicode(&screen->cells[r][c]);
 
-            row[c] = (u == 0u) ? ' ' : (((u >= 0x20u) && (u <= 0x7Eu)) ? (char)u : '?');
+            /* box lines (U+2500..U+257F) as - | +, so the menu's frame reads in the log */
+            row[c] = (u == 0u)                       ? ' '
+                     : ((u >= 0x20u) && (u <= 0x7Eu)) ? (char)u
+                     : ((u == 0x2500u) || (u == 0x2550u)) ? '-'
+                     : ((u == 0x2502u) || (u == 0x2551u)) ? '|'
+                     : ((u >= 0x2500u) && (u <= 0x257Fu)) ? '+'
+                                                          : '?';
             end = (row[c] != ' ') ? (c + 1) : end;
         }
         row[end] = '\0';
@@ -1019,9 +1025,9 @@ static void run_command(const HdmiTiming *timing)
     }
     else if (strcmp(line, "settings") == 0)
     {
-        static char text[2048];
+        static char text[SETTINGS_TEXT_MAX + 1];
 
-        if (settings_write(&s_app.saved, text, sizeof text) == 0)
+        if (settings_write(&s_app.saved, text, sizeof text) >= 0) /* the length, -1 on failure */
         {
             for (char *row = strtok(text, "\n"); row != NULL; row = strtok(NULL, "\n"))
             {
@@ -1036,9 +1042,12 @@ static void run_command(const HdmiTiming *timing)
     }
     else
     {
-        LOG(LOG_CAT_MAIN, LOG_INFO, "commands: key NAME.. (f1-f12 return esc tab up down left "
-            "right home end pgup pgdn ins del, ctrl-/alt-/shift- before, a letter), type TEXT, "
-            "screen, menu, hw, usb, settings, cat FILE, rm FILE, shot, reboot");
+        /* one LOG line holds 160 bytes (debug_log.c LINE_BYTES): several short ones */
+        LOG(LOG_CAT_MAIN, LOG_INFO, "commands: key NAME.. - f1-f12 return esc tab backspace "
+            "space up down left right home end pgup pgdn ins del print, or a letter;");
+        LOG(LOG_CAT_MAIN, LOG_INFO, "commands:   ctrl- alt- shift- in front (key alt-h)");
+        LOG(LOG_CAT_MAIN, LOG_INFO, "commands: type TEXT, screen, menu, hw, usb, settings, "
+            "cat FILE, rm FILE, shot, reboot");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: sd info, sd ls, sd write, sd format, sd format "
             "quiet, sd speed KHZ, sd raw single|multi N");
     }
