@@ -715,8 +715,13 @@ static void pointer_row(uint8_t *row, int y)
         row[byte + 1] ^= (uint8_t)(k_pointer[line] << (8 - shift));
     }
 }
-static uint16_t s_gfx_x[1024]; /* picture column of each surface column */
-static int s_gfx_width;        /* the width s_gfx_x is made for */
+/* The graphics picture at the size of the terminal area, 1 bit a pixel, drawn by the library
+   (rt_td720_paint) only when the picture changes; compose ORs its rows in. The board's own
+   stretch took one dot per pixel, rounded down, so dot 719 (the right wall) was never drawn
+   (Ronny, 11 December 2026, screenshots 8-10); the library lights a pixel when any dot it covers
+   is lit. Allocated at the first picture; NULL: no memory, no graphics shown. */
+static uint8_t *s_gfx_pixels;
+static RtSurface s_gfx_surface;
 
 /* A sum that changes when the picture changes (rotate and add, over all 30 KB). */
 static uint32_t gfx_sum(const RtTd720 *board)
@@ -733,29 +738,42 @@ static uint32_t gfx_sum(const RtTd720 *board)
     return sum;
 }
 
-/* OR the picture's lit dots into one composed row y of the surface. */
-static void gfx_row(const RtTd720 *board, uint8_t *row, int y)
+/* Draw the picture into s_gfx_surface (the terminal area's size). */
+static void gfx_draw(const RtTd720 *board)
 {
-    const int width = (s_surface.width <= 1024) ? s_surface.width : 1024;
-    const int from_bottom = (RT_TD720_HEIGHT - 1) - ((y * RT_TD720_HEIGHT) / s_surface.height);
-    const uint8_t *const dots = board->dots[from_bottom];
+    const size_t stride = (size_t)s_surface.width / 8u;
+    const size_t bytes = stride * (size_t)s_surface.height;
 
-    if (s_gfx_width != width)
+    if ((s_gfx_pixels == NULL) || (s_gfx_surface.width != s_surface.width) ||
+        (s_gfx_surface.height != s_surface.height))
     {
-        for (int x = 0; x < width; x++)
+        free(s_gfx_pixels);
+        s_gfx_pixels = malloc(bytes);
+        if (s_gfx_pixels == NULL)
         {
-            s_gfx_x[x] = (uint16_t)((x * RT_TD720_WIDTH) / width);
+            LOG(LOG_CAT_MAIN, LOG_WARN, "gfx: no memory for %lu bytes", (unsigned long)bytes);
+            return;
         }
-        s_gfx_width = width;
+        s_gfx_surface = (RtSurface){.pixels = s_gfx_pixels, .width = s_surface.width,
+                                    .height = s_surface.height, .stride = stride,
+                                    .format = RT_PIXEL_MONO1};
     }
-    for (int x = 0; x < width; x++)
-    {
-        const int sx = s_gfx_x[x];
+    rt_td720_paint(board, &s_gfx_surface, (RtRect){0, 0, s_surface.width, s_surface.height},
+                   0xFFFFFFFFu, 0xFF000000u);
+}
 
-        if (((dots[sx >> 3] >> (7 - (sx & 7))) & 1u) != 0u) /* bit 7 is the left dot */
-        {
-            row[x >> 3] |= (uint8_t)(0x80u >> (x & 7)); /* MONO1: bit 7 left, as the glyphs */
-        }
+/* OR the picture's row y into one composed row. */
+static void gfx_row(uint8_t *row, int y)
+{
+    const uint8_t *const from = s_gfx_pixels + ((size_t)y * s_gfx_surface.stride);
+
+    if ((s_gfx_pixels == NULL) || (y >= s_gfx_surface.height))
+    {
+        return;
+    }
+    for (size_t x = 0u; x < s_gfx_surface.stride; x++)
+    {
+        row[x] |= from[x];
     }
 }
 
@@ -800,7 +818,7 @@ static void compose(bool menu_open, const RtTd720 *board, int y_first, int y_end
         memcpy(to, from, row_bytes);
         if (board != NULL)
         {
-            gfx_row(board, to, y);
+            gfx_row(to, y);
         }
         if (on_box)
         {
@@ -840,6 +858,10 @@ static void paint(uint32_t now_ms)
     const bool gfx_new = sum != s_gfx_sum;
 
     s_gfx_sum = sum;
+    if (gfx_new && (sum != 0u))
+    {
+        gfx_draw(board); /* once per change, not per frame */
+    }
     const bool pointer_new = s_pointer_moved;
     static int s_pointer_drawn_y = -100; /* the top row of the pointer as last drawn */
 
