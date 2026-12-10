@@ -372,6 +372,7 @@ typedef struct
     int screen_h;
     int bar_h;
     int keys_h;
+    int border; /* room around everything, so the first dots are not on the window's frame */
     int width;
     int height;
 } Layout;
@@ -397,9 +398,12 @@ static Layout layout_of(const Window *w)
 
     rt_vk_render_size(100, &kw, &kh);
     l.keys_h = (keys && (kw > 0)) ? ((l.screen_w * kh) / kw) : 0;
-    l.width = l.screen_w;
+    /* 8 picture pixels, one TDV character width, on every side (Ronny, 10 December 2026: the
+       first pixels of the text were squeezed into the window frame) */
+    l.border = 8;
+    l.width = l.screen_w + (2 * l.border);
     /* The bar is not counted: it is cut to the width of the screen. */
-    l.height = l.screen_h + l.bar_h + l.keys_h;
+    l.height = l.screen_h + l.bar_h + l.keys_h + (2 * l.border);
     return l;
 }
 
@@ -517,6 +521,9 @@ static void vk_press(Window *w, int index, uint8_t *bytes)
 static void mouse(Window *w, int x, int y, bool down, bool move)
 {
     const Layout l = layout_of(w);
+    /* from the window's picture to the page inside the border */
+    x -= l.border;
+    y -= l.border;
     int row = 0;
     int col = 0;
 
@@ -551,7 +558,7 @@ static void mouse(Window *w, int x, int y, bool down, bool move)
     {
         uint8_t bytes[RT_KEYS_MAX];
         /* from the picture to the pixels the keyboard is drawn in */
-        const int kx = (x * w->keyboard_surface.width) / l.width;
+        const int kx = (x * w->keyboard_surface.width) / l.screen_w;
         const int ky = ((y - l.screen_h - l.bar_h) * w->keyboard_surface.height) / l.keys_h;
         const int index = rt_vk_render_at(w->keyboard_percent, kx, ky);
 
@@ -757,7 +764,7 @@ static void paint_menu(Window *w)
 }
 
 /* Bring the pixels up to date. Returns false on a failure of SDL. */
-/* The width in pixels of the window that the picture gets: SDL scales the picture by the
+/* The width in pixels of the window that the screen gets: SDL scales the picture by the
  * smaller of the two ratios of window to picture (SDL_RenderSetLogicalSize). 0 when not known. */
 static int pixels_wide(const Window *w)
 {
@@ -770,7 +777,10 @@ static int pixels_wide(const Window *w)
     {
         return 0;
     }
-    return ((out_w * l.height) <= (out_h * l.width)) ? out_w : ((out_h * l.width) / l.height);
+    const int all = ((out_w * l.height) <= (out_h * l.width)) ? out_w
+                                                                : ((out_h * l.width) / l.height);
+
+    return (all * l.screen_w) / l.width; /* the part the screen gets, without the border */
 }
 
 /* The surface and texture of the screen for a scale: room for 132 columns of a VT100 (8 x 20
@@ -1081,14 +1091,18 @@ static bool present(Window *w)
 {
     const Layout l = layout_of(w);
     const SDL_Rect screen_part = {0, 0, l.screen_w * w->view.k, l.screen_h * w->view.k};
-    const SDL_Rect screen_at = {0, 0, l.screen_w, l.screen_h};
-    const SDL_Rect bar_part = {
-        0, 0, (l.width < w->bar.text.surface.width) ? l.width : w->bar.text.surface.width, l.bar_h};
-    const SDL_Rect overlay_at = {(l.screen_w - w->overlay.text.surface.width) / 2,
-                                 (l.screen_h - w->overlay.text.surface.height) / 2,
+    const int b = l.border;
+    const SDL_Rect screen_at = {b, b, l.screen_w, l.screen_h};
+    const SDL_Rect bar_part = {0, 0,
+                               (l.screen_w < w->bar.text.surface.width) ? l.screen_w
+                                                                        : w->bar.text.surface.width,
+                               l.bar_h};
+    const SDL_Rect overlay_at = {b + ((l.screen_w - w->overlay.text.surface.width) / 2),
+                                 b + ((l.screen_h - w->overlay.text.surface.height) / 2),
                                  w->overlay.text.surface.width, w->overlay.text.surface.height};
-    const SDL_Rect bar_at = {0, l.screen_h, bar_part.w, l.bar_h};
-    const SDL_Rect keys_at = {0, l.screen_h + l.bar_h, l.width, l.keys_h};
+    const SDL_Rect bar_at = {b, b + l.screen_h, bar_part.w, l.bar_h};
+    const SDL_Rect keys_at = {b, b + l.screen_h + l.bar_h, l.screen_w, l.keys_h};
+    const uint32_t ground = w->view.look.background; /* the border is part of the page */
 
     if ((l.width != w->width) || (l.height != w->height))
     {
@@ -1100,7 +1114,9 @@ static bool present(Window *w)
         w->width = l.width;
         w->height = l.height;
     }
-    return (SDL_RenderClear(w->renderer) == 0) &&
+    return (SDL_SetRenderDrawColor(w->renderer, (uint8_t)(ground >> 16u), (uint8_t)(ground >> 8u),
+                                   (uint8_t)ground, 0xFFu) == 0) &&
+           (SDL_RenderClear(w->renderer) == 0) &&
            (SDL_RenderCopy(w->renderer, w->texture, &screen_part, &screen_at) == 0) &&
            (!w->graphics_any || (w->graphics_texture == NULL) ||
             (SDL_RenderCopy(w->renderer, w->graphics_texture, NULL, &screen_at) == 0)) &&
