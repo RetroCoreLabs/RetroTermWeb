@@ -186,8 +186,8 @@ static DRESULT sd_transfer(bool write, BYTE *buffer, LBA_t sector, UINT count)
         if (board_sd_write_blocks((uint32_t)sector, buffer, (uint32_t)count,
                                   (s_progress != NULL) ? block_written : NULL) != 0)
         {
-            LOG(LOG_CAT_STORE, LOG_ERROR, "card: write of %u blocks at %lu failed",
-                (unsigned)count, (unsigned long)sector);
+            LOG(LOG_CAT_STORE, LOG_ERROR, "card: write of %u blocks at %lu failed: %s",
+                (unsigned)count, (unsigned long)sector, board_sd_failed());
             s_sd_next_ms = 0u; /* look at the card again at once */
             return RES_ERROR;
         }

@@ -191,6 +191,7 @@ static bool start_card(BoardSd *sd)
 }
 
 static bool s_open;     /* started and kept on after a probe (board_sd.h) */
+static char s_why[48];  /* the step the last failed write stopped at (board_sd_failed) */
 static BoardSd s_card;  /* what that probe found */
 
 /* Stop using the card: SPI off, CS high. */
@@ -345,11 +346,28 @@ static bool send_block(uint8_t token, const uint8_t *data)
     }
     (void)xfer(0xFFu);
     (void)xfer(0xFFu);
-    if ((xfer(0xFFu) & 0x1Fu) != 0x05u)
+    const uint8_t answer = xfer(0xFFu);
+
+    if ((answer & 0x1Fu) != 0x05u)
     {
+        /* 0Bh: CRC error, 0Dh: write error (SD spec, data response token) */
+        (void)snprintf(s_why, sizeof s_why, "data response %02X", answer);
         return false;
     }
-    return wait_for(true) == 0xFFu; /* the card holds the line low while busy */
+    const uint32_t start_us = time_us_32();
+
+    if (wait_for(true) != 0xFFu) /* the card holds the line low while busy */
+    {
+        (void)snprintf(s_why, sizeof s_why, "still busy after %lu us",
+                       (unsigned long)(time_us_32() - start_us));
+        return false;
+    }
+    return true;
+}
+
+const char *board_sd_failed(void)
+{
+    return s_why;
 }
 
 int board_sd_write_blocks(uint32_t block, const uint8_t *data, uint32_t count,
@@ -365,16 +383,26 @@ int board_sd_write_blocks(uint32_t block, const uint8_t *data, uint32_t count,
         }
         return result;
     }
-    if (!s_open || (count == 0u) || (command(25u, address_of(block)) != 0x00u))
+    if (!s_open || (count == 0u))
     {
+        return -1;
+    }
+    const uint8_t r1 = command(25u, address_of(block));
+
+    if (r1 != 0x00u)
+    {
+        (void)snprintf(s_why, sizeof s_why, "CMD25 answered %02X", r1);
         return -1;
     }
     (void)xfer(0xFFu);
     bool ok = true;
 
+    uint32_t failed_at = count;
+
     for (uint32_t i = 0u; ok && (i < count); i++)
     {
         ok = send_block(0xFCu, &data[(size_t)i * 512u]); /* FCh: a block of CMD25 */
+        failed_at = ok ? count : i;
         if (ok && (progress != NULL))
         {
             progress(i + 1u);
@@ -384,13 +412,31 @@ int board_sd_write_blocks(uint32_t block, const uint8_t *data, uint32_t count,
     (void)xfer(0xFFu);
     const bool idle = wait_for(true) == 0xFFu;
 
+    if (!ok)
+    {
+        const size_t used = strlen(s_why);
+
+        (void)snprintf(&s_why[used], sizeof s_why - used, ", block %lu of %lu",
+                       (unsigned long)(failed_at + 1u), (unsigned long)count);
+    }
+    else if (!idle)
+    {
+        (void)snprintf(s_why, sizeof s_why, "busy after the stop token");
+    }
     return (ok && idle) ? 0 : -1;
 }
 
 int board_sd_write(uint32_t block, const uint8_t data[512])
 {
-    if (!s_open || (data == NULL) || (command(24u, address_of(block)) != 0x00u))
+    if (!s_open || (data == NULL))
     {
+        return -1;
+    }
+    const uint8_t r1 = command(24u, address_of(block));
+
+    if (r1 != 0x00u)
+    {
+        (void)snprintf(s_why, sizeof s_why, "CMD24 answered %02X", r1);
         return -1;
     }
     (void)xfer(0xFFu);

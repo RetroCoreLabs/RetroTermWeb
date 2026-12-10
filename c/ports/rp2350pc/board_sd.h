@@ -71,6 +71,12 @@ int board_sd_read(uint32_t block, uint8_t out[512]);
 int board_sd_write(uint32_t block, const uint8_t data[512]);
 
 /**
+ * @brief Why the last write failed: the step and what the card answered.
+ * @return Text; "" before any failure.
+ */
+const char *board_sd_failed(void);
+
+/**
  * @brief Write blocks that follow each other with one command (CMD25, WRITE_MULTIPLE_BLOCK):
  *        the card's busy time comes once per block, not a whole command per block (the way
  *        carlk3's Pico FatFs driver and Zephyr's SD driver write; 10 December 2026).
