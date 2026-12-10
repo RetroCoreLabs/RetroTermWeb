@@ -192,7 +192,12 @@ static bool start_card(BoardSd *sd)
 
 static bool s_open;     /* started and kept on after a probe (board_sd.h) */
 static char s_why[48];
-static uint32_t s_fast_hz = FAST_HZ; /* board_sd_set_speed */  /* the step the last failed write stopped at (board_sd_failed) */
+static uint32_t s_fast_hz = FAST_HZ; /* board_sd_set_speed */
+/* Inside a CMD25 run. The progress callback paints the status line, which makes the Hardware
+   page again, which probes the card: a CMD13 sent into an open CMD25 broke the format
+   (measured 10 December 2026: data response 00 or FF at random blocks; the same format without
+   the progress callback worked). A probe now returns what it knows while this is set. */
+static bool s_writing;  /* the step the last failed write stopped at (board_sd_failed) */
 static BoardSd s_card;  /* what that probe found */
 
 /* Stop using the card: SPI off, CS high. */
@@ -220,7 +225,7 @@ void board_sd_probe(BoardSd *out)
     BoardSd sd;
     uint8_t reg[16];
 
-    if (s_open && card_answers())
+    if (s_open && (s_writing || card_answers()))
     {
         if (out != NULL)
         {
@@ -404,6 +409,7 @@ int board_sd_write_blocks(uint32_t block, const uint8_t *data, uint32_t count,
     (void)xfer(0xFFu);
     bool ok = true;
 
+    s_writing = true;
     uint32_t failed_at = count;
 
     for (uint32_t i = 0u; ok && (i < count); i++)
@@ -419,6 +425,7 @@ int board_sd_write_blocks(uint32_t block, const uint8_t *data, uint32_t count,
     (void)xfer(0xFFu);
     const bool idle = wait_for(true) == 0xFFu;
 
+    s_writing = false;
     if (!ok)
     {
         const size_t used = strlen(s_why);

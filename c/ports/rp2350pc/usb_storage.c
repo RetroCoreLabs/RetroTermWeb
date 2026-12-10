@@ -171,7 +171,7 @@ static uint32_t s_run_start; /* s_progress_done when the run began */
 static void block_written(uint32_t written)
 {
     s_progress_done = s_run_start + written;
-    if ((s_progress_done % 64u) == 0u)
+    if ((s_progress != NULL) && ((s_progress_done % 64u) == 0u))
     {
         s_progress(s_progress_done, s_progress_total);
     }
@@ -183,8 +183,7 @@ static DRESULT sd_transfer(bool write, BYTE *buffer, LBA_t sector, UINT count)
     if (write)
     {
         s_run_start = s_progress_done;
-        if (board_sd_write_blocks((uint32_t)sector, buffer, (uint32_t)count,
-                                  (s_progress != NULL) ? block_written : NULL) != 0)
+        if (board_sd_write_blocks((uint32_t)sector, buffer, (uint32_t)count, block_written) != 0)
         {
             LOG(LOG_CAT_STORE, LOG_ERROR, "card: write of %u blocks at %lu failed: %s",
                 (unsigned)count, (unsigned long)sector, board_sd_failed());
