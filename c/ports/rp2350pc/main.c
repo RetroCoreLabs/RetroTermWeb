@@ -530,8 +530,14 @@ static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const 
 
             const uint8_t c = (uint8_t)text[i];
 
+            /* 1-4 an icon, 5-8 the same icon faint: every other dot, as a missing device */
+            const uint8_t faint = ((r & 1) != 0) ? 0x55u : 0xAAu;
+
             line[left + i] = ((c >= 1u) && (c <= 4u))
                                  ? (in_text ? icon_row(ICON_FIRST + c - 1u, r) : 0u)
+                             : ((c >= 5u) && (c <= 8u))
+                                 ? (in_text ? (uint8_t)(icon_row(ICON_FIRST + c - 5u, r) & faint)
+                                            : 0u)
                              : (text[i] == '|')                     ? 0x10u
                              : (in_text && (glyph != NULL)) ? glyph[r]
                                                             : 0u;
@@ -693,25 +699,16 @@ static void paint_status(const HdmiTiming *timing)
     update_usb_page();
     static const UsbKind k_kinds[4] = {USB_KIND_KEYBOARD, USB_KIND_STICK, USB_KIND_MOUSE,
                                        USB_KIND_SERIAL};
-    bool any = false;
-
+    /* all four places always there (Ronny, 10 December 2026: "allocated space for them in the
+       toolbar"): bytes 1 to 4 a device plugged in, drawn solid; 5 to 8 one not there, drawn
+       faint (draw_band_text) */
+    tail[t++] = '|';
+    tail[t++] = ' ';
     for (int k = 0; k < 4; k++)
     {
-        any = any || usb_devices_present(k_kinds[k]);
+        tail[t++] = (char)(usb_devices_present(k_kinds[k]) ? (k + 1) : (k + 5));
     }
-    if (any)
-    {
-        tail[t++] = '|';
-        tail[t++] = ' ';
-        for (int k = 0; k < 4; k++)
-        {
-            if (usb_devices_present(k_kinds[k]))
-            {
-                tail[t++] = (char)(k + 1);
-            }
-        }
-        tail[t++] = ' ';
-    }
+    tail[t++] = ' ';
 #endif
     tail[t++] = '|';
     memcpy(&tail[t], k_menu_hint, (size_t)hint + 1u);
@@ -1031,6 +1028,10 @@ static UsbMode start_usb(void)
 int main(void)
 {
     fault_guard_stack(); /* core 0 stops at the end of its stack: fault.h */
+    /* A hang during the start restarts the board too, and fault.c shows its last notes after
+       the restart; before this a hang there left a black screen and no record (build df4f500,
+       10 December 2026). 4 s: the start takes about 0.9 s (log). The loop sets 2 s below. */
+    watchdog_enable(4000u, true);
     (void)edid_read(&s_edid); /* no EDID: blocks 0, the report says so */
     s_video_mode = video_mode_at_start();
     const HdmiTiming *const timing = hdmi_timing(s_video_mode);
