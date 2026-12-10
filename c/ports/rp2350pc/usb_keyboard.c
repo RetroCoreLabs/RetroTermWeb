@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "pc_layout.h"
 #include "retroterm/rt_keys.h"
 #include "usb_devices.h"
 #include "tusb.h"
@@ -31,6 +32,9 @@ typedef struct
 } Keyboard;
 
 static Keyboard s_keyboards[MAX_KEYBOARDS];
+static PcLayout s_setting = PC_LAYOUT_AUTO; /* usb_keyboard_set_layout */
+static PcLayout s_country = PC_LAYOUT_AUTO; /* from the last keyboard's HID country code */
+static uint8_t s_config[256];              /* its configuration descriptor, read once */
 static UsbKeyboardHandler s_handler;
 static void *s_context;
 static UsbKeyboardLog s_log;
@@ -152,13 +156,32 @@ bool usb_keyboard_event(uint8_t usage, uint8_t modifiers, KeyEvent *event)
         event->host = RT_HOST_PAD_0 + ((usage == 0x62u) ? 0 : (int)(usage - 0x58u));
         return true;
     }
-    if ((usage == 0x64u) && ((mods & ((unsigned)RT_MOD_CTRL | (unsigned)RT_MOD_ALT |
-                                       (unsigned)RT_MOD_META)) == 0u))
+    /* AltGr is the right Alt (bit 6); the left Alt stays ALT for the TDV keys */
+    const bool altgr = (modifiers & 0x40u) != 0u;
+    const bool held = ((mods & ((unsigned)RT_MOD_CTRL | (unsigned)RT_MOD_META)) != 0u) ||
+                      ((modifiers & 0x04u) != 0u);
+    bool found = false;
+    const uint32_t layout_char = pc_layout_char((PcLayout)usb_keyboard_layout(), usage,
+                                                (mods & (unsigned)RT_MOD_SHIFT) != 0u, altgr,
+                                                &found);
+
+    if (found && (altgr || !held))
     {
-        /* the key left of Z on an ISO keyboard (usage 0x64, "Non-US \ and |"): < and > on the
-           Nordic and German layouts Ronny uses (10 December 2026: "< or > is ignored") */
+        /* a key of the layout (pc_layout.h); with AltGr and no character: nothing */
+        if (layout_char == 0u)
+        {
+            return false;
+        }
         event->kind = KEY_EVENT_TEXT;
-        event->codepoint = ((mods & (unsigned)RT_MOD_SHIFT) != 0u) ? '>' : '<';
+        event->mods = 0u;
+        event->codepoint = layout_char;
+        return true;
+    }
+    if ((usage == 0x64u) && !held)
+    {
+        /* US: the key left of Z on an ISO keyboard is \ and | (HID Usage Tables 1.4, 0x64) */
+        event->kind = KEY_EVENT_TEXT;
+        event->codepoint = ((mods & (unsigned)RT_MOD_SHIFT) != 0u) ? '|' : '\\';
         return true;
     }
     if ((usage >= 0x04u) && (usage < 0x39u) && (k_us[usage][0] != 0))
@@ -195,6 +218,53 @@ static Keyboard *find(uint8_t address, uint8_t instance)
     return NULL;
 }
 
+void usb_keyboard_set_layout(int setting)
+{
+    s_setting = ((setting >= (int)PC_LAYOUT_AUTO) && (setting <= (int)PC_LAYOUT_DE))
+                    ? (PcLayout)setting
+                    : PC_LAYOUT_AUTO;
+}
+
+int usb_keyboard_layout(void)
+{
+    if (s_setting != PC_LAYOUT_AUTO)
+    {
+        return (int)s_setting;
+    }
+    return (s_country != PC_LAYOUT_AUTO) ? (int)s_country : (int)PC_LAYOUT_NO;
+}
+
+/* The configuration descriptor came: the country code of the first HID descriptor (type 0x21;
+   bCountryCode at offset 4, HID 1.11 section 6.2.1). Most keyboards give 0, "not given". */
+static void config_came(tuh_xfer_t *xfer)
+{
+    const uint16_t total = (uint16_t)(s_config[2] | (s_config[3] << 8u));
+    const uint16_t end = (total < sizeof s_config) ? total : (uint16_t)sizeof s_config;
+
+    if (xfer->result != XFER_RESULT_SUCCESS)
+    {
+        return;
+    }
+    for (uint16_t at = 0u; (at + 5u) < end;)
+    {
+        const uint8_t length = s_config[at];
+
+        if (length == 0u)
+        {
+            break;
+        }
+        if (s_config[at + 1u] == 0x21u)
+        {
+            const PcLayout found = pc_layout_of_country(s_config[at + 4u]);
+
+            say("usb: keyboard country code %u (0: not given)", s_config[at + 4u], 0u, 0u);
+            s_country = (found != PC_LAYOUT_AUTO) ? found : s_country;
+            return;
+        }
+        at = (uint16_t)(at + length);
+    }
+}
+
 void tuh_hid_mount_cb(uint8_t address, uint8_t instance, const uint8_t *desc, uint16_t length)
 {
     (void)desc;
@@ -215,6 +285,9 @@ void tuh_hid_mount_cb(uint8_t address, uint8_t instance, const uint8_t *desc, ui
         if (!s_keyboards[i].used)
         {
             s_keyboards[i] = (Keyboard){.used = true, .address = address, .instance = instance};
+            /* the country code for an AUTO layout; no answer: the setting or Norwegian */
+            (void)tuh_descriptor_get_configuration(address, 0u, s_config, sizeof s_config,
+                                                   config_came, 0u);
             (void)tuh_hid_receive_report(address, instance); /* no report: nothing to do */
             return;
         }

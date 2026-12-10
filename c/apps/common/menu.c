@@ -75,6 +75,7 @@ enum
     ITEM_LANGUAGE,
     ITEM_ECHO,  /* local echo on or off */
     ITEM_ENTER, /* what Return sends: CR, LF or CR LF */
+    ITEM_PCKEYBOARD, /* the layout of the PC keyboard on a board (is_board) */
     ITEM_DATALOG, /* the bytes both ways logged to a file, on or off */
     ITEM_PUSH,  /* the PUSH keys P1 to P16, as the TDV 2200 menu (CTRL HELP twice) */
     ITEM_ALT,
@@ -227,7 +228,8 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
                                 ((item == ITEM_MONITOR) && (menu->monitor == NULL)) ||
                                 ((item == ITEM_HARDWARE) && (menu->hardware == NULL)) ||
                                 ((item == ITEM_USB) && (menu->usb_lines == NULL)) ||
-                                ((item == ITEM_LOG) && (menu->log_lines == NULL));
+                                ((item == ITEM_LOG) && (menu->log_lines == NULL)) ||
+                                ((item == ITEM_PCKEYBOARD) && !menu->is_board);
 
         const bool board_colours = (item == ITEM_COLOURS) && menu->is_board; /* HDMI colours */
 
@@ -449,6 +451,8 @@ static int item_count(const Menu *menu)
         return SPEEDS;
     case MENU_PAGE_LINE_FRAME:
         return FRAMES;
+    case MENU_PAGE_PCKEYBOARD:
+        return SETTINGS_PCKEYBOARDS;
     case MENU_PAGE_PUSH:
         return (int)RT_PUSH_KEYS;
     case MENU_PAGE_PUSH_EDIT:
@@ -587,6 +591,16 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
     case ITEM_PUSH:
         (void)snprintf(text, cap, "PUSH keys ...");
         break;
+    case ITEM_PCKEYBOARD:
+    {
+        static const char *const k_shown[] = {"Auto", "US", "Norwegian", "Swedish", "Danish",
+                                              "German"};
+        const int k = menu->settings.pckeyboard;
+
+        (void)snprintf(text, cap, "%-17s : %s ...", "PC keyboard",
+                       k_shown[((k >= 0) && (k < SETTINGS_PCKEYBOARDS)) ? k : 0]);
+        break;
+    }
     case ITEM_DATALOG:
         (void)snprintf(text, cap, "%-17s : %s", "Data log", menu->settings.datalog ? "on" : "off");
         break;
@@ -818,6 +832,16 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
     case MENU_PAGE_LINE_SPEED:
         (void)snprintf(text, cap, "%6d%s", k_speeds[item], (item == menu->line_speed) ? "  (in use)" : "");
         break;
+    case MENU_PAGE_PCKEYBOARD:
+    {
+        static const char *const k_rows[] = {
+            "Auto: the keyboard's own country code, else Norwegian", "US", "Norwegian",
+            "Swedish", "Danish", "German"};
+
+        (void)snprintf(text, cap, "%s%s", k_rows[item],
+                       (item == menu->settings.pckeyboard) ? "  (in use)" : "");
+        break;
+    }
     case MENU_PAGE_LINE_FRAME:
         (void)snprintf(text, cap, "%s%s", k_frames[item], (item == menu->line_frame) ? "  (in use)" : "");
         break;
@@ -865,6 +889,7 @@ static const char *page_title(const Menu *menu)
                                                              "Line: speed and frame",
                                                              "Speed",
                                                              "Frame",
+                                                             "PC keyboard",
                                                              "USB devices",
                                                              "Debug log",
                                                              "PUSH keys",
@@ -1037,6 +1062,9 @@ static MenuAction take_main(Menu *menu)
         return MENU_NONE;
     case ITEM_PUSH:
         go(menu, MENU_PAGE_PUSH, 0);
+        return MENU_NONE;
+    case ITEM_PCKEYBOARD:
+        go(menu, MENU_PAGE_PCKEYBOARD, menu->settings.pckeyboard);
         return MENU_NONE;
     case ITEM_DATALOG:
         menu->settings.datalog = !menu->settings.datalog; /* the menu stays on the row */
@@ -1539,6 +1567,10 @@ static MenuAction take(Menu *menu)
         menu->line_speed = menu->selected;
         go(menu, MENU_PAGE_LINE_SET, 1); /* back on the Speed row */
         return MENU_NONE;
+    case MENU_PAGE_PCKEYBOARD:
+        menu->settings.pckeyboard = menu->selected;
+        go_main(menu, ITEM_PCKEYBOARD);
+        return MENU_SET_PCKEYBOARD;
     case MENU_PAGE_LINE_FRAME:
         menu->line_frame = menu->selected;
         go(menu, MENU_PAGE_LINE_SET, 2);
@@ -1587,6 +1619,7 @@ static MenuAction back(Menu *menu)
                                                         [MENU_PAGE_HARDWARE] = ITEM_HARDWARE,
                                                         [MENU_PAGE_LINE] = ITEM_LINE,
                                                         [MENU_PAGE_PUSH] = ITEM_PUSH,
+                                                        [MENU_PAGE_PCKEYBOARD] = ITEM_PCKEYBOARD,
                                                         [MENU_PAGE_USB] = ITEM_USB,
                                                         [MENU_PAGE_LOG] = ITEM_LOG,
                                                         [MENU_PAGE_QUIT] = ITEM_QUIT};

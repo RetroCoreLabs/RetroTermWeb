@@ -43,7 +43,20 @@ void usb_keyboard_poll(void);
 int usb_keyboard_count(void);
 
 /**
- * @brief A USB HID key as a KeyEvent, US layout (the first step; other layouts follow).
+ * @brief The layout setting (pckeyboard): PC_LAYOUT_AUTO uses the country code the last
+ *        keyboard gave, else Norwegian.
+ * @param setting A PcLayout.
+ */
+void usb_keyboard_set_layout(int setting);
+
+/**
+ * @brief The layout in use now, after AUTO is decided.
+ * @return A PcLayout other than PC_LAYOUT_AUTO.
+ */
+int usb_keyboard_layout(void);
+
+/**
+ * @brief A USB HID key as a KeyEvent, in the layout of usb_keyboard_set_layout.
  *        Pure: no USB, so it can be tested on the PC.
  * @param usage     HID usage of the key (HID Usage Tables 1.4, Keyboard/Keypad page 0x07).
  * @param modifiers The modifier byte of a boot report: bit 0 left CTRL, 1 left SHIFT, 2 left

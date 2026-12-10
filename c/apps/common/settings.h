@@ -27,6 +27,9 @@
  *   push.5 = 44617461          a PUSH key (1 to 16) as hex pairs, the same bytes as the host's
  *                              ESC P P 05 4461 7461 ESC \ (TDV 2215 manual 7.5); 12, 32 or 48
  *                              bytes (rt_term_push_capacity); written only when not empty
+ *   pckeyboard = no            the layout of a PC keyboard on the RP2350pc: auto (the
+ *                              default: the keyboard's country code, else Norwegian), us,
+ *                              no, sv, da, de; written only when not auto
  *   datalog = on               off (the default) or on: the bytes sent and received are
  *                              logged as text (data_log.h); written only when on
  *   echo = on                  off (the default) or on: what is typed is also shown on the
@@ -49,7 +52,10 @@
 #include "retroterm/rt_term.h"
 
 #define SETTINGS_LAST_MAX  120u /**< longest last address, without the NUL */
-#define SETTINGS_VIDEO_MAX 15u  /**< longest video mode name, without the NUL */
+#define SETTINGS_VIDEO_MAX 15u
+/** Names of pckeyboard, in the order of PcLayout (ports/rp2350pc/pc_layout.h). */
+#define SETTINGS_PCKEYBOARD {"auto", "us", "no", "sv", "da", "de"}
+#define SETTINGS_PCKEYBOARDS 6  /**< longest video mode name, without the NUL */
 #define SETTINGS_HOSTS_MAX 16   /**< hosts in the list */
 #define SETTINGS_NAME_MAX  24u  /**< longest name of a host, without the NUL */
 /** Longest settings text. Worked out: 16 hosts of up to about 180 bytes, the RT_KEYMAP_SLOTS (52)
@@ -76,6 +82,7 @@ typedef struct
     char last[SETTINGS_LAST_MAX + 1u]; /**< address of the last connect; empty: none yet */
     bool statusbar; /**< the status line and the key row are drawn; "statusbar" */
     bool echo;      /**< what is typed is also fed to the terminal (local echo); "echo" */
+    int pckeyboard; /**< layout of a USB keyboard on the RP2350pc, SETTINGS_PCKEYBOARD order */
     bool datalog;   /**< the bytes both ways are logged (data_log.h); "datalog" */
     int enter;      /**< what Return sends: 0 CR (the default), 1 LF, 2 CR LF; "enter" */
     uint8_t push[RT_PUSH_KEYS][RT_PUSH_MAX]; /**< the PUSH keys, kept as the TDV's EAROM;

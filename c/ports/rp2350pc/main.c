@@ -717,6 +717,7 @@ static void paint_status(const HdmiTiming *timing)
 #endif
 #if RP2350PC_USB_KEYBOARD
     update_usb_page();
+    usb_keyboard_set_layout(s_app.session.settings.pckeyboard); /* F12 Terminal, PC keyboard */
     static const UsbKind k_kinds[4] = {USB_KIND_KEYBOARD, USB_KIND_STICK, USB_KIND_MOUSE,
                                        USB_KIND_SERIAL};
     /* all four places always there (Ronny, 10 December 2026: "allocated space for them in the

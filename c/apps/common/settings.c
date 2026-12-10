@@ -254,6 +254,20 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     {
         return language_of(value, &settings->language);
     }
+    if (strcmp(name, "pckeyboard") == 0)
+    {
+        static const char *const k_names[] = SETTINGS_PCKEYBOARD;
+
+        for (int i = 0; i < SETTINGS_PCKEYBOARDS; i++)
+        {
+            if (strcmp(value, k_names[i]) == 0)
+            {
+                settings->pckeyboard = i;
+                return true;
+            }
+        }
+        return false;
+    }
     if (strcmp(name, "datalog") == 0)
     {
         return on_off_of(value, &settings->datalog);
@@ -416,6 +430,12 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
             }
             ok = ok && add_text(buffer, cap, &used, "\n");
         }
+    }
+    if (ok && (settings->pckeyboard > 0) && (settings->pckeyboard < SETTINGS_PCKEYBOARDS))
+    {
+        static const char *const k_names[] = SETTINGS_PCKEYBOARD;
+
+        ok = add_text(buffer, cap, &used, "pckeyboard = %s\n", k_names[settings->pckeyboard]);
     }
     if (ok && settings->datalog)
     {

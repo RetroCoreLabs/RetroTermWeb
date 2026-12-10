@@ -324,6 +324,11 @@ static void menu_action(App *app, MenuAction action)
         save_settings(app);
         break;
     }
+    case MENU_SET_PCKEYBOARD:
+        session->settings.pckeyboard = app->menu.settings.pckeyboard;
+        app->saved.pckeyboard = app->menu.settings.pckeyboard;
+        save_settings(app);
+        break;
     case MENU_SET_DATALOG:
         session->settings.datalog = app->menu.settings.datalog;
         app->saved.datalog = app->menu.settings.datalog;
