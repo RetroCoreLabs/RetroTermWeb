@@ -91,6 +91,12 @@ typedef struct
     bool graphics_any;                                             /* some dot is lit */
     /* The mouse pointer is the light pen: a crosshair while the pen waits for its hit (the board
        itself draws no cross-hair then, 1EB1; the real pen was seen on the glass). */
+    SDL_Texture *tek_texture; /* the VT100's Tektronix 4014 picture (CSI ? 38 h) */
+    RtSurface tek_surface;
+    /* After ESC ETX the picture stays shown until the next key or click, as xterm keeps its
+       Tektronix window beside the text one (vttest draws its grid and leaves at once). */
+    bool tek_was_on;
+    bool tek_kept;
     SDL_Cursor *pen_cursor;
     bool pen_shown;
     int keyboard_percent;
@@ -345,6 +351,11 @@ static void close_window(Window *w)
     {
         SDL_FreeCursor(w->pen_cursor);
     }
+    if (w->tek_texture != NULL)
+    {
+        SDL_DestroyTexture(w->tek_texture);
+    }
+    free(w->tek_surface.pixels);
     free(w->graphics_surface.pixels);
     if (w->texture != NULL)
     {
@@ -719,6 +730,26 @@ static void text_input(Window *w, const char *text)
     }
 }
 
+/* A click while the VT100's Tektronix 4014 waits for a pick (ESC SUB): the button as xterm
+   reports it and vttest reads it ('l', 'm' or 'r' with bit 7), then the place in units. */
+static bool gin_pick(Window *w, const SDL_Event *event)
+{
+    const Layout l = layout_of(w);
+    const uint8_t button = (event->button.button == SDL_BUTTON_MIDDLE)  ? (uint8_t)'m'
+                           : (event->button.button == SDL_BUTTON_RIGHT) ? (uint8_t)'r'
+                                                                         : (uint8_t)'l';
+    int x = 0;
+    int y = 0;
+
+    if (!rt_term_gin_waiting(w->app.session.term) ||
+        !rt_tek4014_unit_at((RtRect){l.border, l.border, l.screen_w, l.screen_h},
+                            event->button.x, event->button.y, &x, &y))
+    {
+        return false;
+    }
+    return rt_term_gin(w->app.session.term, (uint8_t)(button | 0x80u), x, y);
+}
+
 static void handle(Window *w, const SDL_Event *event)
 {
     switch (event->type)
@@ -727,6 +758,11 @@ static void handle(Window *w, const SDL_Event *event)
         app_ask_quit(&w->app);
         break;
     case SDL_KEYDOWN:
+        if (w->tek_kept)
+        {
+            w->tek_kept = false; /* the kept 4014 picture goes (a typed character still goes on) */
+            break;
+        }
         key_down(w, &event->key);
         break;
     case SDL_KEYUP:
@@ -737,6 +773,15 @@ static void handle(Window *w, const SDL_Event *event)
         break;
     case SDL_MOUSEBUTTONDOWN:
     case SDL_MOUSEBUTTONUP:
+        if ((event->type == SDL_MOUSEBUTTONDOWN) && w->tek_kept)
+        {
+            w->tek_kept = false; /* the kept 4014 picture goes; the text screen is back */
+            break;
+        }
+        if ((event->type == SDL_MOUSEBUTTONDOWN) && gin_pick(w, event))
+        {
+            break; /* the 4014 took the click as its graphic input pick */
+        }
         if (event->button.button == SDL_BUTTON_LEFT)
         {
             mouse(w, event->button.x, event->button.y, event->type == SDL_MOUSEBUTTONDOWN, false);
@@ -966,7 +1011,8 @@ static int ask_user(void *ctx, RtConnAsk kind, const char *text, char *answer, s
 /* The pointer: a crosshair while the light pen waits, the normal arrow otherwise. */
 static void show_pen(Window *w)
 {
-    const bool waiting = rt_term_light_pen_waiting(w->app.session.term);
+    const bool waiting = rt_term_light_pen_waiting(w->app.session.term) ||
+                         rt_term_gin_waiting(w->app.session.term);
 
     if (waiting == w->pen_shown)
     {
@@ -980,9 +1026,23 @@ static void show_pen(Window *w)
     w->pen_shown = waiting;
 }
 
+static bool paint_tek4014(Window *w);
+
 static bool paint_graphics(Window *w)
 {
     const RtTd720 *const board = rt_term_graphics(w->app.session.term);
+
+    const bool tek_on = rt_term_tek4014(w->app.session.term) != NULL;
+
+    if (w->tek_was_on && !tek_on)
+    {
+        w->tek_kept = true; /* ESC ETX: keep showing it until a key or click */
+    }
+    w->tek_was_on = tek_on;
+    if (tek_on || w->tek_kept)
+    {
+        return paint_tek4014(w);
+    }
 
     if ((board == NULL) || (memcmp(board->dots, w->graphics_drawn, sizeof w->graphics_drawn) == 0))
     {
@@ -1012,6 +1072,36 @@ static bool paint_graphics(Window *w)
                    0xFF000000u | w->view.look.foreground, 0x00000000u);
     return SDL_UpdateTexture(w->graphics_texture, NULL, w->graphics_surface.pixels,
                              (int)w->graphics_surface.stride) == 0;
+}
+
+/* The VT100's Tektronix 4014 picture, over the whole screen and opaque: xterm shows its
+   Tektronix window in place of the text one (RetroTerm will pop it out). Painted every frame
+   while the mode is on; 1024 x 780 into its own texture. */
+static bool paint_tek4014(Window *w)
+{
+    const RtTek4014 *const p = rt_term_tek4014_picture(w->app.session.term);
+
+    if (p == NULL)
+    {
+        return true;
+    }
+    if (w->tek_texture == NULL)
+    {
+        w->tek_surface = text_layer_make_surface(RT_TEK4014_WIDTH, RT_TEK4014_HEIGHT);
+        if (w->tek_surface.pixels == NULL)
+        {
+            return true;
+        }
+        w->tek_texture = make_texture(w->renderer, &w->tek_surface);
+        if (w->tek_texture == NULL)
+        {
+            return false;
+        }
+    }
+    rt_tek4014_paint(p, &w->tek_surface, (RtRect){0, 0, RT_TEK4014_WIDTH, RT_TEK4014_HEIGHT},
+                     0xFF000000u | w->view.look.foreground, 0xFF000000u | w->view.look.background);
+    return SDL_UpdateTexture(w->tek_texture, NULL, w->tek_surface.pixels,
+                             (int)w->tek_surface.stride) == 0;
 }
 
 static bool update(Window *w, uint32_t now_ms)
@@ -1120,6 +1210,8 @@ static bool present(Window *w)
            (SDL_RenderCopy(w->renderer, w->texture, &screen_part, &screen_at) == 0) &&
            (!w->graphics_any || (w->graphics_texture == NULL) ||
             (SDL_RenderCopy(w->renderer, w->graphics_texture, NULL, &screen_at) == 0)) &&
+           (!(w->tek_was_on || w->tek_kept) || (w->tek_texture == NULL) ||
+            (SDL_RenderCopy(w->renderer, w->tek_texture, NULL, &screen_at) == 0)) &&
            (!(w->app.menu.open || w->asking) ||
             (SDL_RenderCopy(w->renderer, w->overlay.texture, NULL, &overlay_at) == 0)) &&
            ((l.bar_h == 0) ||

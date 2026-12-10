@@ -689,6 +689,64 @@ static void test_dot_at(void)
     CHECK(!rt_td720_dot_at(area, 9, 20, &x, &y)); /* outside */
 }
 
+static int tek4014_lit(const RtTek4014 *p)
+{
+    int n = 0;
+
+    for (int y = 0; y < RT_TEK4014_HEIGHT; y++)
+    {
+        for (int x = 0; x < RT_TEK4014_ROW_BYTES; x++)
+        {
+            for (unsigned b = 0u; b < 8u; b++)
+            {
+                n += ((p->dots[y][x] & (0x80u >> b)) != 0u) ? 1 : 0;
+            }
+        }
+    }
+    return n;
+}
+
+/* The VT100's Tektronix 4014 mode as vttest 2.7 (tek4014.c) drives it: CSI ? 38 h in, ESC ETX
+   out; ESC ENQ answers the status byte and the position X first; GS BEL draws; ESC SUB GIN. */
+static void test_tek4014(void)
+{
+    Fixture f = open_fixture(RT_MODEL_VT100, NULL);
+
+    CHECK(rt_term_tek4014(f.t) == NULL);
+    put(&f, "\x1b[?38h");
+    CHECK(rt_term_tek4014(f.t) != NULL);
+    /* vttest's screen size: home (ESC FF), BS, ESC ENQ: the right edge */
+    put(&f, "\x1b\x0c\x08\x1b\x05");
+    CHECK_INT((int)strlen(f.sent), 5);
+    CHECK_INT(f.sent[0], 0x68);
+    const int width = ((f.sent[1] & 0x1F) << 5) | (f.sent[2] & 0x1F);
+
+    CHECK(width > 1000); /* 1024 less one cell */
+    f.sent[0] = '\0';
+    /* GS BEL draws (070-5141-01 p.7-13): a line across, sent as vttest sends 12-bit points */
+    put(&f, "\x1d\x20\x60\x60\x20\x40" "\x1d\x07\x20\x63\x60\x3f\x5f");
+    CHECK(tek4014_lit(rt_term_tek4014(f.t)) > 1000);
+    /* GIN: ESC SUB, a left click at (100, 200) */
+    put(&f, "\x1b\x1a");
+    CHECK(rt_term_gin_waiting(f.t));
+    CHECK(rt_term_gin(f.t, (uint8_t)('l' | 0x80), 100, 200));
+    CHECK_INT((int)strlen(f.sent), 5);
+    CHECK_INT((uint8_t)f.sent[0], 'l' | 0x80);
+    CHECK_INT(((f.sent[1] & 0x1F) << 5) | (f.sent[2] & 0x1F), 100);
+    CHECK_INT(((f.sent[3] & 0x1F) << 5) | (f.sent[4] & 0x1F), 200);
+    CHECK(!rt_term_gin_waiting(f.t)); /* one pick per ESC SUB */
+    /* text goes into the picture, not the text screen; ESC ETX goes back */
+    put(&f, "\x1fHELLO\x1b\x03X");
+    CHECK(rt_term_tek4014(f.t) == NULL);
+    CHECK_CELL(&f, 0, 0, 'X', 0);
+    close_fixture(&f);
+
+    f = open_fixture(RT_MODEL_TDV2200, NULL); /* only the VT100 has it */
+    put(&f, "\x1b[?38h");
+    CHECK(rt_term_tek4014(f.t) == NULL);
+    close_fixture(&f);
+}
+
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
@@ -706,6 +764,7 @@ int main(int argc, char **argv)
         {"graphics_mode", test_graphics_mode},
         {"light_pen", test_light_pen},
         {"dot_at", test_dot_at},
+        {"tek4014", test_tek4014},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

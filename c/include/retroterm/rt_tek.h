@@ -253,4 +253,76 @@ void rt_td720_point(void *context, const RtTekDecoder *decoder, int x, int y);
 void rt_td720_paint(const RtTd720 *b, const RtSurface *surface, RtRect area, uint32_t ink,
                     uint32_t ground);
 
+/* ---- A plain Tektronix 4014 (xterm's Tektronix mode in the VT100, CSI ? 38 h) ---- */
+
+#define RT_TEK4014_WIDTH  1024 /**< 4010 units across: the 10 bits a GIN report carries */
+#define RT_TEK4014_HEIGHT 780  /**< units up */
+#define RT_TEK4014_ROW_BYTES (RT_TEK4014_WIDTH / 8)
+
+/** What the terminal must do after a byte (rt_tek4014_feed). */
+typedef enum
+{
+    RT_TEK4014_NONE,   /**< nothing */
+    RT_TEK4014_REPLY,  /**< send the reply rt_tek4014_feed wrote (ESC ENQ) */
+    RT_TEK4014_BELL,   /**< ring the bell */
+    RT_TEK4014_LEAVE   /**< ESC ETX: back to the text screen */
+} RtTek4014Action;
+
+/** A Tektronix 4014 as a storage tube: vectors and alpha text stay until PAGE (ESC FF).
+    Tagged so that rt_term.h can name it without including this header. */
+typedef struct RtTek4014
+{
+    uint8_t dots[RT_TEK4014_HEIGHT][RT_TEK4014_ROW_BYTES]; /**< row y from the BOTTOM */
+    RtTekDecoder decoder;
+    int last_x;   /**< the beam, in units */
+    int last_y;
+    int alpha_x;  /**< where the next character goes: its left edge */
+    int alpha_y;  /**< its bottom row */
+    int size;     /**< character size, 0 (ESC 8, 74 x 35) to 3 (ESC ;, 133 x 64) */
+    int margin;   /**< 0, or 512 after a line feed past the bottom */
+    int pattern;  /**< line style ESC ` a b c d, 0 to 4; drawn solid (not built) */
+    bool gin;     /**< ESC SUB: waiting for a graphic input pick */
+    int esc;      /**< 1 after ESC */
+} RtTek4014;
+
+/** @brief Erase, home, alpha mode, size 0, margin 0, GIN off. @param p The 4014. */
+void rt_tek4014_reset(RtTek4014 *p);
+
+/**
+ * @brief Feed one byte from the host.
+ * @param p     The 4014.
+ * @param byte  The byte.
+ * @param reply Gets the reply for RT_TEK4014_REPLY: status byte, HiX LoX HiY LoY.
+ * @return What the terminal must do.
+ */
+RtTek4014Action rt_tek4014_feed(RtTek4014 *p, uint8_t byte, uint8_t reply[5]);
+
+/**
+ * @brief A GIN pick: the report lead (a key, or a mouse button as l, m or r with bit 7, as xterm
+ *        sends and vttest reads), then HiX LoX HiY LoY, X first (070-5141-01 p.7-335); GIN ends.
+ * @param p      The 4014.
+ * @param lead   The first byte.
+ * @param x      Units 0-1023.
+ * @param y      Units 0-779 from the bottom.
+ * @param report Gets the 5 bytes.
+ * @return 5, or 0 when GIN was not waiting.
+ */
+int rt_tek4014_gin(RtTek4014 *p, uint8_t lead, int x, int y, uint8_t report[5]);
+
+/**
+ * @brief Paint the picture into a part of a surface, scaled to fit (nearest unit).
+ * @param p The 4014. @param surface Where. @param area The part filled.
+ * @param ink Lit. @param ground Dark.
+ */
+void rt_tek4014_paint(const RtTek4014 *p, const RtSurface *surface, RtRect area, uint32_t ink,
+                      uint32_t ground);
+
+/**
+ * @brief The unit under a pixel of the area rt_tek4014_paint filled, for a mouse click.
+ * @param area The area. @param px Pixel x. @param py Pixel y.
+ * @param x Gets units 0-1023. @param y Gets units 0-779 from the bottom.
+ * @return true when the pixel is inside.
+ */
+bool rt_tek4014_unit_at(RtRect area, int px, int py, int *x, int *y);
+
 #endif

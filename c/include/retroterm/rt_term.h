@@ -231,6 +231,7 @@ RtModel rt_term_model(const RtTerm *term);
 
 /* The TD720 board of rt_tek.h, declared here so that this header does not need that one. */
 typedef struct RtTd720 RtTd720;
+typedef struct RtTek4014 RtTek4014;
 
 /**
  * @brief The picture of the TD720 graphics board, for a program to paint (rt_td720_paint).
@@ -265,6 +266,39 @@ bool rt_term_light_pen_waiting(const RtTerm *term);
  * @return true when a hit was awaited and reported.
  */
 bool rt_term_light_pen(RtTerm *term, int dot_x, int dot_y);
+
+/**
+ * @brief The VT100's Tektronix 4014 picture while its Tektronix mode is on (CSI ? 38 h until
+ *        ESC ETX), for a program to show instead of the text screen (rt_tek4014_paint).
+ * @param term Terminal.
+ * @return The 4014, or NULL when the mode is off.
+ */
+const RtTek4014 *rt_term_tek4014(const RtTerm *term);
+
+/**
+ * @brief The VT100's Tektronix 4014 picture whether its mode is on or not: xterm keeps its
+ *        Tektronix window after ESC ETX, so a program may keep showing it.
+ * @param term Terminal.
+ * @return The 4014 of a VT100, or NULL for another model.
+ */
+const RtTek4014 *rt_term_tek4014_picture(const RtTerm *term);
+
+/**
+ * @brief Whether the 4014 waits for a graphic input pick (ESC SUB).
+ * @param term Terminal.
+ * @return true while it waits.
+ */
+bool rt_term_gin_waiting(const RtTerm *term);
+
+/**
+ * @brief A graphic input pick: lead, HiX LoX HiY LoY to the host (rt_tek4014_gin).
+ * @param term Terminal.
+ * @param lead A key, or a mouse button as 'l', 'm' or 'r' ORed with 80h (xterm, vttest).
+ * @param x    Units 0-1023 (rt_tek4014_unit_at turns a click into units).
+ * @param y    Units 0-779 from the bottom.
+ * @return true when a pick was awaited and sent.
+ */
+bool rt_term_gin(RtTerm *term, uint8_t lead, int x, int y);
 
 /** @brief Number of rows: 25 or 24. @param term Terminal. @return Rows. */
 int rt_term_rows(const RtTerm *term);

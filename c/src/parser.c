@@ -631,6 +631,32 @@ void rt_parse(RtTerm *t, uint8_t byte)
         rt_tdv_dle_byte(t, byte);
         return;
     }
+    if (t->tek4014_on)
+    {
+        uint8_t reply[5];
+
+        switch (rt_tek4014_feed(&t->tek4014, byte, reply))
+        {
+        case RT_TEK4014_REPLY:
+            if (t->cb.send != NULL)
+            {
+                t->cb.send(t->cb.ctx, reply, sizeof reply);
+            }
+            break;
+        case RT_TEK4014_BELL:
+            if (t->cb.bell != NULL)
+            {
+                t->cb.bell(t->cb.ctx);
+            }
+            break;
+        case RT_TEK4014_LEAVE:
+            t->tek4014_on = false;
+            break;
+        default:
+            break;
+        }
+        return;
+    }
     if (t->board_mode && t->board.pen_waiting)
     {
         /* board loop 1F1C reads no host bytes while the pen waits: held, read after the hit */

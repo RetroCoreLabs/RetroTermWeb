@@ -146,6 +146,9 @@ struct RtTerm
     unsigned pen_hold_dropped;
     RtTekDecoder tek;
     RtTd720 board;
+    /* The VT100's Tektronix 4014 mode (CSI ? 38 h, tek4014.c) */
+    bool tek4014_on;
+    RtTek4014 tek4014;
     bool so_active;    /* GRM ATTR: between SO and SI; GRM UNDERLINE: underlining */
     bool fields_dirty; /* GRM ATTR: renditions have to be worked out again */
     int dle_left;      /* bytes of a cursor load still to come */

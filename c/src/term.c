@@ -415,6 +415,8 @@ void rt_term_reset(RtTerm *term)
     t->pen_hold_count = 0u;
     rt_tek_reset(&t->tek); /* bell_draws stays off: the board's BEL is the bell only (0252) */
     rt_td720_reset(&t->board);
+    t->tek4014_on = false;
+    rt_tek4014_reset(&t->tek4014);
     t->so_active = false;
     t->dle_left = 0;
     t->has_work = false;
@@ -486,6 +488,37 @@ bool rt_term_light_pen(RtTerm *term, int dot_x, int dot_y)
     memcpy(held, term->pen_hold, count);
     term->pen_hold_count = 0u;
     rt_term_feed(term, held, count);
+    note_state(term);
+    return true;
+}
+
+const RtTek4014 *rt_term_tek4014(const RtTerm *term)
+{
+    return ((term != NULL) && term->tek4014_on) ? &term->tek4014 : NULL;
+}
+
+const RtTek4014 *rt_term_tek4014_picture(const RtTerm *term)
+{
+    return ((term != NULL) && (term->model == RT_MODEL_VT100)) ? &term->tek4014 : NULL;
+}
+
+bool rt_term_gin_waiting(const RtTerm *term)
+{
+    return (rt_term_tek4014(term) != NULL) && term->tek4014.gin;
+}
+
+bool rt_term_gin(RtTerm *term, uint8_t lead, int x, int y)
+{
+    uint8_t report[5];
+
+    if (!rt_term_gin_waiting(term) || (rt_tek4014_gin(&term->tek4014, lead, x, y, report) != 5))
+    {
+        return false;
+    }
+    if (term->cb.send != NULL)
+    {
+        term->cb.send(term->cb.ctx, report, sizeof report);
+    }
     note_state(term);
     return true;
 }

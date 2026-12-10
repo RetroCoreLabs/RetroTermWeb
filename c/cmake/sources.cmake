@@ -21,6 +21,7 @@ set(RT_LIBRARY_SOURCES
     ${RT_SOURCE_ROOT}/src/td720_font.c
     ${RT_SOURCE_ROOT}/src/tdv2200.c
     ${RT_SOURCE_ROOT}/src/tek.c
+    ${RT_SOURCE_ROOT}/src/tek4014.c
     ${RT_SOURCE_ROOT}/src/tdv_edit.c
     ${RT_SOURCE_ROOT}/src/tdv_message.c
     ${RT_SOURCE_ROOT}/src/tdv_rect.c
