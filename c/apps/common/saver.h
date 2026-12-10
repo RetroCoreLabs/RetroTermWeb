@@ -17,10 +17,24 @@
 
 #include "retroterm/rt_screen.h"
 
+/** The savers (settings "saver"). */
+enum
+{
+    SAVER_MATRIX = 1, /**< falling trails of letters and digits */
+    SAVER_LOGO = 2    /**< the ND logo moving about, turning at the sides (logo_nd.h) */
+};
+
 /** State of the saver. */
 typedef struct
 {
-    bool on;                /**< it runs: the program shows saver_screen, not the terminal */
+    bool on;                /**< it runs: the program shows the saver, not the terminal */
+    int kind;               /**< SAVER_MATRIX or SAVER_LOGO */
+    int width;              /**< pixels of the area the logo moves in */
+    int height;
+    int logo_x;             /**< the logo's top left corner, pixels */
+    int logo_y;
+    int logo_dx;            /**< its move per step: +1 or -1 pixel times SAVER_LOGO_SPEED */
+    int logo_dy;
     int cols;               /**< text columns of the screen it fills */
     int rows;               /**< text rows */
     int y[RT_MAX_COLS];     /**< each trail's row below its head, as matrix.js keeps it */
@@ -32,11 +46,24 @@ typedef struct
 /**
  * @brief Start it.
  * @param saver  The saver.
- * @param cols   Text columns (the terminal's, 80).
+ * @param kind   SAVER_MATRIX or SAVER_LOGO; another value is SAVER_MATRIX.
+ * @param cols   Text columns (the terminal's, 80), for the matrix.
  * @param rows   Text rows.
+ * @param width  Pixels across the area, for the logo.
+ * @param height Pixels down.
  * @param now_ms Clock.
  */
-void saver_start(Saver *saver, int cols, int rows, uint64_t now_ms);
+void saver_start(Saver *saver, int kind, int cols, int rows, int width, int height,
+                 uint64_t now_ms);
+
+/**
+ * @brief OR the logo's pixels into one row of a 1-bit picture of the area (SAVER_LOGO).
+ * @param saver     The saver.
+ * @param y         The row, 0 at the top of the area.
+ * @param row       The row's bytes, bit 7 the left pixel (RT_PIXEL_MONO1).
+ * @param row_bytes How many.
+ */
+void saver_logo_row(const Saver *saver, int y, uint8_t *row, int row_bytes);
 
 /**
  * @brief Stop it; the program shows the terminal again (copy it in full: the saver's screen was

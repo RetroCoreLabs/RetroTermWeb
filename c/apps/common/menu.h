@@ -86,7 +86,8 @@ typedef enum
     MENU_KEYBOARD,     /**< show or hide the drawn keyboard (ndtermx); the menu closed */
     MENU_SET_ECHO,     /**< local echo as in the menu's settings.echo */
     MENU_SET_ENTER,
-    MENU_SET_MOUSESPEED, /**< the mouse speed as in the menu's settings.mousespeed (a board) */
+    MENU_SET_MOUSESPEED,
+    MENU_SET_SAVER,      /**< the screen saver as in the menu's settings.saver */ /**< the mouse speed as in the menu's settings.mousespeed (a board) */
     MENU_SET_DATALOG,
     MENU_SET_PCKEYBOARD,
     MENU_FORMAT_SD,      /**< wipe the board's microSD card and make it FAT32 (app.format_sd) */

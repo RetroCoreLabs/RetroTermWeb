@@ -49,6 +49,8 @@ typedef struct
     Session session;
     Saver saver;           /**< the screen saver (saver.h; Win+Space, board command "saver") */
     bool saver_ended;      /**< it stopped: the program copies the terminal in full again */
+    int saver_width;       /**< pixels of the area the logo saver moves in; the program sets it */
+    int saver_height;
     PenTest pen;           /**< the built-in light pen test (pen_test.h; F12 Screen, "pen") */
     DataLog data_log;          /**< the log of the connection while settings.datalog is on */
     uint64_t data_log_ms;      /**< when its text was last written away */

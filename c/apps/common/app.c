@@ -341,6 +341,11 @@ static void menu_action(App *app, MenuAction action)
         data_log_use(app, app->menu.settings.datalog);
         save_settings(app);
         break;
+    case MENU_SET_SAVER:
+        session->settings.saver = app->menu.settings.saver;
+        app->saved.saver = app->menu.settings.saver;
+        save_settings(app);
+        break;
     case MENU_SET_MOUSESPEED:
         session->settings.mousespeed = app->menu.settings.mousespeed;
         app->saved.mousespeed = app->menu.settings.mousespeed;
@@ -942,7 +947,8 @@ void app_saver(App *app, bool on)
     }
     if (on)
     {
-        saver_start(&app->saver, RT_MAX_COLS < 80 ? RT_MAX_COLS : 80, RT_MAX_ROWS, app->now_ms);
+        saver_start(&app->saver, app->session.settings.saver, RT_MAX_COLS < 80 ? RT_MAX_COLS : 80,
+                    RT_MAX_ROWS, app->saver_width, app->saver_height, app->now_ms);
     }
     else
     {

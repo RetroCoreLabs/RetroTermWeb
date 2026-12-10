@@ -844,6 +844,8 @@ static void paint(uint32_t now_ms)
     const bool menu_open = s_app.menu.open && s_menu_ready;
     const bool box_new = s_app.menu_changed || (menu_open != s_menu_shown);
 
+    s_app.saver_width = s_surface.width; /* the logo saver moves in the terminal area, */
+    s_app.saver_height = s_surface.height; /* which a video mode change resizes */
     if (s_app.saver_ended)
     {
         s_app.saver_ended = false;
@@ -861,6 +863,22 @@ static void paint(uint32_t now_ms)
         s_saver_drawn = s_app.saver.steps;
         s_pointer_moved = false;
         s_app.menu_changed = false;
+        if (s_app.saver.kind == SAVER_LOGO)
+        {
+            /* the logo on black, each row made whole and copied in one go (as compose) */
+            uint8_t made[1024 / 8];
+            const int row_bytes = s_surface.width / 8;
+
+            for (int y = 0; (y < s_surface.height) && (row_bytes <= (int)sizeof made); y++)
+            {
+                memset(made, 0, (size_t)row_bytes);
+                saver_logo_row(&s_app.saver, y, made, row_bytes);
+                memcpy((uint8_t *)s_surface.pixels + ((size_t)y * s_surface.stride), made,
+                       (size_t)row_bytes);
+            }
+            s_gfx_sum = 0u;
+            return;
+        }
         saver_screen(&s_app.saver, &s_screen, s_screen.model);
         const RtLook saver_look = rt_render_look(s_screen.model);
         const RtPaint saver_job = {.now_ms = now_ms};
@@ -1344,9 +1362,14 @@ static void do_command(char *line, const HdmiTiming *timing)
         app_pen_test(&s_app, !s_app.pen.on);
         LOG(LOG_CAT_MAIN, LOG_INFO, "pen: test %s", s_app.pen.on ? "on" : "off");
     }
-    else if (strcmp(line, "saver") == 0)
+    else if ((strcmp(line, "saver") == 0) || (strcmp(line, "saver 1") == 0) ||
+             (strcmp(line, "saver 2") == 0))
     {
-        /* the screen saver on or off, as Win+Space */
+        /* the screen saver on or off, as Win+Space; "saver 1" or "saver 2" picks which */
+        if (line[5] == ' ')
+        {
+            s_app.session.settings.saver = line[6] - '0';
+        }
         app_saver(&s_app, !s_app.saver.on);
         LOG(LOG_CAT_MAIN, LOG_INFO, "saver: %s", s_app.saver.on ? "on" : "off");
     }
@@ -1547,7 +1570,7 @@ static void paint_status(const HdmiTiming *timing)
             memcpy(&text[cols - 1 - (int)t], tail, t + 1u); /* a blank cell before the side */
         }
     }
-    if (!s_app.session.settings.statusbar)
+    if (!s_app.session.settings.statusbar || s_app.saver.on)
     {
         /* off (F12 Screen, or Win+B): the band under the terminal left empty; the terminal
            stays 80 x 25, so no room is won (Ronny, 9 December 2026) */

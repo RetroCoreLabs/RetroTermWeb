@@ -90,6 +90,7 @@ enum
     ITEM_TEST_GRID, /* test pictures of the screen, RP2350pc only (has_tests) */
     ITEM_TEST_FRAME,
     ITEM_PEN_TEST,  /* the built-in light pen test, TDV 2200 only (pen_test.c) */
+    ITEM_SAVER,     /* which screen saver Win+Space starts; Return steps it */
     /* Information (GROUP_INFO) */
     ITEM_STATS,
     ITEM_HARDWARE, /* the board's chip, memory and PSRAM, when the program gives them */
@@ -126,7 +127,7 @@ static int item_group(int item)
     {
         return GROUP_TERMINAL;
     }
-    if ((item >= ITEM_CLEAR) && (item <= ITEM_PEN_TEST))
+    if ((item >= ITEM_CLEAR) && (item <= ITEM_SAVER))
     {
         return GROUP_SCREEN;
     }
@@ -610,6 +611,10 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_PEN_TEST:
         (void)snprintf(text, cap, "Light pen test (mouse; Esc ends)");
+        break;
+    case ITEM_SAVER:
+        (void)snprintf(text, cap, "%-17s : %s  (Win+Space)", "Screen saver",
+                       (menu->settings.saver == 2) ? "2 ND logo" : "1 Matrix");
         break;
     case ITEM_ALT:
         (void)snprintf(text, cap, "Config keys ...");
@@ -1125,6 +1130,9 @@ static MenuAction take_main(Menu *menu)
     case ITEM_PEN_TEST:
         menu->open = false;
         return MENU_PEN_TEST;
+    case ITEM_SAVER:
+        menu->settings.saver = (menu->settings.saver == 2) ? 1 : 2; /* stays on the row */
+        return MENU_SET_SAVER;
     case ITEM_ALT:
         go(menu, MENU_PAGE_ALT, 0);
         return MENU_NONE;

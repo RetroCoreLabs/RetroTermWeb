@@ -18,9 +18,13 @@
 
 #include <string.h>
 
+#include "logo_nd.h"
+
 #define TAIL_SIZE   16
 #define MAX_V_DELAY 8
 #define STEP_MS     116u /* 7 frames at 60 Hz */
+#define LOGO_STEP_MS 40u /* the logo: 25 steps a second */
+#define LOGO_SPEED   2   /* pixels a step, across and down */
 
 /* The page's characters (matrix.js buildValidCharacters). */
 static const char k_chars[] = "abcdefghijklmnopqrstuvwxyz0123456789";
@@ -53,7 +57,8 @@ static int random_below(uint32_t *seed, int n)
     return (n > 0) ? (int)(next_random(seed) % (uint32_t)n) : 0;
 }
 
-void saver_start(Saver *saver, int cols, int rows, uint64_t now_ms)
+void saver_start(Saver *saver, int kind, int cols, int rows, int width, int height,
+                 uint64_t now_ms)
 {
     if (saver == NULL)
     {
@@ -63,6 +68,15 @@ void saver_start(Saver *saver, int cols, int rows, uint64_t now_ms)
 
     memset(saver, 0, sizeof *saver);
     saver->on = true;
+    saver->kind = (kind == SAVER_LOGO) ? SAVER_LOGO : SAVER_MATRIX;
+    saver->width = width;
+    saver->height = height;
+    /* the logo starts at a place of the random numbers, going down to the right */
+    saver->logo_x = (width > LOGO_ND_WIDTH) ? (int)(seed % (uint32_t)(width - LOGO_ND_WIDTH)) : 0;
+    saver->logo_y =
+        (height > LOGO_ND_HEIGHT) ? (int)((seed >> 12u) % (uint32_t)(height - LOGO_ND_HEIGHT)) : 0;
+    saver->logo_dx = LOGO_SPEED;
+    saver->logo_dy = LOGO_SPEED;
     saver->cols = (cols > RT_MAX_COLS) ? RT_MAX_COLS : ((cols < 1) ? 1 : cols);
     saver->rows = (rows > RT_MAX_ROWS) ? RT_MAX_ROWS : ((rows < 1) ? 1 : rows);
     saver->seed = seed;
@@ -88,8 +102,29 @@ bool saver_tick(Saver *saver, uint64_t now_ms)
     {
         return false;
     }
-    saver->next_ms = now_ms + STEP_MS;
     saver->steps++;
+    if (saver->kind == SAVER_LOGO)
+    {
+        /* a side, the top or the bottom turns that part of its move round */
+        const int right = saver->width - LOGO_ND_WIDTH;
+        const int bottom = saver->height - LOGO_ND_HEIGHT;
+
+        saver->next_ms = now_ms + LOGO_STEP_MS;
+        saver->logo_x += saver->logo_dx;
+        saver->logo_y += saver->logo_dy;
+        if ((saver->logo_x <= 0) || (saver->logo_x >= right))
+        {
+            saver->logo_x = (saver->logo_x <= 0) ? 0 : ((right > 0) ? right : 0);
+            saver->logo_dx = -saver->logo_dx;
+        }
+        if ((saver->logo_y <= 0) || (saver->logo_y >= bottom))
+        {
+            saver->logo_y = (saver->logo_y <= 0) ? 0 : ((bottom > 0) ? bottom : 0);
+            saver->logo_dy = -saver->logo_dy;
+        }
+        return true;
+    }
+    saver->next_ms = now_ms + STEP_MS;
     for (int c = 0; c < saver->cols; c++)
     {
         int y = saver->y[c] + 1;
@@ -146,6 +181,31 @@ void saver_screen(const Saver *saver, RtScreen *screen, RtModel model)
             cell->codepoint = (uint32_t)(uint8_t)ch;
             cell->tdv_char = (uint8_t)ch;
             cell->attrs = (t == (TAIL_SIZE - 1)) ? (uint16_t)RT_ATTR_REVERSE : 0u;
+        }
+    }
+}
+
+void saver_logo_row(const Saver *saver, int y, uint8_t *row, int row_bytes)
+{
+    if ((saver == NULL) || (row == NULL) || (saver->kind != SAVER_LOGO))
+    {
+        return;
+    }
+    const int line = y - saver->logo_y;
+
+    if ((line < 0) || (line >= LOGO_ND_HEIGHT))
+    {
+        return;
+    }
+    const uint8_t *const bits = &g_logo_nd_bits[line * LOGO_ND_ROW_BYTES];
+
+    for (int x = 0; x < LOGO_ND_WIDTH; x++)
+    {
+        const int px = saver->logo_x + x;
+
+        if (((bits[x >> 3] & (0x80u >> (x & 7))) != 0u) && (px >= 0) && ((px >> 3) < row_bytes))
+        {
+            row[px >> 3] |= (uint8_t)(0x80u >> (px & 7));
         }
     }
 }

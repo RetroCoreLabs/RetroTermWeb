@@ -24,6 +24,7 @@
 #include "ansi_out.h"
 #include "app.h"
 #include "data_log.h"
+#include "logo_nd.h"
 #include "saver.h"
 #include "pen_test.h"
 #include "menu.h"
@@ -822,7 +823,7 @@ static void test_saver(void)
     bool only_page_chars = true;
     bool odd_empty = true;
 
-    saver_start(&saver, 80, 25, 1000u);
+    saver_start(&saver, SAVER_MATRIX, 80, 25, 640, 350, 1000u);
     CHECK(saver.on);
     CHECK(saver_tick(&saver, 1000u));
     CHECK(!saver_tick(&saver, 1100u)); /* 100 ms: not yet */
@@ -859,6 +860,30 @@ static void test_saver(void)
     CHECK(odd_empty);
     saver_stop(&saver);
     CHECK(!saver.on);
+
+    /* the logo: always inside the area, and it turns round at a side */
+    bool turned = false;
+    bool inside = true;
+    uint8_t row[80];
+
+    saver_start(&saver, SAVER_LOGO, 80, 25, 640, 350, 7u);
+    for (uint64_t t = 7u; t < (7u + (600u * 40u)); t += 40u)
+    {
+        const int dx = saver.logo_dx;
+
+        (void)saver_tick(&saver, t);
+        turned = turned || (saver.logo_dx != dx);
+        inside = inside && (saver.logo_x >= 0) && (saver.logo_x <= (640 - LOGO_ND_WIDTH)) &&
+                 (saver.logo_y >= 0) && (saver.logo_y <= (350 - LOGO_ND_HEIGHT));
+    }
+    CHECK(turned);
+    CHECK(inside);
+    memset(row, 0, sizeof row);
+    for (int y = 0; y < 350; y++)
+    {
+        saver_logo_row(&saver, y, row, (int)sizeof row);
+    }
+    CHECK(memchr(row, 0, sizeof row) != NULL); /* some pixels lit, not all */
 }
 
 /* Clear screen empties the screen, puts the cursor home and keeps the modes. */
