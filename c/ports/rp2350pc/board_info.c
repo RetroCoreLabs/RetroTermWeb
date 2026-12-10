@@ -159,17 +159,12 @@ int board_info(char lines[BOARD_INFO_LINES][BOARD_INFO_LEN + 1])
     s_logging = false;
 #if RP2350PC_USB_KEYBOARD
     {
-        char usb[USB_DEVICES_LINES][USB_DEVICES_LINE_LEN + 1u];
-        const int n = usb_devices_report(usb);
+        /* only the count here; the list is on the USB Devices page (Ronny, 10 December 2026) */
+        char text[48];
 
-        for (int i = 0; i < n; i++)
-        {
-            add(lines, &count, (i == 0) ? "USB" : "", usb[i]);
-        }
-        if (n == 0)
-        {
-            add(lines, &count, "USB", "no devices");
-        }
+        (void)snprintf(text, sizeof text, "%d devices (details: USB Devices)",
+                       usb_devices_count());
+        add(lines, &count, "USB", text);
     }
 #endif
     return count;

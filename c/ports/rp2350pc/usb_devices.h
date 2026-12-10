@@ -49,6 +49,12 @@ void usb_devices_mark(uint8_t address, UsbKind kind);
 void usb_devices_name(uint8_t address, const char *maker, const char *product);
 
 /**
+ * @brief Devices plugged in now, the hub among them.
+ * @return The count.
+ */
+int usb_devices_count(void);
+
+/**
  * @brief Whether a device is of a kind.
  * @param address USB address.
  * @param kind    One UsbKind.

@@ -97,6 +97,17 @@ void usb_devices_name(uint8_t address, const char *maker, const char *product)
     }
 }
 
+int usb_devices_count(void)
+{
+    int n = 0;
+
+    for (int i = 0; i < USB_DEVICES_MAX; i++)
+    {
+        n += s_devices[i].used ? 1 : 0;
+    }
+    return n;
+}
+
 bool usb_devices_has(uint8_t address, UsbKind kind)
 {
     const Device *const d = find(address);
