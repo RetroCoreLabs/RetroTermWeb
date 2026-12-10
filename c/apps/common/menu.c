@@ -75,6 +75,7 @@ enum
     ITEM_ECHO,  /* local echo on or off */
     ITEM_ENTER, /* what Return sends: CR, LF or CR LF */
     ITEM_PCKEYBOARD, /* the layout of the PC keyboard on a board (is_board) */
+    ITEM_MOUSESPEED, /* the speed of a USB mouse on a board (is_board); Return steps it */
     ITEM_DATALOG, /* the bytes both ways logged to a file, on or off */
     ITEM_PUSH,  /* the PUSH keys P1 to P16, as the TDV 2200 menu (CTRL HELP twice) */
     ITEM_ALT,
@@ -240,6 +241,7 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
                                 ((item == ITEM_USB) && (menu->usb_lines == NULL)) ||
                                 ((item == ITEM_LOG) && (menu->log_lines == NULL)) ||
                                 ((item == ITEM_PCKEYBOARD) && !menu->is_board) ||
+                                ((item == ITEM_MOUSESPEED) && !menu->is_board) ||
                                 ((item == ITEM_FORMAT_SD) && !menu->is_board) ||
                                 ((item == ITEM_COMMAND) && !menu->is_board) ||
                                 ((item == ITEM_PEN_TEST) &&
@@ -581,6 +583,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
     }
     case ITEM_STATUSBAR:
         (void)snprintf(text, cap, "%-17s : %s", "Status bar", menu->settings.statusbar ? "on" : "off");
+        break;
+    case ITEM_MOUSESPEED:
+        (void)snprintf(text, cap, "%-17s : %dx", "Mouse speed", menu->settings.mousespeed);
         break;
     case ITEM_GROUP_SEND:
         (void)snprintf(text, cap, "Send ...");
@@ -1078,6 +1083,22 @@ static MenuAction take_main(Menu *menu)
     case ITEM_ENTER:
         menu->settings.enter = (menu->settings.enter + 1) % 3; /* CR, LF, CR LF; stays on the row */
         return MENU_SET_ENTER;
+    case ITEM_MOUSESPEED:
+    {
+        /* the next speed, after the last the first; stays on the row */
+        static const int k_mouse_speeds[] = SETTINGS_MOUSESPEEDS;
+        int next = k_mouse_speeds[0];
+
+        for (int i = 0; i < (SETTINGS_MOUSESPEED_COUNT - 1); i++)
+        {
+            if (menu->settings.mousespeed == k_mouse_speeds[i])
+            {
+                next = k_mouse_speeds[i + 1];
+            }
+        }
+        menu->settings.mousespeed = next;
+        return MENU_SET_MOUSESPEED;
+    }
     case ITEM_STATUSBAR:
         menu->settings.statusbar = !menu->settings.statusbar; /* the menu stays on the row */
         return MENU_SET_STATUSBAR;

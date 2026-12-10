@@ -194,8 +194,11 @@ static void on_mouse(uint8_t buttons, int dx, int dy, void *context)
     const int width = s_surface.width;
     const int height = s_surface.height;
 
-    s_pointer_x += dx;
-    s_pointer_y += dy;
+    /* F12 Terminal, Mouse speed: pixels per count of the mouse */
+    const int speed = (s_app.session.settings.mousespeed > 0) ? s_app.session.settings.mousespeed : 1;
+
+    s_pointer_x += dx * speed;
+    s_pointer_y += dy * speed;
     s_pointer_x = (s_pointer_x < 0) ? 0 : ((s_pointer_x >= width) ? (width - 1) : s_pointer_x);
     s_pointer_y = (s_pointer_y < 0) ? 0 : ((s_pointer_y >= height) ? (height - 1) : s_pointer_y);
     s_pointer_shown = true;

@@ -31,6 +31,7 @@ void settings_defaults(AppSettings *settings)
     settings->last[0] = '\0';
     settings->host_count = 0;
     settings->statusbar = true;
+    settings->mousespeed = SETTINGS_MOUSESPEED_DEFAULT;
     rt_keymap_defaults(&settings->keys);
     rt_colours_defaults(&settings->colours);
     (void)snprintf(settings->font, sizeof settings->font, "rom");
@@ -254,6 +255,22 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     {
         return language_of(value, &settings->language);
     }
+    if (strcmp(name, "mousespeed") == 0)
+    {
+        static const int k_speeds[] = SETTINGS_MOUSESPEEDS;
+        char *end = NULL;
+        const long v = strtol(value, &end, 10);
+
+        for (int i = 0; i < SETTINGS_MOUSESPEED_COUNT; i++)
+        {
+            if ((end != value) && (*end == '\0') && (v == k_speeds[i]))
+            {
+                settings->mousespeed = k_speeds[i];
+                return true;
+            }
+        }
+        return false;
+    }
     if (strcmp(name, "pckeyboard") == 0)
     {
         static const char *const k_names[] = SETTINGS_PCKEYBOARD;
@@ -453,6 +470,10 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
         static const char *const k_names[] = SETTINGS_PCKEYBOARD;
 
         ok = add_text(buffer, cap, &used, "pckeyboard = %s\n", k_names[settings->pckeyboard]);
+    }
+    if (ok && (settings->mousespeed != SETTINGS_MOUSESPEED_DEFAULT))
+    {
+        ok = add_text(buffer, cap, &used, "mousespeed = %d\n", settings->mousespeed);
     }
     if (ok && settings->datalog)
     {

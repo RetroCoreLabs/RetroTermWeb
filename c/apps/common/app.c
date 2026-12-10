@@ -341,6 +341,11 @@ static void menu_action(App *app, MenuAction action)
         data_log_use(app, app->menu.settings.datalog);
         save_settings(app);
         break;
+    case MENU_SET_MOUSESPEED:
+        session->settings.mousespeed = app->menu.settings.mousespeed;
+        app->saved.mousespeed = app->menu.settings.mousespeed;
+        save_settings(app);
+        break;
     case MENU_SET_ENTER:
         session->settings.enter = app->menu.settings.enter;
         app->saved.enter = app->menu.settings.enter;

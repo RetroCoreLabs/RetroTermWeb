@@ -36,6 +36,9 @@
  *   pckeyboard = no            the layout of a PC keyboard on the RP2350pc: auto (the
  *                              default: the keyboard's country code, else Norwegian), us,
  *                              no, sv, da, de; written only when not auto
+ *   mousespeed = 4             how far the pointer of a USB mouse on the RP2350pc goes for a
+ *                              count of the mouse: 1, 2, 3 (the default), 4, 6 or 8 times;
+ *                              written only when not 3
  *   datalog = on               off (the default) or on: the bytes sent and received are
  *                              logged as text (data_log.h); written only when on
  *   echo = on                  off (the default) or on: what is typed is also shown on the
@@ -61,7 +64,11 @@
 #define SETTINGS_VIDEO_MAX 15u
 /** Names of pckeyboard, in the order of PcLayout (ports/rp2350pc/pc_layout.h). */
 #define SETTINGS_PCKEYBOARD {"auto", "us", "no", "sv", "da", "de"}
-#define SETTINGS_PCKEYBOARDS 6  /**< longest video mode name, without the NUL */
+#define SETTINGS_PCKEYBOARDS 6
+/** The speeds of mousespeed, in the order the menu steps through them. */
+#define SETTINGS_MOUSESPEEDS {1, 2, 3, 4, 6, 8}
+#define SETTINGS_MOUSESPEED_COUNT   6
+#define SETTINGS_MOUSESPEED_DEFAULT 3 /**< Ronny, 11 December 2026: 1 "moves very slow" */  /**< longest video mode name, without the NUL */
 #define SETTINGS_HOSTS_MAX 16   /**< hosts in the list */
 #define SETTINGS_NAME_MAX  24u  /**< longest name of a host, without the NUL */
 /** Longest settings text. Worked out: 16 hosts of up to about 180 bytes, the RT_KEYMAP_SLOTS (52)
@@ -91,6 +98,7 @@ typedef struct
     bool tek_live;  /**< the 4014 picture only while its mode is on; "tekshow = live" */
     bool echo;      /**< what is typed is also fed to the terminal (local echo); "echo" */
     int pckeyboard; /**< layout of a USB keyboard on the RP2350pc, SETTINGS_PCKEYBOARD order */
+    int mousespeed; /**< pixels a USB mouse count moves the RP2350pc pointer: SETTINGS_MOUSESPEEDS */
     bool datalog;   /**< the bytes both ways are logged (data_log.h); "datalog" */
     int enter;      /**< what Return sends: 0 CR (the default), 1 LF, 2 CR LF; "enter" */
     uint8_t push[RT_PUSH_KEYS][RT_PUSH_MAX]; /**< the PUSH keys, kept as the TDV's EAROM;

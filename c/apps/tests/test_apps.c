@@ -790,6 +790,28 @@ static void test_pen_test(void)
     rt_term_destroy(term);
 }
 
+/* mousespeed: 3 by default and not written then; another speed is written and read back; a
+   speed not in the list is refused. */
+static void test_mouse_speed(void)
+{
+    AppSettings settings;
+    AppSettings read;
+    char text[4096];
+    char error[128];
+
+    settings_defaults(&settings);
+    CHECK_INT(settings.mousespeed, 3);
+    CHECK(settings_write(&settings, text, sizeof text) > 0);
+    CHECK(strstr(text, "mousespeed") == NULL);
+    settings.mousespeed = 6;
+    CHECK(settings_write(&settings, text, sizeof text) > 0);
+    CHECK(strstr(text, "mousespeed = 6\n") != NULL);
+    settings_defaults(&read);
+    CHECK_INT(settings_parse(&read, text, NULL, error, sizeof error), 0);
+    CHECK_INT(read.mousespeed, 6);
+    CHECK(settings_parse(&read, "mousespeed = 5\n", NULL, error, sizeof error) != 0);
+}
+
 /* Clear screen empties the screen, puts the cursor home and keeps the modes. */
 static void test_clear_screen(void)
 {
@@ -1184,6 +1206,7 @@ int main(int argc, char **argv)
         {"data_log", test_data_log},
         {"clear_screen", test_clear_screen},
         {"pen_test", test_pen_test},
+        {"mouse_speed", test_mouse_speed},
         {"status", test_status},
         {"session_memory", test_session_memory},
         {"settings_text", test_settings_text},
