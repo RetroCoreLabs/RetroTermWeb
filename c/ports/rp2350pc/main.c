@@ -1051,6 +1051,7 @@ static UsbMode start_usb(void)
 
 int main(void)
 {
+    fault_read_cause();  /* before watchdog_enable below changes what it reads: fault.h */
     fault_guard_stack(); /* core 0 stops at the end of its stack: fault.h */
     /* A hang during the start restarts the board too, and fault.c shows its last notes after
        the restart; before this a hang there left a black screen and no record (build df4f500,

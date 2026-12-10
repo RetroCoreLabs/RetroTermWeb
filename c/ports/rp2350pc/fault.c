@@ -173,10 +173,18 @@ void __attribute__((naked)) isr_hardfault(void)
                    "b fault_record\n");
 }
 
+/* What fault_read_cause found: the watchdog of this program restarted the board. */
+static bool s_by_watchdog;
+
+void fault_read_cause(void)
+{
+    s_by_watchdog = watchdog_enable_caused_reboot();
+}
+
 bool fault_take_report(char *out, size_t cap)
 {
     const bool faulted = s_fault.magic == FAULT_MAGIC;
-    const bool by_watchdog = watchdog_enable_caused_reboot();
+    const bool by_watchdog = s_by_watchdog;
     size_t used = 0u;
 
     if ((out == NULL) || (cap == 0u) || (!faulted && !by_watchdog))

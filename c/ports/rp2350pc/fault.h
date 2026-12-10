@@ -18,6 +18,14 @@
 void fault_note(const char *line);
 
 /**
+ * @brief Read why the board restarted, before anything starts the watchdog: the pico-sdk test
+ *        (watchdog_enable_caused_reboot) looks for the magic word watchdog_enable writes, so
+ *        after this program's own watchdog_enable every restart read as a hang (10 December
+ *        2026, the boot loader's restart after a USB load). Call first in main.
+ */
+void fault_read_cause(void);
+
+/**
  * @brief Why the board restarted (a CPU fault, or the watchdog after a hang) and the last noted
  *        lines, as text, once: later calls give false.
  * @param out  Set to one or more lines ending in \r\n.
