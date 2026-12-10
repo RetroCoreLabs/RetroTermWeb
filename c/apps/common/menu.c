@@ -69,7 +69,6 @@ enum
     /* Send (GROUP_SEND) */
     ITEM_SEND,
     ITEM_BREAK,
-    ITEM_CLEAR,
     /* Terminal (GROUP_TERMINAL) */
     ITEM_MODEL,
     ITEM_LANGUAGE,
@@ -80,6 +79,7 @@ enum
     ITEM_PUSH,  /* the PUSH keys P1 to P16, as the TDV 2200 menu (CTRL HELP twice) */
     ITEM_ALT,
     /* Screen (GROUP_SCREEN) */
+    ITEM_CLEAR,     /* clear the text screen (Ronny, 10 December 2026: under Screen) */
     ITEM_VIDEO,     /* video mode of a board; also Win+Left and Win+Right */
     ITEM_COLOURS,
     ITEM_FONT,
@@ -116,7 +116,7 @@ enum
 /* The group a row belongs to: by its place in the item list above. */
 static int item_group(int item)
 {
-    if ((item >= ITEM_SEND) && (item <= ITEM_CLEAR))
+    if ((item >= ITEM_SEND) && (item <= ITEM_BREAK))
     {
         return GROUP_SEND;
     }
@@ -124,7 +124,7 @@ static int item_group(int item)
     {
         return GROUP_TERMINAL;
     }
-    if ((item >= ITEM_VIDEO) && (item <= ITEM_TEST_FRAME))
+    if ((item >= ITEM_CLEAR) && (item <= ITEM_TEST_FRAME))
     {
         return GROUP_SCREEN;
     }

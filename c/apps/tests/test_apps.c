@@ -354,7 +354,9 @@ static void test_menu(void)
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Status bar        : on") != NULL);
-    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_STATUSBAR); /* its only row here */
+    CHECK_INT(menu.selected, 0); /* Clear screen, the first row of Screen */
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_STATUSBAR); /* the row after Clear */
     CHECK_INT(menu.settings.statusbar, false);
 
     /* Alt keys: Config keys is the last row of Terminal; Alt+H is the first; give it no key. */
@@ -483,6 +485,8 @@ static void test_menu_colours(void)
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Colours           : RetroTerm") != NULL);
+    CHECK(strstr(box, "Clear screen") != NULL); /* the first row of Screen */
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE); /* to Colours */
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_COLOURS);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
@@ -491,7 +495,7 @@ static void test_menu_colours(void)
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_COLOURS);
     CHECK_INT(menu.colours.set, 1); /* Amber */
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
-    CHECK_INT(menu.selected, 0); /* the Colours row of the Screen page */
+    CHECK_INT(menu.selected, 1); /* the Colours row of the Screen page, after Clear screen */
 
     /* Screen font: the next row; Return goes ROM, TrueType, ROM and stays on the row. */
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
@@ -499,7 +503,7 @@ static void test_menu_colours(void)
     CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_FONT);
     CHECK_STR(menu.font, "truetype");
-    CHECK_INT(menu.selected, 1);
+    CHECK_INT(menu.selected, 2); /* Clear screen, Colours, Screen font */
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Screen font       : TrueType") != NULL);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_FONT);
@@ -530,7 +534,7 @@ static void test_menu_colours(void)
     CHECK_INT(menu.page, MENU_PAGE_COLOURS);
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
-    CHECK_INT(menu.selected, 0); /* Colours, on the Screen page */
+    CHECK_INT(menu.selected, 1); /* Colours, on the Screen page, after Clear screen */
 }
 
 /* PUSH keys: kept in the settings as hex, through a reset of the terminal, and typed in the
@@ -651,12 +655,15 @@ static void test_menu_quit_stats(void)
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
     CHECK_INT(menu.selected, 0); /* back on Statistics, on the Information page */
 
-    /* Clear screen: the last row of the Send page (Disconnect, Hosts, Send). */
+    /* Clear screen: the first row of the Screen page (Disconnect, Hosts, Send, Terminal,
+       Screen; Ronny, 10 December 2026: under Screen). */
     menu_open(&menu, MENU_PAGE_MAIN);
-    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
-    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    for (int i = 0; i < 4; i++)
+    {
+        CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    }
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
-    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_CLEAR);
     CHECK(!menu.open);
 }
