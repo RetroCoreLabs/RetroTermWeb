@@ -147,6 +147,16 @@ static bool debug_key(const KeyEvent *event)
     const bool win_s = (event->kind == KEY_EVENT_KEY) && (event->host == 'S') &&
                        ((event->mods & (unsigned)RT_MOD_META) != 0u); /* Windows key: META */
 
+    const bool win_e = (event->kind == KEY_EVENT_KEY) && (event->host == 'E') &&
+                       ((event->mods & (unsigned)RT_MOD_META) != 0u);
+
+    if (win_e)
+    {
+        /* the command window (Ronny, 10 December 2026: "maybe windws+E") */
+        menu_open(&s_app.menu, MENU_PAGE_COMMAND);
+        s_app.menu_changed = true;
+        return true;
+    }
     if (win_s || is_ctrl_alt(event, 'S'))
     {
         s_screenshot_wanted = true;
@@ -989,6 +999,12 @@ static bool key_of_name(const char *name, KeyEvent *event)
             name += 6;
             more = true;
         }
+        else if (strncmp(name, "win-", 4u) == 0)
+        {
+            mods |= (unsigned)RT_MOD_META; /* the Windows key, as usb_keyboard.c sets it */
+            name += 4;
+            more = true;
+        }
     }
     event->kind = KEY_EVENT_KEY;
     event->mods = mods;
@@ -1103,15 +1119,25 @@ static void push_key(const KeyEvent *event)
     on_key(event, 0u, NULL);
 }
 
+static void do_command(char *line, const HdmiTiming *timing);
+
+/* A "! command" from the PC through the log device. */
 static void run_command(const HdmiTiming *timing)
 {
     char line[96];
+
+    if (usb_log_device_take_command(line, sizeof line))
+    {
+        do_command(line, timing);
+    }
+}
+
+/* One command, from the PC or from the command window (F12 menu, Win+E); its answers go to
+   the log, which the command window shows. */
+static void do_command(char *line, const HdmiTiming *timing)
+{
     char text[BOARD_INFO_LEN + 1];
 
-    if (!usb_log_device_take_command(line, sizeof line))
-    {
-        return;
-    }
     LOG(LOG_CAT_MAIN, LOG_INFO, "command: %s", line);
     if (strcmp(line, "sd info") == 0)
     {
@@ -1352,6 +1378,10 @@ static void paint_status(const HdmiTiming *timing)
 
         s_app.menu.log_count = debug_log_recent(s_log_rows);
         s_app.menu.log_lines = s_log_rows;
+        if (s_app.menu.open && (s_app.menu.page == MENU_PAGE_COMMAND))
+        {
+            s_app.menu_changed = true; /* new answers show within 250 ms */
+        }
     }
 #endif
 #if RP2350PC_USB_KEYBOARD
@@ -1808,6 +1838,15 @@ int main(void)
             s_test_shown = true;
         }
 #if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+        if (s_app.command_wanted)
+        {
+            char typed[MENU_LINE_MAX + 1u];
+
+            s_app.command_wanted = false;
+            (void)snprintf(typed, sizeof typed, "%s", s_app.menu.command);
+            do_command(typed, timing);
+            s_app.menu_changed = true;
+        }
         if (s_app.format_sd)
         {
             s_app.format_sd = false;

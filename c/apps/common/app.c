@@ -301,6 +301,9 @@ static void menu_action(App *app, MenuAction action)
     case MENU_KEYBOARD:
         app->toggle_keyboard = true; /* the window shows or hides it (ndtermx) */
         break;
+    case MENU_COMMAND:
+        app->command_wanted = true; /* the board runs it (ports/rp2350pc/main.c) */
+        break;
     case MENU_FORMAT_SD:
         app->format_sd = true; /* the board does it (ports/rp2350pc/main.c) */
         break;

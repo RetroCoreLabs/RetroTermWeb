@@ -57,6 +57,7 @@ typedef struct
     bool menu_changed;     /**< the menu box must be drawn again; the program sets it false */
     bool toggle_keyboard;  /**< the menu asked to show or hide the drawn keyboard; the program
                                 does it and sets it false */
+    bool command_wanted;   /**< the command window ran menu.command (RP2350pc main.c) */
     bool format_sd;        /**< the menu asked to format the microSD card (RP2350pc main.c) */
     int video_pick;        /**< the menu picked a video mode (RP2350pc): its number in
                                 menu.video_modes plus 1; the board uses it and sets it 0 */

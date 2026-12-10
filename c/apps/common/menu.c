@@ -93,10 +93,14 @@ enum
     ITEM_HARDWARE, /* the board's chip, memory and PSRAM, when the program gives them */
     ITEM_USB,      /* the USB devices, when the program gives them */
     ITEM_FORMAT_SD, /* wipe the microSD card and make it FAT32, a board only (is_board) */
+    ITEM_COMMAND,   /* the command window, a board only (is_board; Win+E opens it too) */
     ITEM_LOG,      /* the last log lines, when the program gives them */
     /* the first page, last */
     ITEM_QUIT
 };
+
+/* Answer lines the command window shows above its typed line. */
+#define MENU_COMMAND_ROWS 12
 
 /* The groups of rows of the first page (Ronny, 9 December 2026: "groups with pages"); Menu.group
    is the one shown, GROUP_MAIN the first page itself. */
@@ -166,6 +170,10 @@ void menu_open(Menu *menu, MenuPage page)
     {
         form_load(menu, menu->last);
     }
+    if (page == MENU_PAGE_COMMAND)
+    {
+        menu->line[0] = '\0'; /* a command, not the last address */
+    }
 }
 
 void menu_sync(Menu *menu, const AppSettings *settings, bool connected)
@@ -231,7 +239,8 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
                                 ((item == ITEM_USB) && (menu->usb_lines == NULL)) ||
                                 ((item == ITEM_LOG) && (menu->log_lines == NULL)) ||
                                 ((item == ITEM_PCKEYBOARD) && !menu->is_board) ||
-                                ((item == ITEM_FORMAT_SD) && !menu->is_board);
+                                ((item == ITEM_FORMAT_SD) && !menu->is_board) ||
+                                ((item == ITEM_COMMAND) && !menu->is_board);
 
         const bool board_colours = (item == ITEM_COLOURS) && menu->is_board; /* HDMI colours */
 
@@ -457,6 +466,8 @@ static int item_count(const Menu *menu)
         return SETTINGS_PCKEYBOARDS;
     case MENU_PAGE_FORMAT_SD:
         return 2;
+    case MENU_PAGE_COMMAND:
+        return 0; /* a typed line */
     case MENU_PAGE_PUSH:
         return (int)RT_PUSH_KEYS;
     case MENU_PAGE_PUSH_EDIT:
@@ -625,6 +636,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_FORMAT_SD:
         (void)snprintf(text, cap, "Format SD card ...");
+        break;
+    case ITEM_COMMAND:
+        (void)snprintf(text, cap, "Command ...  (Win+E)");
         break;
     case ITEM_LOG:
         (void)snprintf(text, cap, "Debug log ...");
@@ -913,6 +927,7 @@ static const char *page_title(const Menu *menu)
                                                              "Frame",
                                                              "PC keyboard",
                                                              "Format SD card",
+                                                             "Command (help lists them)",
                                                              "USB devices",
                                                              "Debug log",
                                                              "PUSH keys",
@@ -1118,6 +1133,10 @@ static MenuAction take_main(Menu *menu)
         return MENU_NONE;
     case ITEM_FORMAT_SD:
         go(menu, MENU_PAGE_FORMAT_SD, 0); /* row 0 "No": a stray Return wipes nothing */
+        return MENU_NONE;
+    case ITEM_COMMAND:
+        menu->line[0] = '\0';
+        go(menu, MENU_PAGE_COMMAND, 0);
         return MENU_NONE;
     case ITEM_LOG:
         go(menu, MENU_PAGE_LOG, (menu->log_count > 0) ? (menu->log_count - 1) : 0); /* newest */
@@ -1593,6 +1612,11 @@ static MenuAction take(Menu *menu)
         menu->line_speed = menu->selected;
         go(menu, MENU_PAGE_LINE_SET, 1); /* back on the Speed row */
         return MENU_NONE;
+    case MENU_PAGE_COMMAND:
+        /* run it and stay: its answers come into the log lines shown above the line */
+        (void)snprintf(menu->command, sizeof menu->command, "%s", menu->line);
+        menu->line[0] = '\0';
+        return (menu->command[0] != '\0') ? MENU_COMMAND : MENU_NONE;
     case MENU_PAGE_FORMAT_SD:
         go_main(menu, ITEM_FORMAT_SD);
         return (menu->selected == 1) ? MENU_FORMAT_SD : MENU_NONE;
@@ -1650,6 +1674,7 @@ static MenuAction back(Menu *menu)
                                                         [MENU_PAGE_PUSH] = ITEM_PUSH,
                                                         [MENU_PAGE_PCKEYBOARD] = ITEM_PCKEYBOARD,
                                                         [MENU_PAGE_FORMAT_SD] = ITEM_FORMAT_SD,
+                                                        [MENU_PAGE_COMMAND] = ITEM_COMMAND,
                                                         [MENU_PAGE_USB] = ITEM_USB,
                                                         [MENU_PAGE_LOG] = ITEM_LOG,
                                                         [MENU_PAGE_QUIT] = ITEM_QUIT};
@@ -1815,7 +1840,8 @@ MenuAction menu_event(Menu *menu, const KeyEvent *event)
     {
         return take(menu);
     }
-    if ((menu->page == MENU_PAGE_OWN) || (menu->page == MENU_PAGE_PUSH_EDIT))
+    if ((menu->page == MENU_PAGE_OWN) || (menu->page == MENU_PAGE_PUSH_EDIT) ||
+        (menu->page == MENU_PAGE_COMMAND))
     {
         return connect_key_line(menu, event);
     }
@@ -1921,6 +1947,24 @@ static int own_rows(const Menu *menu, Writer *w, int row, int col, int width)
     const size_t length = strlen(menu->line);
     const char *shown = (length > room) ? &menu->line[length - room] : menu->line;
 
+    if (menu->page == MENU_PAGE_COMMAND)
+    {
+        /* the newest log lines, where the answers go (MENU_COMMAND_ROWS of them) */
+        const int first = (menu->log_count > MENU_COMMAND_ROWS) ? (menu->log_count - MENU_COMMAND_ROWS)
+                                                                : 0;
+
+        for (int i = 0; i < MENU_COMMAND_ROWS; i++)
+        {
+            const int at = first + i;
+
+            box_row(w, row + i, col, width,
+                    ((menu->log_lines != NULL) && (at < menu->log_count)) ? menu->log_lines[at] : "",
+                    false);
+        }
+        (void)snprintf(text, sizeof text, "> %s_", shown);
+        box_row(w, row + MENU_COMMAND_ROWS, col, width, text, true);
+        return MENU_COMMAND_ROWS + 1;
+    }
     if (menu->page == MENU_PAGE_PUSH_EDIT)
     {
         (void)snprintf(text, sizeof text, "P%d, at most %u bytes. A control byte as hex:",
@@ -1948,9 +1992,10 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
     const int width = (cols - 2 < BOX_WIDTH) ? (cols - 2) : BOX_WIDTH;
     const int count = item_count(menu);
     const int list = ((count + 4) > (rows - 2)) ? (rows - 6) : count; /* list rows shown */
-    const bool typing = (menu->page == MENU_PAGE_OWN) || (menu->page == MENU_PAGE_PUSH_EDIT);
+    const bool command = menu->page == MENU_PAGE_COMMAND;
+    const bool typing = (menu->page == MENU_PAGE_OWN) || (menu->page == MENU_PAGE_PUSH_EDIT) || command;
     const bool form = (menu->page == MENU_PAGE_CONNECT) || (menu->page == MENU_PAGE_HOST);
-    const int height = typing ? 7 : (list + 4);
+    const int height = command ? (MENU_COMMAND_ROWS + 5) : (typing ? 7 : (list + 4));
     const int top_row = (rows - height) / 2;
     const int col = (cols - width) / 2;
     const int first = (menu->selected < list) ? 0 : (menu->selected - list + 1);
