@@ -24,6 +24,7 @@
 #include "ansi_out.h"
 #include "app.h"
 #include "data_log.h"
+#include "pen_test.h"
 #include "menu.h"
 #include "settings.h"
 #include "settings_file.h"
@@ -753,6 +754,40 @@ static void test_feed(void)
     CHECK(strstr(error, "no-such-file.bin can not be read") != NULL);
 }
 
+/* The built-in light pen test: armed after the start, a hit at board dot 203,240 is taken as
+   the report 289,558 (the first click of Ronny's ndtermx run, 10 December 2026, as the Python
+   test printed it), marked, and the pen is armed again; Stop leaves it not waiting. */
+static void pen_send(void *ctx, const uint8_t *data, size_t length)
+{
+    pen_test_take(ctx, data, length);
+}
+
+static void test_pen_test(void)
+{
+    PenTest test;
+    const RtCallbacks callbacks = {.ctx = &test, .send = pen_send};
+    RtTerm *term = rt_term_create(RT_MODEL_TDV2200, NULL, &callbacks);
+    char text[128];
+
+    pen_test_start(&test, term);
+    CHECK(test.on);
+    CHECK(rt_term_light_pen_waiting(term));
+    CHECK(rt_term_light_pen(term, 203, 240));
+    CHECK(test.report_ready);
+    pen_test_poll(&test, term);
+    CHECK_INT(test.hits, 1);
+    CHECK_INT(test.last_x, 289);
+    CHECK_INT(test.last_y, 558);
+    CHECK(rt_term_light_pen_waiting(term)); /* armed again */
+    pen_test_click(&test, 203, 240);
+    pen_test_status(&test, text, sizeof text);
+    CHECK(strstr(text, "click dot 203,240 | report 289,558 | hits 1") != NULL);
+    pen_test_stop(&test, term);
+    CHECK(!test.on);
+    CHECK(!rt_term_light_pen_waiting(term));
+    rt_term_destroy(term);
+}
+
 /* Clear screen empties the screen, puts the cursor home and keeps the modes. */
 static void test_clear_screen(void)
 {
@@ -1146,6 +1181,7 @@ int main(int argc, char **argv)
         {"push_keys", test_push_keys},
         {"data_log", test_data_log},
         {"clear_screen", test_clear_screen},
+        {"pen_test", test_pen_test},
         {"status", test_status},
         {"session_memory", test_session_memory},
         {"settings_text", test_settings_text},

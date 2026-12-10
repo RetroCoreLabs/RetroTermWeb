@@ -53,6 +53,10 @@ typedef struct
     RtConnAskFn ask;          /**< asks the user while a connection is made (SSH); may be NULL */
     void *ask_ctx;            /**< given to ask */
     DataLog *log;             /**< bytes both ways go here when not NULL (settings "datalog") */
+    /** When not NULL the terminal's answers go here in place of the line (the light pen test
+        of pen_test.c plays the host). */
+    void (*answer_tap)(void *ctx, const uint8_t *data, size_t length);
+    void *answer_tap_ctx; /**< given to answer_tap */
 } Session;
 
 /**

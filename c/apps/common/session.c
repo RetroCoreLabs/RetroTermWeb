@@ -43,6 +43,13 @@ static void send_typed(Session *session, const uint8_t *data, size_t length)
 /* The terminal's answers to the host. */
 static void on_send(void *ctx, const uint8_t *data, size_t length)
 {
+    Session *const session = ctx;
+
+    if (session->answer_tap != NULL)
+    {
+        session->answer_tap(session->answer_tap_ctx, data, length);
+        return;
+    }
     send_bytes(ctx, data, length);
 }
 

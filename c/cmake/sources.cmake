@@ -60,6 +60,7 @@ set(APP_COMMON_SOURCES
     ${RT_SOURCE_ROOT}/apps/common/keys_in.c
     ${RT_SOURCE_ROOT}/apps/common/menu.c
     ${RT_SOURCE_ROOT}/apps/common/options.c
+    ${RT_SOURCE_ROOT}/apps/common/pen_test.c
     ${RT_SOURCE_ROOT}/apps/common/session.c
     ${RT_SOURCE_ROOT}/apps/common/settings.c
     ${RT_SOURCE_ROOT}/apps/common/text_layer.c

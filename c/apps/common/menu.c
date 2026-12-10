@@ -88,6 +88,7 @@ enum
     ITEM_MONITOR,   /* what the monitor says of itself (EDID), when the program gives it */
     ITEM_TEST_GRID, /* test pictures of the screen, RP2350pc only (has_tests) */
     ITEM_TEST_FRAME,
+    ITEM_PEN_TEST,  /* the built-in light pen test, TDV 2200 only (pen_test.c) */
     /* Information (GROUP_INFO) */
     ITEM_STATS,
     ITEM_HARDWARE, /* the board's chip, memory and PSRAM, when the program gives them */
@@ -124,7 +125,7 @@ static int item_group(int item)
     {
         return GROUP_TERMINAL;
     }
-    if ((item >= ITEM_CLEAR) && (item <= ITEM_TEST_FRAME))
+    if ((item >= ITEM_CLEAR) && (item <= ITEM_PEN_TEST))
     {
         return GROUP_SCREEN;
     }
@@ -240,7 +241,9 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
                                 ((item == ITEM_LOG) && (menu->log_lines == NULL)) ||
                                 ((item == ITEM_PCKEYBOARD) && !menu->is_board) ||
                                 ((item == ITEM_FORMAT_SD) && !menu->is_board) ||
-                                ((item == ITEM_COMMAND) && !menu->is_board);
+                                ((item == ITEM_COMMAND) && !menu->is_board) ||
+                                ((item == ITEM_PEN_TEST) &&
+                                 (menu->settings.model != RT_MODEL_TDV2200)); /* no TD720 */
 
         const bool board_colours = (item == ITEM_COLOURS) && menu->is_board; /* HDMI colours */
 
@@ -599,6 +602,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_CLEAR:
         (void)snprintf(text, cap, "Clear screen");
+        break;
+    case ITEM_PEN_TEST:
+        (void)snprintf(text, cap, "Light pen test (mouse; Esc ends)");
         break;
     case ITEM_ALT:
         (void)snprintf(text, cap, "Config keys ...");
@@ -1095,6 +1101,9 @@ static MenuAction take_main(Menu *menu)
     case ITEM_CLEAR:
         menu->open = false;
         return MENU_CLEAR;
+    case ITEM_PEN_TEST:
+        menu->open = false;
+        return MENU_PEN_TEST;
     case ITEM_ALT:
         go(menu, MENU_PAGE_ALT, 0);
         return MENU_NONE;

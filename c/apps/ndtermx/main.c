@@ -536,6 +536,16 @@ static void vk_press(Window *w, int index, uint8_t *bytes)
 
 /* The mouse: mark text on the screen, press a button of the bar or a key of the keyboard. The
    logical size makes SDL give the mouse in pixels of the picture. */
+/* The TD720 board dot under a window pixel, as paint_graphics lays the picture over the screen
+   area inside the border; false outside it. */
+static bool board_dot_at(const Window *w, int x, int y, int *dot_x, int *dot_y)
+{
+    const Layout l = layout_of(w);
+
+    return rt_td720_dot_at((RtRect){0, 0, l.screen_w, l.screen_h}, x - l.border, y - l.border,
+                           dot_x, dot_y);
+}
+
 static void mouse(Window *w, int x, int y, bool down, bool move)
 {
     const Layout l = layout_of(w);
@@ -789,12 +799,39 @@ static void handle(Window *w, const SDL_Event *event)
         {
             break; /* the 4014 took the click as its graphic input pick */
         }
+        if (event->type == SDL_MOUSEBUTTONDOWN)
+        {
+            int dot_x = 0;
+            int dot_y = 0;
+            const bool on_board = board_dot_at(w, event->button.x, event->button.y, &dot_x, &dot_y);
+
+            if (on_board && w->app.pen.on)
+            {
+                pen_test_click(&w->app.pen, dot_x, dot_y); /* the status line of the test */
+            }
+            /* any button is the light pen hit, as RetroTerm does on the TDV 2200
+               (TerminalCanvas.axaml.cs 2173-2197) */
+            if (on_board && rt_term_light_pen(w->app.session.term, dot_x, dot_y))
+            {
+                break;
+            }
+        }
         if (event->button.button == SDL_BUTTON_LEFT)
         {
             mouse(w, event->button.x, event->button.y, event->type == SDL_MOUSEBUTTONDOWN, false);
         }
         break;
     case SDL_MOUSEMOTION:
+        if (w->app.pen.on)
+        {
+            int dot_x = 0;
+            int dot_y = 0;
+
+            if (board_dot_at(w, event->motion.x, event->motion.y, &dot_x, &dot_y))
+            {
+                pen_test_pointer(&w->app.pen, dot_x, dot_y); /* the status line of the test */
+            }
+        }
         if ((event->motion.state & SDL_BUTTON_LMASK) != 0)
         {
             mouse(w, event->motion.x, event->motion.y, true, true);

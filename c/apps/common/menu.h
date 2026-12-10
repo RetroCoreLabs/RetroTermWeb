@@ -77,6 +77,7 @@ typedef enum
     MENU_PRESS,        /**< press key; the menu closed */
     MENU_BREAK,        /**< send a break; the menu closed */
     MENU_CLEAR,        /**< clear the screen of the terminal; the menu closed */
+    MENU_PEN_TEST,     /**< start or stop the built-in light pen test (app_pen_test) */
     MENU_SET_ALT,      /**< the key of slot (rt_keymap.h) sends key (or RT_KEYMAP_DEFAULT, _NONE) */
     MENU_SAVE_HOSTS,   /**< the hosts in settings changed: take them and keep them */
     MENU_CONNECT_HOST, /**< connect to host number slot, with its model and language */

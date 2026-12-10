@@ -368,6 +368,9 @@ static void menu_action(App *app, MenuAction action)
     case MENU_CLEAR:
         rt_term_clear_screen(session->term);
         break;
+    case MENU_PEN_TEST:
+        app_pen_test(app, !app->pen.on);
+        break;
     case MENU_QUIT:
         app->quit = true;
         break;
@@ -513,6 +516,11 @@ bool app_event(App *app, const KeyEvent *event)
         /* Text for a key the menu took (Return, Esc, arrows) is left out; letters come as text. */
         return is_key && (typed_char(event) == 0u);
     }
+    if (app->pen.on && is_key && (event->host == RT_HOST_ESCAPE))
+    {
+        app_pen_test(app, false); /* Esc ends the light pen test */
+        return true;
+    }
     if (f12)
     {
         menu_open(&app->menu, MENU_PAGE_MAIN);
@@ -567,6 +575,7 @@ void app_tick(App *app, uint64_t now_ms)
     keep_push_loads(app);
     data_log_flush(app, now_ms, false);
     app_host_poll(app, now_ms);        /* after the pump: a wait sees the newest screen */
+    pen_test_poll(&app->pen, app->session.term); /* a report taken: mark, line, arm again */
     session_status(&app->session, &status);
     if (status.sent != app->sent)
     {
@@ -682,6 +691,11 @@ void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds
     if (leds != NULL)
     {
         leds->count = 0;
+    }
+    if (app->pen.on)
+    {
+        pen_test_status(&app->pen, text, cap); /* in place of the status line */
+        return;
     }
     session_status(&app->session, &status);
     /* In order; when the window is narrow the parts that do not fit drop out whole. */
@@ -868,5 +882,32 @@ void app_stop(App *app)
         data_log_use(app, false); /* the last text written away */
         app_host_stop(app);
         session_destroy(&app->session);
+    }
+}
+
+/* The test takes the terminal's answers (Session.answer_tap). */
+static void pen_answer(void *ctx, const uint8_t *data, size_t length)
+{
+    pen_test_take(ctx, data, length);
+}
+
+void app_pen_test(App *app, bool on)
+{
+    if ((app == NULL) || (app->session.term == NULL) || (on == app->pen.on) ||
+        (on && (rt_term_graphics(app->session.term) == NULL)))
+    {
+        return; /* a VT100 has no TD720 board */
+    }
+    if (on)
+    {
+        app->session.answer_tap = pen_answer;
+        app->session.answer_tap_ctx = &app->pen;
+        pen_test_start(&app->pen, app->session.term);
+    }
+    else
+    {
+        pen_test_stop(&app->pen, app->session.term); /* its last report still comes to the tap */
+        app->session.answer_tap = NULL;
+        app->session.answer_tap_ctx = NULL;
     }
 }

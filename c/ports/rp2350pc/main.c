@@ -203,10 +203,20 @@ static void on_mouse(uint8_t buttons, int dx, int dy, void *context)
     const uint8_t pressed = (uint8_t)(buttons & ~s_mouse_buttons);
 
     s_mouse_buttons = buttons;
+    /* the board dot under the pointer, as gfx_row lays the picture over the whole surface */
+    const int dot_x = (s_pointer_x * 720) / ((width > 0) ? width : 1);
+    const int dot_y = 335 - ((s_pointer_y * 336) / ((height > 0) ? height : 1));
+
+    if (s_app.pen.on)
+    {
+        pen_test_pointer(&s_app.pen, dot_x, dot_y); /* shown on the status line */
+    }
     if (pressed != 0u)
     {
-        const int dot_x = (s_pointer_x * 720) / ((width > 0) ? width : 1);
-        const int dot_y = 335 - ((s_pointer_y * 336) / ((height > 0) ? height : 1));
+        if (s_app.pen.on)
+        {
+            pen_test_click(&s_app.pen, dot_x, dot_y);
+        }
 
         /* any button is the light pen hit, as RetroTerm does on the TDV 2200
            (TerminalCanvas.axaml.cs 2173-2197); rt_term_light_pen sends 40h X Y and the end
@@ -1244,6 +1254,19 @@ static void do_command(char *line, const HdmiTiming *timing)
             LOG(LOG_CAT_MAIN, LOG_INFO, "%s| %s", line, rows[i]);
         }
     }
+    else if (strcmp(line, "pen") == 0)
+    {
+        /* the built-in light pen test on or off, as F12 Screen "Light pen test" */
+        app_pen_test(&s_app, !s_app.pen.on);
+        LOG(LOG_CAT_MAIN, LOG_INFO, "pen: test %s", s_app.pen.on ? "on" : "off");
+    }
+    else if (strcmp(line, "pen status") == 0)
+    {
+        char status[128];
+
+        pen_test_status(&s_app.pen, status, sizeof status);
+        LOG(LOG_CAT_MAIN, LOG_INFO, "pen:%s", status);
+    }
     else if (strncmp(line, "mouse ", 6u) == 0)
     {
         /* "mouse DX DY BUTTONS": as a report of the USB mouse */
@@ -1351,7 +1374,9 @@ static void do_command(char *line, const HdmiTiming *timing)
         /* one LOG line holds 160 bytes (debug_log.c LINE_BYTES): several short ones */
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: key NAME.. - f1-f12 return esc tab backspace "
             "space up down left right home end pgup pgdn ins del print, or a letter;");
-        LOG(LOG_CAT_MAIN, LOG_INFO, "commands:   ctrl- alt- shift- in front (key alt-h)");
+        LOG(LOG_CAT_MAIN, LOG_INFO, "commands:   ctrl- alt- shift- win- in front (key alt-h)");
+        LOG(LOG_CAT_MAIN, LOG_INFO, "commands: mouse DX DY BUTTONS, pen (light pen test on/off), "
+            "pen status");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: type TEXT, screen, menu, hw, usb, settings, "
             "cat FILE, rm FILE, shot, reboot");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: play FILE (into the terminal), gfx FILE (the same "

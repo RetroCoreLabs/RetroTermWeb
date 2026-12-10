@@ -25,6 +25,7 @@
 #include "keys_in.h"
 #include "menu.h"
 #include "options.h"
+#include "pen_test.h"
 #include "session.h"
 #include "settings.h"
 
@@ -45,6 +46,7 @@ typedef struct
 {
     const char *program; /**< "ndterm" or "ndtermx", for the status line */
     Session session;
+    PenTest pen;           /**< the built-in light pen test (pen_test.h; F12 Screen, "pen") */
     DataLog data_log;          /**< the log of the connection while settings.datalog is on */
     uint64_t data_log_ms;      /**< when its text was last written away */
     Menu menu;
@@ -213,5 +215,13 @@ void app_ask_quit(App *app);
  * @param app The program, or NULL.
  */
 void app_stop(App *app);
+
+/**
+ * @brief Start or stop the built-in light pen test (pen_test.h): the terminal's answers go to
+ *        the test while it runs, Esc stops it.
+ * @param app The program.
+ * @param on  Start (true) or stop.
+ */
+void app_pen_test(App *app, bool on);
 
 #endif
