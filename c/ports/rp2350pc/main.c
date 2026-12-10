@@ -528,13 +528,14 @@ static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const 
 
             const uint8_t c = (uint8_t)text[i];
 
-            /* 1-4 an icon, 5-8 the same icon faint: every other dot, as a missing device */
+            /* 1-5 an icon, 17-21 the same icon faint (every other dot), as a missing device;
+               not 6-16, which hold tab and newline */
             const uint8_t faint = ((r & 1) != 0) ? 0x55u : 0xAAu;
 
-            line[left + i] = ((c >= 1u) && (c <= 4u))
+            line[left + i] = ((c >= 1u) && (c <= 5u))
                                  ? (in_text ? icon_row(ICON_FIRST + c - 1u, r) : 0u)
-                             : ((c >= 5u) && (c <= 8u))
-                                 ? (in_text ? (uint8_t)(icon_row(ICON_FIRST + c - 5u, r) & faint)
+                             : ((c >= 17u) && (c <= 21u))
+                                 ? (in_text ? (uint8_t)(icon_row(ICON_FIRST + c - 17u, r) & faint)
                                             : 0u)
                              : (text[i] == '|')                     ? 0x10u
                              : (in_text && (glyph != NULL)) ? glyph[r]
@@ -866,8 +867,8 @@ static void paint_status(const HdmiTiming *timing)
     const int hint = (int)sizeof k_menu_hint - 1;
     AppLeds leds;
 
-    /* The right end: "| <icons> |F12: Menu", the icons of the devices plugged in (bytes 1 to 4
-       stand for ICON_KEYBOARD .. ICON_SERIAL in draw_band_text), then a blank last cell. */
+    /* The right end: "| <icons> |F12: Menu", the icons of the devices plugged in (bytes 1 to 5
+       stand for ICON_KEYBOARD .. ICON_SD in draw_band_text), then a blank last cell. */
     char tail[24];
     size_t t = 0u;
 
@@ -887,14 +888,16 @@ static void paint_status(const HdmiTiming *timing)
     usb_keyboard_set_layout(s_app.session.settings.pckeyboard); /* F12 Terminal, PC keyboard */
     static const UsbKind k_kinds[4] = {USB_KIND_KEYBOARD, USB_KIND_STICK, USB_KIND_MOUSE,
                                        USB_KIND_SERIAL};
-    /* all four places always there (Ronny, 10 December 2026: "allocated space for them in the
-       toolbar"): bytes 1 to 4 a device plugged in, drawn solid; 5 to 8 one not there, drawn
-       faint (draw_band_text) */
+    /* all places always there (Ronny, 10 December 2026: "allocated space for them in the
+       toolbar"): bytes 1 to 5 a device there, drawn solid; 17 to 21 one not there, drawn
+       faint (draw_band_text). The fifth is the microSD card, in when it is started. */
     tail[t++] = '|';
     tail[t++] = ' ';
-    for (int k = 0; k < 4; k++)
+    for (int k = 0; k < 5; k++)
     {
-        tail[t++] = (char)(usb_devices_present(k_kinds[k]) ? (k + 1) : (k + 5));
+        const bool there = (k < 4) ? usb_devices_present(k_kinds[k]) : board_sd_is_open();
+
+        tail[t++] = (char)(there ? (k + 1) : (k + 17));
         tail[t++] = ' '; /* a blank after each icon: they looked run together */
     }
 #endif

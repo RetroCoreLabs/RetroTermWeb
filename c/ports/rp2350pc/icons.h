@@ -17,13 +17,15 @@
 #define ICON_STICK    0xE002u
 #define ICON_MOUSE    0xE003u
 #define ICON_SERIAL   0xE004u
-#define ICON_LAST     0xE004u
+#define ICON_SD       0xE005u /* the microSD card, its own icon (Ronny, 10 December 2026) */
+#define ICON_LAST     0xE005u
 
 /* The same as UTF-8, for text of the menu (EE 80 81 is U+E001). */
 #define ICON_KEYBOARD_UTF8 "\xee\x80\x81"
 #define ICON_STICK_UTF8    "\xee\x80\x82"
 #define ICON_MOUSE_UTF8    "\xee\x80\x83"
 #define ICON_SERIAL_UTF8   "\xee\x80\x84"
+#define ICON_SD_UTF8       "\xee\x80\x85"
 
 /**
  * @brief One line of an icon: bit 7 is the leftmost dot.
