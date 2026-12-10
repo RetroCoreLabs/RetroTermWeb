@@ -32,6 +32,26 @@ int usb_storage_sd_text(char *out, size_t cap);
  */
 int usb_storage_list(void);
 
+/** Gets a file's bytes, part by part (usb_storage_read_all). */
+typedef void (*UsbStorageChunk)(void *context, const uint8_t *data, size_t length);
+
+/**
+ * @brief Read a whole file of the drive in use and give it to chunk, 512 bytes at a time.
+ * @param name    8.3 name in the root folder.
+ * @param chunk   Gets each part.
+ * @param context Given to chunk.
+ * @return Bytes read, or -1 (no drive, no such file).
+ */
+int usb_storage_read_all(const char *name, UsbStorageChunk chunk, void *context);
+
+/**
+ * @brief Make a file (an old one of that name is replaced) and open it for usb_storage_write;
+ *        usb_storage_close ends it.
+ * @param name 8.3 name in the root folder.
+ * @return 0, or -1.
+ */
+int usb_storage_create(const char *name);
+
 /**
  * @brief Log a file of the drive in use, line by line (other bytes as '?').
  * @param name 8.3 name in the root folder.

@@ -39,20 +39,29 @@ def find_port():
 
 
 def run(port_name, log_file, end_time, commands):
-    """Read lines until the port goes or end_time; confirm each one. commands: lines sent to
-    the board as "! <command>", one each 2 s (the board takes one at a time)."""
+    """Read lines until the port goes or end_time; confirm each one. commands: (line, answer)
+    pairs sent to the board as "! <line>" (it takes one at a time): with an answer, the next is
+    sent when a log line holds that text (5 s at most); without, 2 s later."""
     last = 0
     with serial.Serial(port_name, 115200, timeout=0.2) as port:
         port.dtr = True  # the board sends only to an open port (tud_cdc_connected)
         print(f"--- connected to {port_name}", flush=True)
         pending = b""
         next_send = time.monotonic() + 1.0
+        waiting_for = None
         while end_time is None or time.monotonic() < end_time:
-            if commands and time.monotonic() >= next_send:
-                command = commands.pop(0)
+            if commands and waiting_for is None and time.monotonic() >= next_send:
+                command, answer = commands.pop(0)
                 port.write(f"! {command}\n".encode("ascii"))
-                print(f"--- sent: ! {command}", flush=True)
-                next_send = time.monotonic() + 2.0
+                if not command.startswith("hex "):
+                    print(f"--- sent: ! {command}", flush=True)
+                waiting_for = answer
+                next_send = time.monotonic() + (5.0 if answer else 2.0)
+            if waiting_for is not None and time.monotonic() >= next_send:
+                print(f"--- no answer '{waiting_for}' from the board; the rest is not sent",
+                      flush=True)
+                commands.clear()
+                waiting_for = None
             data = port.read(4096)
             if not data:
                 continue
@@ -72,6 +81,9 @@ def run(port_name, log_file, end_time, commands):
                     gap = f"--- {number - last - 1} lines lost on the board"
                     print(gap, flush=True)
                     log_file.write(gap + "\n")
+                if waiting_for is not None and waiting_for in line:
+                    waiting_for = None
+                    next_send = time.monotonic()
                 print(line, flush=True)
                 log_file.write(line + "\n")
                 log_file.flush()
@@ -84,11 +96,23 @@ def main():
     parser.add_argument("port", nargs="?", help="COM port; default: found by USB id")
     parser.add_argument("--file", default="rp2350pc.log", help="log file (added to)")
     parser.add_argument("--seconds", type=float, help="end after this long; default: Ctrl+C")
+    parser.add_argument("--put", nargs=2, action="append", default=[],
+                        metavar=("LOCAL", "NAME"),
+                        help="copy a file of the PC onto the board's card or stick as NAME (8.3)")
     parser.add_argument("--send", action="append", default=[],
                         help='a command for the board, sent as "! COMMAND" (repeat for more; '
                              '"help" lists them)')
     args = parser.parse_args()
     end_time = None if args.seconds is None else time.monotonic() + args.seconds
+    commands = []
+    for local, name in args.put:
+        with open(local, "rb") as source:
+            data = source.read()
+        commands.append((f"put {name}", "put: 0 bytes"))
+        for at in range(0, len(data), 44):  # 44 bytes: "hex " + 88 digits fits the 95 limit
+            commands.append((f"hex {data[at:at + 44].hex()}", f"put: {min(at + 44, len(data))} bytes"))
+        commands.append(("end", "put: end"))
+    commands += [(command, None) for command in args.send]
     with open(args.file, "a", encoding="ascii", errors="replace") as log_file:
         while end_time is None or time.monotonic() < end_time:
             name = args.port or find_port()
@@ -96,7 +120,7 @@ def main():
                 time.sleep(0.5)
                 continue
             try:
-                run(name, log_file, end_time, args.send)
+                run(name, log_file, end_time, commands)
             except (serial.SerialException, OSError) as error:
                 print(f"--- {name} gone ({error}); waiting for the board", flush=True)
                 time.sleep(0.5)

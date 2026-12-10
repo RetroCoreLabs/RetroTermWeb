@@ -80,6 +80,7 @@ static uint32_t s_progress_done;
 static uint32_t s_progress_total;
 
 static const char *volume(void);
+static int checked(FRESULT result, const char *what, const char *name);
 static uint8_t s_address;
 static FATFS s_fs;
 static FIL s_file;
@@ -647,6 +648,63 @@ int usb_storage_remove(const char *name)
     LOG(LOG_CAT_STORE, LOG_INFO, "rm %s: FatFs result %d (0 = removed, 4 = no such file)", name,
         (int)result);
     return (result == FR_OK) ? 0 : -1;
+}
+
+int usb_storage_read_all(const char *name, UsbStorageChunk chunk, void *context)
+{
+    static uint8_t data[512];
+    const char *const drive = volume();
+    char path[24];
+    FIL file;
+    UINT got = 0u;
+    long total = 0;
+
+    if ((drive == NULL) || (name == NULL) || (chunk == NULL) || s_busy || s_file_open)
+    {
+        return -1;
+    }
+    (void)snprintf(path, sizeof path, "%s%s", drive, name);
+    s_busy = true;
+    if (f_open(&file, path, FA_READ) != FR_OK)
+    {
+        s_busy = false;
+        LOG(LOG_CAT_STORE, LOG_INFO, "read %s: no such file", name);
+        return -1;
+    }
+    while ((f_read(&file, data, sizeof data, &got) == FR_OK) && (got > 0u))
+    {
+        s_busy = false; /* the chunk may paint; it does not call in here */
+        chunk(context, data, (size_t)got);
+        s_busy = true;
+        total += (long)got;
+        watchdog_update();
+    }
+    (void)f_close(&file);
+    s_busy = false;
+    return (int)total;
+}
+
+int usb_storage_create(const char *name)
+{
+    const char *const drive = volume();
+    char path[24];
+
+    if ((drive == NULL) || (name == NULL) || s_busy || s_file_open)
+    {
+        return -1;
+    }
+    (void)snprintf(path, sizeof path, "%s%s", drive, name);
+    s_busy = true;
+    const FRESULT result = f_open(&s_file, path, FA_WRITE | FA_CREATE_ALWAYS);
+
+    s_busy = false;
+    if (checked(result, "create", name) != 0)
+    {
+        return -1;
+    }
+    s_file_open = true;
+    s_file_drive = (drive[0] == '1') ? DRIVE_SD : DRIVE_STICK;
+    return 0;
 }
 
 int usb_storage_test(void)

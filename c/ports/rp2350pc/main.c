@@ -30,6 +30,7 @@
 #include "retroterm/rt_keys.h"
 #include "retroterm/rt_render.h"
 #include "retroterm/rt_screen.h"
+#include "retroterm/rt_tek.h"
 #include "retroterm/rt_term.h"
 #include "rtnet/rt_conn.h"
 
@@ -609,12 +610,62 @@ static void make_menu_layer(void)
 static uint8_t s_term_pixels[TERM_PICTURE_BYTES];
 static RtSurface s_term_surface;
 
+/* The TD720 graphics picture over the text (Ronny, 10 December 2026: "of course I want that").
+   How the TDV 2200 mixes the two pictures is not known; RetroCore ORs them, an assumption
+   (c/docs/tektronix.md), so the lit dots are ORed into the text here. The 720 x 336 picture is
+   scaled to the terminal area (nearest dot); its row 0 is the bottom (rt_tek.h). */
+static uint32_t s_gfx_sum;     /* sum of the picture at the last paint; 0: empty */
+static uint16_t s_gfx_x[1024]; /* picture column of each surface column */
+static int s_gfx_width;        /* the width s_gfx_x is made for */
+
+/* A sum that changes when the picture changes (rotate and add, over all 30 KB). */
+static uint32_t gfx_sum(const RtTd720 *board)
+{
+    uint32_t sum = 0u;
+
+    for (int y = 0; y < RT_TD720_HEIGHT; y++)
+    {
+        for (int x = 0; x < RT_TD720_ROW_BYTES; x++)
+        {
+            sum = ((sum << 5u) | (sum >> 27u)) + board->dots[y][x];
+        }
+    }
+    return sum;
+}
+
+/* OR the picture's lit dots into one composed row y of the surface. */
+static void gfx_row(const RtTd720 *board, uint8_t *row, int y)
+{
+    const int width = (s_surface.width <= 1024) ? s_surface.width : 1024;
+    const int from_bottom = (RT_TD720_HEIGHT - 1) - ((y * RT_TD720_HEIGHT) / s_surface.height);
+    const uint8_t *const dots = board->dots[from_bottom];
+
+    if (s_gfx_width != width)
+    {
+        for (int x = 0; x < width; x++)
+        {
+            s_gfx_x[x] = (uint16_t)((x * RT_TD720_WIDTH) / width);
+        }
+        s_gfx_width = width;
+    }
+    for (int x = 0; x < width; x++)
+    {
+        const int sx = s_gfx_x[x];
+
+        if (((dots[sx >> 3] >> (7 - (sx & 7))) & 1u) != 0u) /* bit 7 is the left dot */
+        {
+            row[x >> 3] |= (uint8_t)(0x80u >> (x & 7)); /* MONO1: bit 7 left, as the glyphs */
+        }
+    }
+}
+
 /* The terminal's picture into its place in the HDMI picture, row by row; on the rows of the menu
    box the box's bytes in place of the terminal's, so no byte of the HDMI picture ever holds the
    terminal where the box is. A cell of the TDV font is 8 pixels across (text_layer.c,
    LED_CELL_W) times scale_x: whole bytes in RT_PIXEL_MONO1. The menu layer's cells are as high
-   as the terminal's (both the TDV font), so its pixel rows are the terminal's. */
-static void compose(bool menu_open)
+   as the terminal's (both the TDV font), so its pixel rows are the terminal's. The graphics
+   picture, when not empty, is ORed in before the box. */
+static void compose(bool menu_open, const RtTd720 *board)
 {
     const size_t row_bytes = (size_t)s_surface.width / 8u;
     int r0 = 0;
@@ -636,16 +687,18 @@ static void compose(bool menu_open)
         const bool on_box = box && (count > 0u) && (y >= (r0 * cell_h)) &&
                             (y < ((r1 + 1) * cell_h)) && (y < layer->height);
 
-        if (!on_box)
+        memcpy(to, from, row_bytes);
+        if (board != NULL)
         {
-            memcpy(to, from, row_bytes);
-            continue;
+            gfx_row(board, to, y);
         }
-        const uint8_t *const menu = (const uint8_t *)layer->pixels + ((size_t)y * layer->stride);
+        if (on_box)
+        {
+            /* the menu box covers text and graphics */
+            const uint8_t *const menu = (const uint8_t *)layer->pixels + ((size_t)y * layer->stride);
 
-        memcpy(to, from, first);
-        memcpy(&to[first], &menu[first], count);
-        memcpy(&to[first + count], &from[first + count], row_bytes - first - count);
+            memcpy(&to[first], &menu[first], count);
+        }
     }
 }
 
@@ -670,8 +723,12 @@ static void paint(uint32_t now_ms)
        again when rt_render_next said they would (rt_render.h: cursor half a second, text one
        second). Without this the cursor stood still after the last change. */
     const bool blink_due = now_ms >= s_blink_due_ms;
+    const RtTd720 *const board = rt_term_graphics(term);
+    const uint32_t sum = (board != NULL) ? gfx_sum(board) : 0u;
+    const bool gfx_new = sum != s_gfx_sum;
 
-    if (!term_new && !box_new && !blink_due)
+    s_gfx_sum = sum;
+    if (!term_new && !box_new && !blink_due && !gfx_new)
     {
         return;
     }
@@ -687,7 +744,7 @@ static void paint(uint32_t now_ms)
     const uint32_t wait_ms = rt_render_next(&s_screen, now_ms);
 
     s_blink_due_ms = (wait_ms == UINT32_MAX) ? UINT32_MAX : (now_ms + wait_ms);
-    compose(menu_open);
+    compose(menu_open, (sum != 0u) ? board : NULL); /* an empty picture: nothing to OR */
     s_menu_shown = menu_open;
 }
 
@@ -901,6 +958,37 @@ static bool key_of_name(const char *name, KeyEvent *event)
     return false;
 }
 
+/* A part of a file into the terminal, as bytes from the host (play, gfx). */
+static void feed_chunk(void *context, const uint8_t *data, size_t length)
+{
+    (void)context;
+    rt_term_feed(s_app.session.term, data, length);
+}
+
+/* "put NAME", "hex ..." lines, "end": a file sent from the PC onto the card or stick (c/tools/
+   rp2350pc_log.py --put); each hex line is answered "put: N bytes" so the PC sends the next. */
+static long s_put_bytes = -1; /* -1: no put going on */
+
+static void put_hex(const char *hex)
+{
+    uint8_t data[48];
+    size_t n = 0u;
+
+    for (; (hex[0] != '\0') && (hex[1] != '\0') && (n < sizeof data); hex += 2)
+    {
+        char two[3] = {hex[0], hex[1], '\0'};
+
+        data[n++] = (uint8_t)strtoul(two, NULL, 16);
+    }
+    if ((s_put_bytes < 0) || (usb_storage_write(data, n) != 0))
+    {
+        LOG(LOG_CAT_MAIN, LOG_INFO, "put: FAILED (no put going on, or the write failed)");
+        return;
+    }
+    s_put_bytes += (long)n;
+    LOG(LOG_CAT_MAIN, LOG_INFO, "put: %ld bytes", s_put_bytes);
+}
+
 /* A key into the queue of the USB keyboard (on_key), so it goes the same way as a typed one. */
 static void push_key(const KeyEvent *event)
 {
@@ -1015,6 +1103,50 @@ static void run_command(const HdmiTiming *timing)
             LOG(LOG_CAT_MAIN, LOG_INFO, "%s| %s", line, rows[i]);
         }
     }
+    else if (strncmp(line, "play ", 5u) == 0)
+    {
+        LOG(LOG_CAT_MAIN, LOG_INFO, "play: %d bytes",
+            usb_storage_read_all(&line[5], feed_chunk, NULL));
+    }
+    else if (strncmp(line, "gfx ", 4u) == 0)
+    {
+        /* a plain Tektronix file: US before it starts the TDV 2200's graphics mode, CAN after
+           it ends it (c/docs/tektronix.md, U93 26FA and U32 97BF) */
+        static const uint8_t k_us = 0x1Fu;
+        static const uint8_t k_can = 0x18u;
+
+        rt_term_feed(s_app.session.term, &k_us, 1u);
+        const int n = usb_storage_read_all(&line[4], feed_chunk, NULL);
+
+        rt_term_feed(s_app.session.term, &k_can, 1u);
+        const RtTd720 *const board = rt_term_graphics(s_app.session.term);
+        unsigned long lit = 0u;
+
+        for (int y = 0; (board != NULL) && (y < RT_TD720_HEIGHT); y++)
+        {
+            for (int x = 0; x < RT_TD720_ROW_BYTES; x++)
+            {
+                lit += (unsigned long)__builtin_popcount(board->dots[y][x]);
+            }
+        }
+        LOG(LOG_CAT_MAIN, LOG_INFO, "gfx: %d bytes, board %s, %lu dots lit", n,
+            (board != NULL) ? "fitted" : "NOT fitted (no picture)", lit);
+    }
+    else if (strncmp(line, "put ", 4u) == 0)
+    {
+        s_put_bytes = (usb_storage_create(&line[4]) == 0) ? 0 : -1;
+        LOG(LOG_CAT_MAIN, LOG_INFO, "put: %ld bytes", s_put_bytes);
+    }
+    else if (strncmp(line, "hex ", 4u) == 0)
+    {
+        put_hex(&line[4]);
+    }
+    else if (strcmp(line, "end") == 0)
+    {
+        LOG(LOG_CAT_MAIN, LOG_INFO, "put: end, %ld bytes, close %d", s_put_bytes,
+            usb_storage_close());
+        s_put_bytes = -1;
+    }
     else if (strncmp(line, "cat ", 4u) == 0)
     {
         (void)usb_storage_cat(&line[4], 4096u);
@@ -1054,6 +1186,8 @@ static void run_command(const HdmiTiming *timing)
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands:   ctrl- alt- shift- in front (key alt-h)");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: type TEXT, screen, menu, hw, usb, settings, "
             "cat FILE, rm FILE, shot, reboot");
+        LOG(LOG_CAT_MAIN, LOG_INFO, "commands: play FILE (into the terminal), gfx FILE (the same "
+            "inside US..CAN), put NAME / hex HEX / end (a file from the PC)");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: sd info, sd ls, sd write, sd format, sd format "
             "quiet, sd speed KHZ, sd raw single|multi N");
     }
