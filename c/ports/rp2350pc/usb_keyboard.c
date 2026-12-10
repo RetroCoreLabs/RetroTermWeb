@@ -40,6 +40,16 @@ static int s_waiting_count;
 
 static void ask_next(void);
 static UsbKeyboardHandler s_handler;
+static UsbMouseHandler s_mouse;
+static void *s_mouse_context;
+/* Mice by USB address and HID instance (boot protocol: TinyUSB's default, hid_host.c) */
+#define MAX_MICE 2u
+static struct
+{
+    bool used;
+    uint8_t address;
+    uint8_t instance;
+} s_mice[MAX_MICE];
 static void *s_context;
 static UsbKeyboardLog s_log;
 static void *s_log_context;
@@ -54,6 +64,12 @@ static void say(const char *format, unsigned a, unsigned b, unsigned c)
         (void)snprintf(line, sizeof line, format, a, b, c); /* a cut line is still useful */
         s_log(line, s_log_context);
     }
+}
+
+void usb_keyboard_set_mouse(UsbMouseHandler handler, void *context)
+{
+    s_mouse = handler;
+    s_mouse_context = context;
 }
 
 void usb_keyboard_set_log(UsbKeyboardLog log, void *context)
@@ -392,9 +408,24 @@ void tuh_hid_mount_cb(uint8_t address, uint8_t instance, const uint8_t *desc, ui
     usb_devices_mark(address, (protocol == HID_ITF_PROTOCOL_KEYBOARD) ? USB_KIND_KEYBOARD
                               : (protocol == HID_ITF_PROTOCOL_MOUSE)  ? USB_KIND_MOUSE
                                                                       : USB_KIND_OTHER_HID);
+    if (protocol == HID_ITF_PROTOCOL_MOUSE)
+    {
+        for (size_t i = 0u; i < MAX_MICE; i++)
+        {
+            if (!s_mice[i].used)
+            {
+                s_mice[i].used = true;
+                s_mice[i].address = address;
+                s_mice[i].instance = instance;
+                (void)tuh_hid_receive_report(address, instance);
+                return;
+            }
+        }
+        return;
+    }
     if (protocol != HID_ITF_PROTOCOL_KEYBOARD)
     {
-        return; /* a mouse or another HID: not used yet */
+        return; /* another HID: not used */
     }
     for (size_t i = 0u; i < MAX_KEYBOARDS; i++)
     {
@@ -409,6 +440,13 @@ void tuh_hid_mount_cb(uint8_t address, uint8_t instance, const uint8_t *desc, ui
 
 void tuh_hid_umount_cb(uint8_t address, uint8_t instance)
 {
+    for (size_t m = 0u; m < MAX_MICE; m++)
+    {
+        if (s_mice[m].used && (s_mice[m].address == address) && (s_mice[m].instance == instance))
+        {
+            s_mice[m].used = false;
+        }
+    }
     Keyboard *const k = find(address, instance);
 
     if (k != NULL)
@@ -422,6 +460,20 @@ void tuh_hid_report_received_cb(uint8_t address, uint8_t instance, const uint8_t
 {
     Keyboard *const k = find(address, instance);
 
+    for (size_t i = 0u; i < MAX_MICE; i++)
+    {
+        if (s_mice[i].used && (s_mice[i].address == address) && (s_mice[i].instance == instance))
+        {
+            /* boot report: buttons, X, Y as signed bytes (HID 1.11 appendix B.2) */
+            if ((length >= 3u) && (s_mouse != NULL))
+            {
+                s_mouse(report[0], (int)(int8_t)report[1], (int)(int8_t)report[2],
+                        s_mouse_context);
+            }
+            (void)tuh_hid_receive_report(address, instance);
+            return;
+        }
+    }
     if ((k != NULL) && (length >= BOOT_REPORT_BYTES))
     {
         const uint8_t *const keys = &report[2];

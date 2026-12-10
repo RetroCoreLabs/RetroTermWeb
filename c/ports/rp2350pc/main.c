@@ -107,6 +107,15 @@ static bool s_test_ended;
 static bool s_repaint_all; /* paint the whole terminal, not only what changed */
 
 static KeyEvent s_keys[KEY_QUEUE];
+
+/* The USB mouse: a pointer over the terminal area (Ronny, 10 December 2026: "we need to support
+   usb mouse and light pen"). Position in pixels of s_surface; shown once the mouse has moved. */
+static int s_pointer_x;
+static int s_pointer_y;
+static bool s_pointer_shown;
+static bool s_pointer_moved;   /* paint again */
+static uint8_t s_mouse_buttons;
+
 static uint32_t s_keys_in;
 static uint32_t s_keys_out;
 
@@ -164,6 +173,34 @@ static void on_usb_line(const char *line, void *context)
     /* Into the log only, seen in F12 > Debug log; not into the terminal, which is the host's
        (Ronny, 9 December 2026: "not in the main window after boot"). */
     LOG(LOG_CAT_USB, LOG_INFO, "%s", line);
+}
+
+/* A mouse report (usb_keyboard.c, or the "mouse" command): move the pointer, and log a button
+   that went down with where it is, in pixels and in TD720 board dots (720 x 336, row 0 at the
+   bottom, rt_tek.h). What a click does for the light pen follows RetroTerm (to be built). */
+static void on_mouse(uint8_t buttons, int dx, int dy, void *context)
+{
+    (void)context;
+    const int width = s_surface.width;
+    const int height = s_surface.height;
+
+    s_pointer_x += dx;
+    s_pointer_y += dy;
+    s_pointer_x = (s_pointer_x < 0) ? 0 : ((s_pointer_x >= width) ? (width - 1) : s_pointer_x);
+    s_pointer_y = (s_pointer_y < 0) ? 0 : ((s_pointer_y >= height) ? (height - 1) : s_pointer_y);
+    s_pointer_shown = true;
+    s_pointer_moved = true;
+    const uint8_t pressed = (uint8_t)(buttons & ~s_mouse_buttons);
+
+    s_mouse_buttons = buttons;
+    if (pressed != 0u)
+    {
+        const int dot_x = (s_pointer_x * 720) / ((width > 0) ? width : 1);
+        const int dot_y = 335 - ((s_pointer_y * 336) / ((height > 0) ? height : 1));
+
+        LOG(LOG_CAT_USB, LOG_INFO, "mouse: button %u down at %d,%d (board dot %d,%d)",
+            (unsigned)pressed, s_pointer_x, s_pointer_y, dot_x, dot_y);
+    }
 }
 
 /* A key from USB: into the queue; a full queue drops it (32 keys unread is not typing). */
@@ -615,6 +652,34 @@ static RtSurface s_term_surface;
    (c/docs/tektronix.md), so the lit dots are ORed into the text here. The 720 x 336 picture is
    scaled to the terminal area (nearest dot); its row 0 is the bottom (rt_tek.h). */
 static uint32_t s_gfx_sum;     /* sum of the picture at the last paint; 0: empty */
+
+
+// clang-format off
+/* The pointer: an arrow, 8 dots wide, 11 high, its tip at the top left (XORed in, so it shows
+   on lit dots too). */
+static const uint8_t k_pointer[11] = {
+    0x80u, 0xC0u, 0xE0u, 0xF0u, 0xF8u, 0xFCu, 0xFEu, 0xF8u, 0xD8u, 0x8Cu, 0x0Cu,
+};
+// clang-format on
+
+/* XOR the pointer into composed row y. */
+static void pointer_row(uint8_t *row, int y)
+{
+    const int line = y - s_pointer_y;
+    const int byte = s_pointer_x >> 3;
+    const int shift = s_pointer_x & 7;
+    const int row_bytes = s_surface.width / 8;
+
+    if (!s_pointer_shown || (line < 0) || (line >= (int)sizeof k_pointer))
+    {
+        return;
+    }
+    row[byte] ^= (uint8_t)(k_pointer[line] >> shift);
+    if ((shift != 0) && ((byte + 1) < row_bytes))
+    {
+        row[byte + 1] ^= (uint8_t)(k_pointer[line] << (8 - shift));
+    }
+}
 static uint16_t s_gfx_x[1024]; /* picture column of each surface column */
 static int s_gfx_width;        /* the width s_gfx_x is made for */
 
@@ -699,6 +764,7 @@ static void compose(bool menu_open, const RtTd720 *board)
 
             memcpy(&to[first], &menu[first], count);
         }
+        pointer_row(to, y); /* over all, the menu too */
     }
 }
 
@@ -728,7 +794,10 @@ static void paint(uint32_t now_ms)
     const bool gfx_new = sum != s_gfx_sum;
 
     s_gfx_sum = sum;
-    if (!term_new && !box_new && !blink_due && !gfx_new)
+    const bool pointer_new = s_pointer_moved;
+
+    s_pointer_moved = false;
+    if (!term_new && !box_new && !blink_due && !gfx_new && !pointer_new)
     {
         return;
     }
@@ -1142,6 +1211,18 @@ static void run_command(const HdmiTiming *timing)
             LOG(LOG_CAT_MAIN, LOG_INFO, "%s| %s", line, rows[i]);
         }
     }
+    else if (strncmp(line, "mouse ", 6u) == 0)
+    {
+        /* "mouse DX DY BUTTONS": as a report of the USB mouse */
+        char *end = NULL;
+        const long dx = strtol(&line[6], &end, 10);
+        const long dy = strtol(end, &end, 10);
+        const long buttons = strtol(end, NULL, 10);
+
+        on_mouse((uint8_t)buttons, (int)dx, (int)dy, NULL);
+        LOG(LOG_CAT_MAIN, LOG_INFO, "mouse: pointer at %d,%d, buttons %ld", s_pointer_x,
+            s_pointer_y, buttons);
+    }
     else if (strncmp(line, "get ", 4u) == 0)
     {
         /* "get NAME" or "get NAME OFFSET": from OFFSET, so the PC can ask again for the part
@@ -1543,6 +1624,7 @@ static void start_host(void)
     usb_keyboard_set_log(on_usb_line, &s_app);
     usb_serial_set_log(on_usb_line, &s_app);
     usb_keyboard_start(on_key, &s_app);
+    usb_keyboard_set_mouse(on_mouse, NULL);
 }
 #endif
 

@@ -27,6 +27,22 @@ typedef void (*UsbKeyboardHandler)(const KeyEvent *event, uint8_t usage, void *c
 void usb_keyboard_start(UsbKeyboardHandler handler, void *context);
 
 /**
+ * @brief Gets each report of a USB mouse (boot protocol, HID 1.11 appendix B.2).
+ * @param buttons Bit 0 left, bit 1 right, bit 2 middle.
+ * @param dx      Movement right, -127..127.
+ * @param dy      Movement down, -127..127.
+ * @param context As given to usb_keyboard_set_mouse.
+ */
+typedef void (*UsbMouseHandler)(uint8_t buttons, int dx, int dy, void *context);
+
+/**
+ * @brief Where mouse reports go; NULL for nowhere. Called from usb_keyboard_poll.
+ * @param handler The function.
+ * @param context Given to it.
+ */
+void usb_keyboard_set_mouse(UsbMouseHandler handler, void *context);
+
+/**
  * @brief Where the lines about USB go; NULL for nowhere. Called from usb_keyboard_poll.
  * @param log     The function.
  * @param context Given to it.
