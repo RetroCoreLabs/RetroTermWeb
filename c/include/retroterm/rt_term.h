@@ -154,6 +154,10 @@ typedef struct
     RtNational national; /**< display character set */
     bool graphics_board; /**< TDV 2200: the TD720 graphics board is fitted (set-up byte 0Bh = G,
                               U93 21CB): US sends the host's bytes to it until CAN (rt_tek.h) */
+    bool xterm_tek;      /**< TDV 2200: also take xterm's CSI ? 38 h (Tektronix 4014 until ESC
+                              ETX), so vttest's Tektronix tests run. An EXTRA: the real 9 S
+                              ignores it (emu-tdv2200-9, measured). Off by default; the VT100
+                              always has it. */
 } RtSwitches;
 
 /**

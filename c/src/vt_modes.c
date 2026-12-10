@@ -99,7 +99,7 @@ void rt_vt_dec_mode(RtTerm *t, int mode, bool set)
     case 38:
         /* DECTEK: the VT becomes a Tektronix 4014 (xterm; gnuplot "set terminal xterm" and vttest
            send it); ESC ETX comes back (tek4014.c). The picture is kept, as xterm's window. */
-        t->tek4014_on = set && (t->model == RT_MODEL_VT100);
+        t->tek4014_on = set && ((t->model == RT_MODEL_VT100) || t->sw.xterm_tek);
         break;
     case 47: /* not erased */
         show_screen(t, set);

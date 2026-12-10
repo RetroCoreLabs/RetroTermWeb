@@ -401,6 +401,12 @@ static Layout layout_of(const Window *w)
     const bool keys = w->keyboard_shown;
 
     rt_render_size(&w->view.screen, &w->view.look, &l.screen_w, &l.screen_h);
+    if (w->tek_was_on || w->tek_kept)
+    {
+        /* the Tektronix 4014 picture is shown: the screen takes its shape, 1024 x 780, as
+           xterm gives its Tektronix window its own size (the text screen is covered) */
+        l.screen_h = (l.screen_w * RT_TEK4014_HEIGHT) / RT_TEK4014_WIDTH;
+    }
     l.bar_h =
         bar_shown(w) ? ((w->bar.text.surface.height / w->bar.text.screen.rows) * BAR_ROWS) : 0;
     /* The keyboard is as wide as the screen in the picture, with its own shape. */
@@ -1085,9 +1091,22 @@ static bool paint_tek4014(Window *w)
     {
         return true;
     }
+    /* painted at the pixels the window shows it at, so SDL does not shrink it (thin lines
+       would fade or drop) */
+    const int wide = pixels_wide(w);
+    const int width = (wide > 0) ? wide : RT_TEK4014_WIDTH;
+    const int height = (width * RT_TEK4014_HEIGHT) / RT_TEK4014_WIDTH;
+
+    if ((w->tek_texture != NULL) && (w->tek_surface.width != width))
+    {
+        SDL_DestroyTexture(w->tek_texture);
+        w->tek_texture = NULL;
+        free(w->tek_surface.pixels);
+        w->tek_surface.pixels = NULL;
+    }
     if (w->tek_texture == NULL)
     {
-        w->tek_surface = text_layer_make_surface(RT_TEK4014_WIDTH, RT_TEK4014_HEIGHT);
+        w->tek_surface = text_layer_make_surface(width, height);
         if (w->tek_surface.pixels == NULL)
         {
             return true;
@@ -1098,7 +1117,7 @@ static bool paint_tek4014(Window *w)
             return false;
         }
     }
-    rt_tek4014_paint(p, &w->tek_surface, (RtRect){0, 0, RT_TEK4014_WIDTH, RT_TEK4014_HEIGHT},
+    rt_tek4014_paint(p, &w->tek_surface, (RtRect){0, 0, width, height},
                      0xFF000000u | w->view.look.foreground, 0xFF000000u | w->view.look.background);
     return SDL_UpdateTexture(w->tek_texture, NULL, w->tek_surface.pixels,
                              (int)w->tek_surface.stride) == 0;

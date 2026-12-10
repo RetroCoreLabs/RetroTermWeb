@@ -22,6 +22,9 @@
  *                              a host of the menu's list: name, address, model, language
  *   statusbar = off            on (the default) or off: the status line and the key row
  *                              below the screen are not drawn; written only when off
+ *   xtermtek = on              the TDV 2200 also takes xterm's CSI ? 38 h (Tektronix 4014),
+ *                              an extra the real terminal does not have; off (the default) is
+ *                              written only when on (RtSwitches.xterm_tek)
  *   enter = lf | crlf          what Return sends: cr (the default, as the TDV RETURN key,
  *                              keys_table.c C13), lf or crlf; written only when not cr
  *   push.5 = 44617461          a PUSH key (1 to 16) as hex pairs, the same bytes as the host's
@@ -81,6 +84,7 @@ typedef struct
     char font[SETTINGS_LAST_MAX + 1u]; /**< screen font (ndtermx): rom, truetype or a .ttf path */
     char last[SETTINGS_LAST_MAX + 1u]; /**< address of the last connect; empty: none yet */
     bool statusbar; /**< the status line and the key row are drawn; "statusbar" */
+    bool xterm_tek; /**< the TDV 2200 also takes CSI ? 38 h; "xtermtek" */
     bool echo;      /**< what is typed is also fed to the terminal (local echo); "echo" */
     int pckeyboard; /**< layout of a USB keyboard on the RP2350pc, SETTINGS_PCKEYBOARD order */
     bool datalog;   /**< the bytes both ways are logged (data_log.h); "datalog" */

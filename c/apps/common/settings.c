@@ -302,6 +302,10 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     {
         return on_off_of(value, &settings->statusbar);
     }
+    if (strcmp(name, "xtermtek") == 0)
+    {
+        return on_off_of(value, &settings->xterm_tek);
+    }
     return rt_keymap_take(&settings->keys, name, value) == 0; /* alt.H = G53 */
 }
 
@@ -410,6 +414,10 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
     if (ok && !settings->statusbar)
     {
         ok = add_text(buffer, cap, &used, "statusbar = off\n"); /* on is the default */
+    }
+    if (ok && settings->xterm_tek)
+    {
+        ok = add_text(buffer, cap, &used, "xtermtek = on\n"); /* off is the default */
     }
     if (ok && (settings->enter == 1))
     {

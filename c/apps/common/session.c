@@ -56,10 +56,13 @@ static void on_bell(void *ctx)
 static RtTerm *make_term(Session *session, RtModel model)
 {
     const RtCallbacks callbacks = {.ctx = session, .send = on_send, .bell = on_bell};
+    RtSwitches switches = rt_term_default_switches(model);
+
+    switches.xterm_tek = session->settings.xterm_tek; /* settings "xtermtek" */
     RtTerm *const term = (session->term_memory != NULL)
                              ? rt_term_init(session->term_memory, session->term_memory_size,
-                                            model, NULL, &callbacks)
-                             : rt_term_create(model, NULL, &callbacks);
+                                            model, &switches, &callbacks)
+                             : rt_term_create(model, &switches, &callbacks);
 
     /* the PUSH keys of the settings, as the TDV has its own from EAROM at power on */
     for (int k = 0; (term != NULL) && (k < (int)RT_PUSH_KEYS); k++)

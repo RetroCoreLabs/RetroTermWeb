@@ -499,7 +499,9 @@ const RtTek4014 *rt_term_tek4014(const RtTerm *term)
 
 const RtTek4014 *rt_term_tek4014_picture(const RtTerm *term)
 {
-    return ((term != NULL) && (term->model == RT_MODEL_VT100)) ? &term->tek4014 : NULL;
+    return ((term != NULL) && ((term->model == RT_MODEL_VT100) || term->sw.xterm_tek))
+               ? &term->tek4014
+               : NULL;
 }
 
 bool rt_term_gin_waiting(const RtTerm *term)

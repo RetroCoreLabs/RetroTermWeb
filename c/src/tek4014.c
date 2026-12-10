@@ -293,25 +293,43 @@ void rt_tek4014_paint(const RtTek4014 *p, const RtSurface *surface, RtRect area,
     }
     const RtRect clip = {0, 0, surface->width, surface->height};
 
+    /* A pixel shows the dots under it: when the picture is made smaller, a pixel is lit when
+       any dot it covers is lit, so no line or text dot is lost (Ronny, 10 December 2026: the
+       grid lost most of its lines); when it is made larger, the dot under the pixel's middle. */
     for (int py = 0; py < area.h; py++)
     {
-        const int y =
-            (RT_TEK4014_HEIGHT - 1) - ((((2 * py) + 1) * RT_TEK4014_HEIGHT) / (2 * area.h));
+        const int top = (RT_TEK4014_HEIGHT - 1) - ((py * RT_TEK4014_HEIGHT) / area.h);
+        const int bottom_end =
+            (RT_TEK4014_HEIGHT - 1) - ((((py + 1) * RT_TEK4014_HEIGHT) / area.h) - 1);
+        const int y_last = (bottom_end < top) ? bottom_end : top;
         int start = 0;
-        bool on = lit(p, RT_TEK4014_WIDTH / (2 * area.w), y);
+        bool on = false;
 
-        for (int px = 1; px <= area.w; px++)
+        for (int px = 0; px <= area.w; px++)
         {
-            const bool now =
-                (px < area.w) && lit(p, (((2 * px) + 1) * RT_TEK4014_WIDTH) / (2 * area.w), y);
+            bool now = false;
 
-            if ((px == area.w) || (now != on))
+            if (px < area.w)
+            {
+                const int x0 = (px * RT_TEK4014_WIDTH) / area.w;
+                int x1 = ((px + 1) * RT_TEK4014_WIDTH) / area.w;
+
+                x1 = (x1 > x0) ? x1 : (x0 + 1);
+                for (int y = y_last; (y <= top) && !now; y++)
+                {
+                    for (int x = x0; (x < x1) && !now; x++)
+                    {
+                        now = lit(p, x, y);
+                    }
+                }
+            }
+            if ((px > 0) && ((px == area.w) || (now != on)))
             {
                 rt_draw_fill(surface, (RtRect){area.x + start, area.y + py, px - start, 1}, clip,
                              on ? ink : ground);
                 start = px;
-                on = now;
             }
+            on = now;
         }
     }
 }
