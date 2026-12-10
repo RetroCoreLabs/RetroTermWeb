@@ -206,6 +206,8 @@ void rt_vt_sgr(RtTerm *t);
 /* tdv2200.c */
 void rt_tdv_execute(RtTerm *t, uint8_t control);
 void rt_tdv_print(RtTerm *t, uint32_t codepoint);
+/* An attribute cell from a byte 20h-7Eh, as between SO and SI with GRM ATTR (tdv2200.c). */
+void rt_tdv_attribute(RtTerm *t, uint32_t y);
 void rt_tdv_escape(RtTerm *t, uint8_t final);
 /* Does the TDV take byte as the last byte of ESC <lead> byte (lead 20h to 2Fh)? When not, the
    sequence ends at lead and byte is a byte of its own (tdv2200.c). */

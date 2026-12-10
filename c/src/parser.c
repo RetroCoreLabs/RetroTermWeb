@@ -631,12 +631,21 @@ void rt_parse(RtTerm *t, uint8_t byte)
         rt_tdv_dle_byte(t, byte);
         return;
     }
-    if (is_tdv(t) && t->sw.extended && (byte >= 0x80u))
+    if (is_tdv(t) && (byte >= 0x80u))
     {
-        /* State B drops bit 7 and takes the 7-bit byte (spec/tdv2200/host-sequences.json
-           B-high-*: C1 shows A, A0 a space, DB is [, 9B is ESC: 9B 43 42 is ESC C B; 80, 81,
-           8E, FF show nothing, as 00, 01, 0E, 7F). */
+        /* The 9 S drops bit 7 of every byte (receive routine U93 2320, Ghidra 10-DEC-2026,
+           ghidra-command-lists.md open case 2); what follows depends on Graphic Rendition (set-up
+           byte 5F24), not on Extended Control. SGR (state B): the 7-bit byte as received
+           (B-high-*: C1 shows A, 9B 43 42 is ESC C B; 80, 81, 8E, FF show nothing). ATTR
+           (state A): a control below 20h as received, 7Fh nothing, and 20h-7Eh go through the
+           SO mapping 25F2 to an attribute cell (A-high-*: A0h stores 12/0F, C1h 11/0F). */
         byte &= 0x7Fu;
+        if ((t->sw.grm == RT_GRM_ATTR) && (t->p.state == PS_GROUND) && (byte >= 0x20u) &&
+            (byte <= 0x7Eu))
+        {
+            rt_tdv_attribute(t, byte);
+            return;
+        }
     }
     if (t->next_is_char)
     {

@@ -213,7 +213,27 @@ void rt_tdv_dle_byte(RtTerm *t, uint8_t byte)
 }
 
 /* Attribute character: the three top bits of Y say which rendition, 2215 figure 4.1. */
-static void write_attribute(RtTerm *t, uint32_t y)
+/*
+ * The stored bytes of an attribute cell, by the 9 S firmware (U93 25F2, read in Ghidra
+ * 10-DEC-2026, E:\Dev\HW\Tandberg\ghidra-command-lists.md open case 3): the byte gives a code by
+ * its range, 20h-2Fh 2, 40h-4Fh 1, 50h-5Fh 4, 60h-6Fh 0Fh, 70h-7Eh 0, which is ORed with 10h and
+ * stored with page 0Fh (00A9 and 009D). Measured: Y gives 14/0F, B 11/0F, A0h 12/0F, E1h 1F/0F
+ * (spec/tdv2200/host-sequences.json A-so-y-si, A-so-si, A-high-*). 30h-3Fh go to 2658, which is
+ * not read: those keep page and byte 0 (unknown).
+ */
+static void attribute_bytes(RtCell *cell, uint32_t y)
+{
+    static const uint8_t k_code[6] = {0x02u, 0xFFu, 0x01u, 0x04u, 0x0Fu, 0x00u};
+    const uint8_t code = k_code[((y >> 4u) & 0x07u) - 2u];
+
+    if (code != 0xFFu)
+    {
+        cell->tdv_char = (uint8_t)(code | 0x10u);
+        cell->tdv_page = 0x0Fu;
+    }
+}
+
+void rt_tdv_attribute(RtTerm *t, uint32_t y)
 {
     static const uint8_t k_rendition[6] = {RT_ATTR_DIM,       RT_ATTR_BLINK,  RT_ATTR_REVERSE,
                                            RT_ATTR_UNDERLINE, RT_ATTR_HIDDEN, 0u};
@@ -221,6 +241,7 @@ static void write_attribute(RtTerm *t, uint32_t y)
 
     *cell = (RtCell){.codepoint = 0x20u,
                      .field = (uint8_t)(1u | k_rendition[((y >> 4u) & 0x07u) - 2u])};
+    attribute_bytes(cell, y);
     t->fields_dirty = true;
     rt_touch(t, t->row);
     cursor_right(t);
@@ -340,7 +361,7 @@ void rt_tdv_print(RtTerm *t, uint32_t codepoint)
 
     if ((t->sw.grm == RT_GRM_ATTR) && t->so_active && (codepoint >= 0x20u) && (codepoint <= 0x7Eu))
     {
-        write_attribute(t, codepoint);
+        rt_tdv_attribute(t, codepoint);
         return;
     }
     if (!shift_accepts(t, codepoint))
