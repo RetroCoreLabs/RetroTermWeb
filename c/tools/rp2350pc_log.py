@@ -53,9 +53,14 @@ def take_got(line):
                 data += bytes.fromhex(hex_text)
             return True
     if "get:" in words and "end" in words:
-        name = words[words.index("end") + 1]
+        at = words.index("end")
+        name = words[at + 1]
+        size = int(words[at + 2]) if at + 2 < len(words) and words[at + 2].isdigit() else -1
         if name in GETS:
-            local, data = GETS.pop(name)
+            local, data = GETS[name]
+            if len(data) < size:
+                return "again"  # a line was lost: ask for the rest from len(data)
+            GETS.pop(name)
             with open(local, "wb") as out:
                 out.write(data)
             print(f"--- got {name}: {len(data)} bytes into {local}", flush=True)
@@ -105,7 +110,14 @@ def run(port_name, log_file, end_time, commands):
                     gap = f"--- {number - last - 1} lines lost on the board"
                     print(gap, flush=True)
                     log_file.write(gap + "\n")
-                if take_got(line):
+                taken = take_got(line)
+                if taken == "again":
+                    name, (local, data) = next(iter(GETS.items()))
+                    print(f"--- {name}: lines lost, asking again from byte {len(data)}", flush=True)
+                    commands.insert(0, (f"get {name} {len(data)}", f"get: end {name}"))
+                    waiting_for = None
+                    next_send = time.monotonic()
+                if taken is True:
                     port.write(f"A {number}\n".encode("ascii"))
                     last = number
                     continue  # file bytes: not printed or kept in the log file

@@ -1144,8 +1144,16 @@ static void run_command(const HdmiTiming *timing)
     }
     else if (strncmp(line, "get ", 4u) == 0)
     {
+        /* "get NAME" or "get NAME OFFSET": from OFFSET, so the PC can ask again for the part
+           after a line that was lost (measured 10 December 2026: one in 770 lost) */
+        char *const blank = strchr(&line[4], ' ');
+
+        s_get_at = (blank != NULL) ? (uint32_t)strtoul(blank + 1, NULL, 10) : 0u;
+        if (blank != NULL)
+        {
+            *blank = '\0';
+        }
         (void)snprintf(s_get_name, sizeof s_get_name, "%s", &line[4]);
-        s_get_at = 0u;
         s_get_going = true;
         LOG(LOG_CAT_MAIN, LOG_INFO, "get: start %s", s_get_name);
     }
