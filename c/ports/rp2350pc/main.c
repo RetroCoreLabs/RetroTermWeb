@@ -728,6 +728,69 @@ static void format_card(const HdmiTiming *timing)
 #endif
 
 #if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+/* "sd raw single N" / "sd raw multi N": write N blocks (a pattern with the block number in it)
+   at block 1000000 on, one CMD24 each or one CMD25 per 32, read every one back and compare.
+   Wipes those blocks: only on a card that is to be formatted (Ronny, 10 December 2026). */
+static void sd_raw_test(bool multi, unsigned long count)
+{
+    static uint8_t data[32u * 512u];
+    static uint8_t back[512];
+    const uint32_t first = 1000000u;
+    unsigned long bad = 0u;
+    unsigned long failed_writes = 0u;
+    const uint32_t start_ms = to_ms_since_boot(get_absolute_time());
+
+    count = (count > 32768u) ? 32768u : count;
+    for (unsigned long done = 0u; done < count; done += 32u)
+    {
+        const uint32_t run = ((count - done) < 32u) ? (uint32_t)(count - done) : 32u;
+
+        for (uint32_t b = 0u; b < run; b++)
+        {
+            for (int i = 0; i < 512; i++)
+            {
+                data[(b * 512u) + (uint32_t)i] = (uint8_t)((first + done + b) + (uint32_t)i);
+            }
+        }
+        if (multi)
+        {
+            if (board_sd_write_blocks(first + (uint32_t)done, data, run, NULL) != 0)
+            {
+                failed_writes++;
+                LOG(LOG_CAT_MAIN, LOG_INFO, "sd raw: run at %lu: %s", first + done,
+                    board_sd_failed());
+            }
+        }
+        else
+        {
+            for (uint32_t b = 0u; b < run; b++)
+            {
+                if (board_sd_write(first + (uint32_t)done + b, &data[b * 512u]) != 0)
+                {
+                    failed_writes++;
+                    LOG(LOG_CAT_MAIN, LOG_INFO, "sd raw: block %lu: %s", first + done + b,
+                        board_sd_failed());
+                }
+            }
+        }
+        for (uint32_t b = 0u; b < run; b++)
+        {
+            if ((board_sd_read(first + (uint32_t)done + b, back) != 0) ||
+                (memcmp(back, &data[b * 512u], 512u) != 0))
+            {
+                bad++;
+            }
+        }
+        if (failed_writes > 10u)
+        {
+            break;
+        }
+    }
+    LOG(LOG_CAT_MAIN, LOG_INFO, "sd raw %s: %lu blocks, %lu failed writes, %lu read back wrong, "
+        "%lu ms", multi ? "multi" : "single", count, failed_writes, bad,
+        (unsigned long)(to_ms_since_boot(get_absolute_time()) - start_ms));
+}
+
 /* A command from the PC over USB-PGM1 (usb_log_device_take_command; c/tools/rp2350pc_log.py
    --send): Claude tests the board without its keys (Ronny, 10 December 2026). Answers go to
    the log. */
@@ -766,6 +829,10 @@ static void run_command(const HdmiTiming *timing)
     else if (strcmp(line, "sd write") == 0)
     {
         (void)usb_storage_test();
+    }
+    else if ((strncmp(line, "sd raw single ", 14u) == 0) || (strncmp(line, "sd raw multi ", 13u) == 0))
+    {
+        sd_raw_test(line[7] == 'm', strtoul(&line[(line[7] == 'm') ? 13 : 14], NULL, 10));
     }
     else if (strncmp(line, "sd speed ", 9u) == 0)
     {
