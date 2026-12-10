@@ -690,6 +690,42 @@ static void paint(uint32_t now_ms)
 }
 
 /* The status line of app.c in the band under the terminal. */
+static void paint_status(const HdmiTiming *timing);
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+static const HdmiTiming *s_format_timing; /* for format_progress */
+
+/* The card is formatted (main loop stopped meanwhile): a bar on the status line (Ronny,
+   10 December 2026: "we need maybe a progress bar"). */
+static void format_progress(uint32_t done, uint32_t total)
+{
+    const uint32_t percent = (total == 0u) ? 0u : ((done * 100u) / total);
+    const uint32_t shown = (percent > 99u) ? 99u : percent;
+    char bar[21];
+
+    for (uint32_t i = 0u; i < 20u; i++)
+    {
+        bar[i] = (i < (shown / 5u)) ? '#' : '.';
+    }
+    bar[20] = '\0';
+    (void)snprintf(s_notice, sizeof s_notice, " Formatting SD [%s] %lu%%", bar,
+                   (unsigned long)shown);
+    s_notice_until_ms = to_ms_since_boot(get_absolute_time()) + 3000u;
+    paint_status(s_format_timing);
+}
+
+/* F12 Information, Format SD card, answered Yes. */
+static void format_card(const HdmiTiming *timing)
+{
+    s_format_timing = timing;
+    format_progress(0u, 1u);
+    const bool ok = usb_storage_sd_format(format_progress) == 0;
+
+    (void)snprintf(s_notice, sizeof s_notice, ok ? " SD card formatted FAT32"
+                                                 : " SD card format FAILED (see log)");
+    s_notice_until_ms = to_ms_since_boot(get_absolute_time()) + 5000u;
+}
+#endif
+
 static void paint_status(const HdmiTiming *timing)
 {
     char text[APP_STATUS_MAX + 1u];
@@ -1163,6 +1199,13 @@ int main(void)
             s_app.test_picture = 0;
             s_test_shown = true;
         }
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+        if (s_app.format_sd)
+        {
+            s_app.format_sd = false;
+            format_card(timing);
+        }
+#endif
         if (running && (s_app.video_pick != 0))
         {
             const int pick = s_app.video_pick - 1;

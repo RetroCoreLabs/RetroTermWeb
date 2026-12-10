@@ -71,7 +71,11 @@ static bool s_sd_dirty = true;   /* written since the count below: count again *
 static uint32_t s_sd_files;      /* files on the card, all folders */
 static uint64_t s_sd_used;       /* bytes in use */
 static uint64_t s_sd_total;      /* bytes the file system holds */
+static char s_sd_why[64];        /* what is on a card that is not FAT (sd_tell_format) */
 static BYTE s_file_drive;        /* drive of s_file */
+static UsbStorageProgress s_progress; /* set while the card is formatted */
+static uint32_t s_progress_done;
+static uint32_t s_progress_total;
 static uint8_t s_address;
 static FATFS s_fs;
 static FIL s_file;
@@ -173,6 +177,10 @@ static DRESULT sd_transfer(bool write, BYTE *buffer, LBA_t sector, UINT count)
             return RES_ERROR;
         }
         buffer += SECTOR_BYTES;
+        if (write && (s_progress != NULL) && ((++s_progress_done % 64u) == 0u))
+        {
+            s_progress(s_progress_done, s_progress_total);
+        }
     }
     return RES_OK;
 }
@@ -353,6 +361,7 @@ static void sd_tell_format(void)
     static uint8_t block[SECTOR_BYTES];
     char name[9];
 
+    (void)snprintf(s_sd_why, sizeof s_sd_why, "not FAT (FAT32 needed)");
     if (board_sd_read(0u, block) != 0)
     {
         LOG(LOG_CAT_STORE, LOG_WARN, "card: block 0 could not be read");
@@ -364,6 +373,13 @@ static void sd_tell_format(void)
 
     LOG(LOG_CAT_STORE, LOG_WARN, "card: block 0 ends %02X %02X, partition 1 type %02X at block %lu",
         block[510], block[511], type, (unsigned long)first);
+    /* partition type names: the usual MBR type list (0x83 Linux, 0x07 NTFS or exFAT, ...) */
+    (void)snprintf(s_sd_why, sizeof s_sd_why, "not FAT: partition 1 type %02X%s", type,
+                   (type == 0x83u)   ? " (Linux)"
+                   : (type == 0x07u) ? " (NTFS or exFAT)"
+                   : (type == 0xEEu) ? " (GPT)"
+                   : (type == 0x00u) ? " (none)"
+                                     : "");
     if ((first == 0u) || (board_sd_read(first, block) != 0))
     {
         if (first != 0u)
@@ -434,6 +450,48 @@ static void sd_poll(void)
     s_busy = false;
 }
 
+int usb_storage_sd_format(UsbStorageProgress progress)
+{
+    /* FAT32 with two FATs and 32 KB clusters, what Windows uses for a card of this size; a
+       partition table first (no FM_SFD), so a PC reads it as any card (FatFs ff.h, MKFS_PARM) */
+    static const MKFS_PARM k_parm = {FM_FAT32, 2u, 0u, 0u, 32768u};
+    static BYTE work[FF_MAX_SS];
+    BoardSd card;
+
+    if (s_busy || s_file_open)
+    {
+        return -1;
+    }
+    board_sd_probe(&card);
+    if (!board_sd_is_open())
+    {
+        LOG(LOG_CAT_STORE, LOG_ERROR, "card: format: no card");
+        return -1;
+    }
+    /* Blocks written, roughly: two FATs of 4 bytes a cluster, the first cluster, the start. Only
+       for the progress bar; the bar stops at 99% until f_mkfs is done. */
+    const uint32_t clusters = board_sd_blocks() / 64u;
+
+    s_progress_total = (2u * (((clusters + 2u) * 4u + 511u) / 512u)) + 64u + 32u;
+    s_progress_done = 0u;
+    s_progress = progress;
+    s_busy = true;
+    (void)f_mount(NULL, "1:", 0u);
+    s_sd_state = SD_NONE;
+    LOG(LOG_CAT_STORE, LOG_INFO, "card: format FAT32 started, about %lu blocks to write",
+        (unsigned long)s_progress_total);
+    const FRESULT result = f_mkfs("1:", &k_parm, work, sizeof work);
+
+    s_busy = false;
+    s_progress = NULL;
+    s_sd_serial = 0u;
+    s_sd_next_ms = 0u; /* sd_poll mounts it at once */
+    s_sd_dirty = true;
+    LOG(LOG_CAT_STORE, LOG_INFO, "card: format %s, FatFs result %d, %lu blocks written",
+        (result == FR_OK) ? "done" : "FAILED", (int)result, (unsigned long)s_progress_done);
+    return (result == FR_OK) ? 0 : -1;
+}
+
 int usb_storage_sd_text(char *out, size_t cap)
 {
     static const char *const k_types[] = {"?", "FAT12", "FAT16", "FAT32", "exFAT"};
@@ -451,7 +509,7 @@ int usb_storage_sd_text(char *out, size_t cap)
                        (unsigned long)(s_sd_total / 1000000u));
         return 0;
     case SD_NOT_FAT:
-        (void)snprintf(out, cap, "not formatted as FAT (FAT32 needed; exFAT is not read)");
+        (void)snprintf(out, cap, "%s; F12 Information, Format SD card", s_sd_why);
         return 0;
     default:
         out[0] = '\0';

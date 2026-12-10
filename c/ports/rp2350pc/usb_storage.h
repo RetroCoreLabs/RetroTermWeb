@@ -15,6 +15,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 /**
  * @brief The card's file system for the Hardware page: "FAT32, 12 files, 3 MB used of 7948 MB",
@@ -24,6 +25,17 @@
  * @return 0, or -1 when no card is in.
  */
 int usb_storage_sd_text(char *out, size_t cap);
+
+/** Called while the card is formatted: blocks written so far and about how many in all. */
+typedef void (*UsbStorageProgress)(uint32_t done, uint32_t total);
+
+/**
+ * @brief Wipe the microSD card and make it FAT32 (a partition table, two FATs, 32 KB clusters).
+ *        Blocks until done: tens of seconds on a large card (one block per write).
+ * @param progress Called every 64 blocks written; NULL for none.
+ * @return 0, or -1 (no card, a file open, or FatFs failed: the log says which).
+ */
+int usb_storage_sd_format(UsbStorageProgress progress);
 
 /** @brief Mount a stick or a card that came; call from the main loop. */
 void usb_storage_poll(void);

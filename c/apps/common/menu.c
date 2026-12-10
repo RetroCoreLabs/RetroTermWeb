@@ -92,6 +92,7 @@ enum
     ITEM_STATS,
     ITEM_HARDWARE, /* the board's chip, memory and PSRAM, when the program gives them */
     ITEM_USB,      /* the USB devices, when the program gives them */
+    ITEM_FORMAT_SD, /* wipe the microSD card and make it FAT32, a board only (is_board) */
     ITEM_LOG,      /* the last log lines, when the program gives them */
     /* the first page, last */
     ITEM_QUIT
@@ -123,7 +124,7 @@ static int item_group(int item)
     {
         return GROUP_SCREEN;
     }
-    if ((item >= ITEM_STATS) && (item <= ITEM_LOG))
+    if ((item >= ITEM_STATS) && (item <= ITEM_LOG))  /* ITEM_FORMAT_SD is inside */
     {
         return GROUP_INFO;
     }
@@ -229,7 +230,8 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
                                 ((item == ITEM_HARDWARE) && (menu->hardware == NULL)) ||
                                 ((item == ITEM_USB) && (menu->usb_lines == NULL)) ||
                                 ((item == ITEM_LOG) && (menu->log_lines == NULL)) ||
-                                ((item == ITEM_PCKEYBOARD) && !menu->is_board);
+                                ((item == ITEM_PCKEYBOARD) && !menu->is_board) ||
+                                ((item == ITEM_FORMAT_SD) && !menu->is_board);
 
         const bool board_colours = (item == ITEM_COLOURS) && menu->is_board; /* HDMI colours */
 
@@ -453,6 +455,8 @@ static int item_count(const Menu *menu)
         return FRAMES;
     case MENU_PAGE_PCKEYBOARD:
         return SETTINGS_PCKEYBOARDS;
+    case MENU_PAGE_FORMAT_SD:
+        return 2;
     case MENU_PAGE_PUSH:
         return (int)RT_PUSH_KEYS;
     case MENU_PAGE_PUSH_EDIT:
@@ -618,6 +622,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_USB:
         (void)snprintf(text, cap, "USB devices ...");
+        break;
+    case ITEM_FORMAT_SD:
+        (void)snprintf(text, cap, "Format SD card ...");
         break;
     case ITEM_LOG:
         (void)snprintf(text, cap, "Debug log ...");
@@ -832,6 +839,11 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
     case MENU_PAGE_LINE_SPEED:
         (void)snprintf(text, cap, "%6d%s", k_speeds[item], (item == menu->line_speed) ? "  (in use)" : "");
         break;
+    case MENU_PAGE_FORMAT_SD:
+        (void)snprintf(text, cap, "%s",
+                       (item == 0) ? "No, keep the card as it is"
+                                   : "Yes: wipe ALL on the card and make it FAT32");
+        break;
     case MENU_PAGE_PCKEYBOARD:
     {
         static const char *const k_rows[] = {
@@ -890,6 +902,7 @@ static const char *page_title(const Menu *menu)
                                                              "Speed",
                                                              "Frame",
                                                              "PC keyboard",
+                                                             "Format SD card",
                                                              "USB devices",
                                                              "Debug log",
                                                              "PUSH keys",
@@ -1092,6 +1105,9 @@ static MenuAction take_main(Menu *menu)
         return MENU_NONE;
     case ITEM_USB:
         go(menu, MENU_PAGE_USB, 0);
+        return MENU_NONE;
+    case ITEM_FORMAT_SD:
+        go(menu, MENU_PAGE_FORMAT_SD, 0); /* row 0 "No": a stray Return wipes nothing */
         return MENU_NONE;
     case ITEM_LOG:
         go(menu, MENU_PAGE_LOG, (menu->log_count > 0) ? (menu->log_count - 1) : 0); /* newest */
@@ -1567,6 +1583,9 @@ static MenuAction take(Menu *menu)
         menu->line_speed = menu->selected;
         go(menu, MENU_PAGE_LINE_SET, 1); /* back on the Speed row */
         return MENU_NONE;
+    case MENU_PAGE_FORMAT_SD:
+        go_main(menu, ITEM_FORMAT_SD);
+        return (menu->selected == 1) ? MENU_FORMAT_SD : MENU_NONE;
     case MENU_PAGE_PCKEYBOARD:
         menu->settings.pckeyboard = menu->selected;
         go_main(menu, ITEM_PCKEYBOARD);
@@ -1620,6 +1639,7 @@ static MenuAction back(Menu *menu)
                                                         [MENU_PAGE_LINE] = ITEM_LINE,
                                                         [MENU_PAGE_PUSH] = ITEM_PUSH,
                                                         [MENU_PAGE_PCKEYBOARD] = ITEM_PCKEYBOARD,
+                                                        [MENU_PAGE_FORMAT_SD] = ITEM_FORMAT_SD,
                                                         [MENU_PAGE_USB] = ITEM_USB,
                                                         [MENU_PAGE_LOG] = ITEM_LOG,
                                                         [MENU_PAGE_QUIT] = ITEM_QUIT};

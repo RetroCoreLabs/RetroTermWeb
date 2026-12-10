@@ -17,7 +17,7 @@
 #define FF_FS_READONLY  0 /* the log and screenshots are written */
 #define FF_FS_MINIMIZE  0
 #define FF_USE_FIND     0
-#define FF_USE_MKFS     0 /* the stick is formatted on a PC */
+#define FF_USE_MKFS     1 /* the microSD card can be formatted from the F12 menu */
 #define FF_USE_FASTSEEK 0
 #define FF_USE_EXPAND   0
 #define FF_USE_CHMOD    0

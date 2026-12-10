@@ -56,6 +56,7 @@ typedef enum
     MENU_PAGE_LINE_SPEED, /**< the speeds to pick for that line */
     MENU_PAGE_LINE_FRAME, /**< the frames (8N1 ...) to pick for that line */
     MENU_PAGE_PCKEYBOARD, /**< the layouts of a PC keyboard on a board, to pick */
+    MENU_PAGE_FORMAT_SD,  /**< asks before the microSD card of a board is wiped */
     MENU_PAGE_USB,      /**< the USB devices of a board (usb_lines), for reading only */
     MENU_PAGE_LOG,      /**< the last log lines of a board (log_lines), for reading only */
     MENU_PAGE_PUSH,      /**< the 16 PUSH keys and what each sends */
@@ -84,7 +85,8 @@ typedef enum
     MENU_SET_ECHO,     /**< local echo as in the menu's settings.echo */
     MENU_SET_ENTER,
     MENU_SET_DATALOG,
-    MENU_SET_PCKEYBOARD, /**< the PC keyboard layout as in the menu's settings.pckeyboard */   /**< the data log as in the menu's settings.datalog */
+    MENU_SET_PCKEYBOARD,
+    MENU_FORMAT_SD,      /**< wipe the board's microSD card and make it FAT32 (app.format_sd) */ /**< the PC keyboard layout as in the menu's settings.pckeyboard */   /**< the data log as in the menu's settings.datalog */
     MENU_SET_PUSH,      /**< PUSH key slot + 1 as in the menu's settings.push */     /**< what Return sends, as in the menu's settings.enter */
     MENU_SET_STATUSBAR, /**< the status line as in the menu's settings.statusbar */
     MENU_SET_VIDEO,    /**< use video mode number slot of video_modes (RP2350pc); the board
