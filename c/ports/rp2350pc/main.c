@@ -1448,8 +1448,11 @@ static void paint_status(const HdmiTiming *timing)
     {
         const size_t used = strlen(text);
 
-        if ((cols < (int)sizeof text) && (cols > (int)t + 1))
+        if ((cols < (int)sizeof text) && (cols > (int)t + 1) &&
+            (used <= (size_t)(cols - 1 - (int)t)))
         {
+            /* the padding up to the side; never a length below zero (a too long text once made
+               it a huge size_t and the memset ran off the end of RAM) */
             memset(&text[used], ' ', (size_t)(cols - 1 - (int)t) - used);
             memcpy(&text[cols - 1 - (int)t], tail, t + 1u); /* a blank cell before the side */
         }

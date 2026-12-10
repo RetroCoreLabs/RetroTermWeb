@@ -694,7 +694,12 @@ void app_status(const App *app, const RtLampState lamps[RT_LAMPS], AppLeds *leds
     }
     if (app->pen.on)
     {
-        pen_test_status(&app->pen, text, cap); /* in place of the status line */
+        /* in place of the status line, cut to the width like every other part: the board pads
+           the rest with spaces and must never get more than width (a longer line crashed the
+           RP2350pc in memset, 10 December 2026) */
+        const size_t room = (width < 0) ? 0u : (size_t)width;
+
+        pen_test_status(&app->pen, text, (cap < (room + 1u)) ? cap : (room + 1u));
         return;
     }
     session_status(&app->session, &status);

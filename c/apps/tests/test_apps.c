@@ -782,6 +782,8 @@ static void test_pen_test(void)
     pen_test_click(&test, 203, 240);
     pen_test_status(&test, text, sizeof text);
     CHECK(strstr(text, "click dot 203,240 | report 289,558 | hits 1") != NULL);
+    pen_test_status(&test, text, 31u); /* app_status gives width + 1: 30 characters at most */
+    CHECK_INT((int)strlen(text), 30);
     pen_test_stop(&test, term);
     CHECK(!test.on);
     CHECK(!rt_term_light_pen_waiting(term));
