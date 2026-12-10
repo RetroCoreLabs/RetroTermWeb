@@ -643,6 +643,17 @@ static void select_page(RtTerm *t, uint8_t final)
     t->next_is_char = true;
 }
 
+/*
+ * "Who are you" (ESC [ c, ESC [ 0 c, ESC Z): the TDV 2200 answers as a VT100 does, ESC [ ? 1 ; 2 c,
+ * so vttest and other VT programs find a terminal (Ronny, 10 December 2026). NOT what the real
+ * 9 S does: its CSI table has no c (U93 3EDB, Ghidra) and ESC Z gives no reply (measured,
+ * spec/tdv2200/host-sequences.json B-esc-Z); those spec cases now fail on purpose.
+ */
+static void who_are_you(RtTerm *t)
+{
+    rt_send(t, "\x1b[?1;2c");
+}
+
 void rt_tdv_escape(RtTerm *t, uint8_t final)
 {
     if (t->p.inter_count > 0)
@@ -672,7 +683,8 @@ void rt_tdv_escape(RtTerm *t, uint8_t final)
         t->active_set = 3;
         break;
     case 'Z':
-        break; /* no reply: measured, host-sequences.json B-esc-Z (TS and C# send one) */
+        who_are_you(t); /* the real 9 S gives none (B-esc-Z); Ronny's choice: who_are_you */
+        break;
     case ']':
     case 'X':
     case '_':
@@ -860,6 +872,16 @@ static void plain_sequence(RtTerm *t, uint8_t final)
         break;
     case 'Z':
         back_tab(t);
+        break;
+    case 'c':
+        if (t->model == RT_MODEL_ND1200)
+        {
+            nd1200_sequence(t, final); /* its own answer */
+        }
+        else if (rt_param(t, 0, 0) == 0)
+        {
+            who_are_you(t);
+        }
         break;
     case 'm':
         rt_tdv_sgr(t);

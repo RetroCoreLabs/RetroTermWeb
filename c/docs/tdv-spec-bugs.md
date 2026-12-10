@@ -50,3 +50,11 @@ gives the number there.
 | `B-esc-23-36` | 6 (ESC # 6) | 4 changed cells, must be 80; first difference: got 0,1 42/0E, must be 0,1 20/0E |
 | `B-esc-privacy` | 5 (ESC ^, privacy message) | 2 changed cells, must be 2; first difference: got 24,0 00/00, must be 24,0 48/00 |
 | `B-csi-69` | 4 (CSI i) | 30 changed cells, must be 30; first difference: got 1,3 2A/00, must be 1,3 4E/00 |
+
+## Fail on purpose: "who are you" (Ronny, 10 December 2026)
+
+The TDV 2200 answers ESC [ c, ESC [ 0 c and ESC Z as a VT100 does, ESC [ ? 1 ; 2 c, so vttest and
+other VT programs find a terminal. The real 9 S gives no answer (its CSI table U93 3EDB has no c;
+ESC Z measured silent), so these measured cases fail on purpose, and are not bugs to fix:
+`B-csi-c`, `B-csi-0c`, `B-csi-63`, `B-esc-Z`, `B-esc-5A`, `B-c0-top-1B`, `B-c0-mid-1B`
+(code: who_are_you in `c/src/tdv2200.c`).
