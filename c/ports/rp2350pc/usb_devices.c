@@ -152,8 +152,16 @@ int usb_devices_report(char lines[USB_DEVICES_LINES][USB_DEVICES_LINE_LEN + 1u])
         for (int i = 0; i < USB_DEVICES_MAX; i++)
         {
             const Device *const d = &s_devices[i];
-            const bool in = d->used && ((k_groups[g].kind == 0u) ? (d->kinds == 0u)
-                                                                  : ((d->kinds & k_groups[g].kind) != 0u));
+            /* each device once, under its first kind in k_groups' order: a keyboard with a
+               second HID interface (media keys) was listed again under Other HID (Ronny,
+               10 December 2026: "a repeat of the keyboard") */
+            unsigned first = 0u;
+
+            for (size_t f = 0u; (first == 0u) && (f < (sizeof k_groups / sizeof k_groups[0])); f++)
+            {
+                first = ((d->kinds & k_groups[f].kind) != 0u) ? k_groups[f].kind : 0u;
+            }
+            const bool in = d->used && (first == k_groups[g].kind);
 
             if (!in)
             {
@@ -169,6 +177,17 @@ int usb_devices_report(char lines[USB_DEVICES_LINES][USB_DEVICES_LINE_LEN + 1u])
                            (unsigned)d->address, (unsigned)d->vid, (unsigned)d->pid, d->maker,
                            d->product);
             add(lines, &count, line);
+            if ((d->kinds & ~first) != 0u)
+            {
+                (void)snprintf(line, sizeof line, "        also:%s%s%s%s",
+                               ((d->kinds & ~first & USB_KIND_MOUSE) != 0u) ? " mouse" : "",
+                               ((d->kinds & ~first & USB_KIND_STICK) != 0u) ? " stick" : "",
+                               ((d->kinds & ~first & USB_KIND_SERIAL) != 0u) ? " serial" : "",
+                               ((d->kinds & ~first & USB_KIND_OTHER_HID) != 0u)
+                                   ? " second HID (media keys?)"
+                                   : "");
+                add(lines, &count, line);
+            }
         }
     }
     if (count == 0)
