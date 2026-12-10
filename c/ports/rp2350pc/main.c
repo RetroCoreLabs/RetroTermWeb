@@ -1039,6 +1039,12 @@ static void run_command(const HdmiTiming *timing)
     {
         LOG(LOG_CAT_MAIN, LOG_INFO, "reboot in 100 ms");
         watchdog_reboot(0u, 0u, 100u);
+        /* wait here: the main loop feeds the watchdog, which put the restart off for ever
+           (measured 10 December 2026: the board ran on after "reboot"); as use_video does */
+        for (;;)
+        {
+            tight_loop_contents();
+        }
     }
     else
     {
