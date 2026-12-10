@@ -1,0 +1,170 @@
+# Tektronix 4010/4014 in the C library: design (draft, 5 December 2026)
+
+What it is for: ndtermx draws Tektronix pictures in its window, and sintranx keeps the picture of
+each SINTRAN terminal, without a window, for every viewer (a local window, an ssh user's ndterm,
+MCP). Programs such as NOTIS-BG reach it with Tektronix bytes from their own GPGS library.
+
+Sources (all in this repository unless said):
+
+- What sintranx needs: `spec-tektronix-library-needs.md` and `analysis-graphics-tektronix-gks.md`
+  in the sintranx repository, folder `src/docs`.
+- The C# RetroTerm code, surveyed: `c/docs/research/tektronix/csharp.md`.
+- Other Tektronix programs to check against: `c/docs/research/tektronix/oracles.md`.
+- GPGS: `c/docs/research/tektronix/gpgs.md`.
+- The Tektronix 4014 user manual: `docs/spec/Tektronix/4014-um.pdf` in the C# RetroTerm
+  repository.
+
+**State: planning only.** The C# RetroTerm is being changed a great deal right now (Ronny, 5
+December 2026). `c/docs/research/tektronix/csharp.md` is a picture of the C# code before that work
+and must be read again before any code is ported. No code is written until then.
+
+**Changed 10 December 2026 (Ronny):** for the TDV 2200 the C library keeps the TD720 board's
+own picture, 720 x 336 dots of one bit (30 KB), as the C# RetroTerm does since 7 December:
+every line and point is written dot by dot through the board's draw, erase and invert writers,
+lines are walked as board ROM 0811 walks them, and the window is painted from the picture
+(`rt_td720_paint`). Invert, the cross-hair and hard copy need to know which dots are lit, which a
+step list can only give by replaying it. The step list of section 3 is kept only as a later
+option for a plain Tektronix 4014. Code: `c/include/retroterm/rt_tek.h`, `c/src/tek.c` (decoder),
+`c/src/td720.c` (board), `c/tests/test_tek.c` (the cases of the C# tests).
+
+## 1. Facts that shape the design
+
+- The C# code covers only part of the 4014. It decodes 10-bit addresses; the 4014 Extra byte is
+  read but its two bits are lost; special point plot (ESC FS), intensity, the beam modes (ESC h to
+  ESC w), a GIN report from a key or the mouse, and the CR/EOT end of a report are not built
+  (csharp.md sections 1, 3, 5). So the port from C# gives the 4010 core; the rest is written from
+  the 4014 manual, with the other programs as the check.
+- The C# code draws pixels while it decodes and composites every plane after every byte
+  (csharp.md section 2). That part is not ported: the C library keeps a list of steps.
+- xterm and Tek4010 disagree on the ESC ENQ status byte (0x34 against 0x20) and on the end of a
+  reply (oracles.md); the C# sends 0x68. The 4014 manual page 3-30 decides for the 4014; the TD720
+  ROM routine 07BA decides for the TDV and has not been read (analysis, section 2).
+- GPGS draws text, dashes, markers and circles from short lines by default (gpgs.md section 2):
+  the list must take many short vectors cheaply.
+- NOTIS-BG refuses to draw without the TD720 identify answer (analysis, section 2). The answer is
+  known from the ROM; it comes early so that NOTIS-BG can be captured as test input.
+
+- The TD720 does more than plain Tektronix. The GPGS manual's page on its driver 63 (the TDV 2200
+  graphic option) gives 720 x 336 dots in one colour, solid fill with 10 built-in and 9
+  program-defined 8 x 8 patterns, drawing and reading back blocks of dots, erasing parts of the
+  picture, 5 line styles and circle arcs drawn by the board, text in 9 sizes and 4 directions, and a
+  graphic cursor that reports with a typed character (sintranx session, checked against the saved
+  manual; sintranx `src/docs/analysis-gpgs-f.md`). The manual gives no byte codes. These must be
+  the board's own command groups `ESC "`, `ESC /`, `ESC '` and `ESC *`; their codes come from the
+  ROM (session retroterm-ibm). The step list leaves room for fill, arcs and partial erase; they are
+  built when the codes are read.
+- What the other programs do with a long picture (read 5 December 2026): xterm keeps the raw bytes
+  in 1024-byte blocks, adds blocks without a limit, stops the program when memory runs out, frees
+  them only at ESC FF, and redraws by decoding the bytes again (`Tekproc.c` lines 839-851, 843,
+  1011-1030, 982-998). Tek4010 keeps only a pixel picture, so it never fills and cannot redraw at
+  another size (`tube.c` lines 737, 1053). tek2plot keeps nothing (not checked in its source).
+
+## 2. Three layers
+
+```
+bytes --> [1 decoder, plain C] --> step list --> [2 drawing interface] --> [3a SDL]     ndtermx, sintranx
+                 |                     |                                --> [3b pixels]  tests, --shot, MCP
+                 +--> replies          +--> [encode] --> bytes again (a viewer that joins later)
+```
+
+1. **Decoder** (`rt_tek`), in the terminal library: plain C11, no SDL, no threads, no files, no
+   allocation per byte. The caller gives the step buffer and the reply buffer.
+2. **Drawing interface** (`RtTekDraw`): the caller's functions for a line (with style and beam), a
+   point, a text run, clear, frame start and end. `rt_tek_draw` walks the steps from a given one and
+   calls them, scaled from Tektronix coordinates to the target with the 1024 x 780 shape kept.
+3. **Two ways to draw, each written once:**
+   - a. SDL, in its own small library `rttek_sdl` beside the main one, so the main library never
+     needs SDL: lines and points through `SDL_Renderer` on the graphics card, at any window size.
+     Used by ndtermx and sintranx.
+   - b. Pixels, in the main library, into the existing `RtSurface`: the same bytes always give the
+     same pixels. Used by the picture tests, ndtermx `--shot` and MCP pictures.
+
+## 3. The store and the step list
+
+The store (serial numbers, change counter, copy from serial N, growth with a cap) is written once
+and also holds the native records of decision 4; what follows is the Tektronix kind.
+
+- One step: kind (vector, point, text, erase marker), x0 y0 x1 y1 in 4014 units (0 to 4095 across,
+  the 10-bit addresses of a 4010 multiplied by 4, so one space serves both), line style, beam mode
+  (normal, write-through, defocused), intensity of a special point, character size; a text step
+  points into a text area of the same buffer.
+- The caller gives the buffer and its size. Steps carry a serial number that only rises; a change
+  counter rises on every change.
+- `rt_tek_steps(tek, first, out, cap)` copies from serial `first`, so a viewer draws only what is
+  new since its last frame.
+- Storage-tube rule: the list grows until ESC FF, which empties it and leaves one erase marker.
+- Write-through: shown once, then dropped, as on the tube. The step is given to viewers through the
+  same copy call with a "do not keep" flag, and is not stored.
+- Full list (Ronny, 5 December 2026): the list grows, as xterm's does, through a function the
+  program gives to get more room, and only ESC FF frees it. A cap set by the program stops runaway
+  growth: at the cap the oldest steps go and a flag says so. Nothing is dropped below the cap. A
+  program that gives no growing function has a fixed buffer, with the same rule at its end. Tests
+  use a tiny cap.
+
+## 4. Where it plugs in
+
+- In `RtTerm`: the TDV 2200 gets a Tektronix part that reads bytes only in the ground state, as the
+  C# does (csharp.md section 1): GS, FS, RS, US, CAN, CR change mode as the TD720 does. sintranx and
+  ndtermx do not look at the bytes themselves.
+- A model of its own, `RT_MODEL_TEK4014`, for a pure 4014 (74 x 35 text up to 133 x 64).
+- Text in alpha mode stays on the cell grid. How text and drawing stack on the TD720 is not
+  measured and is written down as such.
+
+## 5. Replies
+
+Into the existing reply path (bytes the caller sends back as typed input):
+
+- ESC ENQ status: 4014 manual page 3-30; TD720 routine 07BA not read, until then the C# 7-byte form
+  marked "not measured".
+- GIN (ESC SUB): the library reports "crosshair up"; the caller gives the position in Tektronix
+  units and the key; the library writes the reply and its end (CR, CR EOT or none, set by the
+  caller until the TD720 straps are known).
+- TD720 identify `ESC " 17 h`: the ROM text and the two end characters set by `ESC " a;b l`
+  (ROM routine 04F3).
+
+Every reply carries its source in a comment; anything not measured says so.
+
+## 6. Encode
+
+`rt_tek_encode(steps, count, out, cap)` writes the bytes that draw a list again, shortest form
+(omitted address bytes, as a real driver does). A round trip, encode then decode into a fresh
+terminal, gives the same steps; that is a test.
+
+## 7. Decisions for Ronny (asked one at a time)
+
+1. Decided: grow with a cap (section 3).
+2. The status reply on the TDV until ROM routine 07BA is read: waits until the C# work is done
+   (Ronny, 5 December 2026).
+3. Decided (Ronny, 5 December 2026): the native drawing interface for new programs lives in this
+   library. Whole batches of lines, markers, text and fills in one call, checked before anything
+   is stored. Old ND programs keep their own GPGS and reach the library through Tektronix bytes.
+4. Decided (Ronny, 5 December 2026, after sintranx `src/docs/analysis-graphics-architecture.md`):
+   one store, two record kinds. One store type (serial numbers, change counter, copy from serial N,
+   grow with a cap) and one set of drawers (SDL, pixels) hold either Tektronix steps or native
+   records. A terminal's store holds only Tektronix steps, so encoding back to bytes stays exact; a
+   window's store holds native records; the two are never turned into each other. sintranx maps its
+   window call 175B records onto the native kind.
+
+## 8. Tests
+
+Each rule gets a test that names its source (manual page, C# file and line, ROM routine).
+
+1. Unit tests from the 4014 manual, one per rule: address bytes and omitted bytes, the Extra byte,
+   the four modes, incremental plot, special point plot, line styles, beam modes, character sizes,
+   margins, erase, CAN, bypass.
+2. C# against C: a `tek4014` model in the C# `CParityCases` tool writes the points of the C#
+   decoder for the cases in `c/tests`; C must give the same, for what the C# builds. Differences go
+   in a known-differences file with the manual page that decides them.
+3. tek2plot (GNU plotutils) runs without a window: its output for the same byte files is turned
+   into steps by a small test tool and compared. It is found through the environment variable
+   `RT_ORACLES`; without it the test says so and is skipped, never passed silently.
+4. xterm `Tekproc.c` is read as a second spec where the manual is unclear.
+5. Round trip: encode then decode gives the same steps, for every corpus file.
+6. Pictures: the pixel drawer over the corpus gives stored pictures, compared exactly.
+7. Full list and write-through each have a test.
+8. Random bytes never crash or read outside a buffer (run under the sanitizer build).
+9. Input files: the 3 gnuplot files of the C#, the 10 tek2plot samples, files written by gnuplot,
+   and NOTIS-BG captured on real SINTRAN in nd100x. The Tek4010 plot files are for personal use
+   only: used through `RT_ORACLES`, never committed.
+10. SDL: a test that the SDL drawer makes the right calls with the right numbers (graphics cards
+    draw lines differently, so no pixel compare there).

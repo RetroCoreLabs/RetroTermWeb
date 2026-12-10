@@ -7,6 +7,11 @@ add_executable(test_tdv test_tdv.c)
 target_link_libraries(test_tdv PRIVATE test_support)
 add_test(NAME tdv COMMAND test_tdv)
 
+# Tektronix: the decoder and the TD720 board picture, the cases of the C# RetroTerm tests.
+add_executable(test_tek test_tek.c)
+target_link_libraries(test_tek PRIVATE test_support)
+add_test(NAME tek COMMAND test_tek)
+
 # Every case of the TDV 2200/9 S spec measured on the real firmware (spec/tdv2200/, read
 # README.md there): keys.json, host-sequences.json and pc-keymap.json. A failing case fails by its
 # id; there is no tolerance and no skip list (Ronny, 8 December 2026). json.c and writer.c of the

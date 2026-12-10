@@ -1,0 +1,496 @@
+/*
+ * test_tek.c - the Tektronix decoder and the TD720 board picture (rt_tek.h).
+ *
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroTerm Contributors
+ *
+ * The cases and their answers are those of the C# RetroTerm tests (commit 075d315):
+ * TektronixVectorDecoderTests.cs, Td720LinePatternsTests.cs and Td720PictureTests.cs, under
+ * src/tests/RetroTerm.Tests/Terminal/Graphics. Each test names its C# test.
+ */
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "retroterm/rt_tek.h"
+#include "test_support.h"
+
+#define GS  0x1Du
+#define FS  0x1Cu
+#define RS  0x1Eu
+#define US  0x1Fu
+#define CAN 0x18u
+#define ESC 0x1Bu
+
+#define MAX_POINTS 64
+
+/* What the decoder handed over. */
+typedef struct
+{
+    int count;
+    int x[MAX_POINTS];
+    int y[MAX_POINTS];
+    bool move[MAX_POINTS];
+} Points;
+
+static void collect(void *context, const RtTekDecoder *d, int x, int y)
+{
+    Points *const p = context;
+
+    if (p->count < MAX_POINTS)
+    {
+        p->x[p->count] = x;
+        p->y[p->count] = y;
+        p->move[p->count] = d->next_starts_figure;
+    }
+    p->count++;
+}
+
+static void feed(RtTekDecoder *d, Points *p, const uint8_t *bytes, size_t length)
+{
+    for (size_t i = 0u; i < length; i++)
+    {
+        (void)rt_tek_feed(d, bytes[i], collect, p);
+    }
+}
+
+static void feed1(RtTekDecoder *d, Points *p, uint8_t byte)
+{
+    feed(d, p, &byte, 1u);
+}
+
+/* The four bytes of a point: high Y, low Y, high X, low X (Coordinate in the C# tests). */
+static void coordinate(RtTekDecoder *d, Points *p, int x, int y)
+{
+    const uint8_t b[4] = {(uint8_t)(0x20 | (y >> 5)), (uint8_t)(0x60 | (y & 31)),
+                          (uint8_t)(0x20 | (x >> 5)), (uint8_t)(0x40 | (x & 31))};
+
+    feed(d, p, b, sizeof b);
+}
+
+static void start(RtTekDecoder *d, Points *p)
+{
+    memset(d, 0, sizeof *d);
+    rt_tek_reset(d);
+    memset(p, 0, sizeof *p);
+}
+
+/* ATerminalStartsInText, GsEntersGraphModeAndUsLeavesIt, FsEntersPointPlot,
+   TextIsNotSwallowedWhileInAlphaMode, CancelDropsBackToText */
+static void test_modes(void)
+{
+    RtTekDecoder d;
+    Points p;
+
+    start(&d, &p);
+    CHECK_INT(d.mode, RT_TEK_ALPHA);
+    CHECK(!rt_tek_feed(&d, 'A', collect, &p));
+    feed1(&d, &p, GS);
+    CHECK_INT(d.mode, RT_TEK_GRAPH);
+    feed1(&d, &p, US);
+    CHECK_INT(d.mode, RT_TEK_ALPHA);
+    CHECK(!rt_tek_feed(&d, 'H', collect, &p));
+    CHECK_INT(p.count, 0);
+    feed1(&d, &p, FS);
+    CHECK_INT(d.mode, RT_TEK_POINT);
+    feed1(&d, &p, GS);
+    CHECK(rt_tek_feed(&d, CAN, collect, &p));
+    CHECK_INT(d.mode, RT_TEK_ALPHA);
+}
+
+/* AFullCoordinateDecodesToItsPoint, EveryPointInTheSpaceSurvivesTheRoundTrip,
+   OnlyTheLowXEndsACoordinate */
+static void test_coordinates(void)
+{
+    RtTekDecoder d;
+    Points p;
+    int bad = 0;
+
+    start(&d, &p);
+    feed1(&d, &p, GS);
+    coordinate(&d, &p, 512, 390);
+    CHECK_INT(p.count, 1);
+    CHECK_INT(p.x[0], 512);
+    CHECK_INT(p.y[0], 390);
+    for (int y = 0; y < 1024; y += 7)
+    {
+        for (int x = 0; x < 1024; x += 13)
+        {
+            p.count = 0;
+            coordinate(&d, &p, x, y);
+            bad += ((p.count != 1) || (p.x[0] != x) || (p.y[0] != y)) ? 1 : 0;
+        }
+    }
+    CHECK_INT(bad, 0);
+    p.count = 0;
+    const uint8_t three[3] = {0x20 | 12, 0x60 | 6, 0x20 | 16};
+
+    feed(&d, &p, three, sizeof three);
+    CHECK_INT(p.count, 0);
+    feed1(&d, &p, 0x40);
+    CHECK_INT(p.count, 1);
+}
+
+/* AHostMayLeaveOutBytesThatHaveNotChanged, AHighByteBeforeTheLowYIsTheHighY,
+   AHighByteAfterTheLowYIsTheHighX, AFiveByteFourZeroOneFourAddressDecodesToTheRightPoint */
+static void test_left_out(void)
+{
+    RtTekDecoder d;
+    Points p;
+
+    start(&d, &p);
+    feed1(&d, &p, GS);
+    coordinate(&d, &p, 100, 390);
+    feed1(&d, &p, 0x40 | 5);
+    CHECK_INT(p.count, 2);
+    CHECK_INT(p.x[1], (100 & ~0x1F) | 5);
+    CHECK_INT(p.y[1], 390);
+
+    start(&d, &p);
+    feed1(&d, &p, GS);
+    coordinate(&d, &p, 0, 0);
+    const uint8_t high_y[3] = {0x20 | 12, 0x60 | 6, 0x40};
+
+    feed(&d, &p, high_y, sizeof high_y);
+    CHECK_INT(p.y[1], 390);
+
+    start(&d, &p);
+    feed1(&d, &p, GS);
+    coordinate(&d, &p, 0, 0);
+    const uint8_t high_x[3] = {0x60 | 6, 0x20 | 16, 0x40};
+
+    feed(&d, &p, high_x, sizeof high_x);
+    CHECK_INT(p.x[1], 512);
+    CHECK_INT(p.y[1], 6);
+
+    /* 4014 Extra byte: read as a low Y and overwritten by the real one, so the 10-bit point
+       is right (the C# asserts this degradation) */
+    start(&d, &p);
+    feed1(&d, &p, GS);
+    const uint8_t five[5] = {0x20 | (390 >> 5), 0x60 | 0x03, 0x60 | (390 & 31), 0x20 | (512 >> 5),
+                             0x40 | (512 & 31)};
+
+    feed(&d, &p, five, sizeof five);
+    CHECK_INT(p.count, 1);
+    CHECK_INT(p.x[0], 512);
+    CHECK_INT(p.y[0], 390);
+}
+
+/* TheFirstPointAfterEnteringGraphModeIsAMove, LeavingAndReenteringGraphModeStartsAFreshFigure,
+   AModeChangeDropsAHalfReadCoordinate, PointPlotStillDecodesCoordinates */
+static void test_figures(void)
+{
+    RtTekDecoder d;
+    Points p;
+
+    start(&d, &p);
+    feed1(&d, &p, GS);
+    CHECK(d.next_starts_figure);
+    coordinate(&d, &p, 100, 100);
+    CHECK(p.move[0]); /* the callback sees the first point as a move */
+    CHECK(!d.next_starts_figure);
+    feed1(&d, &p, US);
+    feed1(&d, &p, GS);
+    CHECK(d.next_starts_figure);
+
+    start(&d, &p);
+    feed1(&d, &p, GS);
+    const uint8_t half[2] = {0x20 | 12, 0x60 | 6};
+    const uint8_t rest[2] = {0x20 | 16, 0x40};
+
+    feed(&d, &p, half, sizeof half);
+    feed1(&d, &p, US);
+    feed1(&d, &p, GS);
+    feed(&d, &p, rest, sizeof rest);
+    CHECK_INT(p.count, 1);
+    CHECK(p.y[0] != 390);
+
+    start(&d, &p);
+    feed1(&d, &p, FS);
+    coordinate(&d, &p, 300, 200);
+    CHECK_INT(p.x[0], 300);
+    CHECK_INT(p.y[0], 200);
+}
+
+/* EachIncrementalDirectionMovesOneStep, TheBeamSettingIsStickyAcrossSteps,
+   APenUpStepMovesWithoutDrawing, APenDownStepDraws, AnUnknownIncrementalByteIsCountedNotActedOn,
+   LeavingIncrementalModeResumesNormalDecoding, ResetPutsEverythingBack */
+static void test_incremental(void)
+{
+    static const struct
+    {
+        char direction;
+        int dx;
+        int dy;
+    } k_steps[8] = {{'D', 0, 1},  {'E', 1, 1},   {'A', 1, 0},  {'I', 1, -1},
+                    {'H', 0, -1}, {'J', -1, -1}, {'B', -1, 0}, {'F', -1, 1}};
+    RtTekDecoder d;
+    Points p;
+
+    for (int i = 0; i < 8; i++)
+    {
+        start(&d, &p);
+        feed1(&d, &p, GS);
+        coordinate(&d, &p, 500, 400);
+        const uint8_t step[3] = {RS, 'P', (uint8_t)k_steps[i].direction};
+
+        feed(&d, &p, step, sizeof step);
+        CHECK_INT(p.x[p.count - 1], 500 + k_steps[i].dx);
+        CHECK_INT(p.y[p.count - 1], 400 + k_steps[i].dy);
+    }
+    start(&d, &p);
+    feed1(&d, &p, GS);
+    coordinate(&d, &p, 500, 400);
+    const uint8_t sticky[5] = {RS, 'P', 'A', 'A', 'A'};
+
+    feed(&d, &p, sticky, sizeof sticky);
+    CHECK(d.beam_on);
+    CHECK_INT(d.last_x, 503);
+    CHECK(!d.next_starts_figure); /* pen down draws */
+
+    const uint8_t up[3] = {RS, ' ', 'A'};
+
+    feed(&d, &p, up, sizeof up);
+    CHECK(!d.beam_on);
+    CHECK(d.next_starts_figure); /* pen up moves */
+    CHECK_INT(d.last_x, 504);
+
+    start(&d, &p);
+    const uint8_t unknown[3] = {RS, 'Z', '?'};
+
+    feed(&d, &p, unknown, sizeof unknown);
+    CHECK_INT(p.count, 0);
+    CHECK_INT(d.incremental_ignored, 2);
+    coordinate(&d, &p, 512, 390); /* in incremental mode these are steps or ignored */
+    p.count = 0;
+    feed1(&d, &p, GS);
+    coordinate(&d, &p, 100, 200);
+    CHECK_INT(p.count, 1);
+    CHECK_INT(p.x[0], 100);
+    CHECK_INT(p.y[0], 200);
+
+    rt_tek_reset(&d);
+    CHECK_INT(d.mode, RT_TEK_ALPHA);
+    CHECK(d.next_starts_figure);
+    CHECK_INT(d.last_x, 0);
+    CHECK_INT(d.last_y, 0);
+}
+
+/* TektronixBellDrawsTests: GS BEL xy draws when bell_draws; the TD720 does not */
+static void test_bell(void)
+{
+    RtTekDecoder d;
+    Points p;
+
+    start(&d, &p);
+    feed1(&d, &p, GS);
+    coordinate(&d, &p, 10, 10);
+    feed1(&d, &p, GS);
+    CHECK(!rt_tek_feed(&d, 0x07, collect, &p)); /* the caller still rings */
+    CHECK(d.next_starts_figure);                 /* off: still a move */
+    d.bell_draws = true;
+    CHECK(!rt_tek_feed(&d, 0x07, collect, &p));
+    CHECK(!d.next_starts_figure);
+    rt_tek_reset(&d);
+    CHECK(d.bell_draws); /* a choice of the terminal, kept over a reset */
+}
+
+/* Td720LinePatternsTests: the board's walk, as lit (1) and dark (0) dots of a line */
+static void walk_text(RtTd720 *b, int dots, char *out)
+{
+    rt_td720_clear(b);
+    b->writing_mode = 0;
+    rt_td720_line(b, 0, 0, dots - 1, 0);
+    for (int i = 0; i < dots; i++)
+    {
+        out[i] = rt_td720_is_lit(b, i, 0) ? '1' : '0';
+    }
+    out[dots] = '\0';
+}
+
+static void test_patterns(void)
+{
+    static RtTd720 b;
+    char text[256];
+    const int notis[2] = {1, 4};
+    const int two[2] = {2, 2};
+
+    rt_td720_reset(&b);
+    CHECK(rt_td720_select_pattern(&b, 'a'));
+    walk_text(&b, 20, text);
+    CHECK_STR(text, "11110000011111000001"); /* RomPatternOneIsFourOnThenRunsOfFive */
+
+    CHECK(rt_td720_define_pattern(&b, 'a', notis, 2));
+    CHECK(rt_td720_select_pattern(&b, 'x'));
+    walk_text(&b, 20, text);
+    CHECK_STR(text, "10000011000001100000"); /* NotisBgGridPatternIsOneOnThenFiveOffThenTwoOn */
+
+    rt_td720_reset(&b);
+    (void)rt_td720_define_pattern(&b, 'c', two, 2);
+    (void)rt_td720_select_pattern(&b, 'y');
+    walk_text(&b, 11, text);
+    CHECK_STR(text, "11000111000"); /* BAndCBothDefineThePatternEscYDraws */
+    (void)rt_td720_select_pattern(&b, 'z');
+    walk_text(&b, 11, text);
+    CHECK_STR(text, "11111111111");
+
+    CHECK(rt_td720_select_pattern(&b, 'i')); /* EscHThroughLAndPThroughTPickTheRomPatternsToo */
+    CHECK_INT(b.pattern, 1);
+    CHECK(rt_td720_select_pattern(&b, 't'));
+    CHECK_INT(b.pattern, 4);
+    CHECK(!rt_td720_select_pattern(&b, 'n'));
+    CHECK_INT(b.pattern, 4);
+
+    rt_td720_reset(&b); /* UserPatternsStartSolid */
+    (void)rt_td720_select_pattern(&b, 'x');
+    walk_text(&b, 200, text);
+    CHECK_INT((int)strspn(text, "1"), 200);
+
+    (void)rt_td720_select_pattern(&b, 'c'); /* TheFinalsEThroughGAreIgnored */
+    CHECK(!rt_td720_select_pattern(&b, 'e'));
+    CHECK(!rt_td720_select_pattern(&b, 'g'));
+    CHECK_INT(b.pattern, 3);
+}
+
+static int count_lit(const RtTd720 *b)
+{
+    int lit = 0;
+
+    for (int y = 0; y < RT_TD720_HEIGHT; y++)
+    {
+        for (int x = 0; x < RT_TD720_WIDTH; x++)
+        {
+            lit += rt_td720_is_lit(b, x, y) ? 1 : 0;
+        }
+    }
+    return lit;
+}
+
+/* Exactly these dots lit (AssertExactly). */
+static void check_exactly(const RtTd720 *b, const int *xy, int pairs, int line)
+{
+    for (int i = 0; i < pairs; i++)
+    {
+        check_true(rt_td720_is_lit(b, xy[2 * i], xy[(2 * i) + 1]), line, "dot lit");
+    }
+    check_int(count_lit(b), pairs, line, "dots lit");
+}
+
+/* A polyline through the decoder into the board (Polyline in Td720PictureTests). */
+static void polyline(RtTd720 *b, const int *xy, int pairs)
+{
+    RtTekDecoder d;
+
+    memset(&d, 0, sizeof d);
+    rt_tek_reset(&d);
+    (void)rt_tek_feed(&d, GS, rt_td720_point, b);
+    for (int i = 0; i < pairs; i++)
+    {
+        const int x = xy[2 * i];
+        const int y = xy[(2 * i) + 1];
+        const uint8_t bytes[4] = {(uint8_t)(0x20 | (y >> 5)), (uint8_t)(0x60 | (y & 31)),
+                                  (uint8_t)(0x20 | (x >> 5)), (uint8_t)(0x40 | (x & 31))};
+
+        for (size_t k = 0u; k < sizeof bytes; k++)
+        {
+            (void)rt_tek_feed(&d, bytes[k], rt_td720_point, b);
+        }
+    }
+    (void)rt_tek_feed(&d, US, rt_td720_point, b);
+}
+
+static void test_picture(void)
+{
+    static RtTd720 b;
+    static const int k_shallow[10] = {0, 0, 1, 1, 2, 1, 3, 2, 4, 2};
+    static const int k_steep[12] = {0, 0, 0, 1, 1, 2, 1, 3, 2, 4, 2, 5};
+
+    rt_td720_reset(&b); /* TheThreeDotWritersDrawEraseAndInvert */
+    rt_td720_write_dot(&b, 5, 5);
+    CHECK(rt_td720_is_lit(&b, 5, 5));
+    (void)rt_td720_set_writing_mode(&b, 1);
+    rt_td720_write_dot(&b, 5, 5);
+    CHECK(!rt_td720_is_lit(&b, 5, 5));
+    rt_td720_write_dot(&b, 5, 5);
+    CHECK(!rt_td720_is_lit(&b, 5, 5));
+    (void)rt_td720_set_writing_mode(&b, 2);
+    rt_td720_write_dot(&b, 5, 5);
+    CHECK(rt_td720_is_lit(&b, 5, 5));
+    rt_td720_write_dot(&b, 5, 5);
+    CHECK(!rt_td720_is_lit(&b, 5, 5));
+    CHECK(!rt_td720_set_writing_mode(&b, 3)); /* AWritingModeOfThreeOrMoreIsIgnored */
+    CHECK_INT(b.writing_mode, 2);
+
+    /* ALineLightsTheDotsTheBoardsWalkLights, ALineDrawnRightToLeftLightsTheSameDots,
+       ASteepLineWalksAlongY: with ESC "5;1h coordinates are board dots */
+    const int right[4] = {0, 0, 4, 2};
+    const int left[4] = {4, 2, 0, 0};
+    const int steep[4] = {0, 0, 2, 5};
+
+    rt_td720_reset(&b);
+    b.coordinates_are_dots = true;
+    polyline(&b, right, 2);
+    check_exactly(&b, k_shallow, 5, __LINE__);
+    rt_td720_reset(&b);
+    b.coordinates_are_dots = true;
+    polyline(&b, left, 2);
+    check_exactly(&b, k_shallow, 5, __LINE__);
+    rt_td720_reset(&b);
+    b.coordinates_are_dots = true;
+    polyline(&b, steep, 2);
+    check_exactly(&b, k_steep, 6, __LINE__);
+
+    /* InvertTakesALineAwayWhenItIsDrawnAgain */
+    const int line[4] = {100, 100, 600, 400};
+
+    rt_td720_reset(&b);
+    (void)rt_td720_set_writing_mode(&b, 2);
+    polyline(&b, line, 2);
+    CHECK(count_lit(&b) > 0);
+    polyline(&b, line, 2);
+    CHECK_INT(count_lit(&b), 0);
+}
+
+/* The picture painted into a surface: lit dots in ink, scaled to the area. */
+static void test_paint(void)
+{
+    static RtTd720 b;
+    static uint32_t pixels[RT_TD720_HEIGHT][RT_TD720_WIDTH];
+    const RtSurface s = {pixels, RT_TD720_WIDTH, RT_TD720_HEIGHT, sizeof pixels[0],
+                         RT_PIXEL_ARGB32};
+
+    rt_td720_reset(&b);
+    rt_td720_write_dot(&b, 0, 0);     /* bottom left */
+    rt_td720_write_dot(&b, 719, 335); /* top right */
+    rt_td720_paint(&b, &s, (RtRect){0, 0, RT_TD720_WIDTH, RT_TD720_HEIGHT}, 0xFF00FF00u,
+                   0xFF000000u);
+    CHECK(pixels[RT_TD720_HEIGHT - 1][0] == 0xFF00FF00u);
+    CHECK(pixels[0][RT_TD720_WIDTH - 1] == 0xFF00FF00u);
+    CHECK(pixels[0][0] == 0xFF000000u);
+    /* at half size a pixel covers 2 x 2 dots and shows one of them: a 2 x 2 block at the
+       bottom left is the bottom left pixel */
+    memset(pixels, 0, sizeof pixels);
+    rt_td720_reset(&b);
+    rt_td720_write_dot(&b, 0, 0);
+    rt_td720_write_dot(&b, 1, 0);
+    rt_td720_write_dot(&b, 0, 1);
+    rt_td720_write_dot(&b, 1, 1);
+    rt_td720_paint(&b, &s, (RtRect){0, 0, RT_TD720_WIDTH / 2, RT_TD720_HEIGHT / 2}, 0xFF00FF00u,
+                   0xFF000000u);
+    CHECK(pixels[(RT_TD720_HEIGHT / 2) - 1][0] == 0xFF00FF00u);
+    CHECK(pixels[0][0] == 0xFF000000u);
+    CHECK(pixels[RT_TD720_HEIGHT / 2][0] == 0u); /* below the area: not painted */
+}
+
+int main(int argc, char **argv)
+{
+    static const TestCase k_tests[] = {
+        {"modes", test_modes},         {"coordinates", test_coordinates},
+        {"left_out", test_left_out},   {"figures", test_figures},
+        {"incremental", test_incremental}, {"bell", test_bell},
+        {"patterns", test_patterns},   {"picture", test_picture},
+        {"paint", test_paint},
+    };
+
+    return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);
+}

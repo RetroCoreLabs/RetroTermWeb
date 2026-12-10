@@ -287,7 +287,11 @@ never copied. Research in `c/docs/research/tektronix/`.
           kept and only new steps are drawn (measured first).
         - A test runs the store with the board's cap and a tiny cap on the PC, so the board's
           limits are checked without the board.
-2. [ ] Decoder and step list for the 4010 core, ported from the C# (modes, address bytes, omitted
+2a. [x] Decoder (`c/src/tek.c`) and the TD720 board picture with its dot writers, line patterns,
+        ROM line walk, scaling and painter (`c/src/td720.c`), ported from the C# (commit
+        075d315); `c/tests/test_tek.c` has the cases of its tests; builds for the RP2350pc too
+        (Ronny, 10 December 2026: the board picture, not a step list, for the TDV 2200).
+2. [ ] The rest of the 4010 core, ported from the C# (modes, address bytes, omitted
        bytes, incremental plot, line styles, character sizes, margins, erase, bypass); unit tests.
 3. [ ] The 4014 parts the C# lacks, from the manual: Extra byte (4096 x 4096), special point plot
        and intensity, beam modes, write-through; unit tests with the page of each rule.

@@ -17,7 +17,9 @@ set(RT_LIBRARY_SOURCES
     ${RT_SOURCE_ROOT}/src/parser.c
     ${RT_SOURCE_ROOT}/src/render.c
     ${RT_SOURCE_ROOT}/src/screen.c
+    ${RT_SOURCE_ROOT}/src/td720.c
     ${RT_SOURCE_ROOT}/src/tdv2200.c
+    ${RT_SOURCE_ROOT}/src/tek.c
     ${RT_SOURCE_ROOT}/src/tdv_edit.c
     ${RT_SOURCE_ROOT}/src/tdv_message.c
     ${RT_SOURCE_ROOT}/src/tdv_rect.c
