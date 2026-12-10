@@ -521,6 +521,17 @@ bool app_event(App *app, const KeyEvent *event)
         /* Text for a key the menu took (Return, Esc, arrows) is left out; letters come as text. */
         return is_key && (typed_char(event) == 0u);
     }
+    if (app->saver.on)
+    {
+        app_saver(app, false); /* any key ends the saver, and is not sent */
+        return true;
+    }
+    if (is_key && ((event->mods & (unsigned)RT_MOD_META) != 0u) &&
+        (event->host == RT_HOST_SPACE))
+    {
+        app_saver(app, true); /* Win+Space (Ronny, 11 December 2026: an easter egg) */
+        return true;
+    }
     if (app->pen.on && is_key && (event->host == RT_HOST_ESCAPE))
     {
         app_pen_test(app, false); /* Esc ends the light pen test */
@@ -581,6 +592,7 @@ void app_tick(App *app, uint64_t now_ms)
     data_log_flush(app, now_ms, false);
     app_host_poll(app, now_ms);        /* after the pump: a wait sees the newest screen */
     pen_test_poll(&app->pen, app->session.term); /* a report taken: mark, line, arm again */
+    (void)saver_tick(&app->saver, now_ms);       /* the program sees saver.steps move on */
     session_status(&app->session, &status);
     if (status.sent != app->sent)
     {
@@ -920,4 +932,22 @@ void app_pen_test(App *app, bool on)
         app->session.answer_tap = NULL;
         app->session.answer_tap_ctx = NULL;
     }
+}
+
+void app_saver(App *app, bool on)
+{
+    if ((app == NULL) || (on == app->saver.on))
+    {
+        return;
+    }
+    if (on)
+    {
+        saver_start(&app->saver, RT_MAX_COLS < 80 ? RT_MAX_COLS : 80, RT_MAX_ROWS, app->now_ms);
+    }
+    else
+    {
+        saver_stop(&app->saver);
+        app->saver_ended = true;
+    }
+    app->menu_changed = true;
 }

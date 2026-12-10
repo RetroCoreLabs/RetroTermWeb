@@ -203,6 +203,10 @@ static void on_mouse(uint8_t buttons, int dx, int dy, void *context)
     s_pointer_y = (s_pointer_y < 0) ? 0 : ((s_pointer_y >= height) ? (height - 1) : s_pointer_y);
     s_pointer_shown = true;
     s_pointer_moved = true;
+    if (s_app.saver.on && ((dx != 0) || (dy != 0) || (buttons != 0u)))
+    {
+        app_saver(&s_app, false); /* a mouse move ends the screen saver */
+    }
     const uint8_t pressed = (uint8_t)(buttons & ~s_mouse_buttons);
 
     s_mouse_buttons = buttons;
@@ -840,6 +844,32 @@ static void paint(uint32_t now_ms)
     const bool menu_open = s_app.menu.open && s_menu_ready;
     const bool box_new = s_app.menu_changed || (menu_open != s_menu_shown);
 
+    if (s_app.saver_ended)
+    {
+        s_app.saver_ended = false;
+        s_repaint_all = true; /* the saver's screen was in s_screen: copy the terminal in full */
+    }
+    if (s_app.saver.on)
+    {
+        /* the saver in place of the terminal (saver.h), a new picture at each of its steps */
+        static uint32_t s_saver_drawn;
+
+        if ((s_app.saver.steps == s_saver_drawn) && !s_pointer_moved && !s_app.menu_changed)
+        {
+            return;
+        }
+        s_saver_drawn = s_app.saver.steps;
+        s_pointer_moved = false;
+        s_app.menu_changed = false;
+        saver_screen(&s_app.saver, &s_screen, s_screen.model);
+        const RtLook saver_look = rt_render_look(s_screen.model);
+        const RtPaint saver_job = {.now_ms = now_ms};
+
+        (void)rt_render_paint(&s_painter, &s_screen, &saver_look, &s_term_surface, &saver_job);
+        compose(false, NULL, 0, s_surface.height); /* no menu, no graphics */
+        s_gfx_sum = 0u;                             /* the graphics come back after it */
+        return;
+    }
     if (s_app.model_changed || s_repaint_all)
     {
         s_app.model_changed = false;
@@ -1314,6 +1344,12 @@ static void do_command(char *line, const HdmiTiming *timing)
         app_pen_test(&s_app, !s_app.pen.on);
         LOG(LOG_CAT_MAIN, LOG_INFO, "pen: test %s", s_app.pen.on ? "on" : "off");
     }
+    else if (strcmp(line, "saver") == 0)
+    {
+        /* the screen saver on or off, as Win+Space */
+        app_saver(&s_app, !s_app.saver.on);
+        LOG(LOG_CAT_MAIN, LOG_INFO, "saver: %s", s_app.saver.on ? "on" : "off");
+    }
     else if (strcmp(line, "pen status") == 0)
     {
         char status[128];
@@ -1430,7 +1466,7 @@ static void do_command(char *line, const HdmiTiming *timing)
             "space up down left right home end pgup pgdn ins del print, or a letter;");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands:   ctrl- alt- shift- win- in front (key alt-h)");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: mouse DX DY BUTTONS, pen (light pen test on/off), "
-            "pen status");
+            "pen status, saver (screen saver on/off, as Win+Space)");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: type TEXT, screen, menu, hw, usb, settings, "
             "cat FILE, rm FILE, shot, reboot");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: play FILE (into the terminal), gfx FILE (the same "

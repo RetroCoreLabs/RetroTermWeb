@@ -24,6 +24,7 @@
 #include "ansi_out.h"
 #include "app.h"
 #include "data_log.h"
+#include "saver.h"
 #include "pen_test.h"
 #include "menu.h"
 #include "settings.h"
@@ -812,6 +813,53 @@ static void test_mouse_speed(void)
     CHECK(settings_parse(&read, "mousespeed = 5\n", NULL, error, sizeof error) != 0);
 }
 
+/* The screen saver: a step every 116 ms, not sooner; after enough steps heads (reverse) are on
+   the screen, every character is a-z or 0-9, and only even columns are used. */
+static void test_saver(void)
+{
+    Saver saver;
+    int heads = 0;
+    bool only_page_chars = true;
+    bool odd_empty = true;
+
+    saver_start(&saver, 80, 25, 1000u);
+    CHECK(saver.on);
+    CHECK(saver_tick(&saver, 1000u));
+    CHECK(!saver_tick(&saver, 1100u)); /* 100 ms: not yet */
+    CHECK(saver_tick(&saver, 1116u));
+    for (uint64_t t = 1232u; t < (1232u + (40u * 116u)); t += 116u)
+    {
+        (void)saver_tick(&saver, t);
+    }
+    memset(&s_screen, 0, sizeof s_screen);
+    saver_screen(&saver, &s_screen, RT_MODEL_TDV2200);
+    CHECK_INT(s_screen.rows, 25);
+    CHECK_INT(s_screen.cols, 80);
+    for (int r = 0; r < 25; r++)
+    {
+        for (int c = 0; c < 80; c++)
+        {
+            const RtCell *const cell = &s_screen.cells[r][c];
+            const uint32_t ch = cell->codepoint;
+
+            heads += ((cell->attrs & RT_ATTR_REVERSE) != 0u) ? 1 : 0;
+            if ((ch != ' ') && !(((ch >= 'a') && (ch <= 'z')) || ((ch >= '0') && (ch <= '9'))))
+            {
+                only_page_chars = false;
+            }
+            if (((c & 1) != 0) && (ch != ' '))
+            {
+                odd_empty = false;
+            }
+        }
+    }
+    CHECK(heads > 0);
+    CHECK(only_page_chars);
+    CHECK(odd_empty);
+    saver_stop(&saver);
+    CHECK(!saver.on);
+}
+
 /* Clear screen empties the screen, puts the cursor home and keeps the modes. */
 static void test_clear_screen(void)
 {
@@ -1207,6 +1255,7 @@ int main(int argc, char **argv)
         {"clear_screen", test_clear_screen},
         {"pen_test", test_pen_test},
         {"mouse_speed", test_mouse_speed},
+        {"saver", test_saver},
         {"status", test_status},
         {"session_memory", test_session_memory},
         {"settings_text", test_settings_text},

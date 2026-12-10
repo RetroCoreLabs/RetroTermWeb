@@ -25,6 +25,7 @@
 #include "keys_in.h"
 #include "menu.h"
 #include "options.h"
+#include "saver.h"
 #include "pen_test.h"
 #include "session.h"
 #include "settings.h"
@@ -46,6 +47,8 @@ typedef struct
 {
     const char *program; /**< "ndterm" or "ndtermx", for the status line */
     Session session;
+    Saver saver;           /**< the screen saver (saver.h; Win+Space, board command "saver") */
+    bool saver_ended;      /**< it stopped: the program copies the terminal in full again */
     PenTest pen;           /**< the built-in light pen test (pen_test.h; F12 Screen, "pen") */
     DataLog data_log;          /**< the log of the connection while settings.datalog is on */
     uint64_t data_log_ms;      /**< when its text was last written away */
@@ -223,5 +226,13 @@ void app_stop(App *app);
  * @param on  Start (true) or stop.
  */
 void app_pen_test(App *app, bool on);
+
+/**
+ * @brief Start or stop the screen saver (saver.h). Any key stops it too (app_event); a program
+ *        stops it on a mouse move.
+ * @param app The program.
+ * @param on  Start (true) or stop.
+ */
+void app_saver(App *app, bool on);
 
 #endif
