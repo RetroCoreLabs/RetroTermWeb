@@ -1043,7 +1043,9 @@ static bool paint_graphics(Window *w)
 
     if (w->tek_was_on && !tek_on)
     {
-        w->tek_kept = true; /* ESC ETX: keep showing it until a key or click */
+        /* ESC ETX: keep showing it until a key or click, unless the settings say "tekshow =
+           live" (a program such as NOTIS-BG waits for its own key and switches off itself) */
+        w->tek_kept = !w->app.session.settings.tek_live;
     }
     w->tek_was_on = tek_on;
     if (tek_on || w->tek_kept)

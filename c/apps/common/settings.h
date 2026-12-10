@@ -22,6 +22,9 @@
  *                              a host of the menu's list: name, address, model, language
  *   statusbar = off            on (the default) or off: the status line and the key row
  *                              below the screen are not drawn; written only when off
+ *   tekshow = live             after a program leaves the Tektronix 4014 mode (ESC ETX): key
+ *                              (the default) keeps its picture shown until a key or click, live
+ *                              shows it only while the mode is on; written only when live
  *   xtermtek = on              the TDV 2200 also takes xterm's CSI ? 38 h (Tektronix 4014),
  *                              an extra the real terminal does not have; off (the default) is
  *                              written only when on (RtSwitches.xterm_tek)
@@ -85,6 +88,7 @@ typedef struct
     char last[SETTINGS_LAST_MAX + 1u]; /**< address of the last connect; empty: none yet */
     bool statusbar; /**< the status line and the key row are drawn; "statusbar" */
     bool xterm_tek; /**< the TDV 2200 also takes CSI ? 38 h; "xtermtek" */
+    bool tek_live;  /**< the 4014 picture only while its mode is on; "tekshow = live" */
     bool echo;      /**< what is typed is also fed to the terminal (local echo); "echo" */
     int pckeyboard; /**< layout of a USB keyboard on the RP2350pc, SETTINGS_PCKEYBOARD order */
     bool datalog;   /**< the bytes both ways are logged (data_log.h); "datalog" */
