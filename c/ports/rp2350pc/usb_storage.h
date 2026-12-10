@@ -45,6 +45,16 @@ typedef void (*UsbStorageChunk)(void *context, const uint8_t *data, size_t lengt
 int usb_storage_read_all(const char *name, UsbStorageChunk chunk, void *context);
 
 /**
+ * @brief Read part of a file of the drive in use.
+ * @param name   8.3 name in the root folder.
+ * @param offset Byte to start at.
+ * @param out    Gets the bytes.
+ * @param cap    Bytes at most.
+ * @return Bytes read (0 at the end), or -1 (no drive, no such file, busy).
+ */
+long usb_storage_read_at(const char *name, uint32_t offset, uint8_t *out, size_t cap);
+
+/**
  * @brief Make a file (an old one of that name is replaced) and open it for usb_storage_write;
  *        usb_storage_close ends it.
  * @param name 8.3 name in the root folder.

@@ -684,6 +684,34 @@ int usb_storage_read_all(const char *name, UsbStorageChunk chunk, void *context)
     return (int)total;
 }
 
+long usb_storage_read_at(const char *name, uint32_t offset, uint8_t *out, size_t cap)
+{
+    const char *const drive = volume();
+    char path[24];
+    FIL file;
+    UINT got = 0u;
+
+    if ((drive == NULL) || (name == NULL) || (out == NULL) || s_busy || s_file_open)
+    {
+        return -1;
+    }
+    (void)snprintf(path, sizeof path, "%s%s", drive, name);
+    s_busy = true;
+    FRESULT result = f_open(&file, path, FA_READ);
+
+    if (result == FR_OK)
+    {
+        result = f_lseek(&file, (FSIZE_t)offset);
+        if (result == FR_OK)
+        {
+            result = f_read(&file, out, (UINT)cap, &got);
+        }
+        (void)f_close(&file);
+    }
+    s_busy = false;
+    return (result == FR_OK) ? (long)got : -1;
+}
+
 int usb_storage_create(const char *name)
 {
     const char *const drive = volume();

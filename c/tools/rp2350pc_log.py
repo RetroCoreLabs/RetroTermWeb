@@ -38,6 +38,30 @@ def find_port():
     return None
 
 
+GETS = {}  # board name -> [local path, bytearray]: files coming with "get" (--get)
+
+
+def take_got(line):
+    """A "got <offset> <hex>" or "get: end NAME N" line of a --get file; True when it was one."""
+    words = line.split()
+    if "got" in words:
+        at = words.index("got")
+        if at + 2 < len(words) and GETS:
+            offset, hex_text = int(words[at + 1]), words[at + 2]
+            data = next(iter(GETS.values()))[1]
+            if len(data) == offset:
+                data += bytes.fromhex(hex_text)
+            return True
+    if "get:" in words and "end" in words:
+        name = words[words.index("end") + 1]
+        if name in GETS:
+            local, data = GETS.pop(name)
+            with open(local, "wb") as out:
+                out.write(data)
+            print(f"--- got {name}: {len(data)} bytes into {local}", flush=True)
+    return False
+
+
 def run(port_name, log_file, end_time, commands):
     """Read lines until the port goes or end_time; confirm each one. commands: (line, answer)
     pairs sent to the board as "! <line>" (it takes one at a time): with an answer, the next is
@@ -56,7 +80,7 @@ def run(port_name, log_file, end_time, commands):
                 if not command.startswith("hex "):
                     print(f"--- sent: ! {command}", flush=True)
                 waiting_for = answer
-                next_send = time.monotonic() + (5.0 if answer else 2.0)
+                next_send = time.monotonic() + ((600.0 if command.startswith("get ") else 5.0) if answer else 2.0)
             if waiting_for is not None and time.monotonic() >= next_send:
                 print(f"--- no answer '{waiting_for}' from the board; the rest is not sent",
                       flush=True)
@@ -81,6 +105,10 @@ def run(port_name, log_file, end_time, commands):
                     gap = f"--- {number - last - 1} lines lost on the board"
                     print(gap, flush=True)
                     log_file.write(gap + "\n")
+                if take_got(line):
+                    port.write(f"A {number}\n".encode("ascii"))
+                    last = number
+                    continue  # file bytes: not printed or kept in the log file
                 if waiting_for is not None and waiting_for in line:
                     waiting_for = None
                     next_send = time.monotonic()
@@ -99,6 +127,9 @@ def main():
     parser.add_argument("--put", nargs=2, action="append", default=[],
                         metavar=("LOCAL", "NAME"),
                         help="copy a file of the PC onto the board's card or stick as NAME (8.3)")
+    parser.add_argument("--get", nargs=2, action="append", default=[],
+                        metavar=("NAME", "LOCAL"),
+                        help="copy a file of the board's card or stick to the PC")
     parser.add_argument("--send", action="append", default=[],
                         help='a command for the board, sent as "! COMMAND" (repeat for more; '
                              '"help" lists them)')
@@ -113,6 +144,9 @@ def main():
             commands.append((f"hex {data[at:at + 44].hex()}", f"put: {min(at + 44, len(data))} bytes"))
         commands.append(("end", "put: end"))
     commands += [(command, None) for command in args.send]
+    for name, local in args.get:
+        GETS[name] = [local, bytearray()]
+        commands.append((f"get {name}", f"get: end {name}"))
     with open(args.file, "a", encoding="ascii", errors="replace") as log_file:
         while end_time is None or time.monotonic() < end_time:
             name = args.port or find_port()

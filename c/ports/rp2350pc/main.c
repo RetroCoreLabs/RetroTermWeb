@@ -989,6 +989,42 @@ static void put_hex(const char *hex)
     LOG(LOG_CAT_MAIN, LOG_INFO, "put: %ld bytes", s_put_bytes);
 }
 
+/* "get NAME": a file of the card or stick to the PC through the log, 64 bytes a line
+   ("got <offset> <hex>"), a few lines per pass and only while the PC keeps up (the log
+   device keeps 8 KB of unconfirmed lines; more would be dropped). rp2350pc_log.py --get. */
+static char s_get_name[96]; /* as long as a command line */
+static uint32_t s_get_at;
+static bool s_get_going;
+
+static void get_poll(void)
+{
+    uint8_t data[64];
+    char hex[2u * sizeof data + 1u];
+
+    for (int i = 0; s_get_going && (i < 4) && (usb_log_device_unconfirmed() < 16u); i++)
+    {
+        const long n = usb_storage_read_at(s_get_name, s_get_at, data, sizeof data);
+
+        if (n < 0)
+        {
+            return; /* busy now (the log being written): again next pass */
+        }
+        if (n == 0)
+        {
+            LOG(LOG_CAT_MAIN, LOG_INFO, "get: end %s %lu bytes", s_get_name,
+                (unsigned long)s_get_at);
+            s_get_going = false;
+            return;
+        }
+        for (long k = 0; k < n; k++)
+        {
+            (void)snprintf(&hex[2 * k], 3u, "%02x", data[k]);
+        }
+        LOG(LOG_CAT_MAIN, LOG_INFO, "got %lu %s", (unsigned long)s_get_at, hex);
+        s_get_at += (uint32_t)n;
+    }
+}
+
 /* A key into the queue of the USB keyboard (on_key), so it goes the same way as a typed one. */
 static void push_key(const KeyEvent *event)
 {
@@ -1103,6 +1139,13 @@ static void run_command(const HdmiTiming *timing)
             LOG(LOG_CAT_MAIN, LOG_INFO, "%s| %s", line, rows[i]);
         }
     }
+    else if (strncmp(line, "get ", 4u) == 0)
+    {
+        (void)snprintf(s_get_name, sizeof s_get_name, "%s", &line[4]);
+        s_get_at = 0u;
+        s_get_going = true;
+        LOG(LOG_CAT_MAIN, LOG_INFO, "get: start %s", s_get_name);
+    }
     else if (strncmp(line, "play ", 5u) == 0)
     {
         LOG(LOG_CAT_MAIN, LOG_INFO, "play: %d bytes",
@@ -1187,7 +1230,7 @@ static void run_command(const HdmiTiming *timing)
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: type TEXT, screen, menu, hw, usb, settings, "
             "cat FILE, rm FILE, shot, reboot");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: play FILE (into the terminal), gfx FILE (the same "
-            "inside US..CAN), put NAME / hex HEX / end (a file from the PC)");
+            "inside US..CAN), put NAME / hex HEX / end (a file from the PC), get NAME (to the PC)");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: sd info, sd ls, sd write, sd format, sd format "
             "quiet, sd speed KHZ, sd raw single|multi N");
     }
@@ -1632,6 +1675,7 @@ int main(void)
         {
             usb = run_log_device(now_ms);
             run_command(timing);
+            get_poll();
         }
 #endif
 #if RP2350PC_USB_KEYBOARD
