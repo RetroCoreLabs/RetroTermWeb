@@ -411,7 +411,7 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
     app->program = program;
     app->menu.program = program; /* the menu's Quit row names the program */
     load_settings(app, options, settings, error, cap);
-    if (session_create(&app->session, settings) != 0)
+    if (session_create_in(&app->session, settings, app->term_memory, app->term_memory_size) != 0)
     {
         set_error(error, cap, "out of memory");
         return -1;

@@ -561,13 +561,35 @@ static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const 
     }
 }
 
+/* Room for terminal n (0 the session's, 1 the menu's) at a fixed place in PSRAM, through the
+   XIP cache. The two terminals took about 2 x 200 KB of the 520 KB RAM, and the board stopped
+   starting when the heap ran out (10 December 2026; Ronny chose "big buffers to PSRAM"). A fixed
+   place, not an allocator: the ndterm session defines that later (RtMemory). NULL without
+   PSRAM: the terminal is then allocated in RAM as before. */
+static void *term_in_psram(int n, size_t *size)
+{
+    const size_t step = (rt_term_size() + 4095u) & ~(size_t)4095u; /* 4 KB apart */
+
+    *size = 0u;
+    if (board_psram()->bytes < (step * 2u))
+    {
+        return NULL;
+    }
+    *size = step;
+    return board_psram_base() + (step * (size_t)n);
+}
+
 /* The menu's VT100 and its 1-bit picture (text_layer_init_in). Without memory the menu is not
    drawn; the terminal still works. */
 static void make_menu_layer(void)
 {
     const RtCallbacks none = {0};
 
-    s_menu_term = rt_term_create(RT_MODEL_VT100, NULL, &none);
+    size_t size = 0u;
+    void *const memory = term_in_psram(1, &size);
+
+    s_menu_term = (memory != NULL) ? rt_term_init(memory, size, RT_MODEL_VT100, NULL, &none)
+                                   : rt_term_create(RT_MODEL_VT100, NULL, &none);
     const size_t bytes = text_layer_bytes(s_menu_term, RT_PIXEL_MONO1);
     void *const pixels = (bytes > 0u) ? malloc(bytes) : NULL;
 
@@ -817,6 +839,8 @@ static bool start_program(const HdmiTiming *timing)
     const AppOptions options = {0};
     char error[RT_CONN_TEXT_MAX + 1u] = "";
 
+    /* the terminal in PSRAM, the menu's after it (term_in_psram) */
+    s_app.term_memory = term_in_psram(0, &s_app.term_memory_size);
     if (app_start(&s_app, PROGRAM, &options, error, sizeof error) != 0)
     {
         LOG(LOG_CAT_MAIN, LOG_ERROR, "start: %s", error);

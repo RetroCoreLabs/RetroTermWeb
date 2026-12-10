@@ -73,6 +73,9 @@ typedef struct
     struct Mcp *mcp; /**< the MCP server of --mcp, or NULL; mcp.h */
     RtConnAskFn ask; /**< from app_set_ask, given to the session */
     void *ask_ctx;
+    void *term_memory;       /**< memory for the terminal, set before app_start (rt_term_size
+                                  bytes or more); NULL: allocated. The RP2350pc gives PSRAM. */
+    size_t term_memory_size; /**< its bytes */
     uint32_t mcp_calls; /**< MCP tools called, for the statistics */
 } App;
 
