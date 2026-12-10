@@ -489,14 +489,11 @@ static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const 
     /* Drawn in place of characters (Ronny, 9 December 2026: "not | but a rendered |", "a
        circle or filled circle", "the | needs to connect the top line and the bottom line"):
        the status line sits in a box as wide as the terminal; each '|' is a bar from the box's
-       top line to its bottom line; a lamp is 7 dots across on the middle rows of its cell, a
-       ring when out and filled when lit. */
-    static const uint8_t k_ring[7] = {0x38u, 0x44u, 0x82u, 0x82u, 0x82u, 0x44u, 0x38u};
-    static const uint8_t k_dot[7] = {0x38u, 0x7Cu, 0xFEu, 0xFEu, 0xFEu, 0x7Cu, 0x38u};
+       top line to its bottom line. tx and rx: plain when idle, white on black (" tx ") while
+       data moves (Ronny, 10 December 2026: "reverse when on", in place of a lamp circle). */
     const size_t stride = (size_t)t->width / 8u;
     const int band = (t->height - picture->height) / 2;
     const int rows = RT_RENDER_TDV_GLYPH_ROWS;
-    const int lamp_top = (rows - 7) / 2;
 
     if ((text == NULL) || (band < (rows + 2)))
     {
@@ -544,13 +541,14 @@ static void draw_band_text(const HdmiTiming *t, const RtSurface *picture, const 
         }
         for (int k = 0; (leds != NULL) && (k < leds->count); k++)
         {
+            /* the lamp's cell is right after its name (app.c part_lamp, " tx "): the blank
+               before the name, the name and that cell turn over, inside the box's lines */
             const size_t col = left + (size_t)leds->col[k];
-            const bool lit = leds->state[k] != RT_LAMP_OFF;
-            const int lr = r - lamp_top;
 
-            if ((col < right) && (lr >= 0) && (lr < 7))
+            for (size_t c = col - 3u; (leds->state[k] != RT_LAMP_OFF) && (c <= col) && (c < right);
+                 c++)
             {
-                line[col] = lit ? k_dot[lr] : k_ring[lr];
+                line[c] = (uint8_t)~line[c];
             }
         }
         if (boxed)
@@ -729,8 +727,8 @@ static void paint_status(const HdmiTiming *timing)
     for (int k = 0; k < 4; k++)
     {
         tail[t++] = (char)(usb_devices_present(k_kinds[k]) ? (k + 1) : (k + 5));
+        tail[t++] = ' '; /* a blank after each icon: they looked run together */
     }
-    tail[t++] = ' ';
 #endif
     tail[t++] = '|';
     memcpy(&tail[t], k_menu_hint, (size_t)hint + 1u);
