@@ -71,6 +71,13 @@ int board_sd_read(uint32_t block, uint8_t out[512]);
 int board_sd_write(uint32_t block, const uint8_t data[512]);
 
 /**
+ * @brief The SPI clock after the start (a test of what the card takes; default FAST_HZ).
+ * @param hz 400000 to 25000000; other values keep the speed.
+ * @return The clock the SPI really runs at (the open card), or the one asked for.
+ */
+uint32_t board_sd_set_speed(uint32_t hz);
+
+/**
  * @brief Why the last write failed: the step and what the card answered.
  * @return Text; "" before any failure.
  */

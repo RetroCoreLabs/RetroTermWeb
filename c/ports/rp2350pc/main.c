@@ -767,13 +767,20 @@ static void run_command(const HdmiTiming *timing)
     {
         (void)usb_storage_test();
     }
+    else if (strncmp(line, "sd speed ", 9u) == 0)
+    {
+        const unsigned long khz = strtoul(&line[9], NULL, 10);
+
+        LOG(LOG_CAT_MAIN, LOG_INFO, "sd: SPI now %lu Hz",
+            (unsigned long)board_sd_set_speed((uint32_t)(khz * 1000u)));
+    }
     else if (strcmp(line, "shot") == 0)
     {
         s_screenshot_wanted = true;
     }
     else
     {
-        LOG(LOG_CAT_MAIN, LOG_INFO, "commands: sd info, sd format, sd ls, sd write, shot");
+        LOG(LOG_CAT_MAIN, LOG_INFO, "commands: sd info, sd format, sd ls, sd write, sd speed <kHz>, shot");
     }
 }
 #endif

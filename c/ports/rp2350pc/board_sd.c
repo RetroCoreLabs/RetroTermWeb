@@ -191,7 +191,8 @@ static bool start_card(BoardSd *sd)
 }
 
 static bool s_open;     /* started and kept on after a probe (board_sd.h) */
-static char s_why[48];  /* the step the last failed write stopped at (board_sd_failed) */
+static char s_why[48];
+static uint32_t s_fast_hz = FAST_HZ; /* board_sd_set_speed */  /* the step the last failed write stopped at (board_sd_failed) */
 static BoardSd s_card;  /* what that probe found */
 
 /* Stop using the card: SPI off, CS high. */
@@ -270,7 +271,7 @@ void board_sd_probe(BoardSd *out)
     if (sd.ready && (sd.bytes != 0u) && (sd.failed[0] == '\0'))
     {
         /* keep it started for block reads and writes */
-        (void)spi_set_baudrate(spi1, FAST_HZ);
+        (void)spi_set_baudrate(spi1, s_fast_hz);
         (void)command(16u, 512u); /* SET_BLOCKLEN: SDSC cards; SDHC ignore it (fixed 512) */
         s_card = sd;
         s_open = true;
@@ -363,6 +364,12 @@ static bool send_block(uint8_t token, const uint8_t *data)
         return false;
     }
     return true;
+}
+
+uint32_t board_sd_set_speed(uint32_t hz)
+{
+    s_fast_hz = ((hz >= SLOW_HZ) && (hz <= 25000000u)) ? hz : s_fast_hz;
+    return s_open ? spi_set_baudrate(spi1, s_fast_hz) : s_fast_hz;
 }
 
 const char *board_sd_failed(void)
