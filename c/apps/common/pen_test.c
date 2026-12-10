@@ -201,20 +201,21 @@ void pen_test_pointer(PenTest *test, int dot_x, int dot_y)
     }
 }
 
-void pen_test_click(PenTest *test, int dot_x, int dot_y)
+void pen_test_click(PenTest *test, int dot_x, int dot_y, int button)
 {
     if (test != NULL)
     {
         test->has_click = true;
         test->click_x = dot_x;
         test->click_y = dot_y;
+        test->click_button = button;
     }
 }
 
 void pen_test_status(const PenTest *test, char *text, size_t cap)
 {
     char pointer[16] = "-";
-    char click[16] = "-";
+    char click[24] = "-";
     char report[16] = "-";
 
     if ((test == NULL) || (text == NULL) || (cap == 0u))
@@ -227,12 +228,17 @@ void pen_test_status(const PenTest *test, char *text, size_t cap)
     }
     if (test->has_click)
     {
-        (void)snprintf(click, sizeof click, "%d,%d", test->click_x, test->click_y);
+        static const char *const k_buttons[] = {"?", "left", "middle", "right"};
+        const int b = ((test->click_button >= PEN_TEST_LEFT) && (test->click_button <= PEN_TEST_RIGHT))
+                          ? test->click_button
+                          : 0;
+
+        (void)snprintf(click, sizeof click, "%d,%d %s", test->click_x, test->click_y, k_buttons[b]);
     }
     if (test->has_last)
     {
         (void)snprintf(report, sizeof report, "%d,%d", test->last_x, test->last_y);
     }
-    (void)snprintf(text, cap, " Light pen test | mouse dot %s | click dot %s | report %s | hits %u",
+    (void)snprintf(text, cap, " Pen | mouse %s | click %s | report %s | hits %u",
                    pointer, click, report, test->hits);
 }

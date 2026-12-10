@@ -807,7 +807,13 @@ static void handle(Window *w, const SDL_Event *event)
 
             if (on_board && w->app.pen.on)
             {
-                pen_test_click(&w->app.pen, dot_x, dot_y); /* the status line of the test */
+                const Uint8 sdl = event->button.button;
+
+                pen_test_click(&w->app.pen, dot_x, dot_y,
+                               (sdl == SDL_BUTTON_LEFT)     ? PEN_TEST_LEFT
+                               : (sdl == SDL_BUTTON_MIDDLE) ? PEN_TEST_MIDDLE
+                               : (sdl == SDL_BUTTON_RIGHT)  ? PEN_TEST_RIGHT
+                                                            : 0); /* the status line of the test */
             }
             /* any button is the light pen hit, as RetroTerm does on the TDV 2200
                (TerminalCanvas.axaml.cs 2173-2197) */

@@ -215,7 +215,12 @@ static void on_mouse(uint8_t buttons, int dx, int dy, void *context)
     {
         if (s_app.pen.on)
         {
-            pen_test_click(&s_app.pen, dot_x, dot_y);
+            /* boot report bits: 0 left, 1 right, 2 middle (HID 1.11 appendix B.2) */
+            pen_test_click(&s_app.pen, dot_x, dot_y,
+                           ((pressed & 0x01u) != 0u)   ? PEN_TEST_LEFT
+                           : ((pressed & 0x02u) != 0u) ? PEN_TEST_RIGHT
+                           : ((pressed & 0x04u) != 0u) ? PEN_TEST_MIDDLE
+                                                       : 0);
         }
 
         /* any button is the light pen hit, as RetroTerm does on the TDV 2200

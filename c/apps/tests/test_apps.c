@@ -779,9 +779,9 @@ static void test_pen_test(void)
     CHECK_INT(test.last_x, 289);
     CHECK_INT(test.last_y, 558);
     CHECK(rt_term_light_pen_waiting(term)); /* armed again */
-    pen_test_click(&test, 203, 240);
+    pen_test_click(&test, 203, 240, PEN_TEST_RIGHT);
     pen_test_status(&test, text, sizeof text);
-    CHECK(strstr(text, "click dot 203,240 | report 289,558 | hits 1") != NULL);
+    CHECK(strstr(text, "click 203,240 right | report 289,558 | hits 1") != NULL);
     pen_test_status(&test, text, 31u); /* app_status gives width + 1: 30 characters at most */
     CHECK_INT((int)strlen(text), 30);
     pen_test_stop(&test, term);

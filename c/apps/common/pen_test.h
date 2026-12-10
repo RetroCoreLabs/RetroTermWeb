@@ -20,6 +20,14 @@
 
 #include "retroterm/rt_term.h"
 
+/** Mouse buttons, as the status line names them. */
+enum
+{
+    PEN_TEST_LEFT = 1,
+    PEN_TEST_MIDDLE = 2,
+    PEN_TEST_RIGHT = 3
+};
+
 /** State of the test. */
 typedef struct
 {
@@ -37,6 +45,7 @@ typedef struct
     bool has_click;      /**< click_x and click_y hold a place */
     int click_x;         /**< the last click, board dot */
     int click_y;         /**< the last click, board dot */
+    int click_button;    /**< the last click's button: PEN_TEST_LEFT, _MIDDLE or _RIGHT */
 } PenTest;
 
 /**
@@ -83,9 +92,11 @@ void pen_test_pointer(PenTest *test, int dot_x, int dot_y);
  * @brief Where a click was, for the status line (the report itself comes from the terminal).
  * @param test  The test.
  * @param dot_x Board dot 0-719.
- * @param dot_y Board dot 0-335 from the bottom.
+ * @param dot_y  Board dot 0-335 from the bottom.
+ * @param button PEN_TEST_LEFT, PEN_TEST_MIDDLE or PEN_TEST_RIGHT; another value shows as "?".
+ *               Every button is the hit (RetroTerm, TDV 2200); the button is only shown.
  */
-void pen_test_click(PenTest *test, int dot_x, int dot_y);
+void pen_test_click(PenTest *test, int dot_x, int dot_y, int button);
 
 /**
  * @brief The status line while the test runs: pointer, last click, last report, hits.

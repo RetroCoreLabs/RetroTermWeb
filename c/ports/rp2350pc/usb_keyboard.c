@@ -464,6 +464,20 @@ void tuh_hid_report_received_cb(uint8_t address, uint8_t instance, const uint8_t
     {
         if (s_mice[i].used && (s_mice[i].address == address) && (s_mice[i].instance == instance))
         {
+            /* the first reports of each mouse in the log, raw, with the protocol it is in
+               (0 boot, 1 report; tuh_hid_get_protocol): Ronny, 10 December 2026, saw only up
+               and down movement from a mouse that shares its device with a keyboard */
+            static unsigned s_logged;
+
+            if (s_logged < 12u)
+            {
+                s_logged++;
+                say("usb: mouse report, protocol %u, %u bytes, first 4 bytes %08x",
+                    tuh_hid_get_protocol(address, instance), length,
+                    ((unsigned)report[0] << 24) | ((length > 1u) ? ((unsigned)report[1] << 16) : 0u) |
+                        ((length > 2u) ? ((unsigned)report[2] << 8) : 0u) |
+                        ((length > 3u) ? (unsigned)report[3] : 0u));
+            }
             /* boot report: buttons, X, Y as signed bytes (HID 1.11 appendix B.2) */
             if ((length >= 3u) && (s_mouse != NULL))
             {
