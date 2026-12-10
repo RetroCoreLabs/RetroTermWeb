@@ -344,6 +344,44 @@ static void sd_count(void)
     s_sd_dirty = false;
 }
 
+/* A card FatFs did not mount: log what is on it, read from the card itself - the first
+   partition's type in the MBR (offset 0x1BE + 4; 0x0B/0x0C FAT32, 0x07 exFAT or NTFS, 0xEE GPT)
+   and the name in that partition's first block (offset 3, 8 characters: "EXFAT   ", "NTFS    ",
+   "MSDOS5.0" ...). */
+static void sd_tell_format(void)
+{
+    static uint8_t block[SECTOR_BYTES];
+    char name[9];
+
+    if (board_sd_read(0u, block) != 0)
+    {
+        LOG(LOG_CAT_STORE, LOG_WARN, "card: block 0 could not be read");
+        return;
+    }
+    const uint8_t type = block[0x1BEu + 4u];
+    const uint32_t first = (uint32_t)block[0x1C6u] | ((uint32_t)block[0x1C7u] << 8u) |
+                           ((uint32_t)block[0x1C8u] << 16u) | ((uint32_t)block[0x1C9u] << 24u);
+
+    LOG(LOG_CAT_STORE, LOG_WARN, "card: block 0 ends %02X %02X, partition 1 type %02X at block %lu",
+        block[510], block[511], type, (unsigned long)first);
+    if ((first == 0u) || (board_sd_read(first, block) != 0))
+    {
+        if (first != 0u)
+        {
+            LOG(LOG_CAT_STORE, LOG_WARN, "card: block %lu could not be read", (unsigned long)first);
+        }
+        return;
+    }
+    for (int i = 0; i < 8; i++)
+    {
+        const char c = (char)block[3 + i];
+
+        name[i] = ((c >= ' ') && (c <= '~')) ? c : '?';
+    }
+    name[8] = '\0';
+    LOG(LOG_CAT_STORE, LOG_WARN, "card: partition 1 says \"%s\"", name);
+}
+
 /* Look for the card every SD_EVERY_MS: mount a new one, drop one that went. */
 static void sd_poll(void)
 {
@@ -391,6 +429,7 @@ static void sd_poll(void)
     {
         LOG(LOG_CAT_STORE, LOG_WARN, "card: not mounted, FatFs result %d (13 = not FAT12/16/32)",
             (int)result);
+        sd_tell_format();
     }
     s_busy = false;
 }
