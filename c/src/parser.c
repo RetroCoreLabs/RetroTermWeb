@@ -206,8 +206,10 @@ static void load_push_key(RtTerm *t)
     }
     size_t length = p->text_length - 3u;
 
-    memcpy(t->push[p->push_key - 1], &p->text[3], length);
-    t->push_length[p->push_key - 1] = length;
+    if (rt_term_set_push_key(t, p->push_key, &p->text[3], length) == 0)
+    {
+        t->push_loads++;
+    }
 }
 
 /*
@@ -298,12 +300,6 @@ static int hex_value(uint8_t byte)
     return -1;
 }
 
-/* Room in a PUSH key, 2215 7.5: 12 for P1 to P8, 32 for P9 to P12, 48 for P13 to P16. */
-static size_t push_capacity(int key)
-{
-    return (key <= 8) ? 12u : (key <= 12) ? 32u : RT_PUSH_MAX;
-}
-
 /*
  * One byte of DCS P. The text holds P, the two digits of the key number, then the key's bytes.
  * Returns false when the byte breaks a rule of 2215 7.9.2.
@@ -334,7 +330,7 @@ static bool push_byte(Parser *p, uint8_t byte)
     if (p->push_high < 0)
     {
         p->push_high = value;
-        return (p->text_length - 3u) < push_capacity(p->push_key);
+        return (p->text_length - 3u) < rt_term_push_capacity(p->push_key);
     }
     p->text[p->text_length] = (uint8_t)((p->push_high << 4u) | value);
     p->text_length++;

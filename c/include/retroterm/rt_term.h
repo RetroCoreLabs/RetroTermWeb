@@ -328,6 +328,34 @@ void rt_term_clear_screen(RtTerm *term);
 const uint8_t *rt_term_push_key(const RtTerm *term, int key, size_t *length);
 
 /**
+ * @brief Set what a PUSH key holds, as the terminal's own menu or a load from the host does.
+ *        The keys stay through a reset: the TDV 2200 keeps them in EAROM ("PUSH-keys are ALWAYS
+ *        permanent", TDV-2200/9 User's Guide).
+ * @param term   Terminal.
+ * @param key    Key from 1 to RT_PUSH_KEYS.
+ * @param bytes  What it sends; may be NULL when length is 0 (the key is emptied).
+ * @param length At most rt_term_push_capacity(key).
+ * @return 0, or -1 for a bad argument or a string too long for the key.
+ */
+int rt_term_set_push_key(RtTerm *term, int key, const uint8_t *bytes, size_t length);
+
+/**
+ * @brief How many bytes a PUSH key can hold: 12 for keys 1 to 8, 32 for 9 to 12, 48 for 13 to
+ *        16 (TDV 2215 manual 5.4.1; TDV-2200/9 User's Guide).
+ * @param key Key from 1 to RT_PUSH_KEYS.
+ * @return The size, or 0 for an unknown key.
+ */
+size_t rt_term_push_capacity(int key);
+
+/**
+ * @brief A count that goes up each time the host loads a PUSH key (ESC P P nn ... ST), so a
+ *        program can keep the new keys as the real terminal does.
+ * @param term Terminal.
+ * @return The count; 0 for NULL.
+ */
+unsigned rt_term_push_loads(const RtTerm *term);
+
+/**
  * @brief Count the sequences that were not carried out since creation or reset.
  * @param term Terminal.
  * @return The number of calls of the unhandled callback.

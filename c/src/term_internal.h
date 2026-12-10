@@ -130,6 +130,7 @@ struct RtTerm
     RtLampState lamps[RT_LAMPS];
     uint8_t push[RT_PUSH_KEYS][RT_PUSH_MAX];
     size_t push_length[RT_PUSH_KEYS];
+    unsigned push_loads; /* rt_term_push_loads */
 
     TdvSwitches tdv;
     bool so_active;    /* GRM ATTR: between SO and SI; GRM UNDERLINE: underlining */

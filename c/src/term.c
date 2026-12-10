@@ -337,7 +337,7 @@ RtTerm *rt_term_init(void *memory, size_t size, RtModel model, const RtSwitches 
     {
         t->cb = *callbacks;
     }
-    rt_term_reset(t);
+    rt_term_reset(t); /* PUSH keys are empty from the memset, and a reset keeps them */
     return t;
 }
 
@@ -406,7 +406,6 @@ void rt_term_reset(RtTerm *term)
     t->active_set = 0;
     t->single_shift = 0;
     memset(t->lamps, 0, sizeof t->lamps);
-    memset(t->push_length, 0, sizeof t->push_length);
     memset(&t->tdv, 0, sizeof t->tdv);
     t->so_active = false;
     t->dle_left = 0;
@@ -539,6 +538,34 @@ void rt_term_clear_screen(RtTerm *term)
     rt_blank_rows(term, 0, term->rows - 1);
     rt_vt_home(term);
     note_state(term);
+}
+
+size_t rt_term_push_capacity(int key)
+{
+    if ((key < 1) || (key > RT_PUSH_KEYS))
+    {
+        return 0u;
+    }
+    return (key <= 8) ? 12u : ((key <= 12) ? 32u : 48u);
+}
+
+int rt_term_set_push_key(RtTerm *term, int key, const uint8_t *bytes, size_t length)
+{
+    if ((term == NULL) || (length > rt_term_push_capacity(key)) || ((bytes == NULL) && (length > 0u)))
+    {
+        return -1;
+    }
+    if (length > 0u)
+    {
+        memcpy(term->push[key - 1], bytes, length);
+    }
+    term->push_length[key - 1] = length;
+    return 0;
+}
+
+unsigned rt_term_push_loads(const RtTerm *term)
+{
+    return (term != NULL) ? term->push_loads : 0u;
 }
 
 const uint8_t *rt_term_push_key(const RtTerm *term, int key, size_t *length)
