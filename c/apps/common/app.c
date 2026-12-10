@@ -46,6 +46,47 @@ static bool lamp_lit(const App *app, uint64_t last_ms)
     return (last_ms != 0u) && ((app->now_ms - last_ms) < (uint64_t)LAMP_MS);
 }
 
+/* Write the data log's text away: at once when forced, else when half full or a second old,
+   so the stick is not written for every byte. Text that can not be written is dropped. */
+static void data_log_flush(App *app, uint64_t now_ms, bool force)
+{
+    DataLog *const log = &app->data_log;
+
+    log->now_ms = now_ms;
+    if ((log->used == 0u) ||
+        (!force && (log->used < (DATA_LOG_TEXT / 2)) && ((now_ms - app->data_log_ms) < 1000u)))
+    {
+        return;
+    }
+    (void)app_host_data_log(app, log->text, log->used); /* -1: no stick; the text is lost */
+    log->used = 0u;
+    app->data_log_ms = now_ms;
+}
+
+/* The data log on or off (F12 Terminal, Data log; settings "datalog"). */
+static void data_log_use(App *app, bool on)
+{
+    DataLog *const log = &app->data_log;
+
+    if (on && (app->session.log == NULL))
+    {
+        memset(log, 0, sizeof *log);
+        log->now_ms = app->now_ms;
+        data_log_note(log, "data log started");
+        app->session.log = log;
+    }
+    else if (!on && (app->session.log != NULL))
+    {
+        data_log_note(log, "data log stopped\n");
+        data_log_flush(app, app->now_ms, true);
+        app->session.log = NULL;
+    }
+    else
+    {
+        /* already as asked */
+    }
+}
+
 /* Keep the settings: those in use, but the model and language of the file (settings_keep).
  * A failure is shown in the menu; the program goes on. */
 static void save_settings(App *app)
@@ -150,6 +191,15 @@ int app_connect(App *app, const RtConnAddress *address, char *error, size_t cap)
         return -1;
     }
     remember_address(app, address);
+    if (app->session.log != NULL)
+    {
+        char note[RT_CONN_TEXT_MAX + 16u];
+        char where[RT_CONN_TEXT_MAX + 1u];
+
+        (void)rt_conn_describe(address, where, sizeof where);
+        (void)snprintf(note, sizeof note, "connected %s", where);
+        data_log_note(app->session.log, note);
+    }
     return 0;
 }
 
@@ -274,6 +324,12 @@ static void menu_action(App *app, MenuAction action)
         save_settings(app);
         break;
     }
+    case MENU_SET_DATALOG:
+        session->settings.datalog = app->menu.settings.datalog;
+        app->saved.datalog = app->menu.settings.datalog;
+        data_log_use(app, app->menu.settings.datalog);
+        save_settings(app);
+        break;
     case MENU_SET_ENTER:
         session->settings.enter = app->menu.settings.enter;
         app->saved.enter = app->menu.settings.enter;
@@ -358,6 +414,7 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
     }
     app->session.ask = app->ask;
     app->session.ask_ctx = app->ask_ctx;
+    data_log_use(app, app->session.settings.datalog);
     /* An address on the command line that does not answer ends the program, as telnet does. */
     if (options->has_address &&
         (session_connect(&app->session, &options->address, error, cap) != 0))
@@ -493,6 +550,7 @@ void app_tick(App *app, uint64_t now_ms)
     app->now_ms = now_ms;
     (void)session_pump(&app->session); /* a lost connection shows on the status line */
     keep_push_loads(app);
+    data_log_flush(app, now_ms, false);
     app_host_poll(app, now_ms);        /* after the pump: a wait sees the newest screen */
     session_status(&app->session, &status);
     if (status.sent != app->sent)
@@ -792,6 +850,7 @@ void app_stop(App *app)
 {
     if (app != NULL)
     {
+        data_log_use(app, false); /* the last text written away */
         app_host_stop(app);
         session_destroy(&app->session);
     }

@@ -75,6 +75,7 @@ enum
     ITEM_LANGUAGE,
     ITEM_ECHO,  /* local echo on or off */
     ITEM_ENTER, /* what Return sends: CR, LF or CR LF */
+    ITEM_DATALOG, /* the bytes both ways logged to a file, on or off */
     ITEM_PUSH,  /* the PUSH keys P1 to P16, as the TDV 2200 menu (CTRL HELP twice) */
     ITEM_ALT,
     /* Screen (GROUP_SCREEN) */
@@ -582,6 +583,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
     case ITEM_PUSH:
         (void)snprintf(text, cap, "PUSH keys ...");
         break;
+    case ITEM_DATALOG:
+        (void)snprintf(text, cap, "%-17s : %s", "Data log", menu->settings.datalog ? "on" : "off");
+        break;
     case ITEM_STATS:
         (void)snprintf(text, cap, "Statistics ...");
         break;
@@ -1020,6 +1024,9 @@ static MenuAction take_main(Menu *menu)
     case ITEM_PUSH:
         go(menu, MENU_PAGE_PUSH, 0);
         return MENU_NONE;
+    case ITEM_DATALOG:
+        menu->settings.datalog = !menu->settings.datalog; /* the menu stays on the row */
+        return MENU_SET_DATALOG;
     case ITEM_STATS:
         go(menu, MENU_PAGE_STATS, 0);
         return MENU_NONE;

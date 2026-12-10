@@ -28,6 +28,7 @@
 #include "retroterm/rt_keys.h"
 #include "retroterm/rt_term.h"
 #include "rtnet/rt_conn.h"
+#include "data_log.h"
 #include "settings.h"
 
 /** A terminal and its connection. */
@@ -51,6 +52,7 @@ typedef struct
     time_t connected;         /**< when the open connection was made; 0 without one */
     RtConnAskFn ask;          /**< asks the user while a connection is made (SSH); may be NULL */
     void *ask_ctx;            /**< given to ask */
+    DataLog *log;             /**< bytes both ways go here when not NULL (settings "datalog") */
 } Session;
 
 /**

@@ -44,6 +44,17 @@ void app_host_line_name(const char *host, char *out, size_t cap);
 int app_host_settings_save(App *app, const AppSettings *settings);
 
 /**
+ * @brief Write text of the data log away (data_log.h): added at the end of the program's data
+ *        log file - next to the settings file on the PC, DATA.LOG on the USB stick on the
+ *        RP2350pc.
+ * @param app    The program.
+ * @param text   The text.
+ * @param length Its bytes.
+ * @return 0, or -1 when it could not be written (no stick, no file).
+ */
+int app_host_data_log(App *app, const char *text, size_t length);
+
+/**
  * @brief --feed: the bytes of a file into the terminal, as if a host had sent them.
  * @param app   The program; its session has a terminal.
  * @param path  The file.

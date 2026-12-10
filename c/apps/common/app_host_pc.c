@@ -9,6 +9,7 @@
 
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 
 #include "mcp.h"
@@ -66,6 +67,28 @@ int app_host_settings_save(App *app, const AppSettings *settings)
         return 0; /* not kept in this run, as app_host_settings_load found */
     }
     return settings_save(settings, app->settings_file);
+}
+
+int app_host_data_log(App *app, const char *text, size_t length)
+{
+    char path[APP_PATH_MAX + 16];
+    const size_t base = strlen(app->settings_file);
+
+    /* ndterm.ini -> ndterm-data.log, in the same folder */
+    if ((base < 4u) || (strcmp(&app->settings_file[base - 4u], ".ini") != 0))
+    {
+        return -1; /* settings not kept in this run: no folder for the log either */
+    }
+    (void)snprintf(path, sizeof path, "%.*s-data.log", (int)(base - 4u), app->settings_file);
+    FILE *const file = fopen(path, "ab");
+
+    if (file == NULL)
+    {
+        return -1;
+    }
+    const bool written = fwrite(text, 1u, length, file) == length;
+
+    return ((fclose(file) == 0) && written) ? 0 : -1;
 }
 
 int app_host_feed(App *app, const char *path, char *error, size_t cap)

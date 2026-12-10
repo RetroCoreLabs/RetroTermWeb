@@ -17,8 +17,12 @@
 
 static void send_bytes(Session *session, const uint8_t *data, size_t length)
 {
-    if (session_connected(session) && (length > 0u) &&
-        (rt_conn_write(session->conn, data, length) != 0))
+    if (!session_connected(session) || (length == 0u))
+    {
+        return;
+    }
+    data_log_add(session->log, DATA_LOG_SENT, data, length); /* NULL: no log */
+    if (rt_conn_write(session->conn, data, length) != 0)
     {
         session->lost = true;
     }
@@ -189,6 +193,7 @@ int session_pump(Session *session)
         {
             break;
         }
+        data_log_add(session->log, DATA_LOG_RECEIVED, buffer, (size_t)got);
         rt_term_feed(session->term, buffer, (size_t)got);
         came = 1;
     }

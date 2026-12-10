@@ -52,6 +52,7 @@ set(RTNET_INCLUDE_DIR ${RT_SOURCE_ROOT}/net/include)
 # too (c/ports/rp2350pc), with its own app_host (app_host.h).
 set(APP_COMMON_SOURCES
     ${RT_SOURCE_ROOT}/apps/common/app.c
+    ${RT_SOURCE_ROOT}/apps/common/data_log.c
     ${RT_SOURCE_ROOT}/apps/common/keys_in.c
     ${RT_SOURCE_ROOT}/apps/common/menu.c
     ${RT_SOURCE_ROOT}/apps/common/options.c

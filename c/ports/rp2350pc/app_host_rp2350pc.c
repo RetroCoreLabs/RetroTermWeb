@@ -13,6 +13,9 @@
 
 #include "debug_log.h"
 #include "flash_store.h"
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+#include "usb_storage.h"
+#endif
 #if RP2350PC_USB_KEYBOARD
 #include "usb_serial.h"
 #endif
@@ -101,6 +104,20 @@ int app_host_settings_save(App *app, const AppSettings *settings)
     }
     LOG(LOG_CAT_MAIN, LOG_INFO, "settings: kept in flash, %d bytes", length);
     return 0;
+}
+
+int app_host_data_log(App *app, const char *text, size_t length)
+{
+    (void)app;
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+    /* DATA.LOG on the stick, closed after each write so a crash loses nothing written. The
+       microSD card is read only here (board_sd.c), so no card yet. */
+    return usb_storage_append("DATA.LOG", text, length);
+#else
+    (void)text;
+    (void)length;
+    return -1;
+#endif
 }
 
 int app_host_feed(App *app, const char *path, char *error, size_t cap)

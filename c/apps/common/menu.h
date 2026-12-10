@@ -80,6 +80,7 @@ typedef enum
     MENU_KEYBOARD,     /**< show or hide the drawn keyboard (ndtermx); the menu closed */
     MENU_SET_ECHO,     /**< local echo as in the menu's settings.echo */
     MENU_SET_ENTER,
+    MENU_SET_DATALOG,   /**< the data log as in the menu's settings.datalog */
     MENU_SET_PUSH,      /**< PUSH key slot + 1 as in the menu's settings.push */     /**< what Return sends, as in the menu's settings.enter */
     MENU_SET_STATUSBAR, /**< the status line as in the menu's settings.statusbar */
     MENU_SET_VIDEO,    /**< use video mode number slot of video_modes (RP2350pc); the board

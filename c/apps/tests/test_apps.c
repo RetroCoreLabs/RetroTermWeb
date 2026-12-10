@@ -23,6 +23,7 @@
 
 #include "ansi_out.h"
 #include "app.h"
+#include "data_log.h"
 #include "menu.h"
 #include "settings.h"
 #include "settings_file.h"
@@ -591,6 +592,21 @@ static void test_push_keys(void)
     CHECK(strstr(box, "P1          12 : ok<0D>") != NULL);
 }
 
+/* The data log: time, direction, <XX> for control bytes, a new line on a change of direction
+   and after a received LF. */
+static void test_data_log(void)
+{
+    static DataLog log;
+
+    memset(&log, 0, sizeof log);
+    log.now_ms = 12345u;
+    data_log_add(&log, DATA_LOG_SENT, (const uint8_t *)"ls\r", 3u);
+    log.now_ms = 12401u;
+    data_log_add(&log, DATA_LOG_RECEIVED, (const uint8_t *)"a<b\r\nc", 6u);
+    CHECK_STR(log.text, "[     12.345] >> ls<0D>\n[     12.401] << a<3C>b<0D><0A>\n"
+                        "[     12.401] << c");
+}
+
 static void test_menu_quit_stats(void)
 {
     static char box[32768];
@@ -1114,6 +1130,7 @@ int main(int argc, char **argv)
         {"menu_hosts", test_menu_hosts},
         {"menu_quit_stats", test_menu_quit_stats},
         {"push_keys", test_push_keys},
+        {"data_log", test_data_log},
         {"clear_screen", test_clear_screen},
         {"status", test_status},
         {"session_memory", test_session_memory},

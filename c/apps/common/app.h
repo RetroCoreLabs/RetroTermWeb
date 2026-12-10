@@ -45,6 +45,8 @@ typedef struct
 {
     const char *program; /**< "ndterm" or "ndtermx", for the status line */
     Session session;
+    DataLog data_log;          /**< the log of the connection while settings.datalog is on */
+    uint64_t data_log_ms;      /**< when its text was last written away */
     Menu menu;
     char settings_file[APP_PATH_MAX]; /**< empty: the settings are not kept */
     AppSettings saved;                /**< as in the file: written when a setting changes */

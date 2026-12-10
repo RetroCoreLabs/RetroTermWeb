@@ -254,6 +254,10 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     {
         return language_of(value, &settings->language);
     }
+    if (strcmp(name, "datalog") == 0)
+    {
+        return on_off_of(value, &settings->datalog);
+    }
     if (strcmp(name, "echo") == 0)
     {
         return on_off_of(value, &settings->echo);
@@ -412,6 +416,10 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
             }
             ok = ok && add_text(buffer, cap, &used, "\n");
         }
+    }
+    if (ok && settings->datalog)
+    {
+        ok = add_text(buffer, cap, &used, "datalog = on\n"); /* off is the default */
     }
     if (ok && settings->echo)
     {
