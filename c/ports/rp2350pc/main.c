@@ -762,8 +762,12 @@ static void gfx_row(const RtTd720 *board, uint8_t *row, int y)
    LED_CELL_W) times scale_x: whole bytes in RT_PIXEL_MONO1. The menu layer's cells are as high
    as the terminal's (both the TDV font), so its pixel rows are the terminal's. The graphics
    picture, when not empty, is ORed in before the box. */
-static void compose(bool menu_open, const RtTd720 *board)
+static void compose(bool menu_open, const RtTd720 *board, int y_first, int y_end)
 {
+    /* each row is made here and copied into the shown picture in one go: core 1 reads that
+       picture while this runs, and a row seen half made (text without its graphics or without
+       the pointer) flickered when the mouse moved (Ronny, 11 December 2026) */
+    uint8_t made[1024 / 8];
     const size_t row_bytes = (size_t)s_surface.width / 8u;
     int r0 = 0;
     int r1 = -1;
@@ -777,9 +781,15 @@ static void compose(bool menu_open, const RtTd720 *board)
     size_t count = box ? (((size_t)(c1 - c0) + 1u) * cell_bytes) : 0u;
 
     count = ((first + count) <= row_bytes) ? count : 0u;
-    for (int y = 0; y < s_surface.height; y++)
+    if (row_bytes > sizeof made)
     {
-        uint8_t *const to = (uint8_t *)s_surface.pixels + ((size_t)y * s_surface.stride);
+        return; /* wider than any video mode of hdmi.c */
+    }
+    y_first = (y_first < 0) ? 0 : y_first;
+    y_end = (y_end > s_surface.height) ? s_surface.height : y_end;
+    for (int y = y_first; y < y_end; y++)
+    {
+        uint8_t *const to = made;
         const uint8_t *const from = s_term_pixels + ((size_t)y * s_term_surface.stride);
         const bool on_box = box && (count > 0u) && (y >= (r0 * cell_h)) &&
                             (y < ((r1 + 1) * cell_h)) && (y < layer->height);
@@ -797,6 +807,7 @@ static void compose(bool menu_open, const RtTd720 *board)
             memcpy(&to[first], &menu[first], count);
         }
         pointer_row(to, y); /* over all, the menu too */
+        memcpy((uint8_t *)s_surface.pixels + ((size_t)y * s_surface.stride), made, row_bytes);
     }
 }
 
@@ -827,10 +838,22 @@ static void paint(uint32_t now_ms)
 
     s_gfx_sum = sum;
     const bool pointer_new = s_pointer_moved;
+    static int s_pointer_drawn_y = -100; /* the top row of the pointer as last drawn */
 
     s_pointer_moved = false;
     if (!term_new && !box_new && !blink_due && !gfx_new && !pointer_new)
     {
+        return;
+    }
+    if (pointer_new && !term_new && !box_new && !blink_due && !gfx_new)
+    {
+        /* only the pointer moved: the rows under its old place and its new one */
+        const int rows = (int)sizeof k_pointer;
+
+        compose(menu_open, (sum != 0u) ? board : NULL, s_pointer_drawn_y,
+                s_pointer_drawn_y + rows);
+        compose(menu_open, (sum != 0u) ? board : NULL, s_pointer_y, s_pointer_y + rows);
+        s_pointer_drawn_y = s_pointer_y;
         return;
     }
     if (box_new && menu_open)
@@ -845,7 +868,8 @@ static void paint(uint32_t now_ms)
     const uint32_t wait_ms = rt_render_next(&s_screen, now_ms);
 
     s_blink_due_ms = (wait_ms == UINT32_MAX) ? UINT32_MAX : (now_ms + wait_ms);
-    compose(menu_open, (sum != 0u) ? board : NULL); /* an empty picture: nothing to OR */
+    compose(menu_open, (sum != 0u) ? board : NULL, 0, s_surface.height); /* empty: no OR */
+    s_pointer_drawn_y = s_pointer_y;
     s_menu_shown = menu_open;
 }
 
