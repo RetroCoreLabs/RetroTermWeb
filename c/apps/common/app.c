@@ -396,10 +396,11 @@ void app_set_ask(App *app, RtConnAskFn ask, void *ctx)
 
 int app_start(App *app, const char *program, const AppOptions *options, char *error, size_t cap)
 {
-    /* static, off the stack: about 3.8 KB with the PUSH keys, and the RP2350pc's core 0 has an
-       8 KB stack for the whole start (measured with -fstack-usage: app_start 3888 bytes, the
-       board did not start, 10 December 2026). app_start runs once. */
-    static AppSettings settings;
+    /* The settings are read into the menu's copy, which menu_sync fills again before the menu is
+       first drawn: no 3.7 KB copy of its own, neither on the stack (core 0 of the RP2350pc has
+       8 KB for the whole start) nor in RAM (the board's heap was too small for its terminals
+       with one more copy, 10 December 2026). */
+    AppSettings *const settings = &app->menu.settings;
 
     if ((app == NULL) || (program == NULL) || (options == NULL))
     {
@@ -409,8 +410,8 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
     set_error(error, cap, "");
     app->program = program;
     app->menu.program = program; /* the menu's Quit row names the program */
-    load_settings(app, options, &settings, error, cap);
-    if (session_create(&app->session, &settings) != 0)
+    load_settings(app, options, settings, error, cap);
+    if (session_create(&app->session, settings) != 0)
     {
         set_error(error, cap, "out of memory");
         return -1;

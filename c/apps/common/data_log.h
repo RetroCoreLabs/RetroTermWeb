@@ -19,7 +19,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define DATA_LOG_TEXT 4096 /**< text held until it is written away */
+#define DATA_LOG_TEXT 1024 /**< text held until it is written away (written each second); RAM
+                                 of the RP2350pc is short, see app.c app_start */
 #define DATA_LOG_LINE 64   /**< bytes on one line at most */
 
 /** Direction of bytes. */
