@@ -53,6 +53,8 @@ typedef enum
     MENU_PAGE_HARDWARE, /**< the hardware of a board (hardware), for reading only */
     MENU_PAGE_LINE,     /**< the serial lines of a board (line_names) */
     MENU_PAGE_LINE_SET, /**< one line of MENU_PAGE_LINE (slot): Connect, Speed, Frame */
+    MENU_PAGE_LINE_SPEED, /**< the speeds to pick for that line */
+    MENU_PAGE_LINE_FRAME, /**< the frames (8N1 ...) to pick for that line */
     MENU_PAGE_USB,      /**< the USB devices of a board (usb_lines), for reading only */
     MENU_PAGE_LOG,      /**< the last log lines of a board (log_lines), for reading only */
     MENU_PAGE_PUSH,      /**< the 16 PUSH keys and what each sends */

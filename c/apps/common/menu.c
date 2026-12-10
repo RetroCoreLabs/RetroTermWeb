@@ -445,6 +445,10 @@ static int item_count(const Menu *menu)
         return (menu->line_names != NULL) ? menu->line_count : 0;
     case MENU_PAGE_LINE_SET:
         return 3; /* Connect, Speed, Frame */
+    case MENU_PAGE_LINE_SPEED:
+        return SPEEDS;
+    case MENU_PAGE_LINE_FRAME:
+        return FRAMES;
     case MENU_PAGE_PUSH:
         return (int)RT_PUSH_KEYS;
     case MENU_PAGE_PUSH_EDIT:
@@ -804,12 +808,18 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
         }
         else if (item == 1)
         {
-            (void)snprintf(text, cap, "%-6s : %d", "Speed", k_speeds[menu->line_speed]);
+            (void)snprintf(text, cap, "%-6s : %d ...", "Speed", k_speeds[menu->line_speed]);
         }
         else
         {
-            (void)snprintf(text, cap, "%-6s : %s", "Frame", k_frames[menu->line_frame]);
+            (void)snprintf(text, cap, "%-6s : %s ...", "Frame", k_frames[menu->line_frame]);
         }
+        break;
+    case MENU_PAGE_LINE_SPEED:
+        (void)snprintf(text, cap, "%6d%s", k_speeds[item], (item == menu->line_speed) ? "  (in use)" : "");
+        break;
+    case MENU_PAGE_LINE_FRAME:
+        (void)snprintf(text, cap, "%s%s", k_frames[item], (item == menu->line_frame) ? "  (in use)" : "");
         break;
     case MENU_PAGE_PUSH:
     {
@@ -853,6 +863,8 @@ static const char *page_title(const Menu *menu)
                                                              "Hardware",
                                                              "Line",
                                                              "Line: speed and frame",
+                                                             "Speed",
+                                                             "Frame",
                                                              "USB devices",
                                                              "Debug log",
                                                              "PUSH keys",
@@ -935,14 +947,16 @@ static MenuAction take_line(Menu *menu)
         go(menu, MENU_PAGE_LINE_SET, 0);
         return MENU_NONE;
     }
+    /* Speed and Frame each open their own list, on the value in use (Ronny, 10 December 2026:
+       "speed and frame their own sub menus"); Return there takes one (take) */
     if (menu->selected == 1)
     {
-        menu->line_speed = (menu->line_speed + 1) % SPEEDS;
+        go(menu, MENU_PAGE_LINE_SPEED, menu->line_speed);
         return MENU_NONE;
     }
     if (menu->selected == 2)
     {
-        menu->line_frame = (menu->line_frame + 1) % FRAMES;
+        go(menu, MENU_PAGE_LINE_FRAME, menu->line_frame);
         return MENU_NONE;
     }
     if ((menu->slot < 0) || (menu->slot >= menu->line_count))
@@ -1521,6 +1535,14 @@ static MenuAction take(Menu *menu)
     case MENU_PAGE_LINE:
     case MENU_PAGE_LINE_SET:
         return take_line(menu);
+    case MENU_PAGE_LINE_SPEED:
+        menu->line_speed = menu->selected;
+        go(menu, MENU_PAGE_LINE_SET, 1); /* back on the Speed row */
+        return MENU_NONE;
+    case MENU_PAGE_LINE_FRAME:
+        menu->line_frame = menu->selected;
+        go(menu, MENU_PAGE_LINE_SET, 2);
+        return MENU_NONE;
     case MENU_PAGE_VIDEO:
         menu->slot = menu->selected;
         menu->open = false; /* the board saves it and restarts */
@@ -1586,6 +1608,12 @@ static MenuAction back(Menu *menu)
     if (menu->page == MENU_PAGE_PUSH_EDIT)
     {
         go(menu, MENU_PAGE_PUSH, menu->slot); /* left as it was */
+        return MENU_NONE;
+    }
+    if ((menu->page == MENU_PAGE_LINE_SPEED) || (menu->page == MENU_PAGE_LINE_FRAME))
+    {
+        /* one level up, unchanged, on the row it came from */
+        go(menu, MENU_PAGE_LINE_SET, (menu->page == MENU_PAGE_LINE_SPEED) ? 1 : 2);
         return MENU_NONE;
     }
     if (menu->page == MENU_PAGE_LINE_SET)
