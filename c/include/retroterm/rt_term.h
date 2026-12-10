@@ -152,6 +152,8 @@ typedef struct
     bool extended;       /**< EC, 2215 3.1: false is TDV 2115 operation */
     RtGrm grm;           /**< 2215 4.2.3 */
     RtNational national; /**< display character set */
+    bool graphics_board; /**< TDV 2200: the TD720 graphics board is fitted (set-up byte 0Bh = G,
+                              U93 21CB): US sends the host's bytes to it until CAN (rt_tek.h) */
 } RtSwitches;
 
 /**
@@ -226,6 +228,24 @@ void rt_term_feed(RtTerm *term, const uint8_t *data, size_t length);
 
 /** @brief Model of a terminal. @param term Terminal. @return The model given at creation. */
 RtModel rt_term_model(const RtTerm *term);
+
+/* The TD720 board of rt_tek.h, declared here so that this header does not need that one. */
+typedef struct RtTd720 RtTd720;
+
+/**
+ * @brief The picture of the TD720 graphics board, for a program to paint (rt_td720_paint).
+ * @param term Terminal.
+ * @return The board, or NULL for a terminal without the board (not a TDV 2200, or
+ *         graphics_board off) and for NULL.
+ */
+const RtTd720 *rt_term_graphics(const RtTerm *term);
+
+/**
+ * @brief Whether the host's bytes go to the graphics board now (after US, until CAN).
+ * @param term Terminal.
+ * @return true in graphics mode.
+ */
+bool rt_term_in_graphics(const RtTerm *term);
 
 /** @brief Number of rows: 25 or 24. @param term Terminal. @return Rows. */
 int rt_term_rows(const RtTerm *term);

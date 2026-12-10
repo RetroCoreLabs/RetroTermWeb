@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "retroterm/rt_tek.h"
+#include "retroterm/rt_term.h"
 #include "test_support.h"
 
 #define GS  0x1Du
@@ -546,6 +547,52 @@ static void test_first_vector(void)
     CHECK_INT(p.count, 1);
 }
 
+static int picture_lit(const RtTerm *t)
+{
+    const RtTd720 *const b = rt_term_graphics(t);
+
+    return (b != NULL) ? count_lit(b) : -1;
+}
+
+/* The TDV 2200 with the board fitted: US sends the host's bytes to the board until CAN (U93
+   26FA, U32 97A9 and 97BF); ESC FF there erases the picture and the text screen (U61 02DB,
+   U32 9754). Without the board US is ignored. */
+static void test_graphics_mode(void)
+{
+    /* ABC, US, GS, a line from (91, 50) to (1023, 384), CAN, X */
+    static const char k_line[] = "ABC\x1f\x1d\x21\x72\x22\x5b\x2c\x60\x3f\x5f\x18X";
+    static const char k_erase[] = "\x1f\x1b\x0c\x18";
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    CHECK(rt_term_graphics(f.t) != NULL);
+    CHECK_INT(picture_lit(f.t), 0);
+    put_bytes(&f, k_line, sizeof k_line - 1u);
+    CHECK(picture_lit(f.t) > 300); /* the line is in the picture */
+    CHECK_CELL(&f, 0, 2, 'C', 0);
+    CHECK_CELL(&f, 0, 3, 'X', 0); /* none of the graphics bytes reached the text screen */
+    CHECK(!rt_term_in_graphics(f.t));
+    put(&f, "\x1f");
+    CHECK(rt_term_in_graphics(f.t));
+    put(&f, "\x18");
+    put_bytes(&f, k_erase, sizeof k_erase - 1u);
+    CHECK_INT(picture_lit(f.t), 0);  /* ESC FF in graphics: the picture erased */
+    CHECK_CELL(&f, 0, 0, ' ', 0);     /* and the text screen too */
+    close_fixture(&f);
+
+    RtSwitches none = rt_term_default_switches(RT_MODEL_TDV2200);
+
+    none.graphics_board = false;
+    f = open_fixture(RT_MODEL_TDV2200, &none);
+    CHECK(rt_term_graphics(f.t) == NULL);
+    put(&f, "A\x1fZ");
+    CHECK_CELL(&f, 0, 1, 'Z', 0); /* no board: US ignored, Z shown */
+    close_fixture(&f);
+
+    f = open_fixture(RT_MODEL_VT100, NULL);
+    CHECK(rt_term_graphics(f.t) == NULL);
+    close_fixture(&f);
+}
+
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
@@ -560,6 +607,7 @@ int main(int argc, char **argv)
         {"paint", test_paint},
         {"corpus", test_corpus},
         {"first_vector", test_first_vector},
+        {"graphics_mode", test_graphics_mode},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

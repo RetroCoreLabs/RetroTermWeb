@@ -311,6 +311,8 @@ void rt_report_mode(RtTerm *t, int mode, bool set)
 RtSwitches rt_term_default_switches(RtModel model)
 {
     RtSwitches switches = {.extended = true, .grm = RT_GRM_SGR};
+    /* the measured 9 S has the board fitted (spec/tdv2200: graphics board U61/U53) */
+    switches.graphics_board = (model == RT_MODEL_TDV2200);
 
     switches.end_wrap = (model == RT_MODEL_VT100);
     return switches;
@@ -407,6 +409,10 @@ void rt_term_reset(RtTerm *term)
     t->single_shift = 0;
     memset(t->lamps, 0, sizeof t->lamps);
     memset(&t->tdv, 0, sizeof t->tdv);
+    t->board_mode = false;
+    t->board_esc = false;
+    rt_tek_reset(&t->tek); /* bell_draws stays off: the board's BEL is the bell only (0252) */
+    rt_td720_reset(&t->board);
     t->so_active = false;
     t->dle_left = 0;
     t->has_work = false;
@@ -439,6 +445,20 @@ void rt_term_feed(RtTerm *term, const uint8_t *data, size_t length)
 RtModel rt_term_model(const RtTerm *term)
 {
     return (term != NULL) ? term->model : RT_MODEL_TDV2200;
+}
+
+const RtTd720 *rt_term_graphics(const RtTerm *term)
+{
+    if ((term == NULL) || (term->model != RT_MODEL_TDV2200) || !term->sw.graphics_board)
+    {
+        return NULL;
+    }
+    return &term->board;
+}
+
+bool rt_term_in_graphics(const RtTerm *term)
+{
+    return (term != NULL) && term->board_mode;
 }
 
 int rt_term_rows(const RtTerm *term)
@@ -492,7 +512,10 @@ void rt_term_state(const RtTerm *term, RtState *state)
     }
     state->row = term->row;
     state->col = term->col;
-    state->cursor_visible = term->cursor_visible;
+    /* In graphics mode (after US, board fitted) the text cursor is hidden: measured on the 9 S
+       (spec/tdv2200/host-sequences.json A-c0-top-1F and the three like it); which firmware
+       routine hides it is not read (ghidra-command-lists.md open case 1). */
+    state->cursor_visible = term->cursor_visible && !term->board_mode;
     state->cursor_style = term->cursor_style;
     state->reverse_screen = term->reverse_screen;
     state->video_on = term->video_on;

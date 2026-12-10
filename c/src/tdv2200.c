@@ -189,9 +189,49 @@ void rt_tdv_execute(RtTerm *t, uint8_t control)
     case 0x19:
         rt_tdv_erase_page(t);
         break;
+    case 0x1F:
+        /* US with the board fitted (U93 26FA, set-up byte 0Bh = G): US goes to the board and
+           every host byte after it, until CAN (U32 97A9, 97BF; ghidra-command-lists.md open
+           case 1, and emu-tdv2200-9 answers 1-3). Without the board US is ignored. */
+        if ((t->model == RT_MODEL_TDV2200) && t->sw.graphics_board)
+        {
+            t->board_mode = true;
+            rt_tdv_board_byte(t, control);
+        }
+        break;
     default:
         break;
     }
+}
+
+/*
+ * A host byte in graphics mode: the main board sends it to the board with bit 7 dropped (U32
+ * 97A9). On the board: ESC FF erases its picture and, through board code 84h, the text screen
+ * too (U61 02DB, main board U32 9754; emu-tdv2200-9 answer 6, measured); ESC ` to ESC z pick a
+ * line pattern (board 03BC); everything else goes to the Tektronix decoder (rt_tek.h). What the
+ * board does with its other ESC sequences and with text after US (its own font) is not built.
+ */
+void rt_tdv_board_byte(RtTerm *t, uint8_t byte)
+{
+    byte &= 0x7Fu;
+    if (t->board_esc)
+    {
+        t->board_esc = false;
+        if (byte == 0x0Cu)
+        {
+            rt_td720_clear(&t->board);
+            rt_tdv_erase_page(t);
+            return;
+        }
+        (void)rt_td720_select_pattern(&t->board, byte); /* other finals: not built */
+        return;
+    }
+    if (byte == 0x1Bu)
+    {
+        t->board_esc = true;
+        return;
+    }
+    (void)rt_tek_feed(&t->tek, byte, rt_td720_point, &t->board);
 }
 
 /* Cursor Load, 2215 8.4 and 7.9.1: line 0 to 24, column 0 to 79, else ignored. */

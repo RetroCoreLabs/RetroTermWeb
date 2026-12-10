@@ -82,8 +82,9 @@ bool rt_tek_feed(RtTekDecoder *d, uint8_t byte, RtTekPoint point, void *context)
 #define RT_TD720_HEIGHT    336 /**< board dots up */
 #define RT_TD720_ROW_BYTES ((RT_TD720_WIDTH + 7) / 8)
 
-/** The TD720 board: its picture, writing mode, line patterns and last point. */
-typedef struct
+/** The TD720 board: its picture, writing mode, line patterns and last point. Tagged so that
+    rt_term.h can name it without including this header. */
+typedef struct RtTd720
 {
     uint8_t dots[RT_TD720_HEIGHT][RT_TD720_ROW_BYTES]; /**< row y from the BOTTOM; bit 7 left */
     int writing_mode;          /**< F04C: 0 draws (OR), 1 erases (AND NOT), 2 inverts (XOR) */

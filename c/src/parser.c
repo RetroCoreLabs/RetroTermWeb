@@ -631,6 +631,18 @@ void rt_parse(RtTerm *t, uint8_t byte)
         rt_tdv_dle_byte(t, byte);
         return;
     }
+    if (t->board_mode)
+    {
+        /* graphics mode: every byte to the board until CAN (U32 97A9, 97BF) */
+        if ((byte & 0x7Fu) == 0x18u)
+        {
+            t->board_mode = false;
+            t->board_esc = false;
+            return;
+        }
+        rt_tdv_board_byte(t, byte);
+        return;
+    }
     if (is_tdv(t) && (byte >= 0x80u))
     {
         /* The 9 S drops bit 7 of every byte (receive routine U93 2320, Ghidra 10-DEC-2026,

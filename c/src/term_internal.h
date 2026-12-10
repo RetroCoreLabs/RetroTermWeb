@@ -7,6 +7,7 @@
 #ifndef TERM_INTERNAL_H
 #define TERM_INTERNAL_H
 
+#include "retroterm/rt_tek.h"
 #include "retroterm/rt_term.h"
 
 #define RT_MAX_PARAMS     32
@@ -133,6 +134,11 @@ struct RtTerm
     unsigned push_loads; /* rt_term_push_loads */
 
     TdvSwitches tdv;
+    /* The TD720 graphics board (tdv2200.c, parser.c): fitted when sw.graphics_board. */
+    bool board_mode; /* after US: host bytes go to the board (U32 97A9) until CAN (97BF) */
+    bool board_esc;  /* the last byte to the board was ESC */
+    RtTekDecoder tek;
+    RtTd720 board;
     bool so_active;    /* GRM ATTR: between SO and SI; GRM UNDERLINE: underlining */
     bool fields_dirty; /* GRM ATTR: renditions have to be worked out again */
     int dle_left;      /* bytes of a cursor load still to come */
@@ -208,6 +214,8 @@ void rt_tdv_execute(RtTerm *t, uint8_t control);
 void rt_tdv_print(RtTerm *t, uint32_t codepoint);
 /* An attribute cell from a byte 20h-7Eh, as between SO and SI with GRM ATTR (tdv2200.c). */
 void rt_tdv_attribute(RtTerm *t, uint32_t y);
+/* A host byte in graphics mode, after US (tdv2200.c). */
+void rt_tdv_board_byte(RtTerm *t, uint8_t byte);
 void rt_tdv_escape(RtTerm *t, uint8_t final);
 /* Does the TDV take byte as the last byte of ESC <lead> byte (lead 20h to 2Fh)? When not, the
    sequence ends at lead and byte is a byte of its own (tdv2200.c). */
