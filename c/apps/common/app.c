@@ -396,7 +396,10 @@ void app_set_ask(App *app, RtConnAskFn ask, void *ctx)
 
 int app_start(App *app, const char *program, const AppOptions *options, char *error, size_t cap)
 {
-    AppSettings settings;
+    /* static, off the stack: about 3.8 KB with the PUSH keys, and the RP2350pc's core 0 has an
+       8 KB stack for the whole start (measured with -fstack-usage: app_start 3888 bytes, the
+       board did not start, 10 December 2026). app_start runs once. */
+    static AppSettings settings;
 
     if ((app == NULL) || (program == NULL) || (options == NULL))
     {
