@@ -9,6 +9,7 @@
  * src/tests/RetroTerm.Tests/Terminal/Graphics. Each test names its C# test.
  */
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -482,12 +483,83 @@ static void test_paint(void)
     CHECK(pixels[RT_TD720_HEIGHT / 2][0] == 0u); /* below the area: not painted */
 }
 
+#define CORPUS_MAX 4096
+
+/* A stream of tests/tektronix; its length, or 0 when it can not be read. */
+static size_t load_corpus(const char *name, uint8_t *data, size_t cap)
+{
+    char path[512];
+
+    (void)snprintf(path, sizeof path, "%s/%s", RT_TEK_CORPUS_DIR, name);
+    FILE *const file = fopen(path, "rb");
+
+    if (file == NULL)
+    {
+        return 0u;
+    }
+    const size_t got = fread(data, 1u, cap, file);
+
+    (void)fclose(file); /* read only: nothing to lose */
+    return got;
+}
+
+/* TektronixCorpusTests: TheFixtureIsVendoredAndLooksLikeTektronix, ARealPlotDrawsSomething */
+static void test_corpus(void)
+{
+    static const char *const k_names[3] = {"sin.tek40xx", "box.tek40xx", "points.tek40xx"};
+    static uint8_t data[CORPUS_MAX];
+    static RtTd720 b;
+    RtTekDecoder d;
+
+    for (int n = 0; n < 3; n++)
+    {
+        const size_t length = load_corpus(k_names[n], data, sizeof data);
+        int gs = 0;
+
+        check_true(length > 500u, __LINE__, k_names[n]);
+        memset(&d, 0, sizeof d);
+        rt_tek_reset(&d);
+        rt_td720_reset(&b);
+        for (size_t i = 0u; i < length; i++)
+        {
+            gs += (data[i] == GS) ? 1 : 0;
+            (void)rt_tek_feed(&d, data[i], rt_td720_point, &b);
+        }
+        check_true(gs > 10, __LINE__, k_names[n]);
+        check_true(count_lit(&b) > 0, __LINE__, k_names[n]);
+        check_int(d.incremental_ignored, 0, __LINE__, k_names[n]);
+    }
+}
+
+/* TheVeryFirstVectorOfARealStreamIsNotLost: ESC FF, GS, then (91, 50), the start of sin. */
+static void test_first_vector(void)
+{
+    static const uint8_t k_start[7] = {ESC, 0x0C, GS, 0x21, 0x72, 0x22, 0x5B};
+    RtTekDecoder d;
+    Points p;
+
+    start(&d, &p);
+    feed(&d, &p, k_start, sizeof k_start);
+    CHECK_INT(d.mode, RT_TEK_GRAPH);
+    CHECK_INT(d.last_x, 91);
+    CHECK_INT(d.last_y, 50);
+    CHECK_INT(p.count, 1);
+}
+
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
-        {"modes", test_modes},       {"coordinates", test_coordinates}, {"left_out", test_left_out},
-        {"figures", test_figures},   {"incremental", test_incremental}, {"bell", test_bell},
-        {"patterns", test_patterns}, {"picture", test_picture},         {"paint", test_paint},
+        {"modes", test_modes},
+        {"coordinates", test_coordinates},
+        {"left_out", test_left_out},
+        {"figures", test_figures},
+        {"incremental", test_incremental},
+        {"bell", test_bell},
+        {"patterns", test_patterns},
+        {"picture", test_picture},
+        {"paint", test_paint},
+        {"corpus", test_corpus},
+        {"first_vector", test_first_vector},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);
