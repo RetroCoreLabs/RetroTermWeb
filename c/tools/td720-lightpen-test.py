@@ -86,6 +86,7 @@ def main():
     try:
         tty.setraw(fd)
         start()
+        last = None  # the last hit, Tektronix units
         while True:
             arm()
             report = read_report(fd)
@@ -95,7 +96,13 @@ def main():
             sys.stdout.write('report: %s  %s\r\n' % (
                 ' '.join('%02X' % b for b in report), decode(report)))
             if len(report) >= 5 and report[0] == 0x40:
-                mark(*position(report))
+                here = position(report)
+                mark(*here)
+                if last is not None:
+                    # a line from the last hit to this one, drawn from the reported numbers
+                    # only (Ronny, 10 December 2026): it must end in the middle of both crosses
+                    sys.stdout.buffer.write(US + line([last, here]))
+                last = here
             sys.stdout.flush()
         sys.stdout.buffer.write(CAN)
         sys.stdout.flush()
