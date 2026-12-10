@@ -408,7 +408,12 @@ void session_break(Session *session)
         return;
     }
     session->breaks++;
-    if (rt_conn_break(session->conn) != 0)
+    /* only a failed line is lost; a line that can not send a break (the USB adapter of the
+       RP2350pc: TinyUSB's CDC host has no break request) stays open (10 December 2026: break
+       dropped the line) */
+    const int result = rt_conn_break(session->conn);
+
+    if ((result == RT_CONN_E_IO) || (result == RT_CONN_E_CLOSED))
     {
         session->lost = true;
     }

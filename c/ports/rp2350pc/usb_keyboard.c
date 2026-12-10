@@ -152,6 +152,15 @@ bool usb_keyboard_event(uint8_t usage, uint8_t modifiers, KeyEvent *event)
         event->host = RT_HOST_PAD_0 + ((usage == 0x62u) ? 0 : (int)(usage - 0x58u));
         return true;
     }
+    if ((usage == 0x64u) && ((mods & ((unsigned)RT_MOD_CTRL | (unsigned)RT_MOD_ALT |
+                                       (unsigned)RT_MOD_META)) == 0u))
+    {
+        /* the key left of Z on an ISO keyboard (usage 0x64, "Non-US \ and |"): < and > on the
+           Nordic and German layouts Ronny uses (10 December 2026: "< or > is ignored") */
+        event->kind = KEY_EVENT_TEXT;
+        event->codepoint = ((mods & (unsigned)RT_MOD_SHIFT) != 0u) ? '>' : '<';
+        return true;
+    }
     if ((usage >= 0x04u) && (usage < 0x39u) && (k_us[usage][0] != 0))
     {
         const char plain = k_us[usage][0];
