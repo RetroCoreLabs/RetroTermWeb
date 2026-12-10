@@ -247,6 +247,25 @@ const RtTd720 *rt_term_graphics(const RtTerm *term);
  */
 bool rt_term_in_graphics(const RtTerm *term);
 
+/**
+ * @brief Whether the TD720 board waits for a light pen hit (ESC " 1 q, then ESC SUB, board
+ *        1EB1). While it waits the host's bytes are held, not read; keys still go to the host.
+ * @param term Terminal.
+ * @return true while it waits.
+ */
+bool rt_term_light_pen_waiting(const RtTerm *term);
+
+/**
+ * @brief A light pen hit: the report goes to the host through the send callback (40h, X, Y,
+ *        the end bytes; rt_td720_pen_hit), then the held host bytes are read. A program gives a
+ *        mouse click on the picture here (rt_td720_dot_at turns the pixel into a dot).
+ * @param term  Terminal.
+ * @param dot_x Board dot 0-719.
+ * @param dot_y Board dot 0-335, row 0 at the bottom.
+ * @return true when a hit was awaited and reported.
+ */
+bool rt_term_light_pen(RtTerm *term, int dot_x, int dot_y);
+
 /** @brief Number of rows: 25 or 24. @param term Terminal. @return Rows. */
 int rt_term_rows(const RtTerm *term);
 

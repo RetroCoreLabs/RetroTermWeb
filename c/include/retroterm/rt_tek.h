@@ -93,9 +93,15 @@ typedef struct RtTd720
     bool coordinates_are_dots; /**< ESC "5;1h: board dots, not Tektronix units */
     int last_x;                /**< last point in Tektronix units */
     int last_y;
-    int text_x;      /**< F014: where the next character is drawn, in dots */
-    int text_y;      /**< F016: its bottom row, in dots from the bottom */
-    int text_margin; /**< F07A: where CR goes, 0 or 360 */
+    int text_x;        /**< F014: where the next character is drawn, in dots */
+    int text_y;        /**< F016: its bottom row, in dots from the bottom */
+    int text_margin;   /**< F07A: where CR goes, 0 or 360 */
+    bool pen_selected; /**< F0A9: ESC SUB starts the light pen, not the cross-hair (ESC " 1 q) */
+    bool pen_waiting;  /**< 1EB1: waiting for one light pen hit */
+    int pen_saved_x;   /**< the text point, kept while the pen waits (1EBE-1EC5) */
+    int pen_saved_y;
+    uint8_t report_end[2]; /**< F0A7, F0A8: bytes after a report; FFh is none (ESC " p1;p2 l) */
+    bool skip_text;        /**< F059: after a reply, printable bytes are dropped (080B) */
 } RtTd720;
 
 /**
@@ -177,6 +183,53 @@ int rt_td720_dot_y(int y);
  *         bytes the board ignores.
  */
 bool rt_td720_text(RtTd720 *b, uint8_t byte);
+
+#define RT_TD720_PARAMS 10 /**< numbers the board's parser keeps (04FF) */
+
+/**
+ * @brief An ESC " sequence of the board: p q selects the light pen (1) or the cross-hair (0) for
+ *        ESC SUB, other values ignored (0394, 1BC6); 5 ; n h takes points as board dots (n 1) or
+ *        Tektronix units (n 0); p1 ; p2 l sets the two report end bytes (03EB). Others are not
+ *        built.
+ * @param b       The board.
+ * @param numbers The numbers, missing ones 0.
+ * @param count   How many were given.
+ * @param final   The final byte.
+ * @return true when the board acted on it.
+ */
+bool rt_td720_sequence(RtTd720 *b, const int *numbers, int count, uint8_t final);
+
+/**
+ * @brief ESC SUB: with the light pen selected the board waits for one hit (1EB1), keeping the
+ *        text point. The keyboard cross-hair (pen not selected) is not built.
+ * @param b The board.
+ * @return true when the pen now waits.
+ */
+bool rt_td720_start_pen(RtTd720 *b);
+
+/**
+ * @brief A light pen hit at a board dot: the report (1EF6-1F19), and the pen stops waiting, the
+ *        text point is put back and printable bytes after it are skipped (EndLightPen of the C#).
+ * @param b     The board.
+ * @param dot_x 0-719.
+ * @param dot_y 0-335 from the bottom.
+ * @param out   Gets the report: 40h, X high, X low, Y high, Y low (each (v >> 5) + 20h and
+ *              (v & 1Fh) + 20h; Tektronix units unless coordinates_are_dots), the end bytes.
+ * @return The length of the report (5 to 7), or 0 when no hit was awaited.
+ */
+int rt_td720_pen_hit(RtTd720 *b, int dot_x, int dot_y, uint8_t out[7]);
+
+/**
+ * @brief The board dot under a pixel of a surface the picture was painted on with
+ *        rt_td720_paint, for a mouse click.
+ * @param area  The area given to rt_td720_paint.
+ * @param px    The pixel's x on the surface.
+ * @param py    The pixel's y.
+ * @param dot_x Gets 0-719.
+ * @param dot_y Gets 0-335 from the bottom.
+ * @return true when the pixel is inside the area.
+ */
+bool rt_td720_dot_at(RtRect area, int px, int py, int *dot_x, int *dot_y);
 
 /**
  * @brief The point callback for rt_tek_feed: a move, a point (FS) or a vector into the picture.

@@ -77,6 +77,13 @@ void rt_td720_reset(RtTd720 *b)
     b->text_x = 0; /* after start-up the point is 0,0 dots and the margin 0 (C# 341) */
     b->text_y = 0;
     b->text_margin = 0;
+    b->pen_selected = false;
+    b->pen_waiting = false;
+    b->pen_saved_x = 0;
+    b->pen_saved_y = 0;
+    b->report_end[0] = 0x0Du; /* CR and none, as the C# (TDV2200Emulator _reportEnd1, 2) */
+    b->report_end[1] = 0xFFu;
+    b->skip_text = false;
 }
 
 bool rt_td720_set_writing_mode(RtTd720 *b, int mode)
@@ -488,4 +495,102 @@ void rt_td720_paint(const RtTd720 *b, const RtSurface *surface, RtRect area, uin
             }
         }
     }
+}
+
+bool rt_td720_sequence(RtTd720 *b, const int *numbers, int count, uint8_t final)
+{
+    if ((b == NULL) || (numbers == NULL))
+    {
+        return false;
+    }
+    const int first = (count > 0) ? numbers[0] : 0;
+    const int second = (count > 1) ? numbers[1] : 0;
+
+    switch (final)
+    {
+    case 'q':
+        if ((first == 0) || (first == 1))
+        {
+            b->pen_selected = (first == 1); /* 1BC6 stores only 0 or 1 */
+        }
+        return true;
+    case 'h':
+        if ((first == 5) && ((second == 0) || (second == 1)))
+        {
+            b->coordinates_are_dots = (second == 1); /* F09F, as the C# (ESC " 5 ; 1 h) */
+            return true;
+        }
+        return false;
+    case 'l':
+        if (count > 0)
+        {
+            b->report_end[0] = (uint8_t)first; /* low byte of each (03EB) */
+            b->report_end[1] = (uint8_t)second;
+        }
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool rt_td720_start_pen(RtTd720 *b)
+{
+    if ((b == NULL) || !b->pen_selected)
+    {
+        return false;
+    }
+    b->pen_waiting = true;
+    b->pen_saved_x = b->text_x;
+    b->pen_saved_y = b->text_y;
+    return true;
+}
+
+int rt_td720_pen_hit(RtTd720 *b, int dot_x, int dot_y, uint8_t out[7])
+{
+    if ((b == NULL) || (out == NULL) || !b->pen_waiting)
+    {
+        return 0;
+    }
+    int x = (dot_x < 0) ? 0 : ((dot_x > DOT_MAX_X) ? DOT_MAX_X : dot_x);
+    int y = (dot_y < 0) ? 0 : ((dot_y > DOT_MAX_Y) ? DOT_MAX_Y : dot_y);
+    int n = 0;
+
+    if (!b->coordinates_are_dots)
+    {
+        x = scale_rounded(x, TEK_MAX_X, DOT_MAX_X); /* 0741: Tektronix units */
+        y = scale_rounded(y, TEK_MAX_Y, DOT_MAX_Y);
+    }
+    out[n++] = 0x40u; /* '@' (F324) */
+    out[n++] = (uint8_t)((((unsigned)x >> 5u) & 0x1Fu) + 0x20u);
+    out[n++] = (uint8_t)(((unsigned)x & 0x1Fu) + 0x20u);
+    out[n++] = (uint8_t)((((unsigned)y >> 5u) & 0x1Fu) + 0x20u);
+    out[n++] = (uint8_t)(((unsigned)y & 0x1Fu) + 0x20u);
+    for (int i = 0; i < 2; i++)
+    {
+        if (b->report_end[i] != 0xFFu)
+        {
+            out[n++] = b->report_end[i]; /* 0764 */
+        }
+    }
+    b->pen_waiting = false;
+    b->skip_text = true; /* 080B */
+    b->text_x = b->pen_saved_x;
+    b->text_y = b->pen_saved_y;
+    return n;
+}
+
+bool rt_td720_dot_at(RtRect area, int px, int py, int *dot_x, int *dot_y)
+{
+    if ((dot_x == NULL) || (dot_y == NULL) || (area.w <= 0) || (area.h <= 0) || (px < area.x) ||
+        (py < area.y) || (px >= (area.x + area.w)) || (py >= (area.y + area.h)))
+    {
+        return false;
+    }
+    /* the dot under the pixel's middle, as rt_td720_paint picks it */
+    const int x = px - area.x;
+    const int y = py - area.y;
+
+    *dot_x = (((2 * x) + 1) * RT_TD720_WIDTH) / (2 * area.w);
+    *dot_y = (RT_TD720_HEIGHT - 1) - ((((2 * y) + 1) * RT_TD720_HEIGHT) / (2 * area.h));
+    return true;
 }

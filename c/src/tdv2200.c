@@ -212,24 +212,98 @@ void rt_tdv_execute(RtTerm *t, uint8_t control)
  * leaves in its alpha mode is the board's own text (rt_td720_text). The board's other ESC
  * sequences are not built.
  */
+/* The board's ESC reader: ESC FF erases, ESC SUB starts the light pen, ESC " numbers final is
+   a board sequence (04FF keeps ten numbers, a missing one 0), ESC ` to ESC z a line pattern. */
+static void board_escape(RtTerm *t, uint8_t byte)
+{
+    if (t->board_esc == 2)
+    {
+        if ((byte >= '0') && (byte <= '9'))
+        {
+            if (t->board_count == 0)
+            {
+                t->board_count = 1;
+            }
+            int *const n = &t->board_params[t->board_count - 1];
+
+            *n = (*n > 9999) ? *n : ((*n * 10) + (byte - '0'));
+            return;
+        }
+        if (byte == ';')
+        {
+            t->board_count = (t->board_count == 0) ? 2 : t->board_count + 1;
+            t->board_count = (t->board_count > RT_TD720_PARAMS) ? RT_TD720_PARAMS : t->board_count;
+            return;
+        }
+        t->board_esc = 0;
+        if (byte >= 0x40u)
+        {
+            (void)rt_td720_sequence(&t->board, t->board_params, t->board_count, byte);
+        }
+        return;
+    }
+    t->board_esc = 0;
+    switch (byte)
+    {
+    case 0x0C:
+        rt_td720_clear(&t->board);
+        rt_tdv_erase_page(t);
+        break;
+    case 0x1A:
+        (void)rt_td720_start_pen(&t->board); /* the keyboard cross-hair is not built */
+        break;
+    case '"':
+        t->board_esc = 2;
+        t->board_count = 0;
+        memset(t->board_params, 0, sizeof t->board_params);
+        break;
+    default:
+        (void)rt_td720_select_pattern(&t->board, byte); /* other finals: not built */
+        break;
+    }
+}
+
+/* F059: after a reply the board drops bytes (080B). Its text loop drops 20h-7Eh and ends the
+   skip on any other byte (0140-014D); its drawing reader skips every byte of 20h and up and
+   XON and XOFF, and ends it on another control byte (0D17-0D25). Returns true when dropped. */
+static bool board_skips(RtTerm *t, uint8_t byte)
+{
+    if (!t->board.skip_text)
+    {
+        return false;
+    }
+    if (t->tek.mode != RT_TEK_ALPHA)
+    {
+        if (byte >= 0x20u)
+        {
+            return true;
+        }
+        t->board.skip_text = (byte == 0x11u) || (byte == 0x13u);
+        return t->board.skip_text;
+    }
+    if ((byte < 0x20u) || (byte >= 0x7Fu))
+    {
+        t->board.skip_text = false;
+        return false;
+    }
+    return true;
+}
+
 void rt_tdv_board_byte(RtTerm *t, uint8_t byte)
 {
     byte &= 0x7Fu;
-    if (t->board_esc)
+    if (board_skips(t, byte))
     {
-        t->board_esc = false;
-        if (byte == 0x0Cu)
-        {
-            rt_td720_clear(&t->board);
-            rt_tdv_erase_page(t);
-            return;
-        }
-        (void)rt_td720_select_pattern(&t->board, byte); /* other finals: not built */
+        return;
+    }
+    if (t->board_esc != 0)
+    {
+        board_escape(t, byte);
         return;
     }
     if (byte == 0x1Bu)
     {
-        t->board_esc = true;
+        t->board_esc = 1;
         return;
     }
     if (!rt_tek_feed(&t->tek, byte, rt_td720_point, &t->board) && (t->tek.mode == RT_TEK_ALPHA))

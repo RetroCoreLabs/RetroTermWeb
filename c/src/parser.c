@@ -631,13 +631,26 @@ void rt_parse(RtTerm *t, uint8_t byte)
         rt_tdv_dle_byte(t, byte);
         return;
     }
+    if (t->board_mode && t->board.pen_waiting)
+    {
+        /* board loop 1F1C reads no host bytes while the pen waits: held, read after the hit */
+        if (t->pen_hold_count < sizeof t->pen_hold)
+        {
+            t->pen_hold[t->pen_hold_count++] = byte;
+        }
+        else
+        {
+            t->pen_hold_dropped++;
+        }
+        return;
+    }
     if (t->board_mode)
     {
         /* graphics mode: every byte to the board until CAN (U32 97A9, 97BF) */
         if ((byte & 0x7Fu) == 0x18u)
         {
             t->board_mode = false;
-            t->board_esc = false;
+            t->board_esc = 0;
             return;
         }
         rt_tdv_board_byte(t, byte);

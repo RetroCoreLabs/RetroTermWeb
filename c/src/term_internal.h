@@ -136,7 +136,14 @@ struct RtTerm
     TdvSwitches tdv;
     /* The TD720 graphics board (tdv2200.c, parser.c): fitted when sw.graphics_board. */
     bool board_mode; /* after US: host bytes go to the board (U32 97A9) until CAN (97BF) */
-    bool board_esc;  /* the last byte to the board was ESC */
+    int board_esc;   /* the board's ESC reader: 0 none, 1 after ESC, 2 in ESC " numbers */
+    int board_params[RT_TD720_PARAMS];
+    int board_count;
+    /* host bytes held while the light pen waits (board loop 1F1C reads none), read after the
+       hit; when the buffer is full they are dropped and counted (pen_hold_dropped) */
+    uint8_t pen_hold[1024];
+    size_t pen_hold_count;
+    unsigned pen_hold_dropped;
     RtTekDecoder tek;
     RtTd720 board;
     bool so_active;    /* GRM ATTR: between SO and SI; GRM UNDERLINE: underlining */

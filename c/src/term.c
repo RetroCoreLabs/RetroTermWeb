@@ -410,7 +410,9 @@ void rt_term_reset(RtTerm *term)
     memset(t->lamps, 0, sizeof t->lamps);
     memset(&t->tdv, 0, sizeof t->tdv);
     t->board_mode = false;
-    t->board_esc = false;
+    t->board_esc = 0;
+    t->board_count = 0;
+    t->pen_hold_count = 0u;
     rt_tek_reset(&t->tek); /* bell_draws stays off: the board's BEL is the bell only (0252) */
     rt_td720_reset(&t->board);
     t->so_active = false;
@@ -454,6 +456,38 @@ const RtTd720 *rt_term_graphics(const RtTerm *term)
         return NULL;
     }
     return &term->board;
+}
+
+bool rt_term_light_pen_waiting(const RtTerm *term)
+{
+    return (rt_term_graphics(term) != NULL) && term->board.pen_waiting;
+}
+
+bool rt_term_light_pen(RtTerm *term, int dot_x, int dot_y)
+{
+    uint8_t report[7];
+
+    if (!rt_term_light_pen_waiting(term))
+    {
+        return false;
+    }
+    const int length = rt_td720_pen_hit(&term->board, dot_x, dot_y, report);
+
+    if ((length > 0) && (term->cb.send != NULL))
+    {
+        term->cb.send(term->cb.ctx, report, (size_t)length);
+    }
+    /* back to the board's alpha mode (EndLightPen: the decoder gets US) */
+    (void)rt_tek_feed(&term->tek, 0x1Fu, rt_td720_point, &term->board);
+    /* the bytes held while the pen waited are read now, in order */
+    uint8_t held[sizeof term->pen_hold];
+    const size_t count = term->pen_hold_count;
+
+    memcpy(held, term->pen_hold, count);
+    term->pen_hold_count = 0u;
+    rt_term_feed(term, held, count);
+    note_state(term);
+    return true;
 }
 
 bool rt_term_in_graphics(const RtTerm *term)

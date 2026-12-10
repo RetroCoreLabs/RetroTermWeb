@@ -623,6 +623,72 @@ static void test_graphics_mode(void)
     close_fixture(&f);
 }
 
+/* Td720LightPenTests of the C#: ESC " 1 q then ESC SUB makes the board wait for one hit (1EB1);
+   the host's bytes are held meanwhile; the hit reports '@', X, Y and CR, X first (1EF6-1F19). */
+static void test_light_pen(void)
+{
+    /* US, ESC " 5 ; 1 h (board dots), a dot at (100, 50) */
+    static const char k_draw[] = "\x1f\x1b\x22"
+                                 "5;1h\x1d\x21\x72\x23\x44\x21\x72\x23\x44\x1f";
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put_bytes(&f, k_draw, sizeof k_draw - 1u);
+    CHECK(rt_term_graphics(f.t)->coordinates_are_dots);
+    CHECK(rt_td720_is_lit(rt_term_graphics(f.t), 100, 50));
+    put(&f, "\x1b\x22"
+            "1q\x1b\x1a");
+    CHECK(rt_term_light_pen_waiting(f.t));
+    put(&f, "\r\nZ"); /* held, not read */
+    CHECK_STR(f.sent, "");
+    CHECK(rt_term_light_pen(f.t, 100, 50));
+    CHECK_INT((int)strlen(f.sent), 6);
+    CHECK_INT(f.sent[0], 0x40);
+    CHECK_INT(((f.sent[1] - 0x20) << 5) | (f.sent[2] - 0x20), 100);
+    CHECK_INT(((f.sent[3] - 0x20) << 5) | (f.sent[4] - 0x20), 50);
+    CHECK_INT(f.sent[5], 0x0D);
+    CHECK(!rt_term_light_pen_waiting(f.t));
+    CHECK(!rt_term_light_pen(f.t, 1, 1)); /* one ESC SUB, one hit */
+    close_fixture(&f);
+
+    /* WithoutEscQuoteOneQEscSubIsStillTheKeyboardCrossHair: no pen wait */
+    f = open_fixture(RT_MODEL_TDV2200, NULL);
+    put(&f, "\x1f\x1b\x1a");
+    CHECK(!rt_term_light_pen_waiting(f.t));
+    close_fixture(&f);
+
+    /* EscQuoteTwoQIsIgnoredAsTheBoardDoes: 1BC6 stores only 0 or 1 */
+    f = open_fixture(RT_MODEL_TDV2200, NULL);
+    put(&f, "\x1f\x1b\x22"
+            "2q\x1b\x1a");
+    CHECK(!rt_term_light_pen_waiting(f.t));
+    close_fixture(&f);
+
+    /* In Tektronix units (no ESC " 5 ; 1 h) the dot is scaled: dot 719 is 1023, dot 0 is 0 */
+    f = open_fixture(RT_MODEL_TDV2200, NULL);
+    put(&f, "\x1f\x1b\x22"
+            "1q\x1b\x1a");
+    CHECK(rt_term_light_pen(f.t, 719, 0));
+    CHECK_INT(((f.sent[1] - 0x20) << 5) | (f.sent[2] - 0x20), 1023);
+    CHECK_INT(((f.sent[3] - 0x20) << 5) | (f.sent[4] - 0x20), 0);
+    close_fixture(&f);
+}
+
+/* A click on the painted picture gives the dot rt_td720_paint showed there. */
+static void test_dot_at(void)
+{
+    const RtRect area = {10, 20, RT_TD720_WIDTH * 2, RT_TD720_HEIGHT * 2};
+    int x = -1;
+    int y = -1;
+
+    CHECK(rt_td720_dot_at(area, 10, 20, &x, &y));
+    CHECK_INT(x, 0);
+    CHECK_INT(y, RT_TD720_HEIGHT - 1); /* top left pixel: the top dot row */
+    CHECK(rt_td720_dot_at(area, 10 + (2 * 719) + 1, 20 + (2 * 336) - 1, &x, &y));
+    CHECK_INT(x, 719);
+    CHECK_INT(y, 0);
+    CHECK(!rt_td720_dot_at(area, 9, 20, &x, &y)); /* outside */
+}
+
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
@@ -638,6 +704,8 @@ int main(int argc, char **argv)
         {"corpus", test_corpus},
         {"first_vector", test_first_vector},
         {"graphics_mode", test_graphics_mode},
+        {"light_pen", test_light_pen},
+        {"dot_at", test_dot_at},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);
