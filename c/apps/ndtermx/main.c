@@ -35,6 +35,7 @@
 #include "screen_view.h"
 #include "text_layer.h"
 #include "retroterm/rt_colours.h"
+#include "png_write.h"
 #include "retroterm/rt_render.h"
 #include "retroterm/rt_tek.h"
 #include "retroterm/rt_term.h"
@@ -1220,6 +1221,19 @@ static bool present(Window *w)
         {
             return false;
         }
+        if (!w->fullscreen)
+        {
+            /* the window takes the picture's shape, keeping its height, so no black bars are
+               left beside it (Ronny, 10 December 2026: a VT100 in the TDV-shaped window) */
+            int win_w = 0;
+            int win_h = 0;
+
+            SDL_GetWindowSize(w->window, &win_w, &win_h);
+            if ((win_h > 0) && (l.height > 0))
+            {
+                SDL_SetWindowSize(w->window, (win_h * l.width) / l.height, win_h);
+            }
+        }
         w->width = l.width;
         w->height = l.height;
     }
@@ -1237,6 +1251,34 @@ static bool present(Window *w)
             (SDL_RenderCopy(w->renderer, w->bar.texture, &bar_part, &bar_at) == 0)) &&
            ((l.keys_h == 0) ||
             (SDL_RenderCopy(w->renderer, w->keyboard_texture, NULL, &keys_at) == 0));
+}
+
+/* MCP terminal_screenshot: the frame as the window shows it, read back from the renderer at
+   the window's pixels (SDL_RenderReadPixels), as a PNG. */
+static bool screenshot(void *ctx, const char *path, char *error, size_t cap)
+{
+    Window *const w = ctx;
+    int width = 0;
+    int height = 0;
+
+    if (!present(w) || (SDL_GetRendererOutputSize(w->renderer, &width, &height) != 0) ||
+        (width <= 0) || (height <= 0))
+    {
+        (void)snprintf(error, cap, "the window could not be drawn: %s", SDL_GetError());
+        return false;
+    }
+    uint32_t *const pixels = malloc((size_t)width * (size_t)height * 4u);
+    bool ok = pixels != NULL;
+
+    ok = ok && (SDL_RenderReadPixels(w->renderer, NULL, SDL_PIXELFORMAT_ARGB8888, pixels,
+                                     width * 4) == 0);
+    ok = ok && png_write_argb(path, pixels, width, height, (size_t)width * 4u);
+    free(pixels);
+    if (!ok)
+    {
+        (void)snprintf(error, cap, "the picture could not be read or written to %s", path);
+    }
+    return ok;
 }
 
 static bool run(Window *w)
@@ -1285,10 +1327,26 @@ int main(int argc, char **argv)
     }
     w.app.text_from_window = true;     /* SDL gives the typed text, in the layout of the PC */
     app_set_ask(&w.app, ask_user, &w); /* before app_start: it may connect */
+    w.app.screenshot = screenshot; /* MCP terminal_screenshot */
+    w.app.screenshot_ctx = &w;
+    /* The window first, then the connection: opening it takes long under WSLg, and a host
+       that asks at once (vttest sends ESC [ 0 c first) gets the answer only when bytes are
+       read; late, its terminal echoes it as ^[[?1;2c (Ronny, 10 December 2026). */
+    if ((options.shot == NULL) && !options.help && !options.version && !open_window(&w))
+    {
+        (void)fprintf(stderr, "%s: SDL failed: %s\n", PROGRAM, SDL_GetError());
+        return 1;
+    }
     if (app_start(&w.app, PROGRAM, &options, error, sizeof error) != 0)
     {
         (void)fprintf(stderr, "%s: %s\n", PROGRAM, error);
         return 1;
+    }
+    if (w.renderer != NULL)
+    {
+        /* the window was made before the settings were read: their model and colours now */
+        w.app.model_changed = true;
+        screen_view_look(&w.view, &w.app);
     }
     w.app.menu.has_colours = true; /* the menu shows its Colours page: this window draws them */
     if (error[0] != '\0')

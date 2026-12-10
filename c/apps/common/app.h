@@ -79,6 +79,10 @@ typedef struct
                                   bytes or more); NULL: allocated. The RP2350pc gives PSRAM. */
     size_t term_memory_size; /**< its bytes */
     uint32_t mcp_calls; /**< MCP tools called, for the statistics */
+    /** The MCP tool terminal_screenshot: write what the program's window shows to a PNG file;
+        set by a program with a window (ndtermx), NULL otherwise. Returns false with a reason. */
+    bool (*screenshot)(void *ctx, const char *path, char *error, size_t cap);
+    void *screenshot_ctx;
 } App;
 
 /**

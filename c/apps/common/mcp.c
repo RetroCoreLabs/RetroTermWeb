@@ -89,6 +89,10 @@ static const McpTool k_tools[] = {
     {"terminal_build",
      "Which build of ndterm this server is: version, commit and build date.",
      {{NULL}}},
+    {"terminal_screenshot",
+     "Write what the program's window shows (text screen, graphics, status bar) to a PNG file. "
+     "Only a program with a window (ndtermx) has one.",
+     {{"path", "string", false, "The file to write, default /tmp/ndtermx-screenshot.png"}}},
 };
 
 #define TOOL_COUNT ((int)(sizeof k_tools / sizeof k_tools[0]))
@@ -330,6 +334,27 @@ static bool arg_text(JsonValue arguments, const char *name, char *out, size_t ca
     JsonValue value;
 
     return json_member(arguments, name, &value) && (json_string(value, out, cap) >= 0);
+}
+
+/* terminal_screenshot: the program writes its window's picture (App.screenshot). */
+static bool tool_screenshot(App *app, JsonValue arguments, Writer *w)
+{
+    char path[512] = "/tmp/ndtermx-screenshot.png";
+    char error[160] = "";
+
+    (void)arg_text(arguments, "path", path, sizeof path); /* missing: the default */
+    if (app->screenshot == NULL)
+    {
+        writer_text(w, "this program has no window to take a picture of");
+        return false;
+    }
+    if (!app->screenshot(app->screenshot_ctx, path, error, sizeof error))
+    {
+        writer_text(w, error);
+        return false;
+    }
+    writer_text(w, path);
+    return true;
 }
 
 static int arg_int(JsonValue arguments, const char *name, int otherwise)
@@ -832,6 +857,10 @@ static int call_tool(App *app, const char *id, JsonValue params, uint64_t now_ms
     else if (strcmp(name, "terminal_sendkey") == 0)
     {
         ok = tool_sendkey(app, arguments, &w);
+    }
+    else if (strcmp(name, "terminal_screenshot") == 0)
+    {
+        ok = tool_screenshot(app, arguments, &w);
     }
     else if (strcmp(name, "terminal_readscreen") == 0)
     {
