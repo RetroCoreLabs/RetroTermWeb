@@ -27,6 +27,24 @@ step list can only give by replaying it. The step list of section 3 is kept only
 option for a plain Tektronix 4014. Code: `c/include/retroterm/rt_tek.h`, `c/src/tek.c` (decoder),
 `c/src/td720.c` (board), `c/tests/test_tek.c` (the cases of the C# tests).
 
+**The TDV 2200/9 S switching, from emu-tdv2200-9 (RetroCore running the real firmware), 10
+December 2026** (its file `E:\Dev\HW\Tandberg\answers-from-emu-tdv2200-9.md`; READ = firmware,
+RUN = measured):
+- Only with set-up byte 0Bh = `G` (graphics board fitted; U93 21CB-21D1 into 5953, checked by
+  U32 96D0 / 96E2); without it the bytes below are plain text.
+- US (1Fh) starts graphics mode (control table U93 2473, entry 26FA; host bytes then go to U32
+  97A9): each host byte goes to the board as 82h then the byte AND 7Fh (bit 7 dropped), not to
+  the text screen. CAN (18h) ends it (U32 97BF). READ.
+- ESC FF in graphics mode erases the board's picture and, through board code 84h (U61 02DB,
+  main board U32 9754), the text screen too. READ and RUN.
+- Board replies below 80h go straight to the host (U32 9700), e.g. its identify answer after
+  ESC " 1 7 h (RUN). ESC c does not reset the 9 S (RUN).
+- Both pictures show at once as far as the firmware tells; how they are mixed is not known
+  (RetroCore OR-s them, an assumption). No "wait for a key" found in the firmware, and none in
+  live NOTIS-BG runs: this differs from RetroTerm's note below and is open between the two.
+- Not known yet (asked as byte strings in `E:\Dev\HW\Tandberg\questions-for-emu-tdv2200-9-round2.md`):
+  the cursor after CAN, BEL/CR/LF inside graphics, ESC [ ? 38 h, a key that ends graphics.
+
 **RetroTerm's decisions of 10 December 2026, for the C code** (details and sources in the C#
 RetroTerm's `docs/TEKTRONIX-NOTES.md`; open defects there in `docs/BUGS.md` B69, B70, B72-B74):
 - One Tektronix 4014 screen model, built as the real storage tube: vectors and alpha text (four
