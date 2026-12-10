@@ -93,6 +93,13 @@ static void test_options(void)
     CHECK_INT(parse("--ssh ronny@nd100 -p 2222", &o, error, sizeof error), 0);
     CHECK((o.address.kind == RT_CONN_SSH) && (o.address.port == 2222));
     CHECK_STR(o.address.user, "ronny");
+    /* --exec: the rest of the words are the program; none is the shell */
+    CHECK_INT(parse("-m vt100 --exec gnuplot -p tek.gp", &o, error, sizeof error), 0);
+    CHECK((o.address.kind == RT_CONN_EXEC) && (strcmp(o.address.host, "gnuplot -p tek.gp") == 0));
+    CHECK(o.model == RT_MODEL_VT100);
+    CHECK_INT(parse("--exec", &o, error, sizeof error), 0);
+    CHECK((o.address.kind == RT_CONN_EXEC) && (o.address.host[0] == '\0') && o.has_address);
+    CHECK(parse("nd100 --exec vttest", &o, error, sizeof error) != 0); /* an address and --exec */
     CHECK_INT(parse("-p 2323 host23", &o, error, sizeof error), 0);
     CHECK_INT(o.address.port, 2323);
     CHECK_INT(parse("--serial /dev/ttyUSB0 19200", &o, error, sizeof error), 0);

@@ -87,9 +87,9 @@ option(RP2350PC_USB_KEYBOARD "USB host for a keyboard instead of USB serial" ON)
 
 # rtnet: the same connection code as the PC programs (c/cmake/sources.cmake), with the board's
 # lines: serial_rp2350pc.c (USB adapter and UART1) in the program, and no network
-# (tcp_none.c, ssh_none.c).
+# (tcp_none.c, ssh_none.c, exec_none.c).
 add_library(rtnet STATIC ${RTNET_COMMON_SOURCES} ${RT_SOURCE_ROOT}/net/src/tcp_none.c
-    ${RT_SOURCE_ROOT}/net/src/ssh_none.c)
+    ${RT_SOURCE_ROOT}/net/src/ssh_none.c ${RT_SOURCE_ROOT}/net/src/exec_none.c)
 target_include_directories(rtnet PUBLIC ${RTNET_INCLUDE_DIR} PRIVATE ${RT_SOURCE_ROOT}/net/src)
 target_compile_options(rtnet PRIVATE -Wall -Wextra -Wformat=2 -Wstrict-prototypes
     -Wmissing-prototypes -Wshadow -Wvla)

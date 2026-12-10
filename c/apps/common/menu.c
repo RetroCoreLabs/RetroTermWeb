@@ -660,7 +660,17 @@ static void hosts_item(const Menu *menu, int item, char *text, size_t cap)
 
 static const char *kind_name(RtConnKind kind)
 {
-    return (kind == RT_CONN_SSH) ? "SSH" : (kind == RT_CONN_SERIAL) ? "Serial" : "Telnet";
+    switch (kind)
+    {
+    case RT_CONN_SSH:
+        return "SSH";
+    case RT_CONN_SERIAL:
+        return "Serial";
+    case RT_CONN_EXEC:
+        return "Program";
+    default:
+        return "Telnet";
+    }
 }
 
 /* The frame of the form as text, such as "8N1". */

@@ -155,7 +155,7 @@ int rt_conn_parse(const char *text, RtConnKind kind, RtConnAddress *address)
     } k_schemes[] = {
         {"telnet://", RT_CONN_TELNET}, {"ssh://", RT_CONN_SSH}, {"serial:", RT_CONN_SERIAL}};
 
-    if ((text == NULL) || (address == NULL) || ((unsigned)kind > (unsigned)RT_CONN_SSH))
+    if ((text == NULL) || (address == NULL) || ((unsigned)kind > (unsigned)RT_CONN_EXEC))
     {
         return RT_CONN_E_ARGUMENT;
     }
@@ -171,6 +171,15 @@ int rt_conn_parse(const char *text, RtConnKind kind, RtConnAddress *address)
             text += length;
             break;
         }
+    }
+    if (address->kind == RT_CONN_EXEC)
+    {
+        /* the whole text is the command line; empty is the user's shell */
+        const size_t length = strlen(text);
+
+        return ((length == 0u) || copy_part(address->host, sizeof address->host, text, length))
+                   ? 0
+                   : RT_CONN_E_ADDRESS;
     }
     address->port = (address->kind == RT_CONN_SSH) ? PORT_SSH : PORT_TELNET;
     address->baud = BAUD_DEFAULT;
@@ -199,7 +208,12 @@ int rt_conn_describe(const RtConnAddress *address, char *text, size_t cap)
     const int host_shown = 100;
     const int user_shown = 32;
 
-    if ((address->kind == RT_CONN_SERIAL) && plain_frame)
+    if (address->kind == RT_CONN_EXEC)
+    {
+        (void)snprintf(text, cap, "--exec%s%.*s", (address->host[0] != '\0') ? " " : "",
+                       host_shown, address->host);
+    }
+    else if ((address->kind == RT_CONN_SERIAL) && plain_frame)
     {
         (void)snprintf(text, cap, "--serial %.*s %d", host_shown, address->host,
                        address->baud);
@@ -253,6 +267,8 @@ static int open_line(const RtConnAddress *address, const RtConnOptions *options,
         return rt_serial_open(address, line, reason, cap);
     case RT_CONN_SSH:
         return rt_ssh_open(address, options, line, reason, cap);
+    case RT_CONN_EXEC:
+        return rt_exec_open(address->host, options, line, reason, cap);
     default:
         (void)snprintf(reason, cap, "unknown kind of connection");
         return RT_CONN_E_ARGUMENT;

@@ -5,13 +5,17 @@
  * Copyright (c) 2026 RetroTerm Contributors
  *
  *   PROGRAM [-m tdv2200|vt100] [-l LANGUAGE] [--telnet|--ssh|--serial] [-p PORT]
- *           [ADDRESS [PORT]]
+ *           [ADDRESS [PORT] | --exec [PROGRAM ARGUMENTS]]
  *   PROGRAM --help | --version
  *
  * As the telnet and ssh commands take them: "ndterm localhost 2323" and
  * "ndterm --ssh ronny@nd100 -p 2222". A port may be given after the address or with -p, not
  * both, and not when the address has one already. For a serial port the number after the
  * device is its speed: "ndterm --serial /dev/ttyUSB0 19200".
+ *
+ * --exec runs a program of this machine on a pseudo terminal: every word after it is the program
+ * and its arguments, "ndtermx -m vt100 --exec vttest"; with no word, the user's shell ($SHELL).
+ * Linux, macOS and the BSDs (rtnet exec_posix.c); other builds say it is not built in.
  *
  * --telnet, --ssh and --serial give the kind of the address; telnet without them. The older
  * forms that rt_conn_parse reads are still taken when typed, but are not shown anywhere. LANGUAGE is one of the codes of

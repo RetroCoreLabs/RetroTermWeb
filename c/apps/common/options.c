@@ -141,11 +141,41 @@ static int apply_port(AppOptions *options, const char *address, const char *port
     return 0;
 }
 
+/* --exec: the words from first on, joined by spaces, as the command line of a local program on a
+ * pseudo terminal (rtnet exec_posix.c); no words is the user's shell. */
+static int take_exec(int argc, char *const argv[], int first, AppOptions *options, char *error,
+                     size_t cap)
+{
+    char command[RT_CONN_HOST_MAX + 1u] = "";
+    size_t used = 0u;
+
+    for (int i = first; i < argc; i++)
+    {
+        const int wrote = snprintf(&command[used], sizeof command - used, "%s%s",
+                                   (used > 0u) ? " " : "", argv[i]);
+
+        if ((wrote < 0) || ((size_t)wrote >= (sizeof command - used)))
+        {
+            set_error(error, cap, "the command is too long", argv[i]);
+            return -1;
+        }
+        used += (size_t)wrote;
+    }
+    if (rt_conn_parse(command, RT_CONN_EXEC, &options->address) != 0)
+    {
+        set_error(error, cap, "the command can not be read", command);
+        return -1;
+    }
+    options->has_address = true;
+    return 0;
+}
+
 int options_parse(int argc, char *const argv[], AppOptions *options, char *error, size_t cap)
 {
     const char *address = NULL;
     const char *port = NULL;
     RtConnKind kind = RT_CONN_TELNET;
+    int exec_from = 0; /* after --exec: where its words start */
 
     if ((argv == NULL) || (options == NULL))
     {
@@ -172,6 +202,11 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
                 return -1;
             }
             i++;
+        }
+        else if (strcmp(word, "--exec") == 0)
+        {
+            exec_from = i + 1; /* the rest of the words are the program; none: the shell */
+            break;
         }
         else if ((strcmp(word, "--help") == 0) || (strcmp(word, "-h") == 0))
         {
@@ -210,6 +245,16 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
     {
         options->language =
             (options->model == RT_MODEL_VT100) ? RT_LANG_USASCII : RT_LANG_NORWEGIAN;
+    }
+    if (exec_from > 0)
+    {
+        if ((address != NULL) || (options->port_text != NULL))
+        {
+            set_error(error, cap, "--exec takes no address or port before it",
+                      (address != NULL) ? address : options->port_text);
+            return -1;
+        }
+        return take_exec(argc, argv, exec_from, options, error, cap);
     }
     if ((port != NULL) && (options->port_text != NULL))
     {
@@ -282,7 +327,7 @@ const char *options_usage(void)
 {
     return "[-m tdv2200|vt100] [-l LANGUAGE] [--telnet|--ssh|--serial] [-p PORT] "
            "[--font rom|truetype|FILE.ttf] [--mcp PORT] [--feed FILE] [--shot FILE.ppm] "
-           "[ADDRESS [PORT]]";
+           "[ADDRESS [PORT] | --exec [PROGRAM ARGUMENTS]]";
 }
 
 const char *options_terminal_type(RtModel model)

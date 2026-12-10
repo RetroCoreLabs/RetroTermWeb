@@ -51,14 +51,17 @@ typedef enum
 {
     RT_CONN_TELNET,
     RT_CONN_SERIAL,
-    RT_CONN_SSH
+    RT_CONN_SSH,
+    RT_CONN_EXEC /**< a program of this machine on a pseudo terminal; host is its command line,
+                      empty for the user's shell ($SHELL); Linux, macOS and the BSDs */
 } RtConnKind;
 
 /** Where to connect to. */
 typedef struct
 {
     RtConnKind kind;
-    char host[RT_CONN_HOST_MAX + 1u]; /**< host name or address; the device of a serial port */
+    char host[RT_CONN_HOST_MAX + 1u]; /**< host name or address; the device of a serial port;
+                                           the command line of RT_CONN_EXEC */
     char user[RT_CONN_USER_MAX + 1u]; /**< SSH: user name, or empty */
     int port;                         /**< TCP port, 1 to 65535 */
     int baud;                         /**< serial port: bits per second */

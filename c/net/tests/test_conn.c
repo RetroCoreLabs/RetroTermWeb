@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -300,11 +301,63 @@ static void test_arguments(void)
     rt_conn_close(NULL);
 }
 
+/* --exec: the address keeps the command line; empty is the user's shell. */
+static void test_parse_exec(void)
+{
+    CHECK_STR(parsed("vttest", RT_CONN_EXEC), "--exec vttest");
+    CHECK_STR(parsed("gnuplot -p /tmp/a.gp", RT_CONN_EXEC), "--exec gnuplot -p /tmp/a.gp");
+    CHECK_STR(parsed("", RT_CONN_EXEC), "--exec");
+}
+
+#ifndef _WIN32
+/* A program on a pseudo terminal: its output and its TERM come back, and its end closes the
+   line (exec_posix.c). */
+static void test_exec(void)
+{
+    RtConnAddress address;
+    char error[RT_CONN_TEXT_MAX + 1u] = "";
+    char got[256] = "";
+    size_t used = 0u;
+    int result = 0;
+
+    CHECK_INT(rt_conn_parse("echo hello $TERM", RT_CONN_EXEC, &address), 0);
+    RtConn *const conn = rt_conn_open(&address, &k_options, error, sizeof error);
+
+    CHECK(conn != NULL);
+    if (conn == NULL)
+    {
+        return;
+    }
+    for (int tries = 0; (tries < 200) && (result >= 0); tries++)
+    {
+        result = rt_conn_read(conn, (uint8_t *)&got[used], sizeof got - 1u - used);
+        if (result > 0)
+        {
+            used += (size_t)result;
+        }
+        else if (result == 0)
+        {
+            struct timespec pause = {0, 10000000}; /* 10 ms */
+
+            (void)nanosleep(&pause, NULL);
+        }
+    }
+    got[used] = '\0';
+    CHECK(strstr(got, "hello TDV2200") != NULL); /* TERM is the terminal type of the options */
+    CHECK_INT(result, RT_CONN_E_CLOSED);         /* the program ended */
+    rt_conn_close(conn);
+}
+#endif
+
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
         {"parse_net", test_parse_net},
         {"parse_serial", test_parse_serial},
+        {"parse_exec", test_parse_exec},
+#ifndef _WIN32
+        {"exec", test_exec},
+#endif
         {"telnet_over_tcp", test_telnet_over_tcp},
         {"refused", test_refused},
         {"serial", test_serial},

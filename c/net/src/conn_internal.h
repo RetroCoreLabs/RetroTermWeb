@@ -60,6 +60,20 @@ int rt_tcp_open(const char *host, int port, int timeout_ms, RtLine *line, char *
 int rt_serial_open(const RtConnAddress *address, RtLine *line, char *error, size_t cap);
 
 /**
+ * @brief Start a program on a pseudo terminal: the command line through /bin/sh -c, or the
+ *        user's shell ($SHELL, else /bin/sh) when it is empty. exec_posix.c; exec_none.c in a
+ *        build without it (Windows, the RP2350pc).
+ * @param command The command line, or "" for the shell.
+ * @param options Terminal type (TERM of the program) and window size.
+ * @param line    Set on success.
+ * @param error   Gets a line of text for the user on failure; never NULL.
+ * @param cap     Room in error.
+ * @return 0, RT_CONN_E_IO, or RT_CONN_E_UNSUPPORTED.
+ */
+int rt_exec_open(const char *command, const RtConnOptions *options, RtLine *line, char *error,
+                 size_t cap);
+
+/**
  * @brief Wait until bytes may have come on a line, at most ms milliseconds: poll on its handle,
  *        or a plain sleep where the line has none (Windows).
  * @param line The line.

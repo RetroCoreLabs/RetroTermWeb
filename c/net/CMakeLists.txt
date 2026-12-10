@@ -6,6 +6,7 @@ add_library(rtnet STATIC ${RTNET_COMMON_SOURCES})
 # and termios on Linux, macOS and the BSDs (*_posix.c).
 if(WIN32)
     target_sources(rtnet PRIVATE
+        src/exec_none.c
         src/line_win.c
         src/listen_win.c
         src/serial_win.c
@@ -13,10 +14,15 @@ if(WIN32)
     target_link_libraries(rtnet PUBLIC ws2_32)
 else()
     target_sources(rtnet PRIVATE
+        src/exec_posix.c
         src/line_posix.c
         src/listen_posix.c
         src/serial_posix.c
         src/tcp_posix.c)
+    # forkpty (exec_posix.c) is in libutil on Linux and the BSDs, in libc on macOS
+    if(NOT APPLE)
+        target_link_libraries(rtnet PUBLIC util)
+    endif()
 endif()
 target_include_directories(rtnet PUBLIC ${RTNET_INCLUDE_DIR})
 
