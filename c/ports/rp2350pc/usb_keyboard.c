@@ -9,6 +9,7 @@
  * Copyright (c) 2026 RetroTerm Contributors
  */
 #include "usb_keyboard.h"
+#include "hid_mouse.h"
 
 #include <stddef.h>
 #include <stdio.h>
@@ -49,6 +50,7 @@ static struct
     bool used;
     uint8_t address;
     uint8_t instance;
+    HidMouseLayout layout; /* from its report descriptor, else the boot layout (hid_mouse.h) */
 } s_mice[MAX_MICE];
 static void *s_context;
 static UsbKeyboardLog s_log;
@@ -399,8 +401,6 @@ static void config_came(tuh_xfer_t *xfer)
 
 void tuh_hid_mount_cb(uint8_t address, uint8_t instance, const uint8_t *desc, uint16_t length)
 {
-    (void)desc;
-    (void)length;
     say("usb: device %u HID %u, protocol %u (1 keyboard, 2 mouse)", address, instance,
         tuh_hid_interface_protocol(address, instance));
     const uint8_t protocol = tuh_hid_interface_protocol(address, instance);
@@ -417,6 +417,23 @@ void tuh_hid_mount_cb(uint8_t address, uint8_t instance, const uint8_t *desc, ui
                 s_mice[i].used = true;
                 s_mice[i].address = address;
                 s_mice[i].instance = instance;
+                /* where its buttons, X and Y are: a mouse may send its own layout even in boot
+                   protocol (the Glorious Model O Wireless, 10 December 2026) */
+                if (hid_mouse_parse(desc, length, &s_mice[i].layout) != 0)
+                {
+                    s_mice[i].layout = g_hid_mouse_boot;
+                    say("usb: mouse %u: no X and Y in its %u-byte descriptor, boot layout", address,
+                        length, 0u);
+                }
+                else
+                {
+                    const HidMouseLayout *const l = &s_mice[i].layout;
+
+                    say("usb: mouse %u: report id %u, %u buttons", address, l->report_id,
+                        l->buttons.size);
+                    say("usb: mouse: X at bit %u, %u bits; Y at bit %u", l->x.bit, l->x.size,
+                        l->y.bit);
+                }
                 (void)tuh_hid_receive_report(address, instance);
                 return;
             }
@@ -478,11 +495,16 @@ void tuh_hid_report_received_cb(uint8_t address, uint8_t instance, const uint8_t
                         ((length > 2u) ? ((unsigned)report[2] << 8) : 0u) |
                         ((length > 3u) ? (unsigned)report[3] : 0u));
             }
-            /* boot report: buttons, X, Y as signed bytes (HID 1.11 appendix B.2) */
-            if ((length >= 3u) && (s_mouse != NULL))
+            uint8_t buttons = 0u;
+            int dx = 0;
+            int dy = 0;
+
+            /* read with the layout of its descriptor (hid_mouse.c); another report of the same
+               interface (other id) is passed by */
+            if ((s_mouse != NULL) &&
+                hid_mouse_read(&s_mice[i].layout, report, length, &buttons, &dx, &dy))
             {
-                s_mouse(report[0], (int)(int8_t)report[1], (int)(int8_t)report[2],
-                        s_mouse_context);
+                s_mouse(buttons, dx, dy, s_mouse_context);
             }
             (void)tuh_hid_receive_report(address, instance);
             return;

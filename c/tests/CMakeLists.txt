@@ -13,6 +13,12 @@ target_link_libraries(test_tek PRIVATE test_support)
 target_compile_definitions(test_tek PRIVATE RT_TEK_CORPUS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tektronix")
 add_test(NAME tek COMMAND test_tek)
 
+# The USB mouse report layout of the RP2350pc board (ports/rp2350pc/hid_mouse.c): plain C.
+add_executable(test_hid_mouse test_hid_mouse.c ${RT_SOURCE_ROOT}/ports/rp2350pc/hid_mouse.c)
+target_include_directories(test_hid_mouse PRIVATE ${RT_SOURCE_ROOT}/ports/rp2350pc)
+target_link_libraries(test_hid_mouse PRIVATE test_support)
+add_test(NAME hid_mouse COMMAND test_hid_mouse)
+
 # Every case of the TDV 2200/9 S spec measured on the real firmware (spec/tdv2200/, read
 # README.md there): keys.json, host-sequences.json and pc-keymap.json. A failing case fails by its
 # id; there is no tolerance and no skip list (Ronny, 8 December 2026). json.c and writer.c of the
