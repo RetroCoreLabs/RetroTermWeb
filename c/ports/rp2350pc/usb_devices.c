@@ -19,6 +19,8 @@ typedef struct
     uint16_t vid;
     uint16_t pid;
     unsigned kinds; /* UsbKind bits */
+    char maker[24];   /* the device's own strings; empty: not given (yet) */
+    char product[33];
 } Device;
 
 static Device s_devices[USB_DEVICES_MAX];
@@ -84,6 +86,24 @@ void usb_devices_mark(uint8_t address, UsbKind kind)
     }
 }
 
+void usb_devices_name(uint8_t address, const char *maker, const char *product)
+{
+    Device *const d = find(address);
+
+    if ((d != NULL) && (maker != NULL) && (product != NULL))
+    {
+        (void)snprintf(d->maker, sizeof d->maker, "%s", maker);
+        (void)snprintf(d->product, sizeof d->product, "%s", product);
+    }
+}
+
+bool usb_devices_has(uint8_t address, UsbKind kind)
+{
+    const Device *const d = find(address);
+
+    return (d != NULL) && ((d->kinds & (unsigned)kind) != 0u);
+}
+
 bool usb_devices_present(UsbKind kind)
 {
     for (int i = 0; i < USB_DEVICES_MAX; i++)
@@ -145,8 +165,9 @@ int usb_devices_report(char lines[USB_DEVICES_LINES][USB_DEVICES_LINE_LEN + 1u])
                 add(lines, &count, line);
                 heading = true;
             }
-            (void)snprintf(line, sizeof line, "    address %u  vid %04x  pid %04x",
-                           (unsigned)d->address, (unsigned)d->vid, (unsigned)d->pid);
+            (void)snprintf(line, sizeof line, "    address %u  vid %04x  pid %04x  %.16s %.18s",
+                           (unsigned)d->address, (unsigned)d->vid, (unsigned)d->pid, d->maker,
+                           d->product);
             add(lines, &count, line);
         }
     }

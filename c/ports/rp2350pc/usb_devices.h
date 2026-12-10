@@ -41,6 +41,22 @@ void usb_devices_went(uint8_t address);
 void usb_devices_mark(uint8_t address, UsbKind kind);
 
 /**
+ * @brief The maker and product strings a device gave (usb_keyboard.c asks for them).
+ * @param address USB address.
+ * @param maker   Its manufacturer string, ASCII; "" when it has none.
+ * @param product Its product string.
+ */
+void usb_devices_name(uint8_t address, const char *maker, const char *product);
+
+/**
+ * @brief Whether a device is of a kind.
+ * @param address USB address.
+ * @param kind    One UsbKind.
+ * @return true when it is.
+ */
+bool usb_devices_has(uint8_t address, UsbKind kind);
+
+/**
  * @brief Whether any device of a kind is plugged in.
  * @param kind One UsbKind.
  * @return true when one is.

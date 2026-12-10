@@ -35,6 +35,10 @@ static Keyboard s_keyboards[MAX_KEYBOARDS];
 static PcLayout s_setting = PC_LAYOUT_AUTO; /* usb_keyboard_set_layout */
 static PcLayout s_country = PC_LAYOUT_AUTO; /* from the last keyboard's HID country code */
 static uint8_t s_config[256];              /* its configuration descriptor, read once */
+static uint8_t s_waiting[8];               /* new devices still to be asked (ask_next) */
+static int s_waiting_count;
+
+static void ask_next(void);
 static UsbKeyboardHandler s_handler;
 static void *s_context;
 static UsbKeyboardLog s_log;
@@ -43,7 +47,7 @@ static void *s_log_context;
 /* A line about USB to the log, if there is one. */
 static void say(const char *format, unsigned a, unsigned b, unsigned c)
 {
-    char line[80];
+    char line[128];
 
     if (s_log != NULL)
     {
@@ -67,6 +71,11 @@ void tuh_mount_cb(uint8_t address)
     (void)tuh_vid_pid_get(address, &vid, &pid);
     say("usb: device %u came, vid %04x pid %04x", address, vid, pid);
     usb_devices_came(address);
+    if (s_waiting_count < (int)sizeof s_waiting)
+    {
+        s_waiting[s_waiting_count++] = address;
+    }
+    ask_next();
 }
 
 void tuh_umount_cb(uint8_t address)
@@ -234,6 +243,109 @@ int usb_keyboard_layout(void)
     return (s_country != PC_LAYOUT_AUTO) ? (int)s_country : (int)PC_LAYOUT_NO;
 }
 
+/* Questions to a new device, one after another (TinyUSB runs one control request per device
+   at a time): maker, product and serial strings, then for a keyboard its configuration
+   descriptor (country code). Devices that come while one is asked wait in s_waiting. */
+static uint8_t s_asking;          /* address being asked; 0: none */
+static uint16_t s_text[3][33];    /* the three strings as they came: UTF-16, with a header */
+
+static void config_came(tuh_xfer_t *xfer);
+
+/* A string descriptor as ASCII: '?' for any other character. */
+static void ascii_of(const uint16_t *desc, char *out, size_t cap)
+{
+    const size_t chars = ((desc[0] & 0xFFu) >= 2u) ? (((desc[0] & 0xFFu) - 2u) / 2u) : 0u;
+    size_t n = 0u;
+
+    for (size_t i = 0u; (i < chars) && (i < 32u) && ((n + 1u) < cap); i++)
+    {
+        const uint16_t c = desc[1u + i];
+
+        out[n++] = ((c >= 0x20u) && (c < 0x7Fu)) ? (char)c : '?';
+    }
+    out[n] = '\0';
+}
+
+/* The device is asked all: on to the next. */
+static void ask_done(void)
+{
+    s_asking = 0u;
+    ask_next();
+}
+
+static void string_came(tuh_xfer_t *xfer)
+{
+    const uintptr_t stage = xfer->user_data; /* 0 maker, 1 product, 2 serial */
+
+    if (xfer->result != XFER_RESULT_SUCCESS)
+    {
+        s_text[stage][0] = 0u; /* the device has none */
+    }
+    if (stage == 0u)
+    {
+        if (!tuh_descriptor_get_product_string(s_asking, 0x0409u, s_text[1], sizeof s_text[1],
+                                               string_came, 1u))
+        {
+            s_text[1][0] = 0u;
+            xfer->user_data = 1u;
+            string_came(xfer);
+        }
+        return;
+    }
+    if (stage == 1u)
+    {
+        if (!tuh_descriptor_get_serial_string(s_asking, 0x0409u, s_text[2], sizeof s_text[2],
+                                              string_came, 2u))
+        {
+            s_text[2][0] = 0u;
+            xfer->user_data = 2u;
+            string_came(xfer);
+        }
+        return;
+    }
+    char maker[33];
+    char product[33];
+    char serial[33];
+    char line[200];
+    static const char *const k_speeds[] = {"full (12 Mbit/s)", "low (1.5 Mbit/s)",
+                                           "high (480 Mbit/s)"};
+    const unsigned speed = (unsigned)tuh_speed_get(s_asking); /* TUSB_SPEED_FULL 0, LOW 1, HIGH 2 */
+
+    ascii_of(s_text[0], maker, sizeof maker);
+    ascii_of(s_text[1], product, sizeof product);
+    ascii_of(s_text[2], serial, sizeof serial);
+    usb_devices_name(s_asking, maker, product);
+    (void)snprintf(line, sizeof line, "usb: device %u: \"%s\" \"%s\" serial \"%s\", speed %s",
+                   (unsigned)s_asking, maker, product, serial, (speed < 3u) ? k_speeds[speed] : "?");
+    if (s_log != NULL)
+    {
+        s_log(line, s_log_context);
+    }
+    if (usb_devices_has(s_asking, USB_KIND_KEYBOARD) &&
+        tuh_descriptor_get_configuration(s_asking, 0u, s_config, sizeof s_config, config_came, 0u))
+    {
+        return; /* config_came goes on */
+    }
+    ask_done();
+}
+
+/* Start on the next waiting device, when none is being asked. */
+static void ask_next(void)
+{
+    while ((s_asking == 0u) && (s_waiting_count > 0))
+    {
+        s_asking = s_waiting[0];
+        s_waiting_count--;
+        memmove(&s_waiting[0], &s_waiting[1], (size_t)s_waiting_count);
+        memset(s_text, 0, sizeof s_text);
+        if (!tuh_descriptor_get_manufacturer_string(s_asking, 0x0409u, s_text[0],
+                                                    sizeof s_text[0], string_came, 0u))
+        {
+            s_asking = 0u; /* gone again: the next one */
+        }
+    }
+}
+
 /* The configuration descriptor came: the country code of the first HID descriptor (type 0x21;
    bCountryCode at offset 4, HID 1.11 section 6.2.1). Most keyboards give 0, "not given". */
 static void config_came(tuh_xfer_t *xfer)
@@ -243,6 +355,7 @@ static void config_came(tuh_xfer_t *xfer)
 
     if (xfer->result != XFER_RESULT_SUCCESS)
     {
+        ask_done();
         return;
     }
     for (uint16_t at = 0u; (at + 5u) < end;)
@@ -257,12 +370,15 @@ static void config_came(tuh_xfer_t *xfer)
         {
             const PcLayout found = pc_layout_of_country(s_config[at + 4u]);
 
-            say("usb: keyboard country code %u (0: not given)", s_config[at + 4u], 0u, 0u);
             s_country = (found != PC_LAYOUT_AUTO) ? found : s_country;
+            say("usb: keyboard country code %u (0: not given), layout in use %u (1 us, 2 no, "
+                "3 sv, 4 da, 5 de)", s_config[at + 4u], (unsigned)usb_keyboard_layout(), 0u);
+            ask_done();
             return;
         }
         at = (uint16_t)(at + length);
     }
+    ask_done(); /* no HID descriptor found */
 }
 
 void tuh_hid_mount_cb(uint8_t address, uint8_t instance, const uint8_t *desc, uint16_t length)
@@ -285,9 +401,6 @@ void tuh_hid_mount_cb(uint8_t address, uint8_t instance, const uint8_t *desc, ui
         if (!s_keyboards[i].used)
         {
             s_keyboards[i] = (Keyboard){.used = true, .address = address, .instance = instance};
-            /* the country code for an AUTO layout; no answer: the setting or Norwegian */
-            (void)tuh_descriptor_get_configuration(address, 0u, s_config, sizeof s_config,
-                                                   config_came, 0u);
             (void)tuh_hid_receive_report(address, instance); /* no report: nothing to do */
             return;
         }
