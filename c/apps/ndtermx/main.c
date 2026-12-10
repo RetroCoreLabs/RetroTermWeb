@@ -36,6 +36,8 @@
 #include "text_layer.h"
 #include "retroterm/rt_colours.h"
 #include "retroterm/rt_render.h"
+#include "retroterm/rt_tek.h"
+#include "retroterm/rt_term.h"
 #include "retroterm/rt_vk_render.h"
 #include "sdl_keys.h"
 #include "version.h"
@@ -80,6 +82,13 @@ typedef struct
     RtVKeyboard keyboard;
     RtSurface keyboard_surface;
     SDL_Texture *keyboard_texture;
+    /* The TD720 graphics board's picture (rt_term_graphics): lit dots in the text colour, the
+       rest transparent, drawn over the screen. How the real 9 S mixes the two pictures is not
+       known; this is RetroCore's assumption (OR, the same top-left corner; its BUGS.md). */
+    SDL_Texture *graphics_texture;
+    RtSurface graphics_surface;
+    uint8_t graphics_drawn[RT_TD720_HEIGHT][RT_TD720_ROW_BYTES]; /* the dots last painted */
+    bool graphics_any;                                             /* some dot is lit */
     int keyboard_percent;
     bool keyboard_shown;
     bool fullscreen; /* F11: the window fills the PC screen and the status bar is left out */
@@ -324,6 +333,11 @@ static void close_window(Window *w)
     {
         SDL_DestroyTexture(w->keyboard_texture);
     }
+    if (w->graphics_texture != NULL)
+    {
+        SDL_DestroyTexture(w->graphics_texture);
+    }
+    free(w->graphics_surface.pixels);
     if (w->texture != NULL)
     {
         SDL_DestroyTexture(w->texture);
@@ -507,6 +521,17 @@ static void mouse(Window *w, int x, int y, bool down, bool move)
             copy_selection(w);
         }
         w->selecting = false;
+        return;
+    }
+    int dot_x = 0;
+    int dot_y = 0;
+
+    /* A click on the screen while the TD720 waits for a light pen hit is the hit, any button
+       (Ronny, 5 December 2026; RetroTerm the same) */
+    if (!move && rt_term_light_pen_waiting(w->app.session.term) &&
+        rt_td720_dot_at((RtRect){0, 0, l.screen_w, l.screen_h}, x, y, &dot_x, &dot_y))
+    {
+        (void)rt_term_light_pen(w->app.session.term, dot_x, dot_y);
         return;
     }
     if (!move && (y >= (l.screen_h + (l.bar_h / 2))) && (y < (l.screen_h + l.bar_h)))
@@ -919,6 +944,41 @@ static int ask_user(void *ctx, RtConnAsk kind, const char *text, char *answer, s
     return result;
 }
 
+/* The board's picture into its texture when its dots have changed; true unless SDL fails. */
+static bool paint_graphics(Window *w)
+{
+    const RtTd720 *const board = rt_term_graphics(w->app.session.term);
+
+    if ((board == NULL) || (memcmp(board->dots, w->graphics_drawn, sizeof w->graphics_drawn) == 0))
+    {
+        return true;
+    }
+    if (w->graphics_texture == NULL)
+    {
+        w->graphics_surface = text_layer_make_surface(RT_TD720_WIDTH, RT_TD720_HEIGHT);
+        if (w->graphics_surface.pixels == NULL)
+        {
+            return true; /* no memory: the text screen still works */
+        }
+        w->graphics_texture = make_texture(w->renderer, &w->graphics_surface);
+        if ((w->graphics_texture == NULL) ||
+            (SDL_SetTextureBlendMode(w->graphics_texture, SDL_BLENDMODE_BLEND) != 0))
+        {
+            return false;
+        }
+    }
+    memcpy(w->graphics_drawn, board->dots, sizeof w->graphics_drawn);
+    w->graphics_any = false;
+    for (size_t i = 0u; (i < sizeof w->graphics_drawn) && !w->graphics_any; i++)
+    {
+        w->graphics_any = ((const uint8_t *)w->graphics_drawn)[i] != 0u;
+    }
+    rt_td720_paint(board, &w->graphics_surface, (RtRect){0, 0, RT_TD720_WIDTH, RT_TD720_HEIGHT},
+                   0xFF000000u | w->view.look.foreground, 0x00000000u);
+    return SDL_UpdateTexture(w->graphics_texture, NULL, w->graphics_surface.pixels,
+                             (int)w->graphics_surface.stride) == 0;
+}
+
 static bool update(Window *w, uint32_t now_ms)
 {
     App *app = &w->app;
@@ -940,6 +1000,7 @@ static bool update(Window *w, uint32_t now_ms)
         ok = SDL_UpdateTexture(w->texture, NULL, w->view.surface.pixels,
                                (int)w->view.surface.stride) == 0;
     }
+    ok = ok && paint_graphics(w);
     paint_bar(w, now_ms);
     ok = ok && (SDL_UpdateTexture(w->bar.texture, NULL, w->bar.text.surface.pixels,
                                   (int)w->bar.text.surface.stride) == 0);
@@ -1015,6 +1076,8 @@ static bool present(Window *w)
     }
     return (SDL_RenderClear(w->renderer) == 0) &&
            (SDL_RenderCopy(w->renderer, w->texture, &screen_part, &screen_at) == 0) &&
+           (!w->graphics_any || (w->graphics_texture == NULL) ||
+            (SDL_RenderCopy(w->renderer, w->graphics_texture, NULL, &screen_at) == 0)) &&
            (!(w->app.menu.open || w->asking) ||
             (SDL_RenderCopy(w->renderer, w->overlay.texture, NULL, &overlay_at) == 0)) &&
            ((l.bar_h == 0) ||
