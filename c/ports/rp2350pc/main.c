@@ -795,9 +795,115 @@ static void sd_raw_test(bool multi, unsigned long count)
 /* A command from the PC over USB-PGM1 (usb_log_device_take_command; c/tools/rp2350pc_log.py
    --send): Claude tests the board without its keys (Ronny, 10 December 2026). Answers go to
    the log. */
+/* The rows of a screen copy to the log, as ASCII ('?' for any other character). */
+static void log_screen(const char *what, const RtScreen *screen)
+{
+    char row[RT_MAX_COLS + 1];
+
+    LOG(LOG_CAT_MAIN, LOG_INFO, "%s: %d x %d", what, screen->cols, screen->rows);
+    for (int r = 0; r < screen->rows; r++)
+    {
+        int end = 0;
+
+        for (int c = 0; (c < screen->cols) && (c < RT_MAX_COLS); c++)
+        {
+            const uint32_t u = rt_cell_unicode(&screen->cells[r][c]);
+
+            row[c] = (u == 0u) ? ' ' : (((u >= 0x20u) && (u <= 0x7Eu)) ? (char)u : '?');
+            end = (row[c] != ' ') ? (c + 1) : end;
+        }
+        row[end] = '\0';
+        LOG(LOG_CAT_MAIN, LOG_INFO, "%s %02d|%s", what, r + 1, row);
+    }
+}
+
+/* A key by name, as the USB keyboard gives it: "f12", "return", "esc", "up", ..., with
+   "ctrl-", "alt-", "shift-" in front; one letter or digit alone is that key. */
+static bool key_of_name(const char *name, KeyEvent *event)
+{
+    static const struct
+    {
+        const char *name;
+        int host;
+    } k_names[] = {
+        {"return", RT_HOST_RETURN}, {"enter", RT_HOST_RETURN}, {"esc", RT_HOST_ESCAPE},
+        {"tab", RT_HOST_TAB},       {"backspace", RT_HOST_BACKSPACE}, {"space", RT_HOST_SPACE},
+        {"up", RT_HOST_UP},         {"down", RT_HOST_DOWN},   {"left", RT_HOST_LEFT},
+        {"right", RT_HOST_RIGHT},   {"home", RT_HOST_HOME},   {"end", RT_HOST_END},
+        {"pgup", RT_HOST_PAGEUP},   {"pgdn", RT_HOST_PAGEDOWN}, {"ins", RT_HOST_INSERT},
+        {"del", RT_HOST_DELETE},    {"print", RT_HOST_PRINT},
+    };
+    unsigned mods = 0u;
+
+    memset(event, 0, sizeof *event);
+    for (bool more = true; more;)
+    {
+        more = false;
+        if (strncmp(name, "ctrl-", 5u) == 0)
+        {
+            mods |= (unsigned)RT_MOD_CTRL;
+            name += 5;
+            more = true;
+        }
+        else if (strncmp(name, "alt-", 4u) == 0)
+        {
+            mods |= (unsigned)RT_MOD_ALT;
+            name += 4;
+            more = true;
+        }
+        else if (strncmp(name, "shift-", 6u) == 0)
+        {
+            mods |= (unsigned)RT_MOD_SHIFT;
+            name += 6;
+            more = true;
+        }
+    }
+    event->kind = KEY_EVENT_KEY;
+    event->mods = mods;
+    if ((name[0] == 'f') && (name[1] >= '1') && (name[1] <= '9'))
+    {
+        const long n = strtol(&name[1], NULL, 10);
+
+        if ((n >= 1) && (n <= 12))
+        {
+            event->host = RT_HOST_F1 + (int)(n - 1);
+            return true;
+        }
+    }
+    for (size_t i = 0u; i < (sizeof k_names / sizeof k_names[0]); i++)
+    {
+        if (strcmp(name, k_names[i].name) == 0)
+        {
+            event->host = k_names[i].host;
+            return true;
+        }
+    }
+    if ((name[0] != '\0') && (name[1] == '\0'))
+    {
+        /* as usb_keyboard.c: a letter or digit with CTRL/ALT is a key (upper case), else text */
+        const char c = name[0];
+
+        if (mods != 0u)
+        {
+            event->host = ((c >= 'a') && (c <= 'z')) ? (c - 'a' + 'A') : c;
+            return true;
+        }
+        event->kind = KEY_EVENT_TEXT;
+        event->codepoint = (uint32_t)(uint8_t)c;
+        return true;
+    }
+    return false;
+}
+
+/* A key into the queue of the USB keyboard (on_key), so it goes the same way as a typed one. */
+static void push_key(const KeyEvent *event)
+{
+    on_key(event, 0u, NULL);
+}
+
 static void run_command(const HdmiTiming *timing)
 {
-    char line[32];
+    char line[96];
     char text[BOARD_INFO_LEN + 1];
 
     if (!usb_log_device_take_command(line, sizeof line))
@@ -851,9 +957,90 @@ static void run_command(const HdmiTiming *timing)
     {
         s_screenshot_wanted = true;
     }
+    else if (strncmp(line, "key ", 4u) == 0)
+    {
+        KeyEvent event;
+
+        /* several keys: "key f12 down down return" */
+        for (char *name = strtok(&line[4], " "); name != NULL; name = strtok(NULL, " "))
+        {
+            if (key_of_name(name, &event))
+            {
+                push_key(&event);
+            }
+            else
+            {
+                LOG(LOG_CAT_MAIN, LOG_INFO, "key: %s not known", name);
+            }
+        }
+    }
+    else if (strncmp(line, "type ", 5u) == 0)
+    {
+        for (const char *c = &line[5]; *c != '\0'; c++)
+        {
+            const KeyEvent event = {.kind = KEY_EVENT_TEXT, .codepoint = (uint32_t)(uint8_t)*c};
+
+            push_key(&event);
+        }
+    }
+    else if (strcmp(line, "screen") == 0)
+    {
+        log_screen("screen", &s_screen);
+    }
+    else if (strcmp(line, "menu") == 0)
+    {
+        if (s_app.menu.open && s_menu_ready)
+        {
+            log_screen("menu", &s_menu_layer.screen);
+        }
+        else
+        {
+            LOG(LOG_CAT_MAIN, LOG_INFO, "menu: closed (\"! key f12\" opens it)");
+        }
+    }
+    else if ((strcmp(line, "hw") == 0) || (strcmp(line, "usb") == 0))
+    {
+        const bool hw = line[0] == 'h';
+        const int n = hw ? s_app.menu.hardware_count : s_app.menu.usb_count;
+        const char *const *rows = hw ? s_app.menu.hardware : s_app.menu.usb_lines;
+
+        for (int i = 0; (rows != NULL) && (i < n); i++)
+        {
+            LOG(LOG_CAT_MAIN, LOG_INFO, "%s| %s", line, rows[i]);
+        }
+    }
+    else if (strncmp(line, "cat ", 4u) == 0)
+    {
+        (void)usb_storage_cat(&line[4], 4096u);
+    }
+    else if (strncmp(line, "rm ", 3u) == 0)
+    {
+        (void)usb_storage_remove(&line[3]);
+    }
+    else if (strcmp(line, "settings") == 0)
+    {
+        static char text[2048];
+
+        if (settings_write(&s_app.saved, text, sizeof text) == 0)
+        {
+            for (char *row = strtok(text, "\n"); row != NULL; row = strtok(NULL, "\n"))
+            {
+                LOG(LOG_CAT_MAIN, LOG_INFO, "settings| %s", row);
+            }
+        }
+    }
+    else if (strcmp(line, "reboot") == 0)
+    {
+        LOG(LOG_CAT_MAIN, LOG_INFO, "reboot in 100 ms");
+        watchdog_reboot(0u, 0u, 100u);
+    }
     else
     {
-        LOG(LOG_CAT_MAIN, LOG_INFO, "commands: sd info, sd format, sd ls, sd write, sd speed <kHz>, shot");
+        LOG(LOG_CAT_MAIN, LOG_INFO, "commands: key NAME.. (f1-f12 return esc tab up down left "
+            "right home end pgup pgdn ins del, ctrl-/alt-/shift- before, a letter), type TEXT, "
+            "screen, menu, hw, usb, settings, cat FILE, rm FILE, shot, reboot");
+        LOG(LOG_CAT_MAIN, LOG_INFO, "commands: sd info, sd ls, sd write, sd format, sd format "
+            "quiet, sd speed KHZ, sd raw single|multi N");
     }
 }
 #endif

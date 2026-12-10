@@ -33,6 +33,21 @@ int usb_storage_sd_text(char *out, size_t cap);
 int usb_storage_list(void);
 
 /**
+ * @brief Log a file of the drive in use, line by line (other bytes as '?').
+ * @param name 8.3 name in the root folder.
+ * @param most Bytes at most.
+ * @return 0, or -1 (no drive, no such file).
+ */
+int usb_storage_cat(const char *name, size_t most);
+
+/**
+ * @brief Delete a file of the drive in use; the log says how it went.
+ * @param name 8.3 name in the root folder.
+ * @return 0, or -1.
+ */
+int usb_storage_remove(const char *name);
+
+/**
  * @brief Add a line to TEST.TXT on the drive in use, read it back and compare; the log says
  *        how it went.
  * @return 0 when the same came back, -1 otherwise.

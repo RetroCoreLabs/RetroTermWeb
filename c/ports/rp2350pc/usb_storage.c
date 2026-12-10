@@ -571,6 +571,84 @@ int usb_storage_list(void)
     return count;
 }
 
+int usb_storage_cat(const char *name, size_t most)
+{
+    static char chunk[128];
+    const char *const drive = volume();
+    char path[24];
+    FIL file;
+    UINT got = 0u;
+    size_t done = 0u;
+    char row[100];
+    size_t used = 0u;
+
+    if ((drive == NULL) || (name == NULL) || s_busy || s_file_open)
+    {
+        LOG(LOG_CAT_STORE, LOG_INFO, "cat: no stick or FAT card");
+        return -1;
+    }
+    (void)snprintf(path, sizeof path, "%s%s", drive, name);
+    s_busy = true;
+    FRESULT result = f_open(&file, path, FA_READ);
+
+    if (result != FR_OK)
+    {
+        s_busy = false;
+        LOG(LOG_CAT_STORE, LOG_INFO, "cat: %s: FatFs result %d (4 = no such file)", name,
+            (int)result);
+        return -1;
+    }
+    LOG(LOG_CAT_STORE, LOG_INFO, "cat %s, %lu bytes:", name, (unsigned long)f_size(&file));
+    /* text lines as they are; other bytes as '?'; at most "most" bytes */
+    while ((done < most) && (f_read(&file, chunk, sizeof chunk, &got) == FR_OK) && (got > 0u))
+    {
+        for (UINT i = 0u; (i < got) && (done < most); i++, done++)
+        {
+            const char c = chunk[i];
+
+            if ((c == '\n') || (used >= (sizeof row - 1u)))
+            {
+                row[used] = '\0';
+                LOG(LOG_CAT_STORE, LOG_INFO, "| %s", row);
+                used = 0u;
+            }
+            if ((c != '\n') && (c != '\r'))
+            {
+                row[used++] = ((c >= ' ') && (c <= '~')) ? c : '?';
+            }
+        }
+        watchdog_update();
+    }
+    if (used > 0u)
+    {
+        row[used] = '\0';
+        LOG(LOG_CAT_STORE, LOG_INFO, "| %s", row);
+    }
+    (void)f_close(&file);
+    s_busy = false;
+    return 0;
+}
+
+int usb_storage_remove(const char *name)
+{
+    const char *const drive = volume();
+    char path[24];
+
+    if ((drive == NULL) || (name == NULL) || s_busy || s_file_open)
+    {
+        return -1;
+    }
+    (void)snprintf(path, sizeof path, "%s%s", drive, name);
+    s_busy = true;
+    const FRESULT result = f_unlink(path);
+
+    s_busy = false;
+    s_sd_dirty = true;
+    LOG(LOG_CAT_STORE, LOG_INFO, "rm %s: FatFs result %d (0 = removed, 4 = no such file)", name,
+        (int)result);
+    return (result == FR_OK) ? 0 : -1;
+}
+
 int usb_storage_test(void)
 {
     static const char k_text[] = "RP2350pc storage test: written and read back\r\n";

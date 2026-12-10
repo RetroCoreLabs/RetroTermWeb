@@ -20,7 +20,7 @@
 
 #define RING_BYTES   8192u /* lines kept until confirmed */
 #define LINE_MAX     200u  /* "L <number> " and a log line (debug_log.c: 160) */
-#define ANSWER_MAX   32u
+#define ANSWER_MAX   96u /* "! type ..." lines too (main.c run_command) */
 #define RESET_BAUD   1200u /* the pico-sdk's PICO_STDIO_USB_RESET_MAGIC_BAUD_RATE */
 
 /* Descriptor numbers. */
