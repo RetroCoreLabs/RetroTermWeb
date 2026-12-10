@@ -629,6 +629,13 @@ int usb_storage_sd_text(char *out, size_t cap)
     {
         return -1;
     }
+    if ((s_sd_state == SD_READY) && s_sd_dirty && !s_busy && !s_file_open)
+    {
+        /* written since the last count: count now, so the text is never behind */
+        s_busy = true;
+        sd_count();
+        s_busy = false;
+    }
     switch (s_sd_state)
     {
     case SD_READY:
@@ -690,6 +697,13 @@ static const char *volume(void)
         return "0:";
     }
     return (s_sd_state == SD_READY) ? "1:" : NULL;
+}
+
+const char *usb_storage_drive_name(void)
+{
+    const char *const drive = volume();
+
+    return (drive == NULL) ? "none" : ((drive[0] == '1') ? "card" : "stick");
 }
 
 bool usb_storage_is_ready(void)

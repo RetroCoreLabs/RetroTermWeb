@@ -1100,8 +1100,8 @@ static void log_status(const HdmiTiming *timing, uint32_t now_ms, uint32_t longe
         (unsigned long)counts.short_frames, ((fifo & HSTX_FIFO_STAT_WOF_BITS) != 0u) ? 1u : 0u,
         gpio_get(21u) ? 1 : 0);
 #if RP2350PC_USB_KEYBOARD
-    LOG(LOG_CAT_USB, LOG_DEBUG, "usb: %d keyboard(s), stick %s, log lines unconfirmed %lu",
-        usb_keyboard_count(), usb_storage_is_ready() ? "mounted" : "none",
+    LOG(LOG_CAT_USB, LOG_DEBUG, "usb: %d keyboard(s), files to %s, log lines unconfirmed %lu",
+        usb_keyboard_count(), usb_storage_drive_name(),
         (unsigned long)usb_log_device_unconfirmed());
 #endif
     s_last_frames = frames;

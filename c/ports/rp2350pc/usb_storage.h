@@ -60,6 +60,12 @@ int usb_storage_sd_format(UsbStorageProgress progress);
 void usb_storage_poll(void);
 
 /**
+ * @brief Where files go now, for the log: "stick", "card" or "none".
+ * @return The name.
+ */
+const char *usb_storage_drive_name(void);
+
+/**
  * @brief Is a stick or a card mounted and working (files go to the stick first)?
  * @return true when files can be written.
  */
