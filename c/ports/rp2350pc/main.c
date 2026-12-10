@@ -208,8 +208,15 @@ static void on_mouse(uint8_t buttons, int dx, int dy, void *context)
         const int dot_x = (s_pointer_x * 720) / ((width > 0) ? width : 1);
         const int dot_y = 335 - ((s_pointer_y * 336) / ((height > 0) ? height : 1));
 
-        LOG(LOG_CAT_USB, LOG_INFO, "mouse: button %u down at %d,%d (board dot %d,%d)",
-            (unsigned)pressed, s_pointer_x, s_pointer_y, dot_x, dot_y);
+        /* any button is the light pen hit, as RetroTerm does on the TDV 2200
+           (TerminalCanvas.axaml.cs 2173-2197); rt_term_light_pen sends 40h X Y and the end
+           bytes only when ESC " 1 q, ESC SUB made the board wait for one */
+        const bool hit = (s_app.session.term != NULL) &&
+                         rt_term_light_pen(s_app.session.term, dot_x, dot_y);
+
+        LOG(LOG_CAT_USB, LOG_INFO, "mouse: button %u down at %d,%d (board dot %d,%d)%s",
+            (unsigned)pressed, s_pointer_x, s_pointer_y, dot_x, dot_y,
+            hit ? ", light pen hit sent" : "");
     }
 }
 
