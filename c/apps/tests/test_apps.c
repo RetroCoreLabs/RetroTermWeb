@@ -835,6 +835,7 @@ static void test_saver(void)
     saver_screen(&saver, &s_screen, RT_MODEL_TDV2200);
     CHECK_INT(s_screen.rows, 25);
     CHECK_INT(s_screen.cols, 80);
+    CHECK(s_screen.state.video_on); /* off drew nothing on the board, 11 December 2026 */
     for (int r = 0; r < 25; r++)
     {
         for (int c = 0; c < 80; c++)

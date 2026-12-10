@@ -115,7 +115,9 @@ void saver_screen(const Saver *saver, RtScreen *screen, RtModel model)
     screen->rows = saver->rows;
     screen->cols = saver->cols;
     screen->version++;
-    memset(&screen->state, 0, sizeof screen->state); /* no cursor shown */
+    memset(&screen->state, 0, sizeof screen->state);
+    screen->state.video_on = true; /* 0 is the TDV's screen off (STX/ETX, 2215 8.4) */
+    screen->state.cursor_visible = false;
     for (int r = 0; r < saver->rows; r++)
     {
         screen->sizes[r] = RT_LINE_SINGLE;
