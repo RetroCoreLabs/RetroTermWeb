@@ -164,23 +164,23 @@ bool rt_tek_feed(RtTekDecoder *d, uint8_t byte, RtTekPoint point, void *context)
     {
         if (d->low_y_seen)
         {
-            d->high_x = byte & 0x1F;
+            d->high_x = (int)(byte & 0x1Fu);
         }
         else
         {
-            d->high_y = byte & 0x1F;
+            d->high_y = (int)(byte & 0x1Fu);
         }
         return true;
     }
     if ((byte >= 0x60u) && (byte <= 0x7Fu))
     {
-        d->low_y = byte & 0x1F;
+        d->low_y = (int)(byte & 0x1Fu);
         d->low_y_seen = true;
         return true;
     }
     if ((byte >= 0x40u) && (byte <= 0x5Fu))
     {
-        d->low_x = byte & 0x1F;
+        d->low_x = (int)(byte & 0x1Fu);
         d->last_x = (d->high_x << 5u) | d->low_x;
         d->last_y = (d->high_y << 5u) | d->low_y;
         d->low_y_seen = false;

@@ -24,10 +24,6 @@
 
 #include "retroterm/rt_render.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** What incoming bytes mean (TektronixMode). */
 typedef enum
 {
@@ -37,18 +33,22 @@ typedef enum
     RT_TEK_INCREMENTAL /**< RS: one-step moves (4014 manual, Table F-5) */
 } RtTekMode;
 
-/** The decoder of the coordinate stream. Read its fields; change them only through the calls. */
+/** The decoder of the coordinate stream. Read its fields; change them through the calls. */
 typedef struct
 {
     RtTekMode mode;
-    bool next_starts_figure;  /**< the next point moves instead of drawing */
-    bool bell_draws;          /**< GS BEL xy draws (4110 reference 7-13); off for the TD720 */
-    bool beam_on;             /**< incremental plot: P on, SP off */
-    int last_x;               /**< last point, Tektronix units, 0 at the left */
-    int last_y;               /**< last point, 0 at the BOTTOM */
-    int incremental_ignored;  /**< bytes in incremental plot that are none of Table F-5 */
-    int high_y, low_y, high_x, low_x; /**< kept between points: a host sends only what changed */
-    bool low_y_seen;          /**< a high byte after the low Y is the high X */
+    bool next_starts_figure; /**< the next point moves instead of drawing */
+    bool bell_draws;         /**< GS BEL xy draws (4110 reference 7-13); off for the TD720 */
+    bool beam_on;            /**< incremental plot: P on, SP off */
+    int last_x;              /**< last point, Tektronix units, 0 at the left */
+    int last_y;              /**< last point, 0 at the BOTTOM */
+    int incremental_ignored; /**< bytes in incremental plot that are none of Table F-5 */
+    /* The four pieces of a coordinate, kept between points: a host sends only what changed. */
+    int high_y;
+    int low_y;
+    int high_x;
+    int low_x;
+    bool low_y_seen; /**< a high byte after the low Y is the high X */
 } RtTekDecoder;
 
 /**
@@ -78,8 +78,8 @@ void rt_tek_begin_figure(RtTekDecoder *d);
  */
 bool rt_tek_feed(RtTekDecoder *d, uint8_t byte, RtTekPoint point, void *context);
 
-#define RT_TD720_WIDTH  720 /**< board dots across (Td720Picture.Width) */
-#define RT_TD720_HEIGHT 336 /**< board dots up */
+#define RT_TD720_WIDTH     720 /**< board dots across (Td720Picture.Width) */
+#define RT_TD720_HEIGHT    336 /**< board dots up */
 #define RT_TD720_ROW_BYTES ((RT_TD720_WIDTH + 7) / 8)
 
 /** The TD720 board: its picture, writing mode, line patterns and last point. */
@@ -89,7 +89,7 @@ typedef struct
     int writing_mode;          /**< F04C: 0 draws (OR), 1 erases (AND NOT), 2 inverts (XOR) */
     int pattern;               /**< F071: the line pattern, 0 to 7 */
     uint8_t user_patterns[30]; /**< F2BF-F2DC: the three host patterns, 10 bytes each */
-    bool coordinates_are_dots; /**< ESC "5;1h: points arrive as board dots, not Tektronix units */
+    bool coordinates_are_dots; /**< ESC "5;1h: board dots, not Tektronix units */
     int last_x;                /**< last point in Tektronix units */
     int last_y;
 } RtTd720;
@@ -120,11 +120,11 @@ bool rt_td720_set_writing_mode(RtTd720 *b, int mode);
 bool rt_td720_is_lit(const RtTd720 *b, int x, int y);
 
 /** @brief Write one dot through the writing mode; outside the picture it is dropped.
-    @param b The board. @param x Dot x. @param y Dot y from the bottom. */
+@param b The board. @param x Dot x. @param y Dot y from the bottom. */
 void rt_td720_write_dot(RtTd720 *b, int x, int y);
 
 /** @brief Invert one dot whatever the mode (board 0ACB). @param b The board.
-    @param x Dot x. @param y Dot y from the bottom. */
+@param x Dot x. @param y Dot y from the bottom. */
 void rt_td720_invert_dot(RtTd720 *b, int x, int y);
 
 /**
@@ -147,23 +147,28 @@ bool rt_td720_define_pattern(RtTd720 *b, uint8_t final, const int *numbers, int 
 /**
  * @brief Draw one line between two board dots, as the board's line routine 0811 walks it, in the
  *        selected pattern and through the writing mode.
- * @param b The board. @param from_x, from_y, to_x, to_y The ends in dots, y from the bottom.
+ * @param b      The board.
+ * @param from_x First end x, in dots.
+ * @param from_y First end y, in dots from the bottom.
+ * @param to_x   Second end x.
+ * @param to_y   Second end y, from the bottom.
  */
 void rt_td720_line(RtTd720 *b, int from_x, int from_y, int to_x, int to_y);
 
 /** @brief Tektronix units to board dot x (board 0B4A, rounded by 0BB6). @param x Units.
-    @return The dot. */
+@return The dot. */
 int rt_td720_dot_x(int x);
 
 /** @brief Tektronix units to board dot y (board 0B80, rounded by 0BB6). @param y Units.
-    @return The dot. */
+@return The dot. */
 int rt_td720_dot_y(int y);
 
 /**
  * @brief The point callback for rt_tek_feed: a move, a point (FS) or a vector into the picture.
  * @param context The RtTd720.
  * @param decoder The decoder that finished the point.
- * @param x, y    The point as it arrived (board dots when coordinates_are_dots).
+ * @param x       The point's x as it arrived (board dots when coordinates_are_dots).
+ * @param y       Its y, from the bottom.
  */
 void rt_td720_point(void *context, const RtTekDecoder *decoder, int x, int y);
 
@@ -179,9 +184,5 @@ void rt_td720_point(void *context, const RtTekDecoder *decoder, int x, int y);
  */
 void rt_td720_paint(const RtTd720 *b, const RtSurface *surface, RtRect area, uint32_t ink,
                     uint32_t ground);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

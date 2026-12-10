@@ -146,7 +146,7 @@ bool rt_td720_select_pattern(RtTd720 *b, uint8_t final)
        5, so ESC h-l and ESC p-t pick 0-4 too */
     if ((final >= '`') && (final < 'x') && ((final & 7u) < 5u))
     {
-        b->pattern = final & 7;
+        b->pattern = (int)(final & 7u);
         return true;
     }
     return false;
@@ -183,8 +183,9 @@ bool rt_td720_define_pattern(RtTd720 *b, uint8_t final, const int *numbers, int 
        numbers run into the next area, as in the board's RAM. */
     for (int i = 0; i < n_used; i++)
     {
-        const int n = (i < count) ? numbers[i] : 0;
-        uint8_t value = (uint8_t)(((n & 0x3F) << 1u) + on);
+        /* the board's parser gives no negative number; one from a caller counts as 0 */
+        const int n = ((i < count) && (numbers[i] > 0)) ? numbers[i] : 0;
+        uint8_t value = (uint8_t)((((unsigned)n & 0x3Fu) << 1u) + (unsigned)on);
 
         if (i == (n_used - 1))
         {
@@ -226,7 +227,7 @@ static void walk_start(PatternWalk *w, const RtTd720 *b)
 {
     w->pattern = selected_pattern(b, &w->length);
     w->index = 0;
-    w->value = w->pattern[0] & 0x7F;
+    w->value = (int)(w->pattern[0] & 0x7Fu);
 }
 
 static bool walk_next(PatternWalk *w)
@@ -238,9 +239,9 @@ static bool walk_next(PatternWalk *w)
         const bool last = ((w->pattern[w->index] & 0x80u) != 0u) || ((w->index + 1) >= w->length);
 
         w->index = last ? 0 : (w->index + 1);
-        w->value = w->pattern[w->index] & 0x7F;
+        w->value = (int)(w->pattern[w->index] & 0x7Fu);
     }
-    return (w->value & 1) != 0;
+    return ((unsigned)w->value & 1u) != 0u; /* value is 0 or more here */
 }
 
 /*
@@ -344,7 +345,8 @@ void rt_td720_paint(const RtTd720 *b, const RtSurface *surface, RtRect area, uin
        once. The top surface row is the top dot row (y 335). */
     for (int py = 0; py < area.h; py++)
     {
-        const int dot_y = (RT_TD720_HEIGHT - 1) - ((((2 * py) + 1) * RT_TD720_HEIGHT) / (2 * area.h));
+        const int dot_y =
+            (RT_TD720_HEIGHT - 1) - ((((2 * py) + 1) * RT_TD720_HEIGHT) / (2 * area.h));
         int start = 0;
         bool lit = rt_td720_is_lit(b, (RT_TD720_WIDTH / (2 * area.w)), dot_y);
 

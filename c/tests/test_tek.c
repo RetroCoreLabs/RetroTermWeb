@@ -287,7 +287,7 @@ static void test_bell(void)
     coordinate(&d, &p, 10, 10);
     feed1(&d, &p, GS);
     CHECK(!rt_tek_feed(&d, 0x07, collect, &p)); /* the caller still rings */
-    CHECK(d.next_starts_figure);                 /* off: still a move */
+    CHECK(d.next_starts_figure);                /* off: still a move */
     d.bell_draws = true;
     CHECK(!rt_tek_feed(&d, 0x07, collect, &p));
     CHECK(!d.next_starts_figure);
@@ -485,11 +485,9 @@ static void test_paint(void)
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
-        {"modes", test_modes},         {"coordinates", test_coordinates},
-        {"left_out", test_left_out},   {"figures", test_figures},
-        {"incremental", test_incremental}, {"bell", test_bell},
-        {"patterns", test_patterns},   {"picture", test_picture},
-        {"paint", test_paint},
+        {"modes", test_modes},       {"coordinates", test_coordinates}, {"left_out", test_left_out},
+        {"figures", test_figures},   {"incremental", test_incremental}, {"bell", test_bell},
+        {"patterns", test_patterns}, {"picture", test_picture},         {"paint", test_paint},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);
