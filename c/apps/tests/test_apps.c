@@ -525,6 +525,72 @@ static void test_menu_colours(void)
     CHECK_INT(menu.selected, 0); /* Colours, on the Screen page */
 }
 
+/* PUSH keys: kept in the settings as hex, through a reset of the terminal, and typed in the
+   F12 page with <1B> for a byte. */
+static void test_push_keys(void)
+{
+    static AppSettings settings;
+    static AppSettings back;
+    static char text[SETTINGS_TEXT_MAX + 1u];
+    static char box[32768];
+    static Menu menu;
+    size_t length = 0u;
+
+    /* settings: push.5 = 44617461 ("Data", the 2215 manual's example of 7.5) */
+    settings_defaults(&settings);
+    CHECK_INT(settings_parse(&settings, "push.5 = 44617461\n", "test", NULL, 0u), 0);
+    CHECK_INT(settings.push_length[4], 4);
+    CHECK(memcmp(settings.push[4], "Data", 4u) == 0);
+    CHECK(settings_write(&settings, text, sizeof text) > 0);
+    CHECK(strstr(text, "push.5 = 44617461\n") != NULL);
+    settings_defaults(&back);
+    CHECK_INT(settings_parse(&back, text, "test", NULL, 0u), 0);
+    CHECK_INT(back.push_length[4], 4);
+    CHECK_INT(settings_parse(&back, "push.1 = 4142434445464748494A4B4C4D\n", "test", NULL, 0u),
+              -1); /* 13 bytes: P1 holds 12 */
+
+    /* the terminal: a load from the host counts, and a reset (ESC c) keeps the keys */
+    RtTerm *const term = rt_term_create(RT_MODEL_TDV2200, NULL, NULL);
+
+    CHECK(term != NULL);
+    rt_term_feed(term, (const uint8_t *)"\x1bPP0544617461\x1b\\", 15u);
+    CHECK_INT((int)rt_term_push_loads(term), 1);
+    CHECK(rt_term_push_key(term, 5, &length) != NULL);
+    CHECK_INT((int)length, 4);
+    rt_term_reset(term);
+    CHECK(rt_term_push_key(term, 5, &length) != NULL);
+    rt_term_destroy(term);
+
+    /* the menu: Terminal, PUSH keys, P1, type "ok<0D>" */
+    settings_defaults(&settings);
+    menu_sync(&menu, &settings, false);
+    menu_open(&menu, MENU_PAGE_MAIN);
+    for (int i = 0; i < 2; i++)
+    {
+        CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE); /* Hosts, Send, Terminal */
+    }
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE); /* PUSH keys, above Config keys */
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_PUSH);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "P1          12 : (empty)") != NULL);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu.page, MENU_PAGE_PUSH_EDIT);
+    for (const char *c = "ok<0D>"; *c != '\0'; c++)
+    {
+        CHECK_INT(menu_char(&menu, (uint32_t)*c), MENU_NONE);
+    }
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_PUSH);
+    CHECK_INT(menu.slot, 0);
+    CHECK_INT(menu.settings.push_length[0], 3);
+    CHECK(memcmp(menu.settings.push[0], "ok\r", 3u) == 0);
+    CHECK_INT(menu.page, MENU_PAGE_PUSH);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "P1          12 : ok<0D>") != NULL);
+}
+
 static void test_menu_quit_stats(void)
 {
     static char box[32768];
@@ -1047,6 +1113,7 @@ int main(int argc, char **argv)
         {"settings_keep", test_settings_keep},
         {"menu_hosts", test_menu_hosts},
         {"menu_quit_stats", test_menu_quit_stats},
+        {"push_keys", test_push_keys},
         {"clear_screen", test_clear_screen},
         {"status", test_status},
         {"session_memory", test_session_memory},

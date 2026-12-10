@@ -24,6 +24,9 @@
  *                              below the screen are not drawn; written only when off
  *   enter = lf | crlf          what Return sends: cr (the default, as the TDV RETURN key,
  *                              keys_table.c C13), lf or crlf; written only when not cr
+ *   push.5 = 44617461          a PUSH key (1 to 16) as hex pairs, the same bytes as the host's
+ *                              ESC P P 05 4461 7461 ESC \ (TDV 2215 manual 7.5); 12, 32 or 48
+ *                              bytes (rt_term_push_capacity); written only when not empty
  *   echo = on                  off (the default) or on: what is typed is also shown on the
  *                              screen (local echo), for a line that does not echo; written
  *                              only when on
@@ -41,6 +44,7 @@
 #include "retroterm/rt_colours.h"
 #include "retroterm/rt_keymap.h"
 #include "retroterm/rt_keys.h"
+#include "retroterm/rt_term.h"
 
 #define SETTINGS_LAST_MAX  120u /**< longest last address, without the NUL */
 #define SETTINGS_VIDEO_MAX 15u  /**< longest video mode name, without the NUL */
@@ -71,6 +75,9 @@ typedef struct
     bool statusbar; /**< the status line and the key row are drawn; "statusbar" */
     bool echo;      /**< what is typed is also fed to the terminal (local echo); "echo" */
     int enter;      /**< what Return sends: 0 CR (the default), 1 LF, 2 CR LF; "enter" */
+    uint8_t push[RT_PUSH_KEYS][RT_PUSH_MAX]; /**< the PUSH keys, kept as the TDV's EAROM;
+                                                  "push.1" .. "push.16" */
+    uint8_t push_length[RT_PUSH_KEYS];       /**< bytes in each; 0 empty */
     char video[SETTINGS_VIDEO_MAX + 1u]; /**< video mode of a board (RP2350pc): "640x480",
                                               "720x400", "720x480"; empty: the board's own */
     SettingsHost hosts[SETTINGS_HOSTS_MAX];

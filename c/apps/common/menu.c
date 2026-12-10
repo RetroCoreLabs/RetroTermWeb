@@ -75,6 +75,7 @@ enum
     ITEM_LANGUAGE,
     ITEM_ECHO,  /* local echo on or off */
     ITEM_ENTER, /* what Return sends: CR, LF or CR LF */
+    ITEM_PUSH,  /* the PUSH keys P1 to P16, as the TDV 2200 menu (CTRL HELP twice) */
     ITEM_ALT,
     /* Screen (GROUP_SCREEN) */
     ITEM_VIDEO,     /* video mode of a board; also Win+Left and Win+Right */
@@ -333,6 +334,55 @@ static int form_item(const Menu *menu, int row)
     return 0;
 }
 
+/* A PUSH key as text to read and type: a byte from space to ~ as itself, any other (and <)
+   as <1B>. */
+static void push_text(const uint8_t *bytes, size_t length, char *text, size_t cap)
+{
+    size_t used = 0u;
+
+    text[0] = '\0';
+    for (size_t i = 0u; (i < length) && ((used + 5u) <= cap); i++)
+    {
+        const bool plain = (bytes[i] >= 0x20u) && (bytes[i] < 0x7Fu) && (bytes[i] != '<');
+        const int n = plain ? snprintf(&text[used], cap - used, "%c", bytes[i])
+                            : snprintf(&text[used], cap - used, "<%02X>", (unsigned)bytes[i]);
+
+        used += (n > 0) ? (size_t)n : 0u;
+    }
+}
+
+/* The typed line back to bytes; -1 for a <..> that is not two hex digits. */
+static int push_bytes(const char *text, uint8_t *bytes, size_t cap)
+{
+    size_t length = 0u;
+
+    for (const char *c = text; *c != '\0';)
+    {
+        unsigned value = (uint8_t)*c;
+        int step = 1;
+
+        if (*c == '<')
+        {
+            char *end = NULL;
+            const unsigned long v = strtoul(c + 1, &end, 16);
+
+            if ((end != (c + 3)) || (*end != '>'))
+            {
+                return -1;
+            }
+            value = (unsigned)v;
+            step = 4;
+        }
+        if (length >= cap)
+        {
+            return -2;
+        }
+        bytes[length++] = (uint8_t)value;
+        c += step;
+    }
+    return (int)length;
+}
+
 /* The name of the colours chosen, or the two hex colours. */
 static void colours_name(const RtColours *colours, char *text, size_t cap)
 {
@@ -394,6 +444,10 @@ static int item_count(const Menu *menu)
         return (menu->line_names != NULL) ? menu->line_count : 0;
     case MENU_PAGE_LINE_SET:
         return 3; /* Connect, Speed, Frame */
+    case MENU_PAGE_PUSH:
+        return (int)RT_PUSH_KEYS;
+    case MENU_PAGE_PUSH_EDIT:
+        return 0; /* a typed line */
     case MENU_PAGE_QUIT:
         return 2;
     case MENU_PAGE_OWN:
@@ -524,6 +578,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_ALT:
         (void)snprintf(text, cap, "Config keys ...");
+        break;
+    case ITEM_PUSH:
+        (void)snprintf(text, cap, "PUSH keys ...");
         break;
     case ITEM_STATS:
         (void)snprintf(text, cap, "Statistics ...");
@@ -750,6 +807,17 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
             (void)snprintf(text, cap, "%-6s : %s", "Frame", k_frames[menu->line_frame]);
         }
         break;
+    case MENU_PAGE_PUSH:
+    {
+        /* P1-P8 the keys, P9-P16 the same with Shift (TDV-2200/9 User's Guide) */
+        char keys[RT_PUSH_MAX * 4u + 1u];
+
+        push_text(menu->settings.push[item], menu->settings.push_length[item], keys, sizeof keys);
+        (void)snprintf(text, cap, "P%-2d %-7s %2u : %s", item + 1, (item < 8) ? "" : "Shift",
+                       (unsigned)rt_term_push_capacity(item + 1),
+                       (keys[0] != '\0') ? keys : "(empty)");
+        break;
+    }
     case MENU_PAGE_QUIT:
         (void)snprintf(text, cap, "%s",
                        (item == 0) ? "No, go back (N)" : "Yes, disconnect and quit (Y)");
@@ -764,7 +832,7 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
 static const char *page_title(const Menu *menu)
 {
     /* One per MenuPage, in its order; the first page has the name of the program. */
-    static const char *const k_titles[MENU_PAGE_QUIT + 1] = {"ndterm",
+    static const char *const k_titles[] = {"ndterm",
                                                              "Quick connect",
                                                              "Emulation",
                                                              "Keyboard language",
@@ -778,11 +846,18 @@ static const char *page_title(const Menu *menu)
                                                              "Own colours",
                                                              "Video mode",
                                                              "Monitor (EDID)",
+                                                             "Hardware",
                                                              "Line",
                                                              "Line: speed and frame",
                                                              "USB devices",
                                                              "Debug log",
+                                                             "PUSH keys",
+                                                             "PUSH key",
                                                              "Disconnect and quit?"};
+    /* one title per page: a missing one put every later title on the wrong page (Hardware,
+       9 December 2026) */
+    _Static_assert((sizeof k_titles / sizeof k_titles[0]) == (MENU_PAGE_QUIT + 1),
+                   "a title for each MenuPage");
 
     const unsigned page = (unsigned)menu->page;
 
@@ -941,6 +1016,9 @@ static MenuAction take_main(Menu *menu)
         return MENU_CLEAR;
     case ITEM_ALT:
         go(menu, MENU_PAGE_ALT, 0);
+        return MENU_NONE;
+    case ITEM_PUSH:
+        go(menu, MENU_PAGE_PUSH, 0);
         return MENU_NONE;
     case ITEM_STATS:
         go(menu, MENU_PAGE_STATS, 0);
@@ -1406,6 +1484,28 @@ static MenuAction take(Menu *menu)
         return take_colours(menu);
     case MENU_PAGE_OWN:
         return take_own(menu);
+    case MENU_PAGE_PUSH:
+        menu->slot = menu->selected;
+        push_text(menu->settings.push[menu->slot], menu->settings.push_length[menu->slot],
+                  menu->line, sizeof menu->line);
+        go(menu, MENU_PAGE_PUSH_EDIT, 0);
+        return MENU_NONE;
+    case MENU_PAGE_PUSH_EDIT:
+    {
+        uint8_t bytes[RT_PUSH_MAX];
+        const int length = push_bytes(menu->line, bytes, rt_term_push_capacity(menu->slot + 1));
+
+        if (length < 0)
+        {
+            menu_message(menu, (length == -1) ? "a byte is two hex digits: <1B>"
+                                              : "too long for this key");
+            return MENU_NONE;
+        }
+        memcpy(menu->settings.push[menu->slot], bytes, (size_t)length);
+        menu->settings.push_length[menu->slot] = (uint8_t)length;
+        go(menu, MENU_PAGE_PUSH, menu->slot);
+        return MENU_SET_PUSH;
+    }
     case MENU_PAGE_MONITOR:
     case MENU_PAGE_HARDWARE:
     case MENU_PAGE_USB:
@@ -1457,6 +1557,7 @@ static MenuAction back(Menu *menu)
                                                         [MENU_PAGE_MONITOR] = ITEM_MONITOR,
                                                         [MENU_PAGE_HARDWARE] = ITEM_HARDWARE,
                                                         [MENU_PAGE_LINE] = ITEM_LINE,
+                                                        [MENU_PAGE_PUSH] = ITEM_PUSH,
                                                         [MENU_PAGE_USB] = ITEM_USB,
                                                         [MENU_PAGE_LOG] = ITEM_LOG,
                                                         [MENU_PAGE_QUIT] = ITEM_QUIT};
@@ -1474,6 +1575,11 @@ static MenuAction back(Menu *menu)
     {
         menu->open = false;
         return MENU_CLOSE;
+    }
+    if (menu->page == MENU_PAGE_PUSH_EDIT)
+    {
+        go(menu, MENU_PAGE_PUSH, menu->slot); /* left as it was */
+        return MENU_NONE;
     }
     if (menu->page == MENU_PAGE_LINE_SET)
     {
@@ -1611,7 +1717,7 @@ MenuAction menu_event(Menu *menu, const KeyEvent *event)
     {
         return take(menu);
     }
-    if (menu->page == MENU_PAGE_OWN)
+    if ((menu->page == MENU_PAGE_OWN) || (menu->page == MENU_PAGE_PUSH_EDIT))
     {
         return connect_key_line(menu, event);
     }
@@ -1717,8 +1823,18 @@ static int own_rows(const Menu *menu, Writer *w, int row, int col, int width)
     const size_t length = strlen(menu->line);
     const char *shown = (length > room) ? &menu->line[length - room] : menu->line;
 
-    box_row(w, row, col, width, "Text colour, then background, as hex:", false);
-    box_row(w, row + 1, col, width, "  #00FF88 #001911   #FFBF00 #0A0800", false);
+    if (menu->page == MENU_PAGE_PUSH_EDIT)
+    {
+        (void)snprintf(text, sizeof text, "P%d, at most %u bytes. A control byte as hex:",
+                       menu->slot + 1, (unsigned)rt_term_push_capacity(menu->slot + 1));
+        box_row(w, row, col, width, text, false);
+        box_row(w, row + 1, col, width, "  <0D> CR  <0A> LF  <1B> ESC  <3C> is <", false);
+    }
+    else
+    {
+        box_row(w, row, col, width, "Text colour, then background, as hex:", false);
+        box_row(w, row + 1, col, width, "  #00FF88 #001911   #FFBF00 #0A0800", false);
+    }
     (void)snprintf(text, sizeof text, "> %s_", shown);
     box_row(w, row + 2, col, width, text, true);
     return 3;
@@ -1734,7 +1850,7 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
     const int width = (cols - 2 < BOX_WIDTH) ? (cols - 2) : BOX_WIDTH;
     const int count = item_count(menu);
     const int list = ((count + 4) > (rows - 2)) ? (rows - 6) : count; /* list rows shown */
-    const bool typing = (menu->page == MENU_PAGE_OWN);
+    const bool typing = (menu->page == MENU_PAGE_OWN) || (menu->page == MENU_PAGE_PUSH_EDIT);
     const bool form = (menu->page == MENU_PAGE_CONNECT) || (menu->page == MENU_PAGE_HOST);
     const int height = typing ? 7 : (list + 4);
     const int top_row = (rows - height) / 2;

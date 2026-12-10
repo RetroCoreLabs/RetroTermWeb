@@ -260,6 +260,20 @@ static void menu_action(App *app, MenuAction action)
     case MENU_TEST_FRAME:
         app->test_picture = 2;
         break;
+    case MENU_SET_PUSH:
+    {
+        /* one key typed in F12 Terminal, PUSH keys: into the terminal and the settings */
+        const int k = app->menu.slot;
+
+        memcpy(session->settings.push[k], app->menu.settings.push[k], RT_PUSH_MAX);
+        session->settings.push_length[k] = app->menu.settings.push_length[k];
+        memcpy(app->saved.push[k], app->menu.settings.push[k], RT_PUSH_MAX);
+        app->saved.push_length[k] = app->menu.settings.push_length[k];
+        (void)rt_term_set_push_key(session->term, k + 1, session->settings.push[k],
+                                   session->settings.push_length[k]); /* fits: menu.c */
+        save_settings(app);
+        break;
+    }
     case MENU_SET_ENTER:
         session->settings.enter = app->menu.settings.enter;
         app->saved.enter = app->menu.settings.enter;
@@ -441,6 +455,33 @@ bool app_event(App *app, const KeyEvent *event)
     return terminal_key(app, event);
 }
 
+/* The host loaded PUSH keys (ESC P P nn ... ST): keep them in the settings, as the TDV 2200
+   keeps them in EAROM. */
+static void keep_push_loads(App *app)
+{
+    const unsigned loads = rt_term_push_loads(app->session.term);
+
+    if (loads == app->push_loads)
+    {
+        return;
+    }
+    app->push_loads = loads;
+    for (int k = 0; k < (int)RT_PUSH_KEYS; k++)
+    {
+        size_t length = 0u;
+        const uint8_t *const bytes = rt_term_push_key(app->session.term, k + 1, &length);
+
+        if (length > 0u)
+        {
+            memcpy(app->session.settings.push[k], bytes, length);
+        }
+        app->session.settings.push_length[k] = (uint8_t)length;
+        memcpy(app->saved.push[k], app->session.settings.push[k], RT_PUSH_MAX);
+        app->saved.push_length[k] = (uint8_t)length;
+    }
+    save_settings(app);
+}
+
 void app_tick(App *app, uint64_t now_ms)
 {
     RtConnStatus status;
@@ -451,6 +492,7 @@ void app_tick(App *app, uint64_t now_ms)
     }
     app->now_ms = now_ms;
     (void)session_pump(&app->session); /* a lost connection shows on the status line */
+    keep_push_loads(app);
     app_host_poll(app, now_ms);        /* after the pump: a wait sees the newest screen */
     session_status(&app->session, &status);
     if (status.sent != app->sent)

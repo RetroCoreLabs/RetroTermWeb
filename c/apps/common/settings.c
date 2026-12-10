@@ -164,6 +164,52 @@ static bool take_host(AppSettings *settings, char *value)
 }
 
 /* "on" or "off", in any case; false for anything else. */
+/* One hex digit, or -1. */
+static int hex_digit(char c)
+{
+    if ((c >= '0') && (c <= '9'))
+    {
+        return c - '0';
+    }
+    if ((c >= 'A') && (c <= 'F'))
+    {
+        return (c - 'A') + 10;
+    }
+    if ((c >= 'a') && (c <= 'f'))
+    {
+        return (c - 'a') + 10;
+    }
+    return -1;
+}
+
+/* "push.N = hex pairs": the key number after "push.", then its bytes. */
+static bool push_of(AppSettings *settings, const char *number, const char *value)
+{
+    char *end = NULL;
+    const long key = strtol(number, &end, 10);
+    uint8_t bytes[RT_PUSH_MAX];
+    size_t length = 0u;
+
+    if ((end == number) || (*end != '\0') || (key < 1L) || (key > (long)RT_PUSH_KEYS))
+    {
+        return false;
+    }
+    for (const char *c = value; *c != '\0'; c += 2)
+    {
+        const int high = hex_digit(c[0]);
+        const int low = (high >= 0) ? hex_digit(c[1]) : -1;
+
+        if ((low < 0) || (length >= rt_term_push_capacity((int)key)))
+        {
+            return false;
+        }
+        bytes[length++] = (uint8_t)((high << 4u) | low);
+    }
+    memcpy(settings->push[key - 1], bytes, length);
+    settings->push_length[key - 1] = (uint8_t)length;
+    return true;
+}
+
 static bool on_off_of(const char *value, bool *on)
 {
     if (strcasecmp(value, "on") == 0)
@@ -211,6 +257,10 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     if (strcmp(name, "echo") == 0)
     {
         return on_off_of(value, &settings->echo);
+    }
+    if (strncmp(name, "push.", 5u) == 0)
+    {
+        return push_of(settings, &name[5], value);
     }
     if (strcmp(name, "enter") == 0)
     {
@@ -350,6 +400,18 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
     if (ok && (settings->enter == 2))
     {
         ok = add_text(buffer, cap, &used, "enter = crlf\n");
+    }
+    for (int k = 0; ok && (k < (int)RT_PUSH_KEYS); k++)
+    {
+        if (settings->push_length[k] > 0u)
+        {
+            ok = add_text(buffer, cap, &used, "push.%d = ", k + 1);
+            for (unsigned b = 0u; ok && (b < settings->push_length[k]); b++)
+            {
+                ok = add_text(buffer, cap, &used, "%02X", (unsigned)settings->push[k][b]);
+            }
+            ok = ok && add_text(buffer, cap, &used, "\n");
+        }
     }
     if (ok && settings->echo)
     {

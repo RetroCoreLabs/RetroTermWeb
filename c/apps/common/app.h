@@ -64,6 +64,7 @@ typedef struct
                                 the program sets it false */
     uint64_t now_ms;       /**< of the last app_tick */
     uint64_t sent;         /**< bytes when last looked at, for the lamps */
+    unsigned push_loads;   /**< rt_term_push_loads when last looked at */
     uint64_t received;
     uint64_t sent_ms; /**< when bytes last went out and came in */
     uint64_t received_ms;

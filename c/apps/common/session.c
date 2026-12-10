@@ -52,13 +52,18 @@ static void on_bell(void *ctx)
 static RtTerm *make_term(Session *session, RtModel model)
 {
     const RtCallbacks callbacks = {.ctx = session, .send = on_send, .bell = on_bell};
+    RtTerm *const term = (session->term_memory != NULL)
+                             ? rt_term_init(session->term_memory, session->term_memory_size,
+                                            model, NULL, &callbacks)
+                             : rt_term_create(model, NULL, &callbacks);
 
-    if (session->term_memory != NULL)
+    /* the PUSH keys of the settings, as the TDV has its own from EAROM at power on */
+    for (int k = 0; (term != NULL) && (k < (int)RT_PUSH_KEYS); k++)
     {
-        return rt_term_init(session->term_memory, session->term_memory_size, model, NULL,
-                            &callbacks);
+        (void)rt_term_set_push_key(term, k + 1, session->settings.push[k],
+                                   session->settings.push_length[k]); /* fits: settings.c */
     }
-    return rt_term_create(model, NULL, &callbacks);
+    return term;
 }
 
 /* Free the terminal, unless it lives in the caller's memory. */
