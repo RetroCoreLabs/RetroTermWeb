@@ -27,6 +27,33 @@ step list can only give by replaying it. The step list of section 3 is kept only
 option for a plain Tektronix 4014. Code: `c/include/retroterm/rt_tek.h`, `c/src/tek.c` (decoder),
 `c/src/td720.c` (board), `c/tests/test_tek.c` (the cases of the C# tests).
 
+**RetroTerm's decisions of 10 December 2026, for the C code** (details and sources in the C#
+RetroTerm's `docs/TEKTRONIX-NOTES.md`; open defects there in `docs/BUGS.md` B69, B70, B72-B74):
+- One Tektronix 4014 screen model, built as the real storage tube: vectors and alpha text (four
+  sizes, ESC 8 to ESC ;) stay on the one picture until PAGE (ESC FF) erases both. Line styles
+  ESC ` a b c d (EK-VT3XX-GP-002 p.215; in Tektronix mode ESC c is a line style, not a reset).
+  GS BEL xy draws (070-5141-01 p.7-13), but not on the TDV 2200 board. ESC ENQ answers 68h and
+  the position. GIN: ESC SUB raises the cross-hair, one pick, the key then the position.
+- Position reports are X first: HiX LoX HiY LoY, each (value >> 5) + 20h and (value & 1Fh) +
+  20h (070-5141-01 p.7-335; vttest and the TD720 light-pen report agree). The ND graphic
+  terminal's seven-byte answer is still Y first in RetroTerm and not verified: not copied.
+- Each terminal decides how the screen is shown: a 4014 shows it whole; a VT340 has one bitmap
+  (CSI 2 J erases both); xterm a separate window (CSI ? 38 h in, ESC ETX back; gnuplot
+  `set terminal xterm` sends exactly that); the TDV 2200 switches to graphics, draws, and waits
+  for a key before going back to text - to be confirmed in the board ROM, with the key, before
+  anyone builds it. The C code waits for that result.
+- TDV 2200 light pen (board ROM 067141): ESC " 1 q selects it, ESC SUB waits for one hit, the
+  report is @ X Y CR (X first, as above); with no pen the keyboard cross-hair; no continuous
+  tracking (the host sends ESC SUB again).
+- ESC " without US first is dropped by the TDV and the rest shown as text (U93 2718).
+- The board's scaling, dot_x = (tek_x * 719 + 511) / 1023 and dot_y = (tek_y * 335 + 389) / 779,
+  is `rt_td720_dot_x` and `rt_td720_dot_y` (the same rounding); on the RP2350pc no 1024 x 780
+  buffer is needed.
+Test programs on ubuntu18lts (ssh ronny@ubuntu18lts from WSL): gnuplot 6.0 (`~/gnu.sh` runs
+`~/tek.gp` with `set terminal xterm`; `set term tek40xx` gives the plain stream, the same as the
+C# test file sin.tek40xx) and vttest 2.7 in `~/rt-vttest/vttest-20251205`, menu 11, 8, 6 (5-byte
+12-bit addresses, GS BEL lines, fonts, GIN: a plain 4014 / xterm test, not the TDV board).
+
 ## 1. Facts that shape the design
 
 - The C# code covers only part of the 4014. It decodes 10-bit addresses; the 4014 Extra byte is
