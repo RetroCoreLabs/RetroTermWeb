@@ -62,4 +62,13 @@ uint32_t usb_log_device_unconfirmed(void);
 /** @brief Stop the device, so that the controller can become the USB host. */
 void usb_log_device_stop(void);
 
+/**
+ * @brief A command line the PC sent ("! <text>", c/tools/rp2350pc_log.py --send), so Claude
+ *        can test the board over USB-PGM1 without its keys (Ronny, 10 December 2026).
+ * @param out Gets the text after "!" and its blanks.
+ * @param cap Size of out.
+ * @return true when one was waiting.
+ */
+bool usb_log_device_take_command(char *out, size_t cap);
+
 #endif

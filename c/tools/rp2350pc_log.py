@@ -38,14 +38,21 @@ def find_port():
     return None
 
 
-def run(port_name, log_file, end_time):
-    """Read lines until the port goes or end_time; confirm each one."""
+def run(port_name, log_file, end_time, commands):
+    """Read lines until the port goes or end_time; confirm each one. commands: lines sent to
+    the board as "! <command>", one each 2 s (the board takes one at a time)."""
     last = 0
     with serial.Serial(port_name, 115200, timeout=0.2) as port:
         port.dtr = True  # the board sends only to an open port (tud_cdc_connected)
         print(f"--- connected to {port_name}", flush=True)
         pending = b""
+        next_send = time.monotonic() + 1.0
         while end_time is None or time.monotonic() < end_time:
+            if commands and time.monotonic() >= next_send:
+                command = commands.pop(0)
+                port.write(f"! {command}\n".encode("ascii"))
+                print(f"--- sent: ! {command}", flush=True)
+                next_send = time.monotonic() + 2.0
             data = port.read(4096)
             if not data:
                 continue
@@ -77,6 +84,9 @@ def main():
     parser.add_argument("port", nargs="?", help="COM port; default: found by USB id")
     parser.add_argument("--file", default="rp2350pc.log", help="log file (added to)")
     parser.add_argument("--seconds", type=float, help="end after this long; default: Ctrl+C")
+    parser.add_argument("--send", action="append", default=[],
+                        help='a command for the board, sent as "! COMMAND" (repeat for more; '
+                             '"help" lists them)')
     args = parser.parse_args()
     end_time = None if args.seconds is None else time.monotonic() + args.seconds
     with open(args.file, "a", encoding="ascii", errors="replace") as log_file:
@@ -86,7 +96,7 @@ def main():
                 time.sleep(0.5)
                 continue
             try:
-                run(name, log_file, end_time)
+                run(name, log_file, end_time, args.send)
             except (serial.SerialException, OSError) as error:
                 print(f"--- {name} gone ({error}); waiting for the board", flush=True)
                 time.sleep(0.5)

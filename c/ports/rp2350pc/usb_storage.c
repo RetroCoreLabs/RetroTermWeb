@@ -78,6 +78,8 @@ static BYTE s_file_drive;        /* drive of s_file */
 static UsbStorageProgress s_progress; /* set while the card is formatted */
 static uint32_t s_progress_done;
 static uint32_t s_progress_total;
+
+static const char *volume(void);
 static uint8_t s_address;
 static FATFS s_fs;
 static FIL s_file;
@@ -536,6 +538,83 @@ int usb_storage_sd_format(UsbStorageProgress progress)
                    (int)result, (unsigned long)s_progress_done, (unsigned long)took_ms,
                    (unsigned)(work_bytes / SECTOR_BYTES));
     return (result == FR_OK) ? 0 : -1;
+}
+
+int usb_storage_list(void)
+{
+    DIR dir;
+    FILINFO info;
+    const char *const drive = volume();
+    int count = 0;
+
+    if ((drive == NULL) || s_busy)
+    {
+        LOG(LOG_CAT_STORE, LOG_INFO, "list: no stick or FAT card");
+        return -1;
+    }
+    s_busy = true;
+    if (f_opendir(&dir, drive) != FR_OK)
+    {
+        s_busy = false;
+        LOG(LOG_CAT_STORE, LOG_ERROR, "list: %s could not be opened", drive);
+        return -1;
+    }
+    LOG(LOG_CAT_STORE, LOG_INFO, "list of %s (%s):", drive, (drive[0] == '1') ? "card" : "stick");
+    while ((f_readdir(&dir, &info) == FR_OK) && (info.fname[0] != '\0'))
+    {
+        LOG(LOG_CAT_STORE, LOG_INFO, "  %-12s %10lu%s", info.fname, (unsigned long)info.fsize,
+            ((info.fattrib & AM_DIR) != 0u) ? "  <folder>" : "");
+        count++;
+    }
+    (void)f_closedir(&dir);
+    s_busy = false;
+    LOG(LOG_CAT_STORE, LOG_INFO, "list: %d entries", count);
+    return count;
+}
+
+int usb_storage_test(void)
+{
+    static const char k_text[] = "RP2350pc storage test: written and read back\r\n";
+    static char back[sizeof k_text];
+    const char *const drive = volume();
+    char path[24];
+    FIL file;
+    UINT got = 0u;
+
+    if (drive == NULL)
+    {
+        LOG(LOG_CAT_STORE, LOG_INFO, "test: no stick or FAT card");
+        return -1;
+    }
+    if (usb_storage_append("TEST.TXT", k_text, sizeof k_text - 1u) != 0)
+    {
+        LOG(LOG_CAT_STORE, LOG_ERROR, "test: write to TEST.TXT failed");
+        return -1;
+    }
+    (void)snprintf(path, sizeof path, "%sTEST.TXT", drive);
+    s_busy = true;
+    FRESULT result = f_open(&file, path, FA_READ);
+
+    if (result == FR_OK)
+    {
+        const FSIZE_t size = f_size(&file);
+
+        result = f_lseek(&file, size - (FSIZE_t)(sizeof k_text - 1u));
+        if (result == FR_OK)
+        {
+            result = f_read(&file, back, sizeof k_text - 1u, &got);
+        }
+        (void)f_close(&file);
+    }
+    s_busy = false;
+    back[got] = '\0';
+    const bool same = (result == FR_OK) && (got == sizeof k_text - 1u) &&
+                      (memcmp(back, k_text, got) == 0);
+
+    LOG(LOG_CAT_STORE, same ? LOG_INFO : LOG_ERROR, "test: %s TEST.TXT on %s, read back %s "
+        "(FatFs %d, %u bytes)", "appended to", drive, same ? "the same" : "DIFFERENT",
+        (int)result, (unsigned)got);
+    return same ? 0 : -1;
 }
 
 const char *usb_storage_format_text(void)

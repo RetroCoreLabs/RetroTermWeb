@@ -129,10 +129,38 @@ void usb_log_device_put(const char *line, size_t length)
     s_next++;
 }
 
-/* "A <number>": every line up to number has arrived. */
+/* A command from the PC ("! <text>", as a shell escape; Ronny, 10 December 2026), kept until main.c takes it; one at a time. */
+static char s_command[ANSWER_MAX];
+static bool s_has_command;
+
+bool usb_log_device_take_command(char *out, size_t cap)
+{
+    if (!s_has_command || (out == NULL) || (cap == 0u))
+    {
+        return false;
+    }
+    (void)snprintf(out, cap, "%s", s_command);
+    s_has_command = false;
+    return true;
+}
+
+/* "A <number>": every line up to number has arrived. "! <text>": a command (main.c). */
 static void take_answer(void)
 {
     char *end = NULL;
+
+    if ((s_answer[0] == '!') && !s_has_command)
+    {
+        const char *text = &s_answer[1];
+
+        while (*text == ' ')
+        {
+            text++;
+        }
+        (void)snprintf(s_command, sizeof s_command, "%s", text);
+        s_has_command = true;
+        return;
+    }
     const unsigned long number = strtoul(&s_answer[1], &end, 10);
 
     if ((s_answer[0] != 'A') || (end == &s_answer[1]))

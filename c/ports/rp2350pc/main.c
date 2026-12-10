@@ -40,6 +40,7 @@
 #include "build_id.h"
 #include "edid.h"
 #include "board_info.h"
+#include "board_sd.h"
 #include "board_psram.h"
 #include "fault.h"
 #include "flash_store.h"
@@ -726,6 +727,57 @@ static void format_card(const HdmiTiming *timing)
 }
 #endif
 
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+/* A command from the PC over USB-PGM1 (usb_log_device_take_command; c/tools/rp2350pc_log.py
+   --send): Claude tests the board without its keys (Ronny, 10 December 2026). Answers go to
+   the log. */
+static void run_command(const HdmiTiming *timing)
+{
+    char line[32];
+    char text[BOARD_INFO_LEN + 1];
+
+    if (!usb_log_device_take_command(line, sizeof line))
+    {
+        return;
+    }
+    LOG(LOG_CAT_MAIN, LOG_INFO, "command: %s", line);
+    if (strcmp(line, "sd info") == 0)
+    {
+        BoardSd card;
+
+        board_sd_probe(&card);
+        LOG(LOG_CAT_MAIN, LOG_INFO, "sd: present %d ready %d open %d, %lu MB, %s",
+            (int)card.present, (int)card.ready, (int)board_sd_is_open(),
+            (unsigned long)(card.bytes / 1000000u), card.failed);
+        if (usb_storage_sd_text(text, sizeof text) == 0)
+        {
+            LOG(LOG_CAT_MAIN, LOG_INFO, "sd: %s", text);
+        }
+        LOG(LOG_CAT_MAIN, LOG_INFO, "sd: %s", usb_storage_format_text());
+    }
+    else if (strcmp(line, "sd format") == 0)
+    {
+        format_card(timing);
+    }
+    else if (strcmp(line, "sd ls") == 0)
+    {
+        (void)usb_storage_list();
+    }
+    else if (strcmp(line, "sd write") == 0)
+    {
+        (void)usb_storage_test();
+    }
+    else if (strcmp(line, "shot") == 0)
+    {
+        s_screenshot_wanted = true;
+    }
+    else
+    {
+        LOG(LOG_CAT_MAIN, LOG_INFO, "commands: sd info, sd format, sd ls, sd write, shot");
+    }
+}
+#endif
+
 static void paint_status(const HdmiTiming *timing)
 {
     char text[APP_STATUS_MAX + 1u];
@@ -1161,6 +1213,7 @@ int main(void)
         if (usb == USB_LOG_DEVICE)
         {
             usb = run_log_device(now_ms);
+            run_command(timing);
         }
 #endif
 #if RP2350PC_USB_KEYBOARD

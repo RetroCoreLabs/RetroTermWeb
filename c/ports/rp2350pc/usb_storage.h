@@ -27,6 +27,19 @@
 int usb_storage_sd_text(char *out, size_t cap);
 
 /**
+ * @brief Log the files in the root folder of the drive in use (stick first, else card).
+ * @return Entries, or -1 when no drive is mounted.
+ */
+int usb_storage_list(void);
+
+/**
+ * @brief Add a line to TEST.TXT on the drive in use, read it back and compare; the log says
+ *        how it went.
+ * @return 0 when the same came back, -1 otherwise.
+ */
+int usb_storage_test(void);
+
+/**
  * @brief The result of the last format since start, for the Hardware page.
  * @return "" when none was tried.
  */
