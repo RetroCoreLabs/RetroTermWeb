@@ -122,9 +122,9 @@ static const char *const k_tall_bottom[14] = {
     "##..........##..", "##..........##..", "................", "................",
     "................", "................", "................", "................",
     "................", "................"};
-static const char *const k_box[14] = {
+static const char *const k_box[10] = { /* a missing VT100 character: 8 x 10 cell */
     "........", ".######.", ".#....#.", ".#....#.", ".#....#.", ".#....#.", ".#....#.",
-    ".#....#.", ".#....#.", ".#....#.", ".#....#.", ".#....#.", ".######.", "........"};
+    ".#....#.", ".######.", "........"};
 static const char *const k_twice[6] = { /* the first two rows of A at 2 x 3 */
     "................", "................", "................",
     "....######......", "....######......", "....######......"};
@@ -597,6 +597,7 @@ static void test_missing(void)
     /* The VT100, which reads UTF-8; the TDV 2200 drops bit 7 of a byte, as the real one does. */
     open_picture(&p, RT_MODEL_VT100);
     show(&p, "\xe2\x82\xac"); /* the euro; no VT100 glyph for it */
+    ART(0, 0, k_box, FG, BG);
     CHECK_INT(p.painter.missing, 1);
     close_fixture(&p.f);
 }
