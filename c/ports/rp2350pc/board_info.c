@@ -167,6 +167,10 @@ int board_info(char lines[BOARD_INFO_LINES][BOARD_INFO_LEN + 1])
         {
             add(lines, &count, "", files);
         }
+        if (usb_storage_format_text()[0] != '\0')
+        {
+            add(lines, &count, "", usb_storage_format_text());
+        }
     }
 #endif
     s_logging = false;

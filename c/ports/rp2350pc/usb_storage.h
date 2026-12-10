@@ -26,6 +26,12 @@
  */
 int usb_storage_sd_text(char *out, size_t cap);
 
+/**
+ * @brief The result of the last format since start, for the Hardware page.
+ * @return "" when none was tried.
+ */
+const char *usb_storage_format_text(void);
+
 /** Called while the card is formatted: blocks written so far and about how many in all. */
 typedef void (*UsbStorageProgress)(uint32_t done, uint32_t total);
 

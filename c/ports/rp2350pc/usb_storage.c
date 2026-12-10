@@ -72,7 +72,8 @@ static bool s_sd_dirty = true;   /* written since the count below: count again *
 static uint32_t s_sd_files;      /* files on the card, all folders */
 static uint64_t s_sd_used;       /* bytes in use */
 static uint64_t s_sd_total;      /* bytes the file system holds */
-static char s_sd_why[64];        /* what is on a card that is not FAT (sd_tell_format) */
+static char s_sd_why[64];
+static char s_format_said[64];   /* the last format's result, for the Hardware page */        /* what is on a card that is not FAT (sd_tell_format) */
 static BYTE s_file_drive;        /* drive of s_file */
 static UsbStorageProgress s_progress; /* set while the card is formatted */
 static uint32_t s_progress_done;
@@ -491,6 +492,8 @@ int usb_storage_sd_format(UsbStorageProgress progress)
 
     if (s_busy || s_file_open)
     {
+        (void)snprintf(s_format_said, sizeof s_format_said, "last format: not started (%s)",
+                       s_busy ? "busy" : "a file open");
         free(big);
         return -1;
     }
@@ -498,6 +501,7 @@ int usb_storage_sd_format(UsbStorageProgress progress)
     if (!board_sd_is_open())
     {
         LOG(LOG_CAT_STORE, LOG_ERROR, "card: format: no card");
+        (void)snprintf(s_format_said, sizeof s_format_said, "last format: no card");
         free(big);
         return -1;
     }
@@ -527,7 +531,16 @@ int usb_storage_sd_format(UsbStorageProgress progress)
     LOG(LOG_CAT_STORE, LOG_INFO, "card: format %s, FatFs result %d, %lu blocks written in %lu ms",
         (result == FR_OK) ? "done" : "FAILED", (int)result, (unsigned long)s_progress_done,
         (unsigned long)took_ms);
+    (void)snprintf(s_format_said, sizeof s_format_said,
+                   "last format: FatFs result %d, %lu blocks, %lu ms, buffer %u blocks",
+                   (int)result, (unsigned long)s_progress_done, (unsigned long)took_ms,
+                   (unsigned)(work_bytes / SECTOR_BYTES));
     return (result == FR_OK) ? 0 : -1;
+}
+
+const char *usb_storage_format_text(void)
+{
+    return s_format_said;
 }
 
 int usb_storage_sd_text(char *out, size_t cap)
