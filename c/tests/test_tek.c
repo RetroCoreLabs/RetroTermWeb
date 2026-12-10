@@ -591,6 +591,20 @@ static void test_graphics_mode(void)
     f = open_fixture(RT_MODEL_VT100, NULL);
     CHECK(rt_term_graphics(f.t) == NULL);
     close_fixture(&f);
+
+    /* Measured by emu-tdv2200-9 on the real firmware (answers-from-emu-tdv2200-9.md, test
+       Measure_TextSideOfGraphicsMode): CR, LF, BEL and text between US and CAN do not reach the
+       text screen, and the cursor stays where it was before US. (The board draws that text in
+       its own font: not built, so no dots are checked here.) */
+    f = open_fixture(RT_MODEL_TDV2200, NULL);
+    put(&f, "AB\x1f" "ABC\r\n\x07" "DE\x18");
+    CHECK_CURSOR(&f, 0, 2);
+    CHECK_CELL(&f, 0, 2, ' ', 0);
+    CHECK_CELL(&f, 1, 0, ' ', 0);
+    CHECK_INT(f.bells, 0);
+    put(&f, "XYX");
+    CHECK_CELL(&f, 0, 4, 'X', 0);
+    close_fixture(&f);
 }
 
 int main(int argc, char **argv)

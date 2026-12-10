@@ -42,6 +42,11 @@ RUN = measured):
 - Both pictures show at once as far as the firmware tells; how they are mixed is not known
   (RetroCore OR-s them, an assumption). No "wait for a key" found in the firmware, and none in
   live NOTIS-BG runs: this differs from RetroTerm's note below and is open between the two.
+- Measured later the same day (test Measure_TextSideOfGraphicsMode): the text cursor stays
+  where it was before US; CR, LF, BEL and text between US and CAN never reach the text screen;
+  text there is drawn by the board in its own font (US "ABC" CAN lights 53 dots; not built in C
+  yet: the C# Td720TextFont table is the source to port). ESC [ ? 38 h and ESC ETX do nothing
+  with Extended Control off (Extended Control on: not measured).
 - Not known yet (asked as byte strings in `E:\Dev\HW\Tandberg\questions-for-emu-tdv2200-9-round2.md`):
   the cursor after CAN, BEL/CR/LF inside graphics, ESC [ ? 38 h, a key that ends graphics.
 
