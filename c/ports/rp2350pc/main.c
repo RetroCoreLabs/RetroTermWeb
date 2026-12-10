@@ -989,7 +989,7 @@ static void put_hex(const char *hex)
     LOG(LOG_CAT_MAIN, LOG_INFO, "put: %ld bytes", s_put_bytes);
 }
 
-/* "get NAME": a file of the card or stick to the PC through the log, 64 bytes a line
+/* "get NAME": a file of the card or stick to the PC through the log, 48 bytes a line
    ("got <offset> <hex>"), a few lines per pass and only while the PC keeps up (the log
    device keeps 8 KB of unconfirmed lines; more would be dropped). rp2350pc_log.py --get. */
 static char s_get_name[96]; /* as long as a command line */
@@ -998,7 +998,10 @@ static bool s_get_going;
 
 static void get_poll(void)
 {
-    uint8_t data[64];
+    /* 48 bytes: 96 hex digits, the offset and the time stamp stay inside one log line of 160
+       bytes (debug_log.c LINE_BYTES); 64 bytes were cut off once the numbers grew (measured
+       10 December 2026) */
+    uint8_t data[48];
     char hex[2u * sizeof data + 1u];
 
     for (int i = 0; s_get_going && (i < 4) && (usb_log_device_unconfirmed() < 16u); i++)
