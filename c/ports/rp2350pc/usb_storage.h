@@ -16,11 +16,20 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-/** @brief Mount a stick that came; call from the main loop. */
+/**
+ * @brief The card's file system for the Hardware page: "FAT32, 12 files, 3 MB used of 7948 MB",
+ *        or that it is not FAT.
+ * @param out Gets the text; "" when no card is in.
+ * @param cap Size of out.
+ * @return 0, or -1 when no card is in.
+ */
+int usb_storage_sd_text(char *out, size_t cap);
+
+/** @brief Mount a stick or a card that came; call from the main loop. */
 void usb_storage_poll(void);
 
 /**
- * @brief Is a stick mounted and working?
+ * @brief Is a stick or a card mounted and working (files go to the stick first)?
  * @return true when files can be written.
  */
 bool usb_storage_is_ready(void);

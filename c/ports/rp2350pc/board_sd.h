@@ -1,7 +1,7 @@
 /*
- * board_sd.h - is a card in the microSD socket of the RP2350pc, and what is it. Read only: the
- * card is asked who it is and how big it is, nothing is read from or written to its blocks.
- * Files go on the USB stick (Ronny, 7 December 2026); this is for the Hardware page.
+ * board_sd.h - is a card in the microSD socket of the RP2350pc, what is it, and its blocks read
+ * and written (512 bytes each) for FatFs. Files go on the USB stick when one is in, else on the
+ * card (Ronny, 7 and 10 December 2026; usb_storage.c chooses).
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 RetroTerm Contributors
@@ -35,5 +35,39 @@ typedef struct
  * @param out Gets what the card said.
  */
 void board_sd_probe(BoardSd *out);
+
+/*
+ * After a probe that found a ready card the card stays started (SPI1 on, at FAST_HZ) and its
+ * blocks can be read and written. A later probe then only asks the card's status (CMD13); a
+ * card that does not answer is taken as gone and started again from the beginning.
+ */
+
+/**
+ * @brief Is a card started and ready for block reads and writes?
+ * @return true when it is.
+ */
+bool board_sd_is_open(void);
+
+/**
+ * @brief The card's size in 512-byte blocks.
+ * @return The count; 0 when no card is open.
+ */
+uint32_t board_sd_blocks(void);
+
+/**
+ * @brief Read one 512-byte block.
+ * @param block Block number from 0.
+ * @param out   512 bytes.
+ * @return 0, or -1 (no card, no answer, or a read error token).
+ */
+int board_sd_read(uint32_t block, uint8_t out[512]);
+
+/**
+ * @brief Write one 512-byte block and wait until the card has finished it.
+ * @param block Block number from 0.
+ * @param data  512 bytes.
+ * @return 0, or -1 (no card, the card refused the data, or it stayed busy).
+ */
+int board_sd_write(uint32_t block, const uint8_t data[512]);
 
 #endif

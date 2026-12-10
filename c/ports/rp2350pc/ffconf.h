@@ -40,7 +40,7 @@
 #define FF_FS_RPATH    0
 #define FF_PATH_DEPTH  10
 
-#define FF_VOLUMES         1 /* one stick at a time */
+#define FF_VOLUMES         2 /* 0: the USB stick, 1: the microSD card (usb_storage.c) */
 #define FF_STR_VOLUME_ID   0
 #define FF_VOLUME_STRS     "RAM", "NAND", "CF", "SD", "SD2", "USB", "USB2", "USB3"
 #define FF_MULTI_PARTITION 0

@@ -1,7 +1,9 @@
 /*
- * usb_storage.c - a USB stick as files (usb_storage.h): FatFs's disk functions (diskio.h) on
- * TinyUSB's mass storage host driver (src/class/msc/msc_host.h, TinyUSB at tinyusb-version.txt).
- * Debug build only.
+ * usb_storage.c - a USB stick or the microSD card as files (usb_storage.h): FatFs's disk
+ * functions (diskio.h). Drive 0 is the stick, on TinyUSB's mass storage host driver
+ * (src/class/msc/msc_host.h, TinyUSB at tinyusb-version.txt); drive 1 is the card, on
+ * board_sd.c. Files go to the stick when one is mounted, else to the card (Ronny, 7 and
+ * 10 December 2026). Debug build only.
  *
  * TinyUSB reads the stick's size (READ CAPACITY) before it calls tuh_msc_mount_cb (msc_host.c,
  * config_read_capacity_complete), so the block count and size are known there. The callback
@@ -26,6 +28,7 @@
 
 #include "ff.h"
 #include "diskio.h"
+#include "board_sd.h"
 #include "hardware/watchdog.h"
 #include "pico/time.h"
 #include "usb_devices.h"
@@ -47,7 +50,28 @@ typedef enum
     STICK_FAILED   /* did not mount, or stopped answering: waits to be plugged in again */
 } StickState;
 
+#define DRIVE_STICK 0u
+#define DRIVE_SD    1u
+#define SD_EVERY_MS 10000u /* the card is looked for (or checked) this often */
+
+/* The card's file system: none (no card), mounted, or a card that is not FAT. */
+typedef enum
+{
+    SD_NONE,
+    SD_READY,
+    SD_NOT_FAT
+} SdState;
+
 static StickState s_state;
+static SdState s_sd_state;
+static FATFS s_sd_fs;
+static uint32_t s_sd_serial;     /* CID serial of the card s_sd_state is about */
+static uint32_t s_sd_next_ms;    /* next look at the card */
+static bool s_sd_dirty = true;   /* written since the count below: count again */
+static uint32_t s_sd_files;      /* files on the card, all folders */
+static uint64_t s_sd_used;       /* bytes in use */
+static uint64_t s_sd_total;      /* bytes the file system holds */
+static BYTE s_file_drive;        /* drive of s_file */
 static uint8_t s_address;
 static FATFS s_fs;
 static FIL s_file;
@@ -79,7 +103,10 @@ void tuh_msc_umount_cb(uint8_t address)
         return;
     }
     s_state = STICK_NONE;
-    s_file_open = false; /* the FIL is dead with the stick; nothing to close */
+    if (s_file_drive == DRIVE_STICK)
+    {
+        s_file_open = false; /* the FIL is dead with the stick; nothing to close */
+    }
     LOG(LOG_CAT_STORE, LOG_INFO, "stick: device %u went", (unsigned)address);
 }
 
@@ -123,7 +150,31 @@ static bool is_usable(void)
 
 DSTATUS disk_status(BYTE drive)
 {
-    return ((drive == 0u) && is_usable()) ? 0u : STA_NOINIT;
+    if (drive == DRIVE_SD)
+    {
+        return board_sd_is_open() ? 0u : STA_NOINIT;
+    }
+    return ((drive == DRIVE_STICK) && is_usable()) ? 0u : STA_NOINIT;
+}
+
+/* Blocks of the card one at a time (board_sd.c has no multi-block command). */
+static DRESULT sd_transfer(bool write, BYTE *buffer, LBA_t sector, UINT count)
+{
+    for (UINT i = 0u; i < count; i++)
+    {
+        const int result = write ? board_sd_write((uint32_t)(sector + i), buffer)
+                                 : board_sd_read((uint32_t)(sector + i), buffer);
+
+        if (result != 0)
+        {
+            LOG(LOG_CAT_STORE, LOG_ERROR, "card: %s of block %lu failed",
+                write ? "write" : "read", (unsigned long)(sector + i));
+            s_sd_next_ms = 0u; /* look at the card again at once */
+            return RES_ERROR;
+        }
+        buffer += SECTOR_BYTES;
+    }
+    return RES_OK;
 }
 
 DSTATUS disk_initialize(BYTE drive)
@@ -170,7 +221,11 @@ static DRESULT transfer(bool write, BYTE *buffer, LBA_t sector, UINT count)
 
 DRESULT disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count)
 {
-    if ((drive != 0u) || !is_usable())
+    if (drive == DRIVE_SD)
+    {
+        return board_sd_is_open() ? sd_transfer(false, buffer, sector, count) : RES_NOTRDY;
+    }
+    if ((drive != DRIVE_STICK) || !is_usable())
     {
         return RES_NOTRDY;
     }
@@ -179,7 +234,14 @@ DRESULT disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count)
 
 DRESULT disk_write(BYTE drive, const BYTE *buffer, LBA_t sector, UINT count)
 {
-    if ((drive != 0u) || !is_usable())
+    if (drive == DRIVE_SD)
+    {
+        s_sd_dirty = true;
+        return board_sd_is_open()
+                   ? sd_transfer(true, (BYTE *)(uintptr_t)buffer, sector, count)
+                   : RES_NOTRDY;
+    }
+    if ((drive != DRIVE_STICK) || !is_usable())
     {
         return RES_NOTRDY;
     }
@@ -189,7 +251,30 @@ DRESULT disk_write(BYTE drive, const BYTE *buffer, LBA_t sector, UINT count)
 
 DRESULT disk_ioctl(BYTE drive, BYTE command, void *buffer)
 {
-    if ((drive != 0u) || !is_usable())
+    if (drive == DRIVE_SD)
+    {
+        if (!board_sd_is_open())
+        {
+            return RES_NOTRDY;
+        }
+        switch (command)
+        {
+        case CTRL_SYNC:
+            return RES_OK; /* board_sd_write waits until the card has the block */
+        case GET_SECTOR_COUNT:
+            *(LBA_t *)buffer = (LBA_t)board_sd_blocks();
+            return RES_OK;
+        case GET_SECTOR_SIZE:
+            *(WORD *)buffer = (WORD)SECTOR_BYTES;
+            return RES_OK;
+        case GET_BLOCK_SIZE:
+            *(DWORD *)buffer = 1u;
+            return RES_OK;
+        default:
+            return RES_PARERR;
+        }
+    }
+    if ((drive != DRIVE_STICK) || !is_usable())
     {
         return RES_NOTRDY;
     }
@@ -211,8 +296,133 @@ DRESULT disk_ioctl(BYTE drive, BYTE command, void *buffer)
     }
 }
 
+/* Count the files below a folder and add them to s_sd_files; at most 4 folders deep, so the
+   stack stays small (a DIR and a FILINFO per level). */
+static void count_files(char *path, size_t cap, int depth)
+{
+    DIR dir;
+    FILINFO info;
+    const size_t end = strlen(path);
+
+    if ((depth > 4) || (f_opendir(&dir, path) != FR_OK))
+    {
+        return;
+    }
+    while ((f_readdir(&dir, &info) == FR_OK) && (info.fname[0] != '\0'))
+    {
+        if ((info.fattrib & AM_DIR) == 0u)
+        {
+            s_sd_files++;
+            continue;
+        }
+        if ((int)snprintf(&path[end], cap - end, "/%s", info.fname) < (int)(cap - end))
+        {
+            count_files(path, cap, depth + 1);
+        }
+        path[end] = '\0';
+        watchdog_update();
+    }
+    (void)f_closedir(&dir);
+}
+
+/* Files and space on the card, after a write or a new card. */
+static void sd_count(void)
+{
+    char path[64] = "1:";
+    DWORD free_clusters = 0u;
+    FATFS *fs = NULL;
+
+    s_sd_files = 0u;
+    count_files(path, sizeof path, 0);
+    if (f_getfree("1:", &free_clusters, &fs) == FR_OK)
+    {
+        const uint64_t cluster = (uint64_t)fs->csize * SECTOR_BYTES;
+
+        s_sd_total = (uint64_t)(fs->n_fatent - 2u) * cluster;
+        s_sd_used = s_sd_total - ((uint64_t)free_clusters * cluster);
+    }
+    s_sd_dirty = false;
+}
+
+/* Look for the card every SD_EVERY_MS: mount a new one, drop one that went. */
+static void sd_poll(void)
+{
+    const uint32_t now = to_ms_since_boot(get_absolute_time());
+    BoardSd card;
+
+    if (s_busy || s_file_open || ((int32_t)(now - s_sd_next_ms) < 0))
+    {
+        return;
+    }
+    s_sd_next_ms = now + SD_EVERY_MS;
+    board_sd_probe(&card); /* a started card: only asked if it is still there */
+    if (!board_sd_is_open())
+    {
+        if (s_sd_state == SD_READY)
+        {
+            (void)f_mount(NULL, "1:", 0u);
+            LOG(LOG_CAT_STORE, LOG_INFO, "card: went");
+        }
+        s_sd_state = SD_NONE;
+        return;
+    }
+    if ((s_sd_state != SD_NONE) && (card.serial == s_sd_serial))
+    {
+        if ((s_sd_state == SD_READY) && s_sd_dirty)
+        {
+            s_busy = true;
+            sd_count();
+            s_busy = false;
+        }
+        return;
+    }
+    s_sd_serial = card.serial;
+    s_busy = true;
+    const FRESULT result = f_mount(&s_sd_fs, "1:", 1u);
+
+    s_sd_state = (result == FR_OK) ? SD_READY : SD_NOT_FAT;
+    if (result == FR_OK)
+    {
+        sd_count();
+        LOG(LOG_CAT_STORE, LOG_INFO, "card: mounted, %lu files, %lu KB used",
+            (unsigned long)s_sd_files, (unsigned long)(s_sd_used / 1024u));
+    }
+    else
+    {
+        LOG(LOG_CAT_STORE, LOG_WARN, "card: not mounted, FatFs result %d (13 = not FAT12/16/32)",
+            (int)result);
+    }
+    s_busy = false;
+}
+
+int usb_storage_sd_text(char *out, size_t cap)
+{
+    static const char *const k_types[] = {"?", "FAT12", "FAT16", "FAT32", "exFAT"};
+
+    if ((out == NULL) || (cap == 0u))
+    {
+        return -1;
+    }
+    switch (s_sd_state)
+    {
+    case SD_READY:
+        (void)snprintf(out, cap, "%s, %lu files, %lu MB used of %lu MB",
+                       k_types[(s_sd_fs.fs_type <= 4u) ? s_sd_fs.fs_type : 0u],
+                       (unsigned long)s_sd_files, (unsigned long)(s_sd_used / 1000000u),
+                       (unsigned long)(s_sd_total / 1000000u));
+        return 0;
+    case SD_NOT_FAT:
+        (void)snprintf(out, cap, "not formatted as FAT (FAT32 needed; exFAT is not read)");
+        return 0;
+    default:
+        out[0] = '\0';
+        return -1;
+    }
+}
+
 void usb_storage_poll(void)
 {
+    sd_poll();
     if ((s_state != STICK_CAME) || s_busy)
     {
         return;
@@ -225,7 +435,7 @@ void usb_storage_poll(void)
         return;
     }
     s_busy = true;
-    const FRESULT result = f_mount(&s_fs, "", 1u);
+    const FRESULT result = f_mount(&s_fs, "0:", 1u);
 
     s_busy = false;
     if (result != FR_OK)
@@ -246,9 +456,19 @@ void usb_storage_poll(void)
     }
 }
 
+/* The drive files go to: the stick when mounted, else the card; NULL for none. */
+static const char *volume(void)
+{
+    if (s_state == STICK_READY)
+    {
+        return "0:";
+    }
+    return (s_sd_state == SD_READY) ? "1:" : NULL;
+}
+
 bool usb_storage_is_ready(void)
 {
-    return s_state == STICK_READY;
+    return volume() != NULL;
 }
 
 /* A FatFs result as 0 or -1, logged when it failed. */
@@ -258,7 +478,8 @@ static int checked(FRESULT result, const char *what, const char *name)
     {
         return 0;
     }
-    LOG(LOG_CAT_STORE, LOG_ERROR, "stick: %s %s failed, FatFs result %d", what, name, (int)result);
+    LOG(LOG_CAT_STORE, LOG_ERROR, "%s: %s %s failed, FatFs result %d",
+        (s_state == STICK_READY) ? "stick" : "card", what, name, (int)result);
     return -1;
 }
 
@@ -271,8 +492,11 @@ int usb_storage_append(const char *name, const void *data, size_t length)
     {
         return -1;
     }
+    char path[24];
+
+    (void)snprintf(path, sizeof path, "%s%s", volume(), name);
     s_busy = true;
-    int result = checked(f_open(&file, name, FA_WRITE | FA_OPEN_APPEND), "open", name);
+    int result = checked(f_open(&file, path, FA_WRITE | FA_OPEN_APPEND), "open", name);
 
     if (result == 0)
     {
@@ -296,6 +520,9 @@ int usb_storage_create_numbered(const char *stem, const char *ext, char *name, s
     {
         return -1;
     }
+    const char *const drive = volume();
+    char path[24];
+
     s_busy = true;
     FRESULT result = FR_EXIST;
 
@@ -303,7 +530,8 @@ int usb_storage_create_numbered(const char *stem, const char *ext, char *name, s
     for (unsigned n = 1u; (n <= 9999u) && (result == FR_EXIST) && usb_storage_is_ready(); n++)
     {
         (void)snprintf(name, cap, "%s%04u.%s", stem, n, ext); /* fits: 4 + 4 + 1 + 3 + 1 */
-        result = f_open(&s_file, name, FA_WRITE | FA_CREATE_NEW);
+        (void)snprintf(path, sizeof path, "%s%s", drive, name);
+        result = f_open(&s_file, path, FA_WRITE | FA_CREATE_NEW);
     }
     s_busy = false;
     if (checked(result, "create", name) != 0)
@@ -311,6 +539,7 @@ int usb_storage_create_numbered(const char *stem, const char *ext, char *name, s
         return -1;
     }
     s_file_open = true;
+    s_file_drive = (drive[0] == '1') ? DRIVE_SD : DRIVE_STICK;
     return 0;
 }
 

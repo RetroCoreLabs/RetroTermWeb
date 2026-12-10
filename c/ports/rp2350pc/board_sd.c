@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "hardware/gpio.h"
+#include "hardware/watchdog.h"
 #include "hardware/spi.h"
 #include "pico/time.h"
 
@@ -30,6 +31,10 @@
 #define SD_MISO 24u
 
 #define SLOW_HZ 400000u   /* a card starts at 400 kHz at most */
+/* After the start. 25 MHz is the most a card takes in default speed; 12 MHz is a choice with
+   room, as the lines go through the board without series parts tested here (not measured). */
+#define FAST_HZ 12000000u
+#define WAIT_MS 500u      /* most time a read token or the busy after a write may take (choice) */
 #define TRIES   8         /* bytes to wait for an answer (NCR is at most 8) */
 
 static uint8_t xfer(uint8_t byte)
@@ -185,11 +190,43 @@ static bool start_card(BoardSd *sd)
     return true;
 }
 
+static bool s_open;     /* started and kept on after a probe (board_sd.h) */
+static BoardSd s_card;  /* what that probe found */
+
+/* Stop using the card: SPI off, CS high. */
+static void close_card(void)
+{
+    if (s_open)
+    {
+        select_card(false);
+        spi_deinit(spi1);
+        s_open = false;
+    }
+}
+
+/* Is the open card still there? CMD13 (SEND_STATUS) answers R2: R1 and one more byte. */
+static bool card_answers(void)
+{
+    const uint8_t r1 = command(13u, 0u);
+
+    (void)xfer(0xFFu);
+    return r1 == 0x00u;
+}
+
 void board_sd_probe(BoardSd *out)
 {
     BoardSd sd;
     uint8_t reg[16];
 
+    if (s_open && card_answers())
+    {
+        if (out != NULL)
+        {
+            *out = s_card;
+        }
+        return;
+    }
+    close_card();
     memset(&sd, 0, sizeof sd);
     (void)spi_init(spi1, SLOW_HZ);
     gpio_set_function(SD_CLK, GPIO_FUNC_SPI);
@@ -229,10 +266,93 @@ void board_sd_probe(BoardSd *out)
             (void)fail(&sd, "CMD10 (CID)");
         }
     }
-    select_card(false);
-    spi_deinit(spi1);
+    if (sd.ready && (sd.bytes != 0u) && (sd.failed[0] == '\0'))
+    {
+        /* keep it started for block reads and writes */
+        (void)spi_set_baudrate(spi1, FAST_HZ);
+        (void)command(16u, 512u); /* SET_BLOCKLEN: SDSC cards; SDHC ignore it (fixed 512) */
+        s_card = sd;
+        s_open = true;
+    }
+    else
+    {
+        select_card(false);
+        spi_deinit(spi1);
+    }
     if (out != NULL)
     {
         *out = sd;
     }
+}
+
+bool board_sd_is_open(void)
+{
+    return s_open;
+}
+
+uint32_t board_sd_blocks(void)
+{
+    return s_open ? (uint32_t)(s_card.bytes / 512u) : 0u;
+}
+
+/* The address a block command takes: the block number on SDHC/SDXC, bytes on SDSC. */
+static uint32_t address_of(uint32_t block)
+{
+    return s_card.high_capacity ? block : (block * 512u);
+}
+
+/* Wait for a byte other than FFh (a token) or for FFh (not busy), up to WAIT_MS. */
+static uint8_t wait_for(bool want_ff)
+{
+    const absolute_time_t until = make_timeout_time_ms(WAIT_MS);
+    uint8_t in = xfer(0xFFu);
+
+    while (((in == 0xFFu) != want_ff) && !time_reached(until))
+    {
+        in = xfer(0xFFu);
+    }
+    watchdog_update(); /* a slow card is not a hang */
+    return in;
+}
+
+int board_sd_read(uint32_t block, uint8_t out[512])
+{
+    if (!s_open || (out == NULL) || (command(17u, address_of(block)) != 0x00u))
+    {
+        return -1;
+    }
+    if (wait_for(false) != 0xFEu) /* start token; 0x0n is a data error token */
+    {
+        return -1;
+    }
+    for (int i = 0; i < 512; i++)
+    {
+        out[i] = xfer(0xFFu);
+    }
+    (void)xfer(0xFFu); /* CRC, not checked in SPI mode */
+    (void)xfer(0xFFu);
+    return 0;
+}
+
+int board_sd_write(uint32_t block, const uint8_t data[512])
+{
+    if (!s_open || (data == NULL) || (command(24u, address_of(block)) != 0x00u))
+    {
+        return -1;
+    }
+    (void)xfer(0xFFu);
+    (void)xfer(0xFEu); /* start token */
+    for (int i = 0; i < 512; i++)
+    {
+        (void)xfer(data[i]);
+    }
+    (void)xfer(0xFFu); /* CRC, not checked */
+    (void)xfer(0xFFu);
+    const uint8_t answer = xfer(0xFFu) & 0x1Fu; /* data response: 05h accepted */
+
+    if (answer != 0x05u)
+    {
+        return -1;
+    }
+    return (wait_for(true) == 0xFFu) ? 0 : -1; /* the card holds the line low while busy */
 }

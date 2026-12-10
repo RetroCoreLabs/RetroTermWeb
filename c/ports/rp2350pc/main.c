@@ -959,11 +959,11 @@ static void take_screenshot(const HdmiTiming *timing)
 
     if (!saved)
     {
-        LOG(LOG_CAT_STORE, LOG_WARN, "screenshot: not saved (stick in and FAT?)");
+        LOG(LOG_CAT_STORE, LOG_WARN, "screenshot: not saved (stick or FAT card in?)");
     }
     /* feedback on the status line for 3 seconds (Ronny, 9 December 2026) */
     (void)snprintf(s_notice, sizeof s_notice, saved ? " Screenshot %s saved" :
-                   " Screenshot not saved: no USB stick?", name);
+                   " Screenshot not saved: no USB stick or FAT SD card?", name);
     s_notice_until_ms = to_ms_since_boot(get_absolute_time()) + 3000u;
 }
 #endif

@@ -26,6 +26,9 @@
 #include "pico/unique_id.h"
 #if RP2350PC_USB_KEYBOARD
 #include "usb_devices.h"
+#if RP2350PC_DEBUG
+#include "usb_storage.h"
+#endif
 #endif
 
 #define SD_EVERY_MS 10000u
@@ -156,6 +159,16 @@ int board_info(char lines[BOARD_INFO_LINES][BOARD_INFO_LEN + 1])
         s_sd_next = make_timeout_time_ms(SD_EVERY_MS);
     }
     sd_lines(lines, &count);
+#if RP2350PC_DEBUG && RP2350PC_USB_KEYBOARD
+    {
+        char files[BOARD_INFO_LEN + 1];
+
+        if (usb_storage_sd_text(files, sizeof files) == 0)
+        {
+            add(lines, &count, "", files);
+        }
+    }
+#endif
     s_logging = false;
 #if RP2350PC_USB_KEYBOARD
     {
