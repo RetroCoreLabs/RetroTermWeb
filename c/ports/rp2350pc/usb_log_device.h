@@ -82,8 +82,8 @@ void usb_log_device_raw_write(const uint8_t *bytes, size_t length);
 void usb_log_device_stop(void);
 
 /**
- * @brief A command line the PC sent ("! <text>", c/tools/rp2350pc_log.py --send), so Claude
- *        can test the board over USB-PGM1 without its keys (Ronny, 10 December 2026).
+ * @brief A command line the PC sent ("! <text>", c/tools/rp2350pc_log.py --send), so the
+ *        board can be tested over USB-PGM1 without its keys (Ronny, 10 December 2026).
  * @param out Gets the text after "!" and its blanks.
  * @param cap Size of out.
  * @return true when one was waiting.

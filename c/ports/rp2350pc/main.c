@@ -1063,7 +1063,7 @@ static void sd_raw_test(bool multi, unsigned long count)
 }
 
 /* A command from the PC over USB-PGM1 (usb_log_device_take_command; c/tools/rp2350pc_log.py
-   --send): Claude tests the board without its keys (Ronny, 10 December 2026). Answers go to
+   --send): the board is tested without its keys (Ronny, 10 December 2026). Answers go to
    the log. */
 /* The rows of a screen copy to the log, as ASCII ('?' for any other character). */
 static void log_screen(const char *what, const RtScreen *screen)
