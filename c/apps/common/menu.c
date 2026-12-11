@@ -1717,9 +1717,13 @@ static MenuAction take(Menu *menu)
         go(menu, MENU_PAGE_FILES, menu->slot); /* menu.key: MENU_FILE_RENAME or MENU_FILE_MKDIR */
         return (menu->line[0] != '\0') ? MENU_FILE : MENU_NONE;
     case MENU_PAGE_FILE_DELETE:
+    {
+        const bool yes = menu->selected == 1; /* read before go() moves the chosen row */
+
         go(menu, MENU_PAGE_FILES, menu->slot);
         menu->key = MENU_FILE_DELETE;
-        return (menu->selected == 1) ? MENU_FILE : MENU_NONE;
+        return yes ? MENU_FILE : MENU_NONE;
+    }
     case MENU_PAGE_LINE:
     case MENU_PAGE_LINE_SET:
         return take_line(menu);
