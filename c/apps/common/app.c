@@ -418,6 +418,19 @@ void app_set_ask(App *app, RtConnAskFn ask, void *ctx)
     }
 }
 
+/* --plot: into graphics as the model takes it (the VT100: CSI ? 38 h, xterm's Tektronix 4014;
+   the TDV 2200: US, its graphics board when fitted), then the file's bytes. */
+static int start_plot(App *app, const char *path, char *error, size_t cap)
+{
+    static const uint8_t k_vt100[] = "\x1b[?38h";
+    static const uint8_t k_tdv[] = "\x1f";
+    const bool vt100 = (rt_term_model(app->session.term) == RT_MODEL_VT100);
+
+    rt_term_feed(app->session.term, vt100 ? k_vt100 : k_tdv,
+                 vt100 ? (sizeof k_vt100 - 1u) : (sizeof k_tdv - 1u));
+    return app_host_feed(app, path, error, cap);
+}
+
 int app_start(App *app, const char *program, const AppOptions *options, char *error, size_t cap)
 {
     /* The settings are read into the menu's copy, which menu_sync fills again before the menu is
@@ -456,6 +469,12 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
         session_destroy(&app->session);
         return -1;
     }
+    if ((options->plot != NULL) && (start_plot(app, options->plot, error, cap) != 0))
+    {
+        session_disconnect(&app->session);
+        session_destroy(&app->session);
+        return -1;
+    }
     /* Quick connect starts with the address of the last connect, also of an earlier run. A start
        without an address opens the list of hosts; one with --feed shows the fed screen, not the
        menu over it. */
@@ -464,7 +483,7 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
     {
         remember_address(app, &options->address);
     }
-    else if (options->feed == NULL)
+    else if ((options->feed == NULL) && (options->plot == NULL))
     {
         menu_open(&app->menu, MENU_PAGE_HOSTS); /* the saved hosts, and Quick connect */
     }

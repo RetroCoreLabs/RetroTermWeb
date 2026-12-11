@@ -31,7 +31,7 @@ static RtLanguage language_of(const char *code)
     return (RtLanguage)language;
 }
 
-/* A flag that takes a value: -m, -l, --font, --feed, --shot and --mcp. -p is kept as text and
+/* A flag that takes a value: -m, -l, --font, --feed, --plot, --shot and --mcp. -p is kept as text and
  * read with the address. Returns -1 on a bad value. */
 static int take_value(AppOptions *options, const char *flag, const char *value, char *error,
                       size_t cap)
@@ -39,6 +39,11 @@ static int take_value(AppOptions *options, const char *flag, const char *value, 
     if (strcmp(flag, "-p") == 0)
     {
         options->port_text = value;
+        return 0;
+    }
+    if (strcmp(flag, "--plot") == 0)
+    {
+        options->plot = value; /* read by app_start */
         return 0;
     }
     if (strcmp(flag, "--feed") == 0)
@@ -190,7 +195,8 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
 
         if ((strcmp(word, "-m") == 0) || (strcmp(word, "-l") == 0) || (strcmp(word, "-p") == 0) ||
             (strcmp(word, "--mcp") == 0) || (strcmp(word, "--font") == 0) ||
-            (strcmp(word, "--feed") == 0) || (strcmp(word, "--shot") == 0))
+            (strcmp(word, "--feed") == 0) || (strcmp(word, "--shot") == 0) ||
+            (strcmp(word, "--plot") == 0))
         {
             if ((i + 1) >= argc)
             {
@@ -326,7 +332,7 @@ int options_address(const char *words, RtConnAddress *address, char *error, size
 const char *options_usage(void)
 {
     return "[-m tdv2200|vt100] [-l LANGUAGE] [--telnet|--ssh|--serial] [-p PORT] "
-           "[--font rom|truetype|FILE.ttf] [--mcp PORT] [--feed FILE] [--shot FILE.ppm] "
+           "[--font rom|truetype|FILE.ttf] [--mcp PORT] [--feed FILE] [--plot FILE.plt] [--shot FILE.ppm] "
            "[ADDRESS [PORT] | --exec [PROGRAM ARGUMENTS]]";
 }
 
