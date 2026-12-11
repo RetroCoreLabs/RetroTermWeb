@@ -2267,6 +2267,34 @@ static void box_row(Writer *w, int row, int col, int width, const char *text, bo
 /* The help line at the foot of a page: a bar of black on cyan across the inside of the frame,
  * so it is never taken for a menu row (white on blue) or the chosen row (black on white).
  * Ronny, 4 December 2026. The help texts are ASCII, one byte a column. */
+/* The two footer lines of the Files page: each F-key over the word for what it does, in
+   columns (Ronny, 11 December 2026: one line of "F1plot F2slow ..." was too cramped). */
+static void files_footer(char *keys, char *names, size_t cap)
+{
+    static const char *const k_keys[] = {"F1", "F2", "F3", "F4", "F5",
+                                         "F6", "F7", "F8", "F9", "F10"};
+    static const char *const k_names[] = {"plot", "slow",  "view",  "send",  "rename",
+                                          "delete", "copy", "drive", "mkdir", "kermit"};
+    size_t at = 0u;
+
+    for (size_t i = 0u; i < (sizeof k_keys / sizeof k_keys[0]); i++)
+    {
+        const size_t key = strlen(k_keys[i]);
+        const size_t name = strlen(k_names[i]);
+        const size_t wide = ((key > name) ? key : name) + 2u; /* two blanks between columns */
+
+        if ((at + wide) >= cap)
+        {
+            break;
+        }
+        (void)snprintf(&keys[at], cap - at, "%-*s", (int)wide, k_keys[i]);
+        (void)snprintf(&names[at], cap - at, "%-*s", (int)wide, k_names[i]);
+        at += wide;
+    }
+    keys[at] = '\0';
+    names[at] = '\0';
+}
+
 static void box_footer(Writer *w, int row, int col, int width, const char *text)
 {
     const int room = width - 2;
@@ -2379,12 +2407,14 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
     Writer w = {buf, cap - 1u, 0u, false};
     const int width = (cols - 2 < BOX_WIDTH) ? (cols - 2) : BOX_WIDTH;
     const int count = item_count(menu);
-    const int list = ((count + 4) > (rows - 2)) ? (rows - 6) : count; /* list rows shown */
+    const bool files = menu->page == MENU_PAGE_FILES;
+    const int feet = files ? 2 : 1; /* footer lines: the Files page has its keys over names */
+    const int list = ((count + 3 + feet) > (rows - 2)) ? (rows - 5 - feet) : count; /* shown */
     const bool command = menu->page == MENU_PAGE_COMMAND;
     const bool typing = (menu->page == MENU_PAGE_OWN) || (menu->page == MENU_PAGE_PUSH_EDIT) ||
                         (menu->page == MENU_PAGE_FILE_NAME) || command;
     const bool form = (menu->page == MENU_PAGE_CONNECT) || (menu->page == MENU_PAGE_HOST);
-    const int height = command ? (MENU_COMMAND_ROWS + 5) : (typing ? 7 : (list + 4));
+    const int height = command ? (MENU_COMMAND_ROWS + 5) : (typing ? 7 : (list + 3 + feet));
     const int top_row = (rows - height) / 2;
     const int col = (cols - width) / 2;
     const int first = (menu->selected < list) ? 0 : (menu->selected - list + 1);
@@ -2404,13 +2434,24 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
         row++;
     }
     box_row(&w, row, col, width, menu->message, false);
+    if (files)
+    {
+        char keys[TEXT_MAX];
+        char names[TEXT_MAX];
+
+        files_footer(keys, names, sizeof keys);
+        box_footer(&w, row + 1, col, width, keys);
+        box_footer(&w, row + 2, col, width, names);
+        box_edge(&w, row + 3, col, width, NULL);
+        writer_text(&w, ESC_TEXT "[0m");
+        buf[w.used] = '\0';
+        return w.full ? 0u : w.used;
+    }
     box_footer(&w, row + 1, col, width,
                (form && (menu->editing != ROW_NONE))
                    ? "Type, then Return   Esc: leave it as it was"
                : form   ? "Up/Down   Left/Right: change   Return: type or take   Esc: back"
                : typing ? "Return: use   Esc: back   F12: close"
-               : (menu->page == MENU_PAGE_FILES)
-                   ? "F1plot F2slow F3view F4send F5ren F6del F7copy F8drive F9mkdir F10kermit"
                : (menu->page == MENU_PAGE_VIEW) ? "Up/Down PgUp/PgDn Home/End   Esc: back"
                         : "Up/Down, Return   Esc: back   F12: close");
     box_edge(&w, row + 2, col, width, NULL);
