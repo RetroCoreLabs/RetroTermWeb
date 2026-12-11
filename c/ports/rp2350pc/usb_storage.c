@@ -764,7 +764,7 @@ bool usb_storage_exists(const char *name)
 int usb_storage_create(const char *name)
 {
     const char *const drive = volume();
-    char path[24];
+    char path[USB_STORAGE_PATH_MAX + 4]; /* "DOWNLOADS/" and a long name from Kermit */
 
     if ((drive == NULL) || (name == NULL) || s_busy || s_file_open)
     {
@@ -998,15 +998,44 @@ int usb_storage_append(const char *name, const void *data, size_t length)
     return result;
 }
 
-int usb_storage_create_numbered(const char *stem, const char *ext, char *name, size_t cap)
+int usb_storage_folder(const char *folder)
 {
-    if ((stem == NULL) || (ext == NULL) || (name == NULL) || (strlen(stem) > 4u) ||
-        (strlen(ext) > 3u) || (cap < 13u) || !usb_storage_is_ready() || s_busy || s_file_open)
+    char path[USB_STORAGE_PATH_MAX + 4];
+    const char *const drive = volume();
+
+    if ((folder == NULL) || (drive == NULL) || s_busy)
     {
         return -1;
     }
+    (void)snprintf(path, sizeof path, "%s%s", drive, folder);
+    s_busy = true;
+    const FRESULT result = f_mkdir(path);
+
+    s_busy = false;
+    if (result == FR_OK)
+    {
+        s_sd_dirty = true;
+        LOG(LOG_CAT_STORE, LOG_INFO, "folder %s made", path);
+    }
+    /* FR_EXIST: there already, which is what is wanted */
+    return ((result == FR_OK) || (result == FR_EXIST)) ? 0 : -1;
+}
+
+int usb_storage_create_numbered(const char *folder, const char *stem, const char *ext,
+                                char *name, size_t cap)
+{
+    if ((folder == NULL) || (stem == NULL) || (ext == NULL) || (name == NULL) ||
+        (strlen(stem) > 4u) || (strlen(ext) > 3u) || (cap < (strlen(folder) + 14u)) ||
+        !usb_storage_is_ready() || s_busy || s_file_open)
+    {
+        return -1;
+    }
+    if ((folder[0] != '\0') && (usb_storage_folder(folder) != 0))
+    {
+        return -1; /* the folder is made before the file (Ronny, 11 December 2026) */
+    }
     const char *const drive = volume();
-    char path[24];
+    char path[USB_STORAGE_PATH_MAX + 4];
 
     s_busy = true;
     FRESULT result = FR_EXIST;
@@ -1014,7 +1043,8 @@ int usb_storage_create_numbered(const char *stem, const char *ext, char *name, s
     /* The first free number. A linear search: a few hundred files at most on a debug stick. */
     for (unsigned n = 1u; (n <= 9999u) && (result == FR_EXIST) && usb_storage_is_ready(); n++)
     {
-        (void)snprintf(name, cap, "%s%04u.%s", stem, n, ext); /* fits: 4 + 4 + 1 + 3 + 1 */
+        (void)snprintf(name, cap, "%s%s%s%04u.%s", folder, (folder[0] != '\0') ? "/" : "", stem,
+                       n, ext); /* fits: cap was checked above */
         (void)snprintf(path, sizeof path, "%s%s", drive, name);
         result = f_open(&s_file, path, FA_WRITE | FA_CREATE_NEW);
     }

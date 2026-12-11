@@ -740,7 +740,7 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         (void)snprintf(text, cap, "Send break");
         break;
     case ITEM_KERMIT_RECEIVE:
-        (void)snprintf(text, cap, "Kermit receive (a file from the host, to 'Save files to')");
+        (void)snprintf(text, cap, "Kermit receive (a file from the host, to DOWNLOADS)");
         break;
     case ITEM_KERMITAUTO:
         (void)snprintf(text, cap, "%-17s : %s", "Kermit auto-recv",

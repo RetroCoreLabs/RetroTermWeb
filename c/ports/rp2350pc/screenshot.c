@@ -89,7 +89,7 @@ int screenshot_save(const uint8_t *pixels, int width, int height, size_t stride,
     {
         return -1;
     }
-    if (usb_storage_create_numbered("SHOT", "BMP", name, cap) != 0)
+    if (usb_storage_create_numbered(USB_STORAGE_SHOTS, "SHOT", "BMP", name, cap) != 0)
     {
         return -1;
     }

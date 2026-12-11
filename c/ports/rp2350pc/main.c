@@ -1336,7 +1336,7 @@ static int drive_in_use(void)
    The engine takes the line's bytes through the session's receive tap while a transfer runs;
    with the setting kermitauto on, the tap also scans for the host's Send-Init and starts a
    receive by itself (RetroTerm TerminalSession.ScanForKermitSendInit). A received file goes
-   to the root of the "Save files to" drive; a sent file is read from the Files page's drive. */
+   in the folder DOWNLOADS of the "Save files to" drive (made when not there); a sent file is read from the Files page's drive. */
 
 static Kermit s_kermit;        /* about 7.7 KB: static, never on the 8 KB stack */
 static KermitScan s_kermit_scan;
@@ -1408,14 +1408,20 @@ static bool kermit_open_write(void *context, const char *name)
     {
         (void)snprintf(clean, sizeof clean, "KERMIT.DAT");
     }
-    (void)snprintf(s_kermit_path, sizeof s_kermit_path, "%s", clean);
+    if (usb_storage_folder(USB_STORAGE_DOWNLOADS) != 0)
+    {
+        LOG(LOG_CAT_MAIN, LOG_ERROR, "kermit: could not make the folder %s",
+            USB_STORAGE_DOWNLOADS);
+        return false; /* the folder is made before the file (Ronny, 11 December 2026) */
+    }
+    (void)snprintf(s_kermit_path, sizeof s_kermit_path, "%s/%s", USB_STORAGE_DOWNLOADS, clean);
     for (int i = 1; (i <= 9) && usb_storage_exists(s_kermit_path); i++)
     {
         const char *const dot = strrchr(clean, '.');
         const int stem = (dot != NULL) ? (int)(dot - clean) : (int)strlen(clean);
 
-        (void)snprintf(s_kermit_path, sizeof s_kermit_path, "%.*s-%d%s", stem, clean, i,
-                       (dot != NULL) ? dot : "");
+        (void)snprintf(s_kermit_path, sizeof s_kermit_path, "%s/%.*s-%d%s",
+                       USB_STORAGE_DOWNLOADS, stem, clean, i, (dot != NULL) ? dot : "");
     }
     s_kermit_writing = usb_storage_create(s_kermit_path) == 0;
     LOG(LOG_CAT_MAIN, LOG_INFO, "kermit: receive %s as %s on %s: %s", name, s_kermit_path,
@@ -2442,7 +2448,7 @@ static void log_status(const HdmiTiming *timing, uint32_t now_ms, uint32_t longe
 /* A screenshot asked for with Ctrl+Alt+S. */
 static void take_screenshot(const HdmiTiming *timing)
 {
-    char name[16];
+    char name[40];
 
     if (!s_screenshot_wanted)
     {

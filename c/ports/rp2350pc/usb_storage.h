@@ -162,7 +162,7 @@ bool usb_storage_exists(const char *name);
 /**
  * @brief Make a file (an old one of that name is replaced) and open it for usb_storage_write;
  *        usb_storage_close ends it.
- * @param name 8.3 name in the root folder.
+ * @param name Path from the root; its folder must be there (usb_storage_folder).
  * @return 0, or -1.
  */
 int usb_storage_create(const char *name);
@@ -231,15 +231,31 @@ bool usb_storage_is_ready(void);
  */
 int usb_storage_append(const char *name, const void *data, size_t length);
 
+/** The folder screenshots go in, on the drive in use (Ronny, 11 December 2026). */
+#define USB_STORAGE_SHOTS     "SCREENSHOTS"
+/** The folder files received by Kermit go in, on the drive in use (Ronny, 11 December 2026). */
+#define USB_STORAGE_DOWNLOADS "DOWNLOADS"
+
 /**
- * @brief Make and open the first file STEMnnnn.EXT that is not there yet (nnnn 0001 to 9999).
- * @param stem At most 4 characters, e.g. "SHOT".
- * @param ext  At most 3 characters, e.g. "BMP".
- * @param name Set to the name made.
- * @param cap  Bytes of name; 13 or more.
- * @return 0, or -1 (no stick, a file already open, all numbers used, or the stick failed).
+ * @brief Make a folder in the root of the drive in use unless it is there already.
+ * @param folder Its name.
+ * @return 0 when it is there now, or -1.
  */
-int usb_storage_create_numbered(const char *stem, const char *ext, char *name, size_t cap);
+int usb_storage_folder(const char *folder);
+
+/**
+ * @brief Make a new file with the first free number, "SHOT0001.BMP" and up, in a folder of the
+ *        drive in use, and open it for usb_storage_write; the folder is made first when it is
+ *        not there.
+ * @param folder Folder from the root ("" for the root itself).
+ * @param stem   Up to 4 letters.
+ * @param ext    Up to 3 letters.
+ * @param name   Gets the path of the file made, "SCREENSHOTS/SHOT0001.BMP".
+ * @param cap    Room in name: at least strlen(folder) + 14.
+ * @return 0, or -1.
+ */
+int usb_storage_create_numbered(const char *folder, const char *stem, const char *ext,
+                                char *name, size_t cap);
 
 /**
  * @brief Write bytes to the file of usb_storage_create_numbered.
