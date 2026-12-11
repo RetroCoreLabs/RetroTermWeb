@@ -195,7 +195,7 @@ static void on_mouse(uint8_t buttons, int dx, int dy, void *context)
     const int width = s_surface.width;
     const int height = s_surface.height;
 
-    /* F12 Terminal, Mouse speed: pixels per count of the mouse */
+    /* F12 Config, Mouse speed: pixels per count of the mouse */
     const int speed = (s_app.session.settings.mousespeed > 0) ? s_app.session.settings.mousespeed : 1;
 
     s_pointer_x += dx * speed;
@@ -960,7 +960,7 @@ static void format_progress(uint32_t done, uint32_t total)
     paint_status(s_format_timing);
 }
 
-/* F12 Information, Format SD card, answered Yes. */
+/* F12 Files, Format SD card, answered Yes. */
 static void format_card(const HdmiTiming *timing)
 {
     s_format_timing = timing;
@@ -1394,6 +1394,38 @@ static void file_path(const char *name, char *out, size_t cap)
     memcpy(&out[folder + slash], name, length + 1u);
 }
 
+/* qsort order of the Files page (Ronny, 11 December 2026): ".." first, then the folders A to Z,
+   then the files A to Z; A to Z without regard to case (ASCII letters only: FatFs gives 8.3
+   names and long names, and only A to Z are folded here). */
+static int file_order(const void *a, const void *b)
+{
+    const UsbStorageEntry *x = (const UsbStorageEntry *)a;
+    const UsbStorageEntry *y = (const UsbStorageEntry *)b;
+    const bool x_up = strcmp(x->name, "..") == 0;
+    const bool y_up = strcmp(y->name, "..") == 0;
+
+    if (x_up != y_up)
+    {
+        return x_up ? -1 : 1;
+    }
+    if (x->folder != y->folder)
+    {
+        return x->folder ? -1 : 1;
+    }
+    for (size_t i = 0u;; i++)
+    {
+        unsigned cx = (unsigned char)x->name[i];
+        unsigned cy = (unsigned char)y->name[i];
+
+        cx = ((cx >= (unsigned)'a') && (cx <= (unsigned)'z')) ? (cx - 32u) : cx;
+        cy = ((cy >= (unsigned)'a') && (cy <= (unsigned)'z')) ? (cy - 32u) : cy;
+        if ((cx != cy) || (cx == 0u))
+        {
+            return (cx < cy) ? -1 : ((cx > cy) ? 1 : 0);
+        }
+    }
+}
+
 /* The list of the folder shown, made again (after each action, and when the page opens). */
 static void files_refresh(void)
 {
@@ -1416,6 +1448,7 @@ static void files_refresh(void)
                                       FILES_MAX - count);
 
     count += (n > 0) ? n : 0;
+    qsort(s_files, (size_t)count, sizeof s_files[0], file_order); /* in place, no malloc */
     for (int i = 0; i < count; i++)
     {
         if (s_files[i].folder)
@@ -1914,7 +1947,7 @@ static void paint_status(const HdmiTiming *timing)
 #endif
 #if RP2350PC_USB_KEYBOARD
     update_usb_page();
-    usb_keyboard_set_layout(s_app.session.settings.pckeyboard); /* F12 Terminal, PC keyboard */
+    usb_keyboard_set_layout(s_app.session.settings.pckeyboard); /* F12 Config, PC keyboard */
     static const UsbKind k_kinds[4] = {USB_KIND_KEYBOARD, USB_KIND_STICK, USB_KIND_MOUSE,
                                        USB_KIND_SERIAL};
     /* all places always there (Ronny, 10 December 2026: "allocated space for them in the

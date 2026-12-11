@@ -56,7 +56,10 @@ static const char *const k_frames[] = {"8N1", "7E1", "7O1", "8E1", "8O1", "8N2",
 #define SPEEDS ((int)(sizeof k_speeds / sizeof k_speeds[0]))
 #define FRAMES ((int)(sizeof k_frames / sizeof k_frames[0]))
 
-/* The items of the first page, in this order. */
+/* The items of the first page, in this order. Each group's rows are together, in the order
+   shown (Ronny, 11 December 2026: Files its own group between Screen and Information, the test
+   rows on their own Tests page under Screen; then the same day: one Config group with every
+   setting, Screen and Files keep only actions). item_group finds a row's group by these ranges. */
 enum
 {
     /* the first page */
@@ -64,43 +67,47 @@ enum
     ITEM_HOSTS,
     ITEM_LINE, /* the serial line of a board (line_names) in place of Hosts */
     ITEM_GROUP_SEND,
-    ITEM_GROUP_TERMINAL,
     ITEM_GROUP_SCREEN,
+    ITEM_GROUP_FILES,
     ITEM_GROUP_INFO,
+    ITEM_GROUP_CONFIG,
     /* Send (GROUP_SEND) */
     ITEM_SEND,
     ITEM_BREAK,
-    /* Terminal (GROUP_TERMINAL) */
-    ITEM_MODEL,
-    ITEM_LANGUAGE,
-    ITEM_ECHO,  /* local echo on or off */
-    ITEM_ENTER, /* what Return sends: CR, LF or CR LF */
-    ITEM_PCKEYBOARD, /* the layout of the PC keyboard on a board (is_board) */
-    ITEM_MOUSESPEED, /* the speed of a USB mouse on a board (is_board); Return steps it */
-    ITEM_STORAGE,  /* where a board saves files: USB stick or SD card (is_board); Return flips */
-    ITEM_DATALOG, /* the bytes both ways logged to a file, on or off */
-    ITEM_PUSH,  /* the PUSH keys P1 to P16, as the TDV 2200 menu (CTRL HELP twice) */
-    ITEM_ALT,
-    /* Screen (GROUP_SCREEN) */
+    /* Screen (GROUP_SCREEN): actions only */
     ITEM_CLEAR,     /* clear the text screen (Ronny, 10 December 2026: under Screen) */
-    ITEM_VIDEO,     /* video mode of a board; also Win+Left and Win+Right */
-    ITEM_COLOURS,
-    ITEM_FONT,
-    ITEM_KEYBOARD,  /* the drawn keyboard of ndtermx; also Shift+F11 */
-    ITEM_STATUSBAR, /* the status line on or off; also Win+B on a board */
     ITEM_MONITOR,   /* what the monitor says of itself (EDID), when the program gives it */
+    ITEM_GROUP_TESTS, /* "Tests ...", the page of the test rows below, last of Screen */
+    /* Tests (GROUP_TESTS) */
     ITEM_TEST_GRID, /* test pictures of the screen, RP2350pc only (has_tests) */
     ITEM_TEST_FRAME,
     ITEM_PEN_TEST,  /* the built-in light pen test, TDV 2200 only (pen_test.c) */
-    ITEM_SAVER,     /* which screen saver Win+Space starts; Return steps it */
+    /* Files (GROUP_FILES) */
+    ITEM_FILES,     /* the files of the stick or card, when the program gives them */
+    ITEM_FORMAT_SD, /* wipe the microSD card and make it FAT32, a board only (is_board) */
     /* Information (GROUP_INFO) */
     ITEM_STATS,
     ITEM_HARDWARE, /* the board's chip, memory and PSRAM, when the program gives them */
     ITEM_USB,      /* the USB devices, when the program gives them */
-    ITEM_FILES,    /* the files of the stick or card, when the program gives them */
-    ITEM_FORMAT_SD, /* wipe the microSD card and make it FAT32, a board only (is_board) */
-    ITEM_COMMAND,   /* the command window, a board only (is_board; Win+E opens it too) */
     ITEM_LOG,      /* the last log lines, when the program gives them */
+    ITEM_COMMAND,  /* the command window, a board only (is_board; Win+E opens it too) */
+    /* Config (GROUP_CONFIG): every setting */
+    ITEM_MODEL,
+    ITEM_LANGUAGE,
+    ITEM_ECHO,       /* local echo on or off */
+    ITEM_ENTER,      /* what Return sends: CR, LF or CR LF */
+    ITEM_PUSH,       /* the PUSH keys P1 to P16, as the TDV 2200 menu (CTRL HELP twice) */
+    ITEM_ALT,        /* "ALT keys ...": what the Alt keys of the PC send */
+    ITEM_PCKEYBOARD, /* the layout of the PC keyboard on a board (is_board) */
+    ITEM_MOUSESPEED, /* the speed of a USB mouse on a board (is_board); Return steps it */
+    ITEM_VIDEO,      /* video mode of a board; also Win+Left and Win+Right */
+    ITEM_COLOURS,
+    ITEM_FONT,
+    ITEM_KEYBOARD,   /* the drawn keyboard of ndtermx; also Shift+F11 */
+    ITEM_STATUSBAR,  /* the status line on or off; also Win+B on a board */
+    ITEM_SAVER,      /* which screen saver Win+Space starts; Return steps it */
+    ITEM_STORAGE,    /* where a board saves files: USB stick or SD card (is_board); Return flips */
+    ITEM_DATALOG,    /* the bytes both ways logged to a file, on or off; last of Config for now */
     /* the first page, last */
     ITEM_QUIT
 };
@@ -114,9 +121,11 @@ enum
 {
     GROUP_MAIN,
     GROUP_SEND,
-    GROUP_TERMINAL,
     GROUP_SCREEN,
-    GROUP_INFO
+    GROUP_FILES,
+    GROUP_INFO,
+    GROUP_CONFIG,
+    GROUP_TESTS /* a page under Screen, not on the first page */
 };
 
 /* The name of file menu.slot, or "" when the program gave none. */
@@ -127,26 +136,71 @@ static const char *chosen_file(const Menu *menu)
                : "";
 }
 
-/* The group a row belongs to: by its place in the item list above. */
+/* The group a row belongs to: by its place in the item list above. "Tests ..." is a row of
+   Screen; the test rows are in GROUP_TESTS. */
 static int item_group(int item)
 {
     if ((item >= ITEM_SEND) && (item <= ITEM_BREAK))
     {
         return GROUP_SEND;
     }
-    if ((item >= ITEM_MODEL) && (item <= ITEM_ALT))
-    {
-        return GROUP_TERMINAL;
-    }
-    if ((item >= ITEM_CLEAR) && (item <= ITEM_SAVER))
+    if ((item >= ITEM_CLEAR) && (item <= ITEM_GROUP_TESTS))
     {
         return GROUP_SCREEN;
     }
-    if ((item >= ITEM_STATS) && (item <= ITEM_LOG))  /* ITEM_FORMAT_SD is inside */
+    if ((item >= ITEM_TEST_GRID) && (item <= ITEM_PEN_TEST))
+    {
+        return GROUP_TESTS;
+    }
+    if ((item >= ITEM_FILES) && (item <= ITEM_FORMAT_SD))
+    {
+        return GROUP_FILES;
+    }
+    if ((item >= ITEM_STATS) && (item <= ITEM_COMMAND))
     {
         return GROUP_INFO;
     }
+    if ((item >= ITEM_MODEL) && (item <= ITEM_DATALOG))
+    {
+        return GROUP_CONFIG;
+    }
     return GROUP_MAIN;
+}
+
+/* The group a group row ("Screen ...", "Tests ...") opens; GROUP_MAIN for any other row. */
+static int group_of_row(int item)
+{
+    switch (item)
+    {
+    case ITEM_GROUP_SEND:
+        return GROUP_SEND;
+    case ITEM_GROUP_SCREEN:
+        return GROUP_SCREEN;
+    case ITEM_GROUP_FILES:
+        return GROUP_FILES;
+    case ITEM_GROUP_INFO:
+        return GROUP_INFO;
+    case ITEM_GROUP_CONFIG:
+        return GROUP_CONFIG;
+    case ITEM_GROUP_TESTS:
+        return GROUP_TESTS;
+    default:
+        return GROUP_MAIN;
+    }
+}
+
+/* The row of the page above that opens a group: where Esc from the group lands. */
+static int row_of_group(int group)
+{
+    static const int k_group_rows[] = {[GROUP_MAIN] = ITEM_HOSTS,
+                                       [GROUP_SEND] = ITEM_GROUP_SEND,
+                                       [GROUP_SCREEN] = ITEM_GROUP_SCREEN,
+                                       [GROUP_FILES] = ITEM_GROUP_FILES,
+                                       [GROUP_INFO] = ITEM_GROUP_INFO,
+                                       [GROUP_CONFIG] = ITEM_GROUP_CONFIG,
+                                       [GROUP_TESTS] = ITEM_GROUP_TESTS};
+
+    return ((group >= GROUP_MAIN) && (group <= GROUP_TESTS)) ? k_group_rows[group] : ITEM_HOSTS;
 }
 
 const char *menu_language_name(RtLanguage language)
@@ -232,46 +286,88 @@ void menu_message(Menu *menu, const char *text)
     }
 }
 
-/* The items the first page shows, in order. Disconnect only while connected (there is no
-   Connect row: Hosts has Quick connect); Colours, Screen font and Keyboard only in a program that
-   draws itself (ndtermx). Returns the number of rows. */
+/* Whether the program gives a row that is not a group row, whatever group is shown.
+   Disconnect only while connected (there is no Connect row: Hosts has Quick connect); Colours,
+   Screen font and Keyboard only in a program that draws itself (ndtermx). */
+static bool leaf_shown(const Menu *menu, int item)
+{
+    const bool drawn = (item == ITEM_COLOURS) || (item == ITEM_FONT) || (item == ITEM_KEYBOARD);
+    const bool test = (item == ITEM_TEST_GRID) || (item == ITEM_TEST_FRAME);
+    const bool board_off = (item == ITEM_QUIT) || (item == ITEM_CONNECT);
+    const bool lines = menu->line_names != NULL;
+    const bool board_only = ((item == ITEM_HOSTS) && lines) || ((item == ITEM_LINE) && !lines) ||
+                            ((item == ITEM_VIDEO) && (menu->video_modes == NULL)) ||
+                            ((item == ITEM_MONITOR) && (menu->monitor == NULL)) ||
+                            ((item == ITEM_HARDWARE) && (menu->hardware == NULL)) ||
+                            ((item == ITEM_USB) && (menu->usb_lines == NULL)) ||
+                            ((item == ITEM_FILES) && (menu->file_names == NULL)) ||
+                            ((item == ITEM_LOG) && (menu->log_lines == NULL)) ||
+                            ((item == ITEM_PCKEYBOARD) && !menu->is_board) ||
+                            ((item == ITEM_MOUSESPEED) && !menu->is_board) ||
+                            ((item == ITEM_STORAGE) && !menu->is_board) ||
+                            ((item == ITEM_FORMAT_SD) && !menu->is_board) ||
+                            ((item == ITEM_COMMAND) && !menu->is_board) ||
+                            ((item == ITEM_PEN_TEST) &&
+                             (menu->settings.model != RT_MODEL_TDV2200)); /* no TD720 */
+    const bool board_colours = (item == ITEM_COLOURS) && menu->is_board; /* HDMI colours */
+
+    return !(((item == ITEM_CONNECT) && !menu->connected) ||
+             (drawn && !menu->has_colours && !board_colours) || (test && !menu->has_tests) ||
+             (board_off && menu->is_board) || board_only);
+}
+
+/* Whether group `group` has a row that is not a group row to show. */
+static bool group_has_leaf(const Menu *menu, int group)
+{
+    for (int row = ITEM_CONNECT; row <= ITEM_QUIT; row++)
+    {
+        if ((item_group(row) == group) && (group_of_row(row) == GROUP_MAIN) && leaf_shown(menu, row))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Whether the program gives a row, whatever group is shown. A group row is shown only when its
+   group has a row to show (Ronny, 11 December 2026: hide a group with no rows; the PC has no
+   test rows). Groups go two deep at most (Screen, then Tests), so two loops and no recursion. */
+static bool item_shown(const Menu *menu, int item)
+{
+    const int opens = group_of_row(item);
+
+    if (opens == GROUP_MAIN)
+    {
+        return leaf_shown(menu, item);
+    }
+    if (group_has_leaf(menu, opens))
+    {
+        return true;
+    }
+    for (int row = ITEM_CONNECT; row <= ITEM_QUIT; row++)
+    {
+        const int inner = group_of_row(row);
+
+        if ((item_group(row) == opens) && (inner != GROUP_MAIN) && group_has_leaf(menu, inner))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The items the page of group menu->group shows, in order. Returns the number of rows. */
 static int main_items(const Menu *menu, int items[MAIN_MAX])
 {
     int count = 0;
 
     for (int item = ITEM_CONNECT; item <= ITEM_QUIT; item++)
     {
-        const bool drawn = (item == ITEM_COLOURS) || (item == ITEM_FONT) || (item == ITEM_KEYBOARD);
-        const bool test = (item == ITEM_TEST_GRID) || (item == ITEM_TEST_FRAME);
-
-        const bool board_off = (item == ITEM_QUIT) || (item == ITEM_CONNECT);
-        const bool lines = menu->line_names != NULL;
-        const bool board_only = ((item == ITEM_HOSTS) && lines) ||
-                                ((item == ITEM_LINE) && !lines) || ((item == ITEM_VIDEO) && (menu->video_modes == NULL)) ||
-                                ((item == ITEM_MONITOR) && (menu->monitor == NULL)) ||
-                                ((item == ITEM_HARDWARE) && (menu->hardware == NULL)) ||
-                                ((item == ITEM_USB) && (menu->usb_lines == NULL)) ||
-                                ((item == ITEM_FILES) && (menu->file_names == NULL)) ||
-                                ((item == ITEM_LOG) && (menu->log_lines == NULL)) ||
-                                ((item == ITEM_PCKEYBOARD) && !menu->is_board) ||
-                                ((item == ITEM_MOUSESPEED) && !menu->is_board) ||
-                                ((item == ITEM_STORAGE) && !menu->is_board) ||
-                                ((item == ITEM_FORMAT_SD) && !menu->is_board) ||
-                                ((item == ITEM_COMMAND) && !menu->is_board) ||
-                                ((item == ITEM_PEN_TEST) &&
-                                 (menu->settings.model != RT_MODEL_TDV2200)); /* no TD720 */
-
-        const bool board_colours = (item == ITEM_COLOURS) && menu->is_board; /* HDMI colours */
-
-        if ((item_group(item) != menu->group) || ((item == ITEM_CONNECT) && !menu->connected) ||
-            (drawn && !menu->has_colours && !board_colours) ||
-            (test && !menu->has_tests) || (board_off && menu->is_board) ||
-            board_only)
+        if ((item_group(item) == menu->group) && item_shown(menu, item))
         {
-            continue;
+            items[count] = item;
+            count++;
         }
-        items[count] = item;
-        count++;
     }
     return count;
 }
@@ -617,14 +713,20 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
     case ITEM_GROUP_SEND:
         (void)snprintf(text, cap, "Send ...");
         break;
-    case ITEM_GROUP_TERMINAL:
-        (void)snprintf(text, cap, "Terminal ...");
-        break;
     case ITEM_GROUP_SCREEN:
         (void)snprintf(text, cap, "Screen ...");
         break;
+    case ITEM_GROUP_FILES:
+        (void)snprintf(text, cap, "Files ...");
+        break;
     case ITEM_GROUP_INFO:
         (void)snprintf(text, cap, "Information ...");
+        break;
+    case ITEM_GROUP_TESTS:
+        (void)snprintf(text, cap, "Tests ...");
+        break;
+    case ITEM_GROUP_CONFIG:
+        (void)snprintf(text, cap, "Config ...");
         break;
     case ITEM_SEND:
         (void)snprintf(text, cap, "Send a TDV key ...");
@@ -643,7 +745,7 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
                        menu->settings.saver, saver_name(menu->settings.saver));
         break;
     case ITEM_ALT:
-        (void)snprintf(text, cap, "Config keys ...");
+        (void)snprintf(text, cap, "ALT keys ..."); /* Ronny, 11 December 2026: was Config keys */
         break;
     case ITEM_PUSH:
         (void)snprintf(text, cap, "PUSH keys ...");
@@ -976,7 +1078,7 @@ static const char *page_title(const Menu *menu)
                                                              "Emulation",
                                                              "Keyboard language",
                                                              "Send a TDV key",
-                                                             "Config keys",
+                                                             "ALT keys",
                                                              "Key: pick a TDV key",
                                                              "Hosts",
                                                              "Host",
@@ -1009,10 +1111,13 @@ static const char *page_title(const Menu *menu)
 
     const unsigned page = (unsigned)menu->page;
 
-    static const char *const k_groups[] = {NULL, "Send", "Terminal", "Screen", "Information"};
+    static const char *const k_groups[] = {[GROUP_MAIN] = NULL,         [GROUP_SEND] = "Send",
+                                           [GROUP_SCREEN] = "Screen",     [GROUP_FILES] = "Files",
+                                           [GROUP_INFO] = "Information",  [GROUP_CONFIG] = "Config",
+                                           [GROUP_TESTS] = "Tests"};
 
     if ((page == (unsigned)MENU_PAGE_MAIN) && (menu->group > GROUP_MAIN) &&
-        (menu->group <= GROUP_INFO))
+        (menu->group <= GROUP_TESTS))
     {
         return k_groups[menu->group];
     }
@@ -1172,10 +1277,12 @@ static MenuAction take_main(Menu *menu)
         menu->settings.statusbar = !menu->settings.statusbar; /* the menu stays on the row */
         return MENU_SET_STATUSBAR;
     case ITEM_GROUP_SEND:
-    case ITEM_GROUP_TERMINAL:
     case ITEM_GROUP_SCREEN:
+    case ITEM_GROUP_FILES:
     case ITEM_GROUP_INFO:
-        menu->group = GROUP_SEND + (main_item_of(menu, menu->selected) - ITEM_GROUP_SEND);
+    case ITEM_GROUP_CONFIG:
+    case ITEM_GROUP_TESTS:
+        menu->group = group_of_row(main_item_of(menu, menu->selected));
         menu->selected = 0;
         return MENU_NONE;
     case ITEM_ECHO:
@@ -1881,10 +1988,7 @@ static MenuAction back(Menu *menu)
     if ((menu->page == MENU_PAGE_MAIN) && (menu->group != GROUP_MAIN))
     {
         /* a group's page: back to the first page, on the group's row */
-        static const int k_group_rows[] = {ITEM_HOSTS, ITEM_GROUP_SEND, ITEM_GROUP_TERMINAL,
-                                           ITEM_GROUP_SCREEN, ITEM_GROUP_INFO};
-
-        go_main(menu, k_group_rows[menu->group]);
+        go_main(menu, row_of_group(menu->group)); /* Tests: back to Screen on "Tests ..." */
         return MENU_NONE;
     }
     if (menu->page == MENU_PAGE_MAIN)

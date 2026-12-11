@@ -63,7 +63,7 @@ static void data_log_flush(App *app, uint64_t now_ms, bool force)
     app->data_log_ms = now_ms;
 }
 
-/* The data log on or off (F12 Terminal, Data log; settings "datalog"). */
+/* The data log on or off (F12 Config, Data log; settings "datalog"). */
 static void data_log_use(App *app, bool on)
 {
     DataLog *const log = &app->data_log;
@@ -321,7 +321,7 @@ static void menu_action(App *app, MenuAction action)
         break;
     case MENU_SET_PUSH:
     {
-        /* one key typed in F12 Terminal, PUSH keys: into the terminal and the settings */
+        /* one key typed in F12 Config, PUSH keys: into the terminal and the settings */
         const int k = app->menu.slot;
 
         memcpy(session->settings.push[k], app->menu.settings.push[k], RT_PUSH_MAX);

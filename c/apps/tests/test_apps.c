@@ -285,24 +285,26 @@ static void test_menu(void)
     CHECK(strstr(box, "Connect ...") == NULL); /* Hosts has Quick connect */
     CHECK(strstr(box, "Disconnect") == NULL);  /* only while connected */
     CHECK(strstr(box, "Hosts ...") != NULL);
-    CHECK(strstr(box, "Terminal ...") != NULL); /* the rows are in groups, each a page */
+    CHECK(strstr(box, "Config ...") != NULL); /* the rows are in groups, each a page */
     CHECK(strstr(box, "Emulation") == NULL);
     menu_sync(&menu, &settings, true);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Disconnect") != NULL);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_DISCONNECT);
 
-    /* Terminal: the fourth row (Disconnect, Hosts, Send, Terminal) opens its group's page. */
-    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
-    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
-    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    /* Config: the sixth row (Disconnect, Hosts, Send, Screen, Information, Config; no Files
+       group: the PC gives no file list) opens its group's page. */
+    for (int i = 0; i < 5; i++)
+    {
+        CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    }
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Emulation         : TDV 2200") != NULL);
-    CHECK(strstr(box, "Config keys ...") != NULL);
+    CHECK(strstr(box, "ALT keys ...") != NULL);
 
-    /* Emulation: the first row, then VT100; back on the Terminal page. */
+    /* Emulation: the first row, then VT100; back on the Config page. */
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_MODEL);
     CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
@@ -310,7 +312,7 @@ static void test_menu(void)
     CHECK_INT(menu.model, RT_MODEL_VT100);
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
-    CHECK(strstr(box, "Keyboard language") != NULL); /* still the Terminal page */
+    CHECK(strstr(box, "Keyboard language") != NULL); /* still the Config page */
 
     /* Language: N jumps to Norwegian. */
     CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
@@ -326,11 +328,14 @@ static void test_menu(void)
     CHECK_INT(menu.settings.echo, true);
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
 
-    /* Esc: one level up, to the first page on the Terminal row; Up to Send, which opens. */
+    /* Esc: one level up, to the first page on the Config row; Up to Send, which opens. */
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
     CHECK_INT(menu.group, 0);
-    CHECK_INT(menu.selected, 3);
-    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
+    CHECK_INT(menu.selected, 5);
+    for (int i = 0; i < 3; i++)
+    {
+        CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE);
+    }
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
 
     /* Send a key: H jumps to the first key whose name starts with H. */
@@ -349,28 +354,36 @@ static void test_menu(void)
     CHECK_STR(rt_keys_info(menu.key)->name, "HJELP");
     CHECK(!menu.open);
 
-    /* Screen: the Status bar row turns it off, and the menu stays on the row. */
+    /* Config: the Status bar row turns it off, and the menu stays on the row. On the PC the
+       rows are Emulation, Keyboard language, Local echo, Enter sends, PUSH keys, ALT keys,
+       Status bar, Screen saver, Data log. */
     menu_open(&menu, MENU_PAGE_MAIN);
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 5; i++)
     {
         CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     }
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Status bar        : on") != NULL);
-    CHECK_INT(menu.selected, 0); /* Clear screen, the first row of Screen */
-    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
-    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_STATUSBAR); /* the row after Clear */
+    for (int i = 0; i < 6; i++)
+    {
+        CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    }
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_STATUSBAR);
     CHECK_INT(menu.settings.statusbar, false);
+    CHECK_INT(menu.selected, 6);
 
-    /* Alt keys: Config keys is the last row of Terminal; Alt+H is the first; give it no key. */
+    /* ALT keys: the sixth row of Config; Alt+H is the first; give it no key. */
     menu_open(&menu, MENU_PAGE_MAIN);
-    for (int i = 0; i < 3; i++)
+    for (int i = 0; i < 5; i++)
     {
         CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     }
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
-    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    for (int i = 0; i < 5; i++)
+    {
+        CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    }
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_ALT);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
@@ -382,7 +395,8 @@ static void test_menu(void)
     CHECK_INT(menu.slot, 0);
     CHECK_INT(menu.key, RT_KEYMAP_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
-    CHECK_INT(menu.page, MENU_PAGE_MAIN); /* the Terminal page */
+    CHECK_INT(menu.page, MENU_PAGE_MAIN); /* the Config page */
+    CHECK_INT(menu.selected, 5);          /* on the ALT keys row */
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
     CHECK_INT(menu.group, 0); /* the first page */
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_CLOSE);
@@ -480,17 +494,20 @@ static void test_menu_colours(void)
     CHECK(strstr(box, "Colours") == NULL); /* ndterm */
     CHECK(strstr(box, "Screen font") == NULL);
     menu.has_colours = true;
-    /* Hosts, Send, Terminal, Screen (no Disconnect: not connected); Screen opens its page,
-       Colours its first row. */
-    for (int i = 0; i < 3; i++)
+    /* Hosts, Send, Screen, Information, Config (no Disconnect: not connected; no Files: no file
+       list); Config opens its page, Colours after Emulation .. ALT keys. */
+    for (int i = 0; i < 4; i++)
     {
         CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     }
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Colours           : RetroTerm") != NULL);
-    CHECK(strstr(box, "Clear screen") != NULL); /* the first row of Screen */
-    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE); /* to Colours */
+    CHECK(strstr(box, "Emulation") != NULL); /* the first row of Config */
+    for (int i = 0; i < 6; i++)
+    {
+        CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE); /* to Colours */
+    }
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_COLOURS);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
@@ -499,7 +516,7 @@ static void test_menu_colours(void)
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_COLOURS);
     CHECK_INT(menu.colours.set, 1); /* Amber */
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
-    CHECK_INT(menu.selected, 1); /* the Colours row of the Screen page, after Clear screen */
+    CHECK_INT(menu.selected, 6); /* the Colours row of the Config page */
 
     /* Screen font: the next row; Return goes ROM, TrueType, ROM and stays on the row. */
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
@@ -507,7 +524,7 @@ static void test_menu_colours(void)
     CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_FONT);
     CHECK_STR(menu.font, "truetype");
-    CHECK_INT(menu.selected, 2); /* Clear screen, Colours, Screen font */
+    CHECK_INT(menu.selected, 7); /* Screen font, after Colours */
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
     CHECK(strstr(box, "Screen font       : TrueType") != NULL);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_SET_FONT);
@@ -538,7 +555,7 @@ static void test_menu_colours(void)
     CHECK_INT(menu.page, MENU_PAGE_COLOURS);
     CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
-    CHECK_INT(menu.selected, 1); /* Colours, on the Screen page, after Clear screen */
+    CHECK_INT(menu.selected, 6); /* Colours, on the Config page */
 }
 
 /* PUSH keys: kept in the settings as hex, through a reset of the terminal, and typed in the
@@ -577,17 +594,19 @@ static void test_push_keys(void)
     CHECK(rt_term_push_key(term, 5, &length) != NULL);
     rt_term_destroy(term);
 
-    /* the menu: Terminal, PUSH keys, P1, type "ok<0D>" */
+    /* the menu: Config, PUSH keys, P1, type "ok<0D>" */
     settings_defaults(&settings);
     menu_sync(&menu, &settings, false);
     menu_open(&menu, MENU_PAGE_MAIN);
-    for (int i = 0; i < 2; i++)
+    for (int i = 0; i < 4; i++)
     {
-        CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE); /* Hosts, Send, Terminal */
+        CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE); /* Hosts .. Information, Config */
     }
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
-    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
-    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE); /* PUSH keys, above Config keys */
+    for (int i = 0; i < 4; i++)
+    {
+        CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE); /* PUSH keys, the fifth row */
+    }
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu.page, MENU_PAGE_PUSH);
     CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
@@ -646,7 +665,8 @@ static void test_menu_quit_stats(void)
 
     menu_open(&menu, MENU_PAGE_MAIN);
     CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
-    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE); /* Information, above Quit */
+    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE); /* Config, above Quit */
+    CHECK_INT(menu_key(&menu, RT_HOST_UP), MENU_NONE); /* Information, above Config */
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE); /* Statistics, its first row */
     CHECK_INT(menu.page, MENU_PAGE_STATS);
@@ -659,10 +679,10 @@ static void test_menu_quit_stats(void)
     CHECK_INT(menu.page, MENU_PAGE_MAIN);
     CHECK_INT(menu.selected, 0); /* back on Statistics, on the Information page */
 
-    /* Clear screen: the first row of the Screen page (Disconnect, Hosts, Send, Terminal,
-       Screen; Ronny, 10 December 2026: under Screen). */
+    /* Clear screen: the first row of the Screen page (Disconnect, Hosts, Send, Screen; Ronny,
+       10 December 2026: under Screen). */
     menu_open(&menu, MENU_PAGE_MAIN);
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 3; i++)
     {
         CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
     }
@@ -670,6 +690,171 @@ static void test_menu_quit_stats(void)
     CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
     CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_CLEAR);
     CHECK(!menu.open);
+}
+
+/* The groups of the first page and the Tests page (Ronny, 11 December 2026): Send, Screen,
+   Files, Information, Config; Screen only actions with the test rows on a Tests page, Esc from
+   Tests back to Screen on "Tests ...", every setting in Config, and a group with no row to show
+   is not shown. */
+static void test_menu_groups(void)
+{
+    static char box[32768];
+    Menu menu = {0};
+    AppSettings settings;
+
+    settings_defaults(&settings); /* TDV 2200: the light pen test is shown */
+    menu_sync(&menu, &settings, false);
+    menu_open(&menu, MENU_PAGE_MAIN);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    {
+        static const char *const k_order[] = {"Hosts ...",       "Send ...",   "Screen ...",
+                                              "Information ...", "Config ...", "Quit"};
+        const char *last = box;
+
+        for (size_t i = 0u; i < (sizeof k_order / sizeof k_order[0]); i++)
+        {
+            const char *at = strstr(box, k_order[i]);
+
+            CHECK((at != NULL) && (at > last));
+            last = (at != NULL) ? at : last;
+        }
+        CHECK(strstr(box, "Terminal ...") == NULL); /* the Terminal group is gone */
+        CHECK(strstr(box, "Files ...") == NULL);    /* the PC gives no file list: no Files group */
+    }
+
+    /* Screen on the PC: Clear screen, then "Tests ..." with the light pen test only (no test
+       pictures: has_tests is false). Hosts, Send, Screen. */
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Tests ...") != NULL);
+    CHECK(strstr(box, "Status bar") == NULL);     /* a setting: in Config */
+    CHECK(strstr(box, "Light pen test") == NULL); /* on the Tests page, not on Screen */
+    {
+        const int tests_row = menu.selected;
+
+        CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+        CHECK_INT(menu.page, MENU_PAGE_MAIN);
+        CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+        CHECK(strstr(box, "Light pen test") != NULL);
+        CHECK(strstr(box, "Test picture") == NULL);
+        CHECK(strstr(box, "Clear screen") == NULL);
+        CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+        CHECK_INT(menu.page, MENU_PAGE_MAIN);
+        CHECK_INT(menu.selected, tests_row); /* back on Screen, on "Tests ..." */
+        CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+        CHECK(strstr(box, "Clear screen") != NULL);
+    }
+    CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+    CHECK_INT(menu.group, 0);
+    CHECK_INT(menu.selected, 2); /* back on the Screen row */
+
+    /* With test pictures the Tests page has all three, in order; Return on one closes the menu. */
+    menu.has_tests = true;
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_TEST_GRID);
+    CHECK(!menu.open);
+
+    /* VT100 and no test pictures: no row on the Tests page, so no "Tests ..." row. */
+    settings.model = RT_MODEL_VT100;
+    menu.has_tests = false;
+    menu_sync(&menu, &settings, false);
+    menu_open(&menu, MENU_PAGE_MAIN);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+    CHECK(menu_draw(&menu, 25, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "Clear screen") != NULL);
+    CHECK(strstr(box, "Tests ...") == NULL);
+
+    /* A board (is_board, a file list, every row given): the first page has no Quit; Files ..., Format SD card; Config has all 16 rows in order, Data log last. */
+    {
+        static const char *const k_names[] = {"A.TXT"};
+        static const char *const k_lines[] = {"A.TXT 1"};
+        static const char *const k_modes[] = {"640x480"};
+        static const char *const k_config[] = {
+            "Emulation",   "Keyboard language", "Local echo",   "Enter sends",
+            "PUSH keys",   "ALT keys",          "PC keyboard",  "Mouse speed",
+            "Video mode",  "Colours",           "Screen font",  "keyboard (Shift+F11)",
+            "Status bar",  "Screen saver",      "Save files to", "Data log"};
+        const char *last = box;
+
+        settings.model = RT_MODEL_TDV2200;
+        menu_sync(&menu, &settings, false);
+        menu.is_board = true;
+        menu.has_colours = true;
+        menu.file_names = k_names;
+        menu.file_lines = k_lines;
+        menu.file_count = 1;
+        menu.video_modes = k_modes;
+        menu.video_count = 1;
+        menu_open(&menu, MENU_PAGE_MAIN);
+        CHECK(menu_draw(&menu, 24, 80, box, sizeof box) > 0u);
+        CHECK(strstr(box, "Files ...") != NULL);
+
+        /* Files: Files ..., Format SD card; Esc from Format SD lands on its row */
+        CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
+        for (int i = 0; i < 3; i++)
+        {
+            CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE); /* Send, Screen, Files */
+        }
+        CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+        CHECK(menu_draw(&menu, 24, 80, box, sizeof box) > 0u);
+        CHECK(strstr(box, "Format SD card") != NULL);
+        CHECK(strstr(box, "Data log") == NULL); /* a setting: in Config */
+        CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+        CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+        CHECK_INT(menu.page, MENU_PAGE_FORMAT_SD);
+        CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+        CHECK_INT(menu.page, MENU_PAGE_MAIN);
+        CHECK_INT(menu.selected, 1); /* Format SD card, the last row of Files */
+        CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+        CHECK_INT(menu.selected, 3); /* the Files row (Hosts, Send, Screen, Files) */
+
+        /* Config: last row of the first page on a board (no Quit) */
+        CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+        CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+        CHECK(menu_draw(&menu, 24, 80, box, sizeof box) > 0u);
+        for (size_t i = 0u; i < (sizeof k_config / sizeof k_config[0]); i++)
+        {
+            const char *at = strstr(box, k_config[i]);
+
+            CHECK((at != NULL) && (at > last));
+            last = (at != NULL) ? at : last;
+        }
+
+        /* A short box scrolls: 12 rows show 6 list rows; End shows Data log and not Emulation,
+           Home the other way. */
+        CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
+        CHECK_INT(menu.selected, 15);
+        memset(box, 0, sizeof box); /* menu_draw writes no 0 at its end */
+        CHECK(menu_draw(&menu, 12, 80, box, sizeof box) > 0u);
+        CHECK(strstr(box, "Data log") != NULL);
+        CHECK(strstr(box, "Emulation") == NULL);
+        CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
+        memset(box, 0, sizeof box); /* no text of the longer draws before is left after the end */
+        CHECK(menu_draw(&menu, 12, 80, box, sizeof box) > 0u);
+        CHECK(strstr(box, "Emulation") != NULL);
+        CHECK(strstr(box, "Data log") == NULL);
+
+        /* Video mode (row 8): Esc from its page back on its row of Config */
+        for (int i = 0; i < 8; i++)
+        {
+            CHECK_INT(menu_key(&menu, RT_HOST_DOWN), MENU_NONE);
+        }
+        CHECK_INT(menu_key(&menu, RT_HOST_RETURN), MENU_NONE);
+        CHECK_INT(menu.page, MENU_PAGE_VIDEO);
+        CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+        CHECK_INT(menu.page, MENU_PAGE_MAIN);
+        CHECK_INT(menu.selected, 8);
+        CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+        CHECK_INT(menu.group, 0);
+    }
 }
 
 /* The status line: lamps as blank cells for a window, only lit lamps in text, no "| - |". */
@@ -1354,6 +1539,7 @@ int main(int argc, char **argv)
         {"settings_keep", test_settings_keep},
         {"menu_hosts", test_menu_hosts},
         {"menu_quit_stats", test_menu_quit_stats},
+        {"menu_groups", test_menu_groups},
         {"push_keys", test_push_keys},
         {"data_log", test_data_log},
         {"clear_screen", test_clear_screen},
