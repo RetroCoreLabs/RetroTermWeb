@@ -25,6 +25,7 @@
 #include "app.h"
 #include "data_log.h"
 #include "logo_nd.h"
+#include "bmp_image.h"
 #include "file_view.h"
 #include "saver.h"
 #include "pen_test.h"
@@ -1120,6 +1121,111 @@ static long mem_read(void *context, uint32_t offset, uint8_t *out, size_t cap)
     return (long)n;
 }
 
+/* A BMP file made in memory, for bmp_image. */
+static uint8_t s_bmp[8192];
+static size_t s_bmp_length;
+
+static long bmp_read(void *context, uint32_t offset, uint8_t *out, size_t cap)
+{
+    (void)context;
+    if (offset >= s_bmp_length)
+    {
+        return 0;
+    }
+    const size_t n = ((s_bmp_length - offset) < cap) ? (s_bmp_length - offset) : cap;
+
+    memcpy(out, &s_bmp[offset], n);
+    return (long)n;
+}
+
+static void put_le32(uint8_t *p, uint32_t v)
+{
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8u);
+    p[2] = (uint8_t)(v >> 16u);
+    p[3] = (uint8_t)(v >> 24u);
+}
+
+/* Headers of a w x h picture of bits, colours palette entries (stored bottom-up). */
+static size_t bmp_make(int w, int h, int bits, int colours)
+{
+    const uint32_t row = ((((uint32_t)w * (uint32_t)bits) + 31u) / 32u) * 4u;
+    const uint32_t data = 14u + 40u + (4u * (uint32_t)colours);
+
+    memset(s_bmp, 0, sizeof s_bmp);
+    s_bmp[0] = 'B';
+    s_bmp[1] = 'M';
+    put_le32(&s_bmp[10], data);
+    put_le32(&s_bmp[14], 40u);
+    put_le32(&s_bmp[18], (uint32_t)w);
+    put_le32(&s_bmp[22], (uint32_t)h);
+    s_bmp[26] = 1u;
+    s_bmp[28] = (uint8_t)bits;
+    put_le32(&s_bmp[46], (uint32_t)colours);
+    s_bmp_length = data + (row * (uint32_t)h);
+    return data;
+}
+
+static void test_bmp_image(void)
+{
+    static BmpImageWork work;
+    static uint8_t out[16 * 8];
+    BmpImage image;
+
+    /* 1 bit, 16 x 2, colour 1 amber (the RP2350pc's own screenshot): its lit pixels are lit,
+       not dithered. Bottom row stored first: the top row is the second stored. */
+    size_t data = bmp_make(16, 2, 1, 2);
+    s_bmp[54 + 4] = 0x00u; /* colour 1: blue, green, red = amber */
+    s_bmp[54 + 5] = 0xB0u;
+    s_bmp[54 + 6] = 0xFFu;
+    s_bmp[data + 4] = 0xF0u; /* top row: the first 4 pixels lit */
+    s_bmp[data] = 0x0Fu;     /* bottom row: pixels 4 to 7 */
+    CHECK_INT(bmp_image_open(&image, bmp_read, NULL), 0);
+    CHECK_INT(image.width, 16);
+    CHECK_INT(image.height, 2);
+    CHECK_INT(image.lit_index, 1);
+    memset(out, 0, sizeof out);
+    CHECK_INT(bmp_image_draw(&image, &work, out, 16, 2, 2u), 0);
+    CHECK_INT(out[0], 0xF0);
+    CHECK_INT(out[1], 0x00);
+    CHECK_INT(out[2], 0x0F);
+
+    /* 24 bits, 8 x 1, half grey: dithered to about half the pixels lit */
+    data = bmp_make(8, 1, 24, 0);
+    memset(&s_bmp[data], 128, 24u);
+    CHECK_INT(bmp_image_open(&image, bmp_read, NULL), 0);
+    memset(out, 0, sizeof out);
+    CHECK_INT(bmp_image_draw(&image, &work, out, 8, 1, 1u), 0);
+    int lit = 0;
+
+    for (int i = 0; i < 8; i++)
+    {
+        lit += ((out[0] >> i) & 1) != 0;
+    }
+    CHECK((lit >= 3) && (lit <= 5));
+
+    /* 8 bits, 32 x 8 all white, shrunk into 16 x 8: 16 x 4, centred (rows 2 to 5) */
+    data = bmp_make(32, 8, 8, 1);
+    s_bmp[54] = 0xFFu;
+    s_bmp[55] = 0xFFu;
+    s_bmp[56] = 0xFFu;
+    CHECK_INT(bmp_image_open(&image, bmp_read, NULL), 0);
+    memset(out, 0, sizeof out);
+    CHECK_INT(bmp_image_draw(&image, &work, out, 16, 8, 2u), 0);
+    CHECK_INT(out[0], 0x00);
+    CHECK_INT(out[2], 0x00);
+    CHECK_INT(out[4], 0xFF);
+    CHECK_INT(out[11], 0xFF);
+    CHECK_INT(out[12], 0x00);
+
+    /* not a BMP, and a compressed one, are refused */
+    s_bmp[0] = 'X';
+    CHECK_INT(bmp_image_open(&image, bmp_read, NULL), -1);
+    (void)bmp_make(8, 1, 8, 1);
+    s_bmp[30] = 1u; /* BI_RLE8 */
+    CHECK_INT(bmp_image_open(&image, bmp_read, NULL), -1);
+}
+
 static void test_file_view(void)
 {
     static const uint8_t k_text[] = "one\r\nt\two\nthree";
@@ -1548,6 +1654,7 @@ int main(int argc, char **argv)
         {"mouse_speed", test_mouse_speed},
         {"saver", test_saver},
         {"file_view", test_file_view},
+        {"bmp_image", test_bmp_image},
         {"status", test_status},
         {"session_memory", test_session_memory},
         {"settings_text", test_settings_text},

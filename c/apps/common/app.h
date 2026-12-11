@@ -51,6 +51,8 @@ typedef struct
     const char *program; /**< "ndterm" or "ndtermx", for the status line */
     Session session;
     Saver saver;           /**< the screen saver (saver.h; Win+Space, board command "saver") */
+    bool picture_on;       /**< a picture file fills the screen (the board); any key ends it */
+    bool picture_ended;    /**< it stopped: the program copies the terminal in full again */
     bool saver_ended;      /**< it stopped: the program copies the terminal in full again */
     int saver_width;       /**< pixels of the area the logo saver moves in; the program sets it */
     int saver_height;

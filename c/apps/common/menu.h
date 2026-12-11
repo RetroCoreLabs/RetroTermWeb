@@ -122,7 +122,8 @@ typedef enum
     MENU_FILE_DRIVE,     /**< F8: show the next drive's files (sticks and card that are in) */
     MENU_FILE_ENTER,     /**< Return on a folder, or on "..": go into it, or up */
     MENU_FILE_MKDIR,     /**< F9, then a typed name in menu.line: a new folder here */
-    MENU_FILE_KERMIT     /**< F10: send it to the host by Kermit */
+    MENU_FILE_KERMIT,    /**< F10: send it to the host by Kermit */
+    MENU_FILE_PICTURE    /**< Return on a .BMP: the picture on the screen, any key back */
 } MenuFile;
 
 /** The menu. Zero it before the first use. */

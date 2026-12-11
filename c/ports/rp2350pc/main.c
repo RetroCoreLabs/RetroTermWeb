@@ -59,6 +59,7 @@
 #include "screenshot.h"
 #include "usb_log_device.h"
 #include "usb_storage.h"
+#include "bmp_image.h"
 #include "file_view.h"
 #include "kermit.h"
 #endif
@@ -852,6 +853,16 @@ static void paint(uint32_t now_ms)
 
     s_app.saver_width = s_surface.width; /* the logo saver moves in the terminal area, */
     s_app.saver_height = s_surface.height; /* which a video mode change resizes */
+    if (s_app.picture_on)
+    {
+        return; /* the picture stays in the HDMI picture until a key (files_picture) */
+    }
+    if (s_app.picture_ended)
+    {
+        s_app.picture_ended = false;
+        s_repaint_all = true; /* the picture was over the terminal: copy it in full */
+        s_gfx_sum = 0u;
+    }
     if (s_app.saver_ended)
     {
         s_app.saver_ended = false;
@@ -1797,6 +1808,44 @@ static void files_view(const UsbStorageEntry *entry)
     s_app.menu.selected = 0;
 }
 
+/* A .BMP on the screen, shrunk to fit and dithered (bmp_image.c; Ronny, 11 December 2026),
+   in place of the terminal until a key. */
+static long picture_read(void *context, uint32_t offset, uint8_t *out, size_t cap)
+{
+    (void)context;
+    return usb_storage_read_on(s_view_drive, s_view_name, offset, out, cap);
+}
+
+static void files_picture(const UsbStorageEntry *entry)
+{
+    static BmpImageWork *s_work; /* about 25 KB: allocated once, at the first picture */
+    BmpImage image;
+
+    if (s_work == NULL)
+    {
+        s_work = malloc(sizeof *s_work);
+    }
+    file_path(entry->name, s_view_name, sizeof s_view_name);
+    s_view_drive = s_files_drive;
+    if ((s_work == NULL) || (bmp_image_open(&image, picture_read, NULL) != 0))
+    {
+        s_app.menu.open = true;
+        menu_message(&s_app.menu, "not a BMP that can be shown (compressed or odd)");
+        return;
+    }
+    s_app.picture_on = true; /* before the drawing: paint() leaves the picture alone */
+    for (int y = 0; y < s_surface.height; y++)
+    {
+        memset((uint8_t *)s_surface.pixels + ((size_t)y * s_surface.stride), 0,
+               (size_t)s_surface.width / 8u);
+    }
+    const int result = bmp_image_draw(&image, s_work, (uint8_t *)s_surface.pixels,
+                                      s_surface.width, s_surface.height, s_surface.stride);
+
+    LOG(LOG_CAT_MAIN, LOG_INFO, "picture: %s, %d x %d, %d bits: %s", s_view_name, image.width,
+        image.height, image.bits, (result == 0) ? "shown" : "could not read it all");
+}
+
 /* Return on a folder: into it, or up for "..". */
 static void files_enter(const UsbStorageEntry *entry)
 {
@@ -1876,6 +1925,9 @@ static void files_act(void)
         break;
     case MENU_FILE_VIEW:
         files_view(entry);
+        return;
+    case MENU_FILE_PICTURE:
+        files_picture(entry);
         return;
     case MENU_FILE_SEND:
         stream_start(s_files_drive, path,
@@ -2301,7 +2353,7 @@ static void paint_status(const HdmiTiming *timing)
             memcpy(&text[cols - 1 - (int)t], tail, t + 1u); /* a blank cell before the side */
         }
     }
-    if (!s_app.session.settings.statusbar || s_app.saver.on)
+    if (!s_app.session.settings.statusbar || s_app.saver.on || s_app.picture_on)
     {
         /* off (F12 Screen, or Win+B): the band under the terminal left empty; the terminal
            stays 80 x 25, so no room is won (Ronny, 9 December 2026) */

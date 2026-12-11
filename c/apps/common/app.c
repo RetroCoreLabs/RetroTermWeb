@@ -701,6 +701,16 @@ bool app_event(App *app, const KeyEvent *event)
         app->quit = true; /* Ctrl+F12: disconnect and end at once, also from the menu */
         return true;
     }
+    if (app->picture_on)
+    {
+        /* any key ends a picture and goes back to the Files page it came from; the key is
+           not sent (Ronny, 11 December 2026: "any key goes back to the Files page") */
+        app->picture_on = false;
+        app->picture_ended = true;
+        app->menu.open = true;
+        app->menu_changed = true;
+        return true;
+    }
     if (app->kermit_busy && is_key && (event->host == RT_HOST_ESCAPE))
     {
         /* Esc stops a running transfer, also with the menu open (the Files page starts one

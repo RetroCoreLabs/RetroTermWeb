@@ -1928,7 +1928,8 @@ static MenuAction take(Menu *menu)
     }
 }
 
-/* Return on a file: plot a .PLT (any case), view any other. */
+/* Return on a file: plot a .PLT, show a .BMP (any case; Ronny, 11 December 2026), view any
+   other. */
 static MenuAction file_open(Menu *menu)
 {
     if (menu->file_count < 1)
@@ -1944,10 +1945,11 @@ static MenuAction file_open(Menu *menu)
     const char *const name = chosen_file(menu);
     const size_t length = strlen(name);
     const bool plot = (length > 4u) && (strcasecmp(&name[length - 4u], ".PLT") == 0);
+    const bool picture = (length > 4u) && (strcasecmp(&name[length - 4u], ".BMP") == 0);
 
     menu->slot = menu->selected;
-    menu->key = plot ? MENU_FILE_PLOT : MENU_FILE_VIEW;
-    menu->open = !plot; /* the picture is drawn under a closed menu */
+    menu->key = plot ? MENU_FILE_PLOT : (picture ? MENU_FILE_PICTURE : MENU_FILE_VIEW);
+    menu->open = !plot && !picture; /* a plot or picture is drawn under a closed menu */
     return MENU_FILE;
 }
 
