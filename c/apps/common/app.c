@@ -7,6 +7,7 @@
 #include "app.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
@@ -485,7 +486,9 @@ static const char *plot_kind(const uint8_t *head, size_t length)
 
 /* --plot: into graphics as the model takes it (the VT100: CSI ? 38 h, xterm's Tektronix 4014;
    the TDV 2200: US, its graphics board when fitted), then the file's bytes. */
-static int start_plot(App *app, const char *path, char *error, size_t cap)
+static int load_plot(App *app, const char *path, long baud, char *error, size_t cap);
+
+static int start_plot(App *app, const char *path, long baud, char *error, size_t cap)
 {
     static const uint8_t k_vt100[] = "\x1b[?38h";
     static const uint8_t k_tdv[] = "\x1f";
@@ -511,7 +514,74 @@ static int start_plot(App *app, const char *path, char *error, size_t cap)
 
     rt_term_feed(app->session.term, vt100 ? k_vt100 : k_tdv,
                  vt100 ? (sizeof k_vt100 - 1u) : (sizeof k_tdv - 1u));
-    return app_host_feed(app, path, error, cap);
+    if (baud <= 0)
+    {
+        return app_host_feed(app, path, error, cap);
+    }
+    return load_plot(app, path, baud, error, cap);
+}
+
+/* --baud: the whole file in memory, fed by plot_poll. */
+static int load_plot(App *app, const char *path, long baud, char *error, size_t cap)
+{
+    FILE *const file = fopen(path, "rb");
+    long size = -1;
+
+    if ((file != NULL) && (fseek(file, 0, SEEK_END) == 0))
+    {
+        size = ftell(file);
+    }
+    if ((file == NULL) || (size <= 0) || (fseek(file, 0, SEEK_SET) != 0))
+    {
+        if (file != NULL)
+        {
+            (void)fclose(file);
+        }
+        (void)snprintf(error, cap, "--plot: %s can not be read", path);
+        return -1;
+    }
+    app->plot_data = malloc((size_t)size);
+    app->plot_length = (app->plot_data != NULL) ? fread(app->plot_data, 1u, (size_t)size, file)
+                                                : 0u;
+    (void)fclose(file); /* read only */
+    if (app->plot_length == 0u)
+    {
+        free(app->plot_data);
+        app->plot_data = NULL;
+        (void)snprintf(error, cap, "--plot: %s can not be read", path);
+        return -1;
+    }
+    app->plot_at = 0u;
+    app->plot_bps = (uint32_t)(baud / 10); /* 8 data bits, start and stop */
+    app->plot_start_ms = app->now_ms;
+    return 0;
+}
+
+/* The bytes a line at plot_bps would have brought by now. */
+static void plot_poll(App *app)
+{
+    if (app->plot_bps == 0u)
+    {
+        return;
+    }
+    if (app->plot_start_ms == 0u)
+    {
+        app->plot_start_ms = app->now_ms; /* the first tick: the clock starts here */
+    }
+    const uint64_t due = ((app->now_ms - app->plot_start_ms) * app->plot_bps) / 1000u;
+    const size_t until = (due < app->plot_length) ? (size_t)due : app->plot_length;
+
+    if (until > app->plot_at)
+    {
+        rt_term_feed(app->session.term, &app->plot_data[app->plot_at], until - app->plot_at);
+        app->plot_at = until;
+    }
+    if (app->plot_at >= app->plot_length)
+    {
+        free(app->plot_data);
+        app->plot_data = NULL;
+        app->plot_bps = 0u;
+    }
 }
 
 int app_start(App *app, const char *program, const AppOptions *options, char *error, size_t cap)
@@ -552,7 +622,7 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
         session_destroy(&app->session);
         return -1;
     }
-    if ((options->plot != NULL) && (start_plot(app, options->plot, error, cap) != 0))
+    if ((options->plot != NULL) && (start_plot(app, options->plot, options->plot_baud, error, cap) != 0))
     {
         session_disconnect(&app->session);
         session_destroy(&app->session);
@@ -716,6 +786,7 @@ void app_tick(App *app, uint64_t now_ms)
     (void)session_pump(&app->session); /* a lost connection shows on the status line */
     keep_push_loads(app);
     data_log_flush(app, now_ms, false);
+    plot_poll(app);                    /* --plot --baud: what the line has brought by now */
     app_host_poll(app, now_ms);        /* after the pump: a wait sees the newest screen */
     pen_test_poll(&app->pen, app->session.term); /* a report taken: mark, line, arm again */
     /* saver_width is set only by a program that draws the saver (the board); ndtermx does not
@@ -1045,6 +1116,8 @@ void app_stop(App *app)
     if (app != NULL)
     {
         data_log_use(app, false); /* the last text written away */
+        free(app->plot_data);     /* a --plot --baud still running */
+        app->plot_data = NULL;
         app_host_stop(app);
         session_destroy(&app->session);
     }

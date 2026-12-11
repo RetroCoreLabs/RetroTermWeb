@@ -97,6 +97,12 @@ typedef struct
     uint32_t mcp_calls; /**< MCP tools called, for the statistics */
     /** The MCP tool terminal_screenshot: write what the program's window shows to a PNG file;
         set by a program with a window (ndtermx), NULL otherwise. Returns false with a reason. */
+    /* --plot FILE --baud N: the file, fed by the clock in app_tick (app.c plot_poll) */
+    uint8_t *plot_data;
+    size_t plot_length;
+    size_t plot_at;
+    uint32_t plot_bps; /**< bytes a second; 0 = no plot running */
+    uint64_t plot_start_ms;
     bool (*screenshot)(void *ctx, const char *path, char *error, size_t cap);
     void *screenshot_ctx;
 } App;

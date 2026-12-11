@@ -41,6 +41,19 @@ static int take_value(AppOptions *options, const char *flag, const char *value, 
         options->port_text = value;
         return 0;
     }
+    if (strcmp(flag, "--baud") == 0)
+    {
+        char *end = NULL;
+        const long baud = strtol(value, &end, 10);
+
+        if ((end == value) || (*end != '\0') || (baud < 50) || (baud > 4000000))
+        {
+            set_error(error, cap, "--baud takes a line speed 50 to 4000000, not", value);
+            return -1;
+        }
+        options->plot_baud = baud;
+        return 0;
+    }
     if (strcmp(flag, "--plot") == 0)
     {
         options->plot = value; /* read by app_start */
@@ -196,7 +209,7 @@ int options_parse(int argc, char *const argv[], AppOptions *options, char *error
         if ((strcmp(word, "-m") == 0) || (strcmp(word, "-l") == 0) || (strcmp(word, "-p") == 0) ||
             (strcmp(word, "--mcp") == 0) || (strcmp(word, "--font") == 0) ||
             (strcmp(word, "--feed") == 0) || (strcmp(word, "--shot") == 0) ||
-            (strcmp(word, "--plot") == 0))
+            (strcmp(word, "--plot") == 0) || (strcmp(word, "--baud") == 0))
         {
             if ((i + 1) >= argc)
             {
@@ -332,7 +345,7 @@ int options_address(const char *words, RtConnAddress *address, char *error, size
 const char *options_usage(void)
 {
     return "[-m tdv2200|vt100] [-l LANGUAGE] [--telnet|--ssh|--serial] [-p PORT] "
-           "[--font rom|truetype|FILE.ttf] [--mcp PORT] [--feed FILE] [--plot FILE.plt] [--shot FILE.ppm] "
+           "[--font rom|truetype|FILE.ttf] [--mcp PORT] [--feed FILE] [--plot FILE.plt [--baud N]] [--shot FILE.ppm] "
            "[ADDRESS [PORT] | --exec [PROGRAM ARGUMENTS]]";
 }
 

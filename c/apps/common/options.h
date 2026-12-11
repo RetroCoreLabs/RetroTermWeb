@@ -15,7 +15,9 @@
  *
  * --plot FILE shows a Tektronix plot file (.plt, .tek): the terminal goes into graphics first
  * (the VT100: CSI ? 38 h, its 4014 picture; the TDV 2200: US, its graphics board) and the
- * file's bytes follow; no connection. "ndtermx -m vt100 --plot sin.plt".
+ * file's bytes follow; no connection. "ndtermx -m vt100 --plot sin.plt". With --baud N the
+ * bytes come at that line speed (10 bits a byte, as the RP2350pc's "plot FILE BAUD"), so a
+ * file of several pictures is seen drawn one after another.
  *
  * --exec runs a program of this machine on a pseudo terminal: every word after it is the program
  * and its arguments, "ndtermx -m vt100 --exec vttest"; with no word, the user's shell ($SHELL).
@@ -50,6 +52,7 @@ typedef struct
     const char *font;      /**< --font rom|truetype|FILE.ttf, or NULL: the settings file's */
     const char *feed;      /**< --feed FILE: its bytes go into the terminal at start, or NULL */
     const char *plot;      /**< --plot FILE: a Tektronix plot file, shown in graphics, or NULL */
+    long plot_baud;        /**< --baud N with --plot: fed at that line speed; 0 = all at once */
     const char *shot;      /**< --shot FILE.ppm: ndtermx writes one picture and ends, or NULL */
     int mcp_port;          /**< --mcp PORT: the MCP server listens on 127.0.0.1:PORT; 0: none */
 } AppOptions;
