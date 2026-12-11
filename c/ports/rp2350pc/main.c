@@ -1226,7 +1226,7 @@ static void get_poll(void)
    into the terminal, drawn slowly as on a real line (Ronny, 11 December 2026), or the Files
    page's Send to the line, which then never runs ahead of the line. A pass feeds what is due
    by the clock, 256 bytes at most. */
-static char s_stream_name[80];
+static char s_stream_name[USB_STORAGE_PATH_MAX];
 static int s_stream_drive;
 static bool s_stream_to_line;  /* to the host; else into the terminal, inside US..CAN */
 static uint32_t s_stream_at;
@@ -1336,42 +1336,107 @@ static UsbStorageEntry s_files[FILES_MAX];
 static char s_file_text[FILES_MAX][MENU_LINE_MAX + 1u];
 static const char *s_file_names[FILES_MAX];
 static const char *s_file_rows[FILES_MAX];
-static int s_files_drive = -1; /* -1: not chosen yet, the drive in use */
-static bool s_files_listed;    /* listed since the Files page was opened from the menu */
+static bool s_file_folder[FILES_MAX];
+static int s_files_drive = -1;               /* -1: not chosen yet, the drive in use */
+static char s_files_folder[USB_STORAGE_PATH_MAX]; /* the folder shown, "" for the root */
+static bool s_files_listed; /* listed since the Files page was opened from the menu */
 static FileView s_view;
 static uint32_t *s_view_starts; /* VIEW_LINES_MAX, malloc on first use */
-static char s_view_name[64];
+static char s_view_name[USB_STORAGE_PATH_MAX];
 static int s_view_drive;
 
-/* The list of the drive shown, made again (after each action, and when the page opens). */
+/* "USB stick 1", "SD card", "USB stick 2" */
+static const char *drive_title(int drive)
+{
+    return (drive == USB_STORAGE_CARD) ? "SD card"
+                                       : ((drive == USB_STORAGE_STICK2) ? "USB stick 2" : "USB stick 1");
+}
+
+/* The next drive that is in after this one, in the order stick 1, stick 2, card; the same one
+   when no other is in. */
+static int next_drive(int drive)
+{
+    static const int k_order[USB_STORAGE_DRIVES] = {USB_STORAGE_STICK, USB_STORAGE_STICK2,
+                                                    USB_STORAGE_CARD};
+    int at = 0;
+
+    for (int i = 0; i < USB_STORAGE_DRIVES; i++)
+    {
+        at = (k_order[i] == drive) ? i : at;
+    }
+    for (int step = 1; step < USB_STORAGE_DRIVES; step++)
+    {
+        const int d = k_order[(at + step) % USB_STORAGE_DRIVES];
+
+        if (usb_storage_drive_ready(d))
+        {
+            return d;
+        }
+    }
+    return drive;
+}
+
+/* A file of the folder shown, as a path from the root; "" when it does not fit (no call then
+   finds anything). */
+static void file_path(const char *name, char *out, size_t cap)
+{
+    const size_t folder = strlen(s_files_folder);
+    const size_t slash = (folder > 0u) ? 1u : 0u;
+    const size_t length = strlen(name);
+
+    if ((folder + slash + length + 1u) > cap)
+    {
+        out[0] = '\0';
+        return;
+    }
+    memcpy(out, s_files_folder, folder);
+    out[folder] = '/';
+    memcpy(&out[folder + slash], name, length + 1u);
+}
+
+/* The list of the folder shown, made again (after each action, and when the page opens). */
 static void files_refresh(void)
 {
-    if (s_files_drive < 0)
+    if ((s_files_drive < 0) || !usb_storage_drive_ready(s_files_drive))
     {
-        s_files_drive = drive_in_use();
+        s_files_drive = drive_in_use(); /* the default: the "Save files to" drive */
+        s_files_folder[0] = '\0';
     }
-    const int n = usb_storage_entries(s_files_drive, s_files, FILES_MAX);
     int count = 0;
 
-    for (int i = 0; i < n; i++)
+    if (s_files_folder[0] != '\0')
+    {
+        /* ".." first: Return on it goes up one folder */
+        (void)snprintf(s_files[0].name, sizeof s_files[0].name, "..");
+        s_files[0].size = 0u;
+        s_files[0].folder = true;
+        count = 1;
+    }
+    const int n = usb_storage_entries(s_files_drive, s_files_folder, &s_files[count],
+                                      FILES_MAX - count);
+
+    count += (n > 0) ? n : 0;
+    for (int i = 0; i < count; i++)
     {
         if (s_files[i].folder)
         {
-            continue; /* the root folder only: folders are not shown */
+            (void)snprintf(s_file_text[i], sizeof s_file_text[i], "%.50s/", s_files[i].name);
         }
-        s_files[count] = s_files[i];
-        (void)snprintf(s_file_text[count], sizeof s_file_text[count], "%-50s %10lu",
-                       s_files[count].name, (unsigned long)s_files[count].size);
-        s_file_names[count] = s_files[count].name;
-        s_file_rows[count] = s_file_text[count];
-        count++;
+        else
+        {
+            (void)snprintf(s_file_text[i], sizeof s_file_text[i], "%-50.50s %10lu",
+                           s_files[i].name, (unsigned long)s_files[i].size);
+        }
+        s_file_names[i] = s_files[i].name;
+        s_file_rows[i] = s_file_text[i];
+        s_file_folder[i] = s_files[i].folder;
     }
     s_app.menu.file_names = s_file_names;
     s_app.menu.file_lines = s_file_rows;
+    s_app.menu.file_folder = s_file_folder;
     s_app.menu.file_count = count;
-    (void)snprintf(s_app.menu.file_drive, sizeof s_app.menu.file_drive, "Files: %s%s",
-                   (s_files_drive == USB_STORAGE_STICK) ? "USB stick" : "SD card",
-                   (n < 0) ? " (none)" : "");
+    (void)snprintf(s_app.menu.file_drive, sizeof s_app.menu.file_drive, "%s:/%.10s%s",
+                   drive_title(s_files_drive), s_files_folder, (n < 0) ? " (none)" : "");
     if (s_app.menu.selected >= count)
     {
         s_app.menu.selected = (count > 0) ? (count - 1) : 0;
@@ -1397,7 +1462,7 @@ static void files_view(const UsbStorageEntry *entry)
     {
         s_view_starts = malloc(VIEW_LINES_MAX * sizeof *s_view_starts);
     }
-    (void)snprintf(s_view_name, sizeof s_view_name, "%s", entry->name);
+    file_path(entry->name, s_view_name, sizeof s_view_name);
     s_view_drive = s_files_drive;
     if ((s_view_starts == NULL) ||
         (file_view_open(&s_view, view_read, NULL, entry->size, s_view_starts, VIEW_LINES_MAX) != 0))
@@ -1415,63 +1480,113 @@ static void files_view(const UsbStorageEntry *entry)
     s_app.menu.selected = 0;
 }
 
-/* What the Files page asked for (menu.key, file menu.slot). */
+/* Return on a folder: into it, or up for "..". */
+static void files_enter(const UsbStorageEntry *entry)
+{
+    if (strcmp(entry->name, "..") == 0)
+    {
+        char *const slash = strrchr(s_files_folder, '/');
+
+        if (slash != NULL)
+        {
+            *slash = '\0';
+        }
+        else
+        {
+            s_files_folder[0] = '\0';
+        }
+    }
+    else
+    {
+        char path[USB_STORAGE_PATH_MAX];
+
+        file_path(entry->name, path, sizeof path);
+        (void)snprintf(s_files_folder, sizeof s_files_folder, "%s", path);
+    }
+    s_app.menu.selected = 0;
+}
+
+/* What the Files page asked for (menu.key, entry menu.slot). */
 static void files_act(void)
 {
     const Menu *const m = &s_app.menu;
     const UsbStorageEntry *const entry =
         ((m->slot >= 0) && (m->slot < m->file_count)) ? &s_files[m->slot] : NULL;
-    const int other = (s_files_drive == USB_STORAGE_STICK) ? USB_STORAGE_CARD : USB_STORAGE_STICK;
+    const bool up_row = (entry != NULL) && (strcmp(entry->name, "..") == 0);
+    char path[USB_STORAGE_PATH_MAX];
+    char to[USB_STORAGE_PATH_MAX];
     char said[MENU_MESSAGE_MAX + 1u];
 
     said[0] = '\0';
-    if ((m->key == MENU_FILE_DRIVE) || (entry == NULL))
+    if (m->key == MENU_FILE_DRIVE)
     {
-        s_files_drive = other;
+        s_files_drive = next_drive(s_files_drive);
+        s_files_folder[0] = '\0';
         files_refresh();
+        return;
+    }
+    if (m->key == MENU_FILE_MKDIR)
+    {
+        file_path(m->line, path, sizeof path);
+        (void)snprintf(said, sizeof said, "%s", (usb_storage_mkdir_on(s_files_drive, path) == 0)
+                                                    ? "folder made"
+                                                    : "could not make it");
+        files_refresh();
+        menu_message(&s_app.menu, said);
+        return;
+    }
+    if ((entry == NULL) || (up_row && (m->key != MENU_FILE_ENTER)))
+    {
+        return; /* nothing chosen, or a file action on ".." */
+    }
+    file_path(entry->name, path, sizeof path);
+    if (entry->folder && (m->key != MENU_FILE_ENTER) && (m->key != MENU_FILE_RENAME) &&
+        (m->key != MENU_FILE_DELETE))
+    {
+        menu_message(&s_app.menu, "a folder: Return goes into it");
         return;
     }
     switch ((MenuFile)m->key)
     {
+    case MENU_FILE_ENTER:
+        files_enter(entry);
+        break;
     case MENU_FILE_PLOT:
-        LOG(LOG_CAT_MAIN, LOG_INFO, "plot: %s, %ld bytes", entry->name,
-            plot_now(s_files_drive, entry->name));
+        LOG(LOG_CAT_MAIN, LOG_INFO, "plot: %s, %ld bytes", path, plot_now(s_files_drive, path));
         break;
     case MENU_FILE_PLOT_SLOW:
-        stream_start(s_files_drive, entry->name, 9600u, false);
+        stream_start(s_files_drive, path, 9600u, false);
         break;
     case MENU_FILE_VIEW:
         files_view(entry);
         return;
     case MENU_FILE_SEND:
-        stream_start(s_files_drive, entry->name,
+        stream_start(s_files_drive, path,
                      (m->line_baud > 0) ? (unsigned long)m->line_baud : 9600u, true);
         break;
     case MENU_FILE_RENAME:
+        file_path(m->line, to, sizeof to);
         (void)snprintf(said, sizeof said, "%s",
-                       (usb_storage_rename_on(s_files_drive, entry->name, m->line) == 0)
-                           ? "renamed"
-                           : "could not rename it");
+                       (usb_storage_rename_on(s_files_drive, path, to) == 0) ? "renamed"
+                                                                             : "could not rename it");
         break;
     case MENU_FILE_DELETE:
         (void)snprintf(said, sizeof said, "%s",
-                       (usb_storage_remove_on(s_files_drive, entry->name) == 0)
-                           ? "deleted"
-                           : "could not delete it");
+                       (usb_storage_remove_on(s_files_drive, path) == 0) ? "deleted"
+                                                                         : "could not delete it");
         break;
     case MENU_FILE_COPY:
     {
-        const long n = usb_storage_copy(s_files_drive, entry->name);
+        const int other = next_drive(s_files_drive);
+        const long n = (other == s_files_drive) ? -1 : usb_storage_copy(s_files_drive, path, other);
 
         if (n < 0)
         {
-            (void)snprintf(said, sizeof said, "could not copy it (is the %s in?)",
-                           (other == USB_STORAGE_CARD) ? "SD card" : "USB stick");
+            (void)snprintf(said, sizeof said, "could not copy it (no other drive in?)");
         }
         else
         {
-            (void)snprintf(said, sizeof said, "copied %ld bytes to the %s", n,
-                           (other == USB_STORAGE_CARD) ? "SD card" : "USB stick");
+            (void)snprintf(said, sizeof said, "copied %ld bytes to %s:/", n, drive_title(other));
         }
         break;
     }
@@ -1789,6 +1904,7 @@ static void paint_status(const HdmiTiming *timing)
 #if RP2350PC_USB_KEYBOARD
         s_app.menu.file_names = s_file_names; /* the Files row shows; listed when it opens */
         s_app.menu.file_lines = s_file_rows;
+        s_app.menu.file_folder = s_file_folder;
 #endif
         if (s_app.menu.open && (s_app.menu.page == MENU_PAGE_COMMAND))
         {

@@ -51,8 +51,10 @@ typedef enum
     STICK_FAILED   /* did not mount, or stopped answering: waits to be plugged in again */
 } StickState;
 
-#define DRIVE_STICK 0u
+#define DRIVE_STICK 0u /* FatFs drive of the first stick; the second is DRIVE_STICK2 */
 #define DRIVE_SD    1u
+#define DRIVE_STICK2 2u
+#define STICKS      2 /* sticks at a time (Ronny, 11 December 2026: "up to 2 sticks") */
 #define SD_EVERY_MS 10000u /* the card is looked for (or checked) this often */
 
 /* The card's file system: none (no card), mounted, or a card that is not FAT. */
@@ -63,7 +65,15 @@ typedef enum
     SD_NOT_FAT
 } SdState;
 
-static StickState s_state;
+/* A stick: its USB address, how it stands, and its FAT state. */
+typedef struct
+{
+    StickState state;
+    uint8_t address;
+    FATFS fs;
+} Stick;
+
+static Stick s_sticks[STICKS]; /* [0] is FatFs drive 0, [1] drive 2 */
 static SdState s_sd_state;
 static FATFS s_sd_fs;
 static uint32_t s_sd_serial;     /* CID serial of the card s_sd_state is about */
@@ -81,42 +91,63 @@ static uint32_t s_progress_total;
 
 static const char *volume(void);
 static int checked(FRESULT result, const char *what, const char *name);
-static uint8_t s_address;
-static FATFS s_fs;
 static FIL s_file;
 static bool s_file_open;
 static bool s_busy;            /* inside a file call: no second one */
 static volatile bool s_done;   /* the transfer's callback came */
 static bool s_transfer_ok;
 
+/* The FatFs drive of stick slot i. */
+static BYTE stick_drive(int i)
+{
+    return (i == 0) ? DRIVE_STICK : DRIVE_STICK2;
+}
+
+/* The stick of a FatFs drive, or NULL for the card or a drive that is not a stick. */
+static Stick *stick_of(BYTE drive)
+{
+    return (drive == DRIVE_STICK) ? &s_sticks[0] : ((drive == DRIVE_STICK2) ? &s_sticks[1] : NULL);
+}
+
 void tuh_msc_mount_cb(uint8_t address)
 {
-    if (s_state != STICK_NONE)
+    for (int i = 0; i < STICKS; i++)
     {
-        LOG(LOG_CAT_STORE, LOG_WARN, "stick: device %u ignored, one stick at a time",
-            (unsigned)address);
+        Stick *const st = &s_sticks[i];
+
+        if (st->state != STICK_NONE)
+        {
+            continue;
+        }
+        st->address = address;
+        st->state = STICK_CAME;
+        usb_devices_mark(address, USB_KIND_STICK);
+        LOG(LOG_CAT_STORE, LOG_INFO, "stick %d: device %u came, %lu blocks of %lu bytes", i + 1,
+            (unsigned)address, (unsigned long)tuh_msc_get_block_count(address, LUN),
+            (unsigned long)tuh_msc_get_block_size(address, LUN));
         return;
     }
-    s_address = address;
-    s_state = STICK_CAME;
-    usb_devices_mark(address, USB_KIND_STICK);
-    LOG(LOG_CAT_STORE, LOG_INFO, "stick: device %u came, %lu blocks of %lu bytes",
-        (unsigned)address, (unsigned long)tuh_msc_get_block_count(address, LUN),
-        (unsigned long)tuh_msc_get_block_size(address, LUN));
+    LOG(LOG_CAT_STORE, LOG_WARN, "stick: device %u ignored, %d sticks at a time",
+        (unsigned)address, STICKS);
 }
 
 void tuh_msc_umount_cb(uint8_t address)
 {
-    if ((s_state == STICK_NONE) || (address != s_address))
+    for (int i = 0; i < STICKS; i++)
     {
-        return;
+        Stick *const st = &s_sticks[i];
+
+        if ((st->state == STICK_NONE) || (address != st->address))
+        {
+            continue;
+        }
+        st->state = STICK_NONE;
+        if (s_file_drive == stick_drive(i))
+        {
+            s_file_open = false; /* the FIL is dead with the stick; nothing to close */
+        }
+        LOG(LOG_CAT_STORE, LOG_INFO, "stick %d: device %u went", i + 1, (unsigned)address);
     }
-    s_state = STICK_NONE;
-    if (s_file_drive == DRIVE_STICK)
-    {
-        s_file_open = false; /* the FIL is dead with the stick; nothing to close */
-    }
-    LOG(LOG_CAT_STORE, LOG_INFO, "stick: device %u went", (unsigned)address);
 }
 
 /* A transfer of tuh_msc_read10 or tuh_msc_write10 is over. */
@@ -129,19 +160,19 @@ static bool on_transfer_done(uint8_t address, const tuh_msc_complete_data_t *dat
 }
 
 /* Run USB until the transfer is over, the stick goes, or the time is up. */
-static DRESULT wait_transfer(void)
+static DRESULT wait_transfer(Stick *st)
 {
     const uint32_t start_ms = to_ms_since_boot(get_absolute_time());
 
     while (!s_done)
     {
-        if (s_state == STICK_NONE)
+        if (st->state == STICK_NONE)
         {
             return RES_NOTRDY; /* pulled out during the transfer */
         }
         if ((to_ms_since_boot(get_absolute_time()) - start_ms) > TRANSFER_MS)
         {
-            s_state = STICK_FAILED;
+            st->state = STICK_FAILED;
             LOG(LOG_CAT_STORE, LOG_ERROR, "stick: no answer in %u ms, given up until replugged",
                 TRANSFER_MS);
             return RES_ERROR;
@@ -152,9 +183,9 @@ static DRESULT wait_transfer(void)
     return s_transfer_ok ? RES_OK : RES_ERROR;
 }
 
-static bool is_usable(void)
+static bool is_usable(const Stick *st)
 {
-    return (s_state == STICK_CAME) || (s_state == STICK_READY);
+    return (st != NULL) && ((st->state == STICK_CAME) || (st->state == STICK_READY));
 }
 
 DSTATUS disk_status(BYTE drive)
@@ -163,7 +194,7 @@ DSTATUS disk_status(BYTE drive)
     {
         return board_sd_is_open() ? 0u : STA_NOINIT;
     }
-    return ((drive == DRIVE_STICK) && is_usable()) ? 0u : STA_NOINIT;
+    return is_usable(stick_of(drive)) ? 0u : STA_NOINIT;
 }
 
 /* Progress of a format, per block (board_sd_write_blocks calls it). */
@@ -216,7 +247,7 @@ DSTATUS disk_initialize(BYTE drive)
 
 /* Sectors in steps of at most 0xFFFF: tuh_msc_read10 and tuh_msc_write10 take a uint16_t count
    (msc_host.h). */
-static DRESULT transfer(bool write, BYTE *buffer, LBA_t sector, UINT count)
+static DRESULT transfer(Stick *st, bool write, BYTE *buffer, LBA_t sector, UINT count)
 {
     while (count > 0u)
     {
@@ -226,17 +257,17 @@ static DRESULT transfer(bool write, BYTE *buffer, LBA_t sector, UINT count)
         s_done = false;
         if (write)
         {
-            started = tuh_msc_write10(s_address, LUN, buffer, sector, step, on_transfer_done, 0u);
+            started = tuh_msc_write10(st->address, LUN, buffer, sector, step, on_transfer_done, 0u);
         }
         else
         {
-            started = tuh_msc_read10(s_address, LUN, buffer, sector, step, on_transfer_done, 0u);
+            started = tuh_msc_read10(st->address, LUN, buffer, sector, step, on_transfer_done, 0u);
         }
         if (!started)
         {
             return RES_ERROR;
         }
-        const DRESULT result = wait_transfer();
+        const DRESULT result = wait_transfer(st);
 
         if (result != RES_OK)
         {
@@ -257,11 +288,11 @@ DRESULT disk_read(BYTE drive, BYTE *buffer, LBA_t sector, UINT count)
     {
         return board_sd_is_open() ? sd_transfer(false, buffer, sector, count) : RES_NOTRDY;
     }
-    if ((drive != DRIVE_STICK) || !is_usable())
+    if (!is_usable(stick_of(drive)))
     {
         return RES_NOTRDY;
     }
-    return transfer(false, buffer, sector, count);
+    return transfer(stick_of(drive), false, buffer, sector, count);
 }
 
 DRESULT disk_write(BYTE drive, const BYTE *buffer, LBA_t sector, UINT count)
@@ -273,12 +304,12 @@ DRESULT disk_write(BYTE drive, const BYTE *buffer, LBA_t sector, UINT count)
                    ? sd_transfer(true, (BYTE *)(uintptr_t)buffer, sector, count)
                    : RES_NOTRDY;
     }
-    if ((drive != DRIVE_STICK) || !is_usable())
+    if (!is_usable(stick_of(drive)))
     {
         return RES_NOTRDY;
     }
     /* tuh_msc_write10 takes a const buffer; transfer() is shared with reading. */
-    return transfer(true, (BYTE *)(uintptr_t)buffer, sector, count);
+    return transfer(stick_of(drive), true, (BYTE *)(uintptr_t)buffer, sector, count);
 }
 
 DRESULT disk_ioctl(BYTE drive, BYTE command, void *buffer)
@@ -306,7 +337,7 @@ DRESULT disk_ioctl(BYTE drive, BYTE command, void *buffer)
             return RES_PARERR;
         }
     }
-    if ((drive != DRIVE_STICK) || !is_usable())
+    if (!is_usable(stick_of(drive)))
     {
         return RES_NOTRDY;
     }
@@ -315,7 +346,7 @@ DRESULT disk_ioctl(BYTE drive, BYTE command, void *buffer)
     case CTRL_SYNC:
         return RES_OK; /* every write has finished before disk_write returns */
     case GET_SECTOR_COUNT:
-        *(LBA_t *)buffer = (LBA_t)tuh_msc_get_block_count(s_address, LUN);
+        *(LBA_t *)buffer = (LBA_t)tuh_msc_get_block_count(stick_of(drive)->address, LUN);
         return RES_OK;
     case GET_SECTOR_SIZE:
         *(WORD *)buffer = (WORD)SECTOR_BYTES;
@@ -731,7 +762,7 @@ int usb_storage_create(const char *name)
         return -1;
     }
     s_file_open = true;
-    s_file_drive = (drive[0] == '1') ? DRIVE_SD : DRIVE_STICK;
+    s_file_drive = (BYTE)(drive[0] - '0');
     return 0;
 }
 
@@ -819,37 +850,44 @@ int usb_storage_sd_text(char *out, size_t cap)
 
 void usb_storage_poll(void)
 {
-    sd_poll();
-    if ((s_state != STICK_CAME) || s_busy)
-    {
-        return;
-    }
-    if (tuh_msc_get_block_size(s_address, LUN) != SECTOR_BYTES)
-    {
-        s_state = STICK_FAILED;
-        LOG(LOG_CAT_STORE, LOG_ERROR, "stick: blocks of %lu bytes, only %u can be used",
-            (unsigned long)tuh_msc_get_block_size(s_address, LUN), SECTOR_BYTES);
-        return;
-    }
-    s_busy = true;
-    const FRESULT result = f_mount(&s_fs, "0:", 1u);
+    static const char *const k_paths[STICKS] = {"0:", "2:"};
 
-    s_busy = false;
-    if (result != FR_OK)
+    sd_poll();
+    for (int i = 0; (i < STICKS) && !s_busy; i++)
     {
-        if (s_state == STICK_CAME)
+        Stick *const st = &s_sticks[i];
+
+        if (st->state != STICK_CAME)
         {
-            s_state = STICK_FAILED;
+            continue;
         }
-        /* FR_NO_FILESYSTEM (13): not FAT, e.g. exFAT or NTFS (ffconf.h). */
-        LOG(LOG_CAT_STORE, LOG_ERROR, "stick: not mounted, FatFs result %d (13 = not FAT12/16/32)",
-            (int)result);
-        return;
-    }
-    if (s_state == STICK_CAME)
-    {
-        s_state = STICK_READY;
-        LOG(LOG_CAT_STORE, LOG_INFO, "stick: mounted");
+        if (tuh_msc_get_block_size(st->address, LUN) != SECTOR_BYTES)
+        {
+            st->state = STICK_FAILED;
+            LOG(LOG_CAT_STORE, LOG_ERROR, "stick %d: blocks of %lu bytes, only %u can be used", i + 1,
+                (unsigned long)tuh_msc_get_block_size(st->address, LUN), SECTOR_BYTES);
+            continue;
+        }
+        s_busy = true;
+        const FRESULT result = f_mount(&st->fs, k_paths[i], 1u);
+
+        s_busy = false;
+        if (result != FR_OK)
+        {
+            if (st->state == STICK_CAME)
+            {
+                st->state = STICK_FAILED;
+            }
+            /* FR_NO_FILESYSTEM (13): not FAT or exFAT, e.g. NTFS (ffconf.h). */
+            LOG(LOG_CAT_STORE, LOG_ERROR,
+                "stick %d: not mounted, FatFs result %d (13 = not FAT or exFAT)", i + 1, (int)result);
+            continue;
+        }
+        if (st->state == STICK_CAME)
+        {
+            st->state = STICK_READY;
+            LOG(LOG_CAT_STORE, LOG_INFO, "stick %d: mounted as drive %s", i + 1, k_paths[i]);
+        }
     }
 }
 
@@ -859,16 +897,19 @@ static int s_preferred = USB_STORAGE_STICK; /* the setting "storage" (usb_storag
 /* The drive in use: the preferred one when it is there, else the other one. */
 static const char *volume(void)
 {
-    const bool stick = s_state == STICK_READY;
     const bool card = s_sd_state == SD_READY;
 
     if ((s_preferred == USB_STORAGE_CARD) && card)
     {
         return "1:";
     }
-    if (stick)
+    if (s_sticks[0].state == STICK_READY)
     {
         return "0:";
+    }
+    if (s_sticks[1].state == STICK_READY)
+    {
+        return "2:";
     }
     return card ? "1:" : NULL;
 }
@@ -889,7 +930,7 @@ const char *usb_storage_drive_name(void)
 {
     const char *const drive = volume();
 
-    return (drive == NULL) ? "none" : ((drive[0] == '1') ? "card" : "stick");
+    return (drive == NULL) ? "none" : ((drive[0] == '1') ? "card" : ((drive[0] == '0') ? "stick" : "stick 2"));
 }
 
 bool usb_storage_is_ready(void)
@@ -905,7 +946,7 @@ static int checked(FRESULT result, const char *what, const char *name)
         return 0;
     }
     LOG(LOG_CAT_STORE, LOG_ERROR, "%s: %s %s failed, FatFs result %d",
-        (s_state == STICK_READY) ? "stick" : "card", what, name, (int)result);
+        usb_storage_drive_name(), what, name, (int)result);
     return -1;
 }
 
@@ -965,7 +1006,7 @@ int usb_storage_create_numbered(const char *stem, const char *ext, char *name, s
         return -1;
     }
     s_file_open = true;
-    s_file_drive = (drive[0] == '1') ? DRIVE_SD : DRIVE_STICK;
+    s_file_drive = (BYTE)(drive[0] - '0');
     return 0;
 }
 
@@ -1006,12 +1047,17 @@ int usb_storage_close(void)
 
 bool usb_storage_drive_ready(int drive)
 {
-    return (drive == USB_STORAGE_STICK) ? (s_state == STICK_READY)
-                                        : ((drive == USB_STORAGE_CARD) && (s_sd_state == SD_READY));
+    if (drive == USB_STORAGE_CARD)
+    {
+        return s_sd_state == SD_READY;
+    }
+    const Stick *const st = (drive >= 0) ? stick_of((BYTE)drive) : NULL;
+
+    return (st != NULL) && (st->state == STICK_READY);
 }
 
-/* "0:NAME" or "1:NAME"; false when the drive is not there, a call is going on, or the name
-   does not fit. */
+/* "0:PATH" for a path from the root ("DIR/NAME.TXT", "" for the root itself); false when the
+   drive is not there, a call is going on, or the path does not fit. */
 static bool path_on(int drive, const char *name, char *path, size_t cap)
 {
     if (!usb_storage_drive_ready(drive) || s_busy || s_file_open || (name == NULL))
@@ -1023,14 +1069,14 @@ static bool path_on(int drive, const char *name, char *path, size_t cap)
     return (n > 0) && ((size_t)n < cap);
 }
 
-int usb_storage_entries(int drive, UsbStorageEntry *out, int cap)
+int usb_storage_entries(int drive, const char *folder, UsbStorageEntry *out, int cap)
 {
     DIR dir;
     FILINFO info;
-    char path[4];
+    char path[USB_STORAGE_PATH_MAX + 4];
     int count = 0;
 
-    if ((out == NULL) || !path_on(drive, "", path, sizeof path))
+    if ((out == NULL) || !path_on(drive, (folder != NULL) ? folder : "", path, sizeof path))
     {
         return -1;
     }
@@ -1058,7 +1104,7 @@ int usb_storage_entries(int drive, UsbStorageEntry *out, int cap)
 
 long usb_storage_read_on(int drive, const char *name, uint32_t offset, uint8_t *out, size_t cap)
 {
-    char path[80];
+    char path[USB_STORAGE_PATH_MAX + 4];
     FIL file;
     UINT got = 0u;
 
@@ -1082,27 +1128,111 @@ long usb_storage_read_on(int drive, const char *name, uint32_t offset, uint8_t *
     return (result == FR_OK) ? (long)got : -1;
 }
 
-int usb_storage_remove_on(int drive, const char *name)
+int usb_storage_mkdir_on(int drive, const char *name)
 {
-    char path[80];
+    char path[USB_STORAGE_PATH_MAX + 4];
 
     if (!path_on(drive, name, path, sizeof path))
     {
         return -1;
     }
     s_busy = true;
-    const FRESULT result = f_unlink(path);
+    const FRESULT result = f_mkdir(path);
 
     s_busy = false;
     s_sd_dirty = true;
-    LOG(LOG_CAT_STORE, LOG_INFO, "rm %s: FatFs result %d", path, (int)result);
+    LOG(LOG_CAT_STORE, LOG_INFO, "mkdir %s: FatFs result %d", path, (int)result);
     return (result == FR_OK) ? 0 : -1;
+}
+
+/* Cut the last part off a path: "1:A/B" becomes "1:A". */
+static void path_up(char *path)
+{
+    char *const slash = strrchr(path, '/');
+    char *const colon = strchr(path, ':');
+
+    if ((slash != NULL) && ((colon == NULL) || (slash > colon)))
+    {
+        *slash = '\0';
+    }
+}
+
+int usb_storage_remove_on(int drive, const char *name)
+{
+    static char path[USB_STORAGE_PATH_MAX + 4]; /* static: off the 8 KB stack */
+    static FILINFO info;
+    DIR dir;
+    int removed = 0;
+
+    if (!path_on(drive, name, path, sizeof path))
+    {
+        return -1;
+    }
+    const size_t top = strlen(path);
+
+    s_busy = true;
+    /* A folder is emptied from the deepest level up, with one folder open at a time (no
+       recursion: core 0 has an 8 KB stack): open the folder in path; a file in it is deleted;
+       a folder in it is gone into; an empty folder is deleted and path goes up one level. It
+       ends when the folder asked for itself is deleted, or at a plain file at once. */
+    for (;;)
+    {
+        if (f_stat(path, &info) != FR_OK)
+        {
+            break;
+        }
+        if ((info.fattrib & AM_DIR) == 0u)
+        {
+            removed += (f_unlink(path) == FR_OK) ? 1 : 0;
+            if (strlen(path) <= top)
+            {
+                break; /* the file asked for */
+            }
+            path_up(path);
+            continue;
+        }
+        if (f_opendir(&dir, path) != FR_OK)
+        {
+            break;
+        }
+        const FRESULT got = f_readdir(&dir, &info);
+
+        (void)f_closedir(&dir);
+        if ((got == FR_OK) && (info.fname[0] != '\0'))
+        {
+            const size_t used = strlen(path);
+            const size_t length = strlen(info.fname);
+
+            if ((used + 1u + length) >= sizeof path)
+            {
+                break; /* too deep for the path: stop rather than delete half */
+            }
+            path[used] = '/';
+            memcpy(&path[used + 1u], info.fname, length + 1u);
+            continue;
+        }
+        const bool done = strlen(path) <= top;
+
+        removed += (f_unlink(path) == FR_OK) ? 1 : 0; /* the folder, empty now */
+        if (done)
+        {
+            break;
+        }
+        path_up(path);
+    }
+    s_busy = false;
+    s_sd_dirty = true;
+    path[top] = '\0';
+    const bool gone = f_stat(path, &info) == FR_NO_FILE;
+
+    LOG(LOG_CAT_STORE, LOG_INFO, "rm %s: %d removed, %s", path, removed, gone ? "gone" : "NOT gone");
+    return gone ? 0 : -1;
 }
 
 int usb_storage_rename_on(int drive, const char *from, const char *to)
 {
-    char old_path[80];
-    char new_path[80];
+    char old_path[USB_STORAGE_PATH_MAX + 4];
+    char new_path[USB_STORAGE_PATH_MAX + 4];
 
     if (!path_on(drive, from, old_path, sizeof old_path) ||
         !path_on(drive, to, new_path, sizeof new_path))
@@ -1110,8 +1240,6 @@ int usb_storage_rename_on(int drive, const char *from, const char *to)
         return -1;
     }
     s_busy = true;
-    /* FatFs f_rename: the new name may not carry a drive of its own other than the old one's
-       (ff.c); both are given with it */
     const FRESULT result = f_rename(old_path, new_path);
 
     s_busy = false;
@@ -1120,20 +1248,26 @@ int usb_storage_rename_on(int drive, const char *from, const char *to)
     return (result == FR_OK) ? 0 : -1;
 }
 
-long usb_storage_copy(int from, const char *name)
+long usb_storage_copy(int from, const char *name, int to)
 {
     static uint8_t data[512];
-    const int to = (from == USB_STORAGE_STICK) ? USB_STORAGE_CARD : USB_STORAGE_STICK;
-    char src_path[80];
-    char dst_path[80];
-    FIL src;
-    FIL dst;
+    static char src_path[USB_STORAGE_PATH_MAX + 4]; /* static: off the 8 KB stack */
+    static char dst_path[USB_STORAGE_PATH_MAX + 4];
+    static FIL src;
+    static FIL dst;
     long total = 0;
     UINT got = 0u;
     UINT put = 0u;
 
+    if ((name == NULL) || (from == to))
+    {
+        return -1;
+    }
+    const char *const slash = strrchr(name, '/');
+    const char *const base = (slash != NULL) ? (slash + 1) : name;
+
     if (!path_on(from, name, src_path, sizeof src_path) ||
-        !path_on(to, name, dst_path, sizeof dst_path))
+        !path_on(to, base, dst_path, sizeof dst_path))
     {
         return -1;
     }
@@ -1155,6 +1289,7 @@ long usb_storage_copy(int from, const char *name)
             result = f_write(&dst, data, got, &put);
             result = ((result == FR_OK) && (put != got)) ? FR_DENIED : result; /* full */
             total += (long)put;
+            watchdog_update(); /* a big file takes many seconds */
         }
         const FRESULT closed = dst_open ? f_close(&dst) : FR_OK;
 

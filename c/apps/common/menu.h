@@ -116,8 +116,10 @@ typedef enum
     MENU_FILE_SEND,      /**< F4: send it to the line, to the host */
     MENU_FILE_RENAME,    /**< F5, then a typed name in menu.line */
     MENU_FILE_DELETE,    /**< F6, after Yes */
-    MENU_FILE_COPY,      /**< F7: copy it to the other drive (stick to card, card to stick) */
-    MENU_FILE_DRIVE      /**< F8: show the other drive's files */
+    MENU_FILE_COPY,      /**< F7: copy it to the root of the next drive that is in */
+    MENU_FILE_DRIVE,     /**< F8: show the next drive's files (sticks and card that are in) */
+    MENU_FILE_ENTER,     /**< Return on a folder, or on "..": go into it, or up */
+    MENU_FILE_MKDIR      /**< F9, then a typed name in menu.line: a new folder here */
 } MenuFile;
 
 /** The menu. Zero it before the first use. */
@@ -155,8 +157,9 @@ typedef struct
     const char *const *file_names; /**< 8.3 names of the files of a board's drive; NULL: no
                                         Files row */
     const char *const *file_lines; /**< how each is shown ("TEAPOT.PLT    9776") */
+    const bool *file_folder;       /**< which of them are folders (".." too); NULL: none */
     int file_count;                /**< how many */
-    char file_drive[24];           /**< the drive shown, for the title: "USB stick" */
+    char file_drive[48];           /**< the drive and folder shown, for the title */
     bool (*view_line)(void *context, int line, char *out, size_t cap); /**< a line of the file
                                                                             on MENU_PAGE_VIEW */
     void *view_context;            /**< given to view_line */

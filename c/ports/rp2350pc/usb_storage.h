@@ -26,55 +26,61 @@
  */
 int usb_storage_sd_text(char *out, size_t cap);
 
-/** The two drives, for the calls that name one (the file browser, Ronny 11 December 2026). */
+/** The drives, as FatFs numbers them (ffconf.h FF_VOLUMES), for the calls that name one (the
+    file browser, Ronny 11 December 2026: up to 2 sticks and the card). */
 enum
 {
-    USB_STORAGE_STICK = 0, /**< FatFs drive 0: the USB stick */
-    USB_STORAGE_CARD = 1   /**< FatFs drive 1: the microSD card */
+    USB_STORAGE_STICK = 0,  /**< FatFs drive 0: the first USB stick */
+    USB_STORAGE_CARD = 1,   /**< FatFs drive 1: the microSD card */
+    USB_STORAGE_STICK2 = 2, /**< FatFs drive 2: the second USB stick */
+    USB_STORAGE_DRIVES = 3
 };
 
-/** A file of a root folder (usb_storage_entries). */
+#define USB_STORAGE_PATH_MAX 160 /* a path from the root, "DIR/SUB/NAME.TXT" */
+
+/** A file or folder of a folder (usb_storage_entries). */
 typedef struct
 {
-    char name[64]; /**< its name; a longer one is left out of the list (usb_storage_entries) */
+    char name[64]; /**< its name; a longer one is left out of the list */
     uint32_t size; /**< bytes */
     bool folder;
 } UsbStorageEntry;
 
 /**
- * @brief Which drive logs, screenshots and downloads go to when both are in (the setting
- *        "storage", Ronny 11 December 2026); with only one in, that one is used.
+ * @brief Which drive logs, screenshots and downloads go to (the setting "storage", Ronny
+ *        11 December 2026): the card, or the first stick that is in; with only one drive in,
+ *        that one is used.
  * @param drive USB_STORAGE_STICK (the default) or USB_STORAGE_CARD.
  */
 void usb_storage_prefer(int drive);
 
 /**
  * @brief The drive in use now (usb_storage_prefer, and which drives are in).
- * @return USB_STORAGE_STICK, USB_STORAGE_CARD, or -1 when none is in.
+ * @return USB_STORAGE_STICK, USB_STORAGE_CARD, USB_STORAGE_STICK2, or -1 when none is in.
  */
 int usb_storage_drive_in_use(void);
 
 /**
- * @brief Whether a drive is there and FAT.
- * @param drive USB_STORAGE_STICK or USB_STORAGE_CARD.
- * @return true when it can be read.
+ * @brief Whether a drive is there and mounted (FAT or exFAT).
+ * @param drive USB_STORAGE_STICK, USB_STORAGE_CARD or USB_STORAGE_STICK2.
+ * @return true when it can be used.
  */
 bool usb_storage_drive_ready(int drive);
 
 /**
- * @brief The files of a drive's root folder, in the order of the folder.
- * @param drive USB_STORAGE_STICK or USB_STORAGE_CARD.
- * @param out   Filled.
- * @param cap   Room in out; more files are left out.
- * @return Entries put in out, or -1 (no such drive, busy).
+ * @brief The files and folders of a folder, in the order of the folder.
+ * @param drive  A USB_STORAGE_ drive.
+ * @param folder Path from the root ("" or NULL for the root, "PLOTS/OLD").
+ * @param out    Filled.
+ * @param cap    Room in out; more entries are left out.
+ * @return Entries put in out, or -1 (no such drive or folder, busy).
  */
-int usb_storage_entries(int drive, UsbStorageEntry *out, int cap);
+int usb_storage_entries(int drive, const char *folder, UsbStorageEntry *out, int cap);
 
 /**
- * @brief Read part of a file of a named drive (as usb_storage_read_at, which uses the drive in
- *        use).
- * @param drive  USB_STORAGE_STICK or USB_STORAGE_CARD.
- * @param name   Name in the root folder.
+ * @brief Read part of a file of a named drive.
+ * @param drive  A USB_STORAGE_ drive.
+ * @param name   Path from the root.
  * @param offset Byte to start at.
  * @param out    Gets the bytes.
  * @param cap    Bytes at most.
@@ -83,30 +89,40 @@ int usb_storage_entries(int drive, UsbStorageEntry *out, int cap);
 long usb_storage_read_on(int drive, const char *name, uint32_t offset, uint8_t *out, size_t cap);
 
 /**
- * @brief Delete a file of a named drive.
- * @param drive USB_STORAGE_STICK or USB_STORAGE_CARD.
- * @param name  8.3 name.
+ * @brief Make a folder.
+ * @param drive A USB_STORAGE_ drive.
+ * @param name  Path from the root of the new folder.
  * @return 0, or -1.
+ */
+int usb_storage_mkdir_on(int drive, const char *name);
+
+/**
+ * @brief Delete a file, or a folder with everything in it (Ronny, 11 December 2026: "delete
+ *        all, after asking"; the asking is the caller's).
+ * @param drive A USB_STORAGE_ drive.
+ * @param name  Path from the root.
+ * @return 0 when it is gone, or -1.
  */
 int usb_storage_remove_on(int drive, const char *name);
 
 /**
- * @brief Give a file of a named drive a new name.
- * @param drive USB_STORAGE_STICK or USB_STORAGE_CARD.
- * @param from  8.3 name it has.
- * @param to    8.3 name it gets; a file of that name must not be there.
+ * @brief Give a file or folder a new name (or move it to another folder of the same drive).
+ * @param drive A USB_STORAGE_ drive.
+ * @param from  Path it has.
+ * @param to    Path it gets; nothing of that name may be there.
  * @return 0, or -1.
  */
 int usb_storage_rename_on(int drive, const char *from, const char *to);
 
 /**
- * @brief Copy a file from one drive to the root folder of the other, under the same name (an
- *        old one there is replaced). It runs to the end before it returns.
- * @param from USB_STORAGE_STICK or USB_STORAGE_CARD: the drive the file is on.
- * @param name 8.3 name.
+ * @brief Copy a file to the root folder of another drive, under its own name (an old one there
+ *        is replaced). It runs to the end before it returns.
+ * @param from A USB_STORAGE_ drive: the one the file is on.
+ * @param name Path of the file from the root.
+ * @param to   A USB_STORAGE_ drive, not from.
  * @return Bytes copied, or -1.
  */
-long usb_storage_copy(int from, const char *name);
+long usb_storage_copy(int from, const char *name, int to);
 
 /**
  * @brief Log the files in the root folder of the drive in use (stick first, else card).

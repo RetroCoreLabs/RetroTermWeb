@@ -891,9 +891,15 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
         (void)menu->view_line(menu->view_context, item, text, cap);
         break;
     case MENU_PAGE_FILE_DELETE:
-        (void)snprintf(text, cap, "%s %s", (item == 0) ? "No, keep" : "Yes, delete",
-                       chosen_file(menu));
+    {
+        const bool is_folder = (menu->file_folder != NULL) && (menu->slot >= 0) &&
+                               (menu->slot < menu->file_count) && menu->file_folder[menu->slot];
+
+        (void)snprintf(text, cap, "%s %s%s%s", (item == 0) ? "No, keep" : "Yes, delete",
+                       is_folder ? "folder " : "", chosen_file(menu),
+                       (is_folder && (item == 1)) ? " and all in it" : "");
         break;
+    }
     case MENU_PAGE_LOG:
         (void)snprintf(text, cap, "%s", menu->log_lines[item]);
         break;
@@ -1708,8 +1714,7 @@ static MenuAction take(Menu *menu)
     case MENU_PAGE_FILES:
         return file_open(menu);
     case MENU_PAGE_FILE_NAME:
-        go(menu, MENU_PAGE_FILES, menu->slot);
-        menu->key = MENU_FILE_RENAME;
+        go(menu, MENU_PAGE_FILES, menu->slot); /* menu.key: MENU_FILE_RENAME or MENU_FILE_MKDIR */
         return (menu->line[0] != '\0') ? MENU_FILE : MENU_NONE;
     case MENU_PAGE_FILE_DELETE:
         go(menu, MENU_PAGE_FILES, menu->slot);
@@ -1768,6 +1773,11 @@ static MenuAction file_open(Menu *menu)
         return MENU_NONE;
     }
     menu->slot = menu->selected;
+    if ((menu->file_folder != NULL) && menu->file_folder[menu->slot])
+    {
+        menu->key = MENU_FILE_ENTER; /* the board lists the folder; the page stays */
+        return MENU_FILE;
+    }
     const char *const name = chosen_file(menu);
     const size_t length = strlen(name);
     const bool plot = (length > 4u) && (strcasecmp(&name[length - 4u], ".PLT") == 0);
@@ -1807,6 +1817,7 @@ static MenuAction file_key(Menu *menu, int f)
         if (menu->file_count > 0)
         {
             (void)snprintf(menu->line, sizeof menu->line, "%s", chosen_file(menu));
+            menu->key = MENU_FILE_RENAME;
             go(menu, MENU_PAGE_FILE_NAME, 0);
         }
         return MENU_NONE;
@@ -1823,6 +1834,11 @@ static MenuAction file_key(Menu *menu, int f)
         menu->key = MENU_FILE_DRIVE;
         menu->selected = 0;
         return MENU_FILE;
+    case 9:
+        menu->line[0] = '\0';
+        menu->key = MENU_FILE_MKDIR;
+        go(menu, MENU_PAGE_FILE_NAME, 0);
+        return MENU_NONE;
     default:
         return MENU_NONE;
     }
@@ -2012,7 +2028,7 @@ MenuAction menu_event(Menu *menu, const KeyEvent *event)
         return back(menu);
     }
     if ((menu->page == MENU_PAGE_FILES) && is_key && (event->host >= RT_HOST_F1) &&
-        (event->host <= (RT_HOST_F1 + 7)))
+        (event->host <= (RT_HOST_F1 + 8)))
     {
         return file_key(menu, event->host - RT_HOST_F1 + 1);
     }
@@ -2158,9 +2174,16 @@ static int own_rows(const Menu *menu, Writer *w, int row, int col, int width)
     }
     if (menu->page == MENU_PAGE_FILE_NAME)
     {
-        (void)snprintf(text, sizeof text, "New name for %s:", chosen_file(menu));
+        if (menu->key == MENU_FILE_MKDIR)
+        {
+            (void)snprintf(text, sizeof text, "Name of the new folder:");
+        }
+        else
+        {
+            (void)snprintf(text, sizeof text, "New name for %s:", chosen_file(menu));
+        }
         box_row(w, row, col, width, text, false);
-        box_row(w, row + 1, col, width, "  (a file of the new name must not be there)", false);
+        box_row(w, row + 1, col, width, "  (nothing of that name may be there)", false);
     }
     else if (menu->page == MENU_PAGE_PUSH_EDIT)
     {
@@ -2219,7 +2242,7 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
                : form   ? "Up/Down   Left/Right: change   Return: type or take   Esc: back"
                : typing ? "Return: use   Esc: back   F12: close"
                : (menu->page == MENU_PAGE_FILES)
-                   ? "F1 plot F2 slow F3 view F4 send F5 rename F6 delete F7 copy F8 drive"
+                   ? "F1 plot F2 slow F3 view F4 send F5 ren F6 del F7 copy F8 drive F9 mkdir"
                : (menu->page == MENU_PAGE_VIEW) ? "Up/Down PgUp/PgDn Home/End   Esc: back"
                         : "Up/Down, Return   Esc: back   F12: close");
     box_edge(&w, row + 2, col, width, NULL);
