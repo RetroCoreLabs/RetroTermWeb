@@ -59,6 +59,25 @@ bool usb_log_device_has_pc(void);
  */
 uint32_t usb_log_device_unconfirmed(void);
 
+/** Bytes the PC sent while the port is in raw mode. */
+typedef void (*UsbLogRawFn)(void *context, const uint8_t *bytes, size_t length);
+
+/**
+ * @brief Make the port a plain byte line (a Kermit transfer with the PC; Ronny, 11 December
+ *        2026), or a log port again. While raw, log lines are kept and not sent, and the PC's
+ *        bytes go to rx in place of being read as answers and commands.
+ * @param rx      Gets the PC's bytes; NULL ends raw mode.
+ * @param context Given to rx.
+ */
+void usb_log_device_raw(UsbLogRawFn rx, void *context);
+
+/**
+ * @brief Send bytes to the PC in raw mode, at once (up to 500 ms when the PC does not read).
+ * @param bytes  The bytes.
+ * @param length How many.
+ */
+void usb_log_device_raw_write(const uint8_t *bytes, size_t length);
+
 /** @brief Stop the device, so that the controller can become the USB host. */
 void usb_log_device_stop(void);
 

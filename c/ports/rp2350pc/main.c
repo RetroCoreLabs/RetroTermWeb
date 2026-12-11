@@ -1344,6 +1344,7 @@ static bool s_kermit_on;       /* a transfer runs */
 static int s_kermit_drive;     /* drive of the file being sent */
 static char s_kermit_path[USB_STORAGE_PATH_MAX];
 static bool s_kermit_writing;  /* a received file is open (usb_storage_create) */
+static bool s_kermit_cdc;      /* the transfer runs over the USB-PGM1 log port, not the line */
 
 static uint32_t kermit_now(void)
 {
@@ -1353,7 +1354,22 @@ static uint32_t kermit_now(void)
 static void kermit_send_bytes(void *context, const uint8_t *bytes, size_t length)
 {
     (void)context;
+    if (s_kermit_cdc)
+    {
+        usb_log_device_raw_write(bytes, length);
+        return;
+    }
     session_send(&s_app.session, bytes, length);
+}
+
+/* The PC's bytes in raw mode (board command "kermit cdc ..."): to the engine. */
+static void kermit_cdc_rx(void *context, const uint8_t *bytes, size_t length)
+{
+    (void)context;
+    if (s_kermit_on)
+    {
+        kermit_feed(&s_kermit, bytes, length, kermit_now());
+    }
 }
 
 static bool kermit_open_read(void *context, const char *name, uint32_t *size)
@@ -1584,6 +1600,11 @@ static void kermit_step(void)
     {
         kermit_close(NULL); /* a file left open by a failed transfer */
         s_kermit_on = false;
+        if (s_kermit_cdc)
+        {
+            s_kermit_cdc = false;
+            usb_log_device_raw(NULL, NULL); /* a log port again; the log says how it went */
+        }
         kermit_scan_reset(&s_kermit_scan);
         s_app.menu_changed = true;
     }
@@ -1967,6 +1988,33 @@ static void do_command(char *line, const HdmiTiming *timing)
         LOG(LOG_CAT_MAIN, LOG_INFO, "sd: SPI now %lu Hz",
             (unsigned long)board_sd_set_speed((uint32_t)(khz * 1000u)));
     }
+    else if ((strcmp(line, "kermit cdc receive") == 0) ||
+             (strncmp(line, "kermit cdc send ", 16) == 0))
+    {
+        /* Kermit with the PC over this port (Ronny, 11 December 2026: c/tools/kermit_com.c on
+           the PC side). The port is a byte line until the transfer ends; the log waits. */
+        const bool send = line[11] == 's';
+
+        if (!s_kermit_on)
+        {
+            LOG(LOG_CAT_MAIN, LOG_INFO, "kermit: over the USB port now, the log waits");
+            s_kermit_cdc = true; /* before the start: a send's S packet goes out at once */
+            usb_log_device_raw(kermit_cdc_rx, NULL);
+        }
+        if (send)
+        {
+            kermit_send_start(drive_in_use(), &line[16]);
+        }
+        else
+        {
+            kermit_receive_start();
+        }
+        if (!s_kermit_on && s_kermit_cdc)
+        {
+            s_kermit_cdc = false; /* it did not start: a log port again */
+            usb_log_device_raw(NULL, NULL);
+        }
+    }
     else if (strcmp(line, "shot") == 0)
     {
         s_screenshot_wanted = true;
@@ -2167,7 +2215,7 @@ static void do_command(char *line, const HdmiTiming *timing)
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: mouse DX DY BUTTONS, pen (light pen test on/off), "
             "pen status, saver [0-9] (screen saver on/off, as Win+Space; 0 random)");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: type TEXT, screen, menu, hw, usb, settings, "
-            "cat FILE, rm FILE, shot, reboot");
+            "cat FILE, rm FILE, shot, reboot, kermit cdc receive, kermit cdc send FILE");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: play FILE (into the terminal), plot FILE [BAUD] "
             "(the same inside US..CAN, at BAUD slowly), put NAME / hex HEX / end (a file from the "
             "PC), get NAME (to the PC)");

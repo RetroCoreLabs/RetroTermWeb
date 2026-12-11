@@ -174,6 +174,62 @@ static void take_answer(void)
     s_last_progress_ms = to_ms_since_boot(get_absolute_time());
 }
 
+/* Raw mode (usb_log_device_raw): the port is a plain byte line for a while, for a Kermit
+   transfer with the PC (Ronny, 11 December 2026). Log lines are kept, not sent, meanwhile. */
+static UsbLogRawFn s_raw_rx;
+static void *s_raw_ctx;
+
+void usb_log_device_raw(UsbLogRawFn rx, void *context)
+{
+    s_raw_rx = rx;
+    s_raw_ctx = context;
+    s_sent = 0u; /* back from raw: the kept lines go again, the PC confirms them anew */
+}
+
+void usb_log_device_raw_write(const uint8_t *bytes, size_t length)
+{
+    size_t done = 0u;
+    const uint32_t start_ms = to_ms_since_boot(get_absolute_time());
+
+    /* A packet is under 100 bytes and the PC reads at once; the wait is short. 500 ms is a
+       choice: a PC program that stopped reading must not hang the board. */
+    while ((done < length) && s_running &&
+           ((to_ms_since_boot(get_absolute_time()) - start_ms) < 500u))
+    {
+        const uint32_t room = tud_cdc_write_available();
+
+        if (room == 0u)
+        {
+            tud_task();
+            continue;
+        }
+        const size_t step = ((length - done) < room) ? (length - done) : room;
+
+        done += tud_cdc_write(&bytes[done], (uint32_t)step);
+        (void)tud_cdc_write_flush();
+    }
+}
+
+static void read_raw(void)
+{
+    uint8_t data[64];
+
+    while (tud_cdc_available() > 0u)
+    {
+        const uint32_t n = tud_cdc_read(data, sizeof data);
+
+        if (n == 0u)
+        {
+            return;
+        }
+        s_raw_rx(s_raw_ctx, data, n);
+        if (s_raw_rx == NULL)
+        {
+            return; /* the callback ended raw mode: the rest is answers and commands again */
+        }
+    }
+}
+
 static void read_answers(void)
 {
     char c = 0;
@@ -243,6 +299,11 @@ void usb_log_device_poll(uint32_t now_ms)
         return; /* no PC program has the port open: keep the lines */
     }
     s_had_pc = true;
+    if (s_raw_rx != NULL)
+    {
+        read_raw();
+        return; /* no log lines while the port carries a transfer */
+    }
     read_answers();
     if ((s_count > 0u) && (s_sent >= s_used) &&
         ((now_ms - s_last_progress_ms) > USB_LOG_RESEND_MS))
