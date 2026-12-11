@@ -859,8 +859,17 @@ static void paint(uint32_t now_ms)
     }
     if (s_app.picture_ended)
     {
+        /* the picture filled the HDMI picture: black again, the edge box, then the terminal
+           in full (the status band comes with the next paint_status) */
+        const HdmiTiming *const timing = hdmi_timing(s_video_mode);
+
         s_app.picture_ended = false;
-        s_repaint_all = true; /* the picture was over the terminal: copy it in full */
+        memset(s_picture, 0, ((size_t)timing->width / 8u) * (size_t)timing->height);
+        if (k_edge_box && edge_box_fits(timing))
+        {
+            draw_edge_box(timing);
+        }
+        s_repaint_all = true;
         s_gfx_sum = 0u;
     }
     if (s_app.saver_ended)
@@ -1833,14 +1842,15 @@ static void files_picture(const UsbStorageEntry *entry)
         menu_message(&s_app.menu, "not a BMP that can be shown (compressed or odd)");
         return;
     }
+    /* the whole HDMI picture, not only the terminal's part: the status band and the edge box
+       go too (paint_status draws nothing while picture_on) */
+    const HdmiTiming *const timing = hdmi_timing(s_video_mode);
+    const size_t stride = (size_t)timing->width / 8u;
+
     s_app.picture_on = true; /* before the drawing: paint() leaves the picture alone */
-    for (int y = 0; y < s_surface.height; y++)
-    {
-        memset((uint8_t *)s_surface.pixels + ((size_t)y * s_surface.stride), 0,
-               (size_t)s_surface.width / 8u);
-    }
-    const int result = bmp_image_draw(&image, s_work, (uint8_t *)s_surface.pixels,
-                                      s_surface.width, s_surface.height, s_surface.stride);
+    memset(s_picture, 0, stride * (size_t)timing->height);
+    const int result =
+        bmp_image_draw(&image, s_work, s_picture, timing->width, timing->height, stride);
 
     LOG(LOG_CAT_MAIN, LOG_INFO, "picture: %s, %d x %d, %d bits: %s", s_view_name, image.width,
         image.height, image.bits, (result == 0) ? "shown" : "could not read it all");
@@ -2279,6 +2289,10 @@ static void do_command(char *line, const HdmiTiming *timing)
 
 static void paint_status(const HdmiTiming *timing)
 {
+    if (s_app.picture_on)
+    {
+        return; /* a picture file fills the whole screen (files_picture) */
+    }
     char text[APP_STATUS_MAX + 1u];
     const int cols = (int)(s_surface.width / 8);
 
@@ -2353,7 +2367,7 @@ static void paint_status(const HdmiTiming *timing)
             memcpy(&text[cols - 1 - (int)t], tail, t + 1u); /* a blank cell before the side */
         }
     }
-    if (!s_app.session.settings.statusbar || s_app.saver.on || s_app.picture_on)
+    if (!s_app.session.settings.statusbar || s_app.saver.on)
     {
         /* off (F12 Screen, or Win+B): the band under the terminal left empty; the terminal
            stays 80 x 25, so no room is won (Ronny, 9 December 2026) */
