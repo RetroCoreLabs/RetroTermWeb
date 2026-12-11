@@ -57,3 +57,11 @@ Every build has an id (time and commit, `+` when built with changes not committe
 ELF and map as `c/build-rp2350pc/elf/ndtermx_rp2350pc-<id>.elf` (`keep_elf.cmake`).
 `c/tools/rp2350pc_fault.sh [log]` looks up pc and lr of each logged
 `FAULT before restart: ... build <id>` line in the ELF of the build that crashed.
+
+## Tektronix pictures
+
+`plot NAME.PLT` (board command, from the PC as `--send` or in the Win+E command window) draws a
+plain Tektronix file from the USB stick in TDV 2200 graphics mode; `plot NAME.PLT 9600` draws it as
+slowly as a 9600 baud line would bring it. Pictures made here, and links to old plot files on the
+internet, are listed in `c/assets/tek/README.md`; `c/tools/model_to_plt.py` makes new ones from
+STL, OBJ, GeoJSON or PDB files.

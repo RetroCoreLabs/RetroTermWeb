@@ -1151,7 +1151,7 @@ static bool key_of_name(const char *name, KeyEvent *event)
     return false;
 }
 
-/* A part of a file into the terminal, as bytes from the host (play, gfx). */
+/* A part of a file into the terminal, as bytes from the host (play, plot). */
 static void feed_chunk(void *context, const uint8_t *data, size_t length)
 {
     (void)context;
@@ -1219,6 +1219,47 @@ static void get_poll(void)
         LOG(LOG_CAT_MAIN, LOG_INFO, "got %lu %s", (unsigned long)s_get_at, hex);
         s_get_at += (uint32_t)n;
     }
+}
+
+/* "plot FILE BAUD": a Tektronix file fed as fast as a line of BAUD would bring it (10 bits a
+   byte: 8 data, start and stop), so the picture is drawn slowly, as on a real line (Ronny,
+   11 December 2026). A pass feeds what is due by the clock, 256 bytes at most. */
+static char s_plot_name[96];
+static uint32_t s_plot_at;
+static uint32_t s_plot_bps; /* bytes a second; 0 = no slow plot going on */
+static uint32_t s_plot_start_ms;
+
+static void plot_poll(uint32_t now_ms)
+{
+    static const uint8_t k_can = 0x18u;
+    uint8_t data[256];
+
+    if (s_plot_bps == 0u)
+    {
+        return;
+    }
+    const uint64_t due = ((uint64_t)(now_ms - s_plot_start_ms) * s_plot_bps) / 1000u;
+
+    if (due <= s_plot_at)
+    {
+        return;
+    }
+    const size_t want = ((due - s_plot_at) < sizeof data) ? (size_t)(due - s_plot_at) : sizeof data;
+    const long n = usb_storage_read_at(s_plot_name, s_plot_at, data, want);
+
+    if (n < 0)
+    {
+        return; /* busy now (the log being written): again next pass */
+    }
+    if (n == 0)
+    {
+        rt_term_feed(s_app.session.term, &k_can, 1u); /* the end: back to text */
+        LOG(LOG_CAT_MAIN, LOG_INFO, "plot: end %s %lu bytes", s_plot_name, (unsigned long)s_plot_at);
+        s_plot_bps = 0u;
+        return;
+    }
+    rt_term_feed(s_app.session.term, data, (size_t)n);
+    s_plot_at += (uint32_t)n;
 }
 
 /* A key into the queue of the USB keyboard (on_key), so it goes the same way as a typed one. */
@@ -1403,15 +1444,32 @@ static void do_command(char *line, const HdmiTiming *timing)
         LOG(LOG_CAT_MAIN, LOG_INFO, "play: %d bytes",
             usb_storage_read_all(&line[5], feed_chunk, NULL));
     }
-    else if (strncmp(line, "gfx ", 4u) == 0)
+    else if (strncmp(line, "plot ", 5u) == 0)
     {
-        /* a plain Tektronix file: US before it starts the TDV 2200's graphics mode, CAN after
-           it ends it (c/docs/tektronix.md, U93 26FA and U32 97BF) */
+        /* "plot FILE" (Ronny's name for it, 11 December 2026): a plain Tektronix file. US
+           before it starts the TDV 2200's graphics mode, CAN after it ends it
+           (c/docs/tektronix.md, U93 26FA and U32 97BF) */
         static const uint8_t k_us = 0x1Fu;
         static const uint8_t k_can = 0x18u;
+        char *const blank = strchr(&line[5], ' ');
+        const unsigned long baud = (blank != NULL) ? strtoul(blank + 1, NULL, 10) : 0u;
 
+        if (blank != NULL)
+        {
+            *blank = '\0';
+        }
         rt_term_feed(s_app.session.term, &k_us, 1u);
-        const int n = usb_storage_read_all(&line[4], feed_chunk, NULL);
+        if ((baud >= 50u) && (baud <= 1000000u))
+        {
+            /* "plot FILE BAUD": fed by plot_poll at the speed of the line */
+            (void)snprintf(s_plot_name, sizeof s_plot_name, "%s", &line[5]);
+            s_plot_at = 0u;
+            s_plot_bps = (uint32_t)(baud / 10u);
+            s_plot_start_ms = to_ms_since_boot(get_absolute_time());
+            LOG(LOG_CAT_MAIN, LOG_INFO, "plot: start %s at %lu baud", s_plot_name, baud);
+            return;
+        }
+        const int n = usb_storage_read_all(&line[5], feed_chunk, NULL);
 
         rt_term_feed(s_app.session.term, &k_can, 1u);
         const RtTd720 *const board = rt_term_graphics(s_app.session.term);
@@ -1424,7 +1482,7 @@ static void do_command(char *line, const HdmiTiming *timing)
                 lit += (unsigned long)__builtin_popcount(board->dots[y][x]);
             }
         }
-        LOG(LOG_CAT_MAIN, LOG_INFO, "gfx: %d bytes, board %s, %lu dots lit", n,
+        LOG(LOG_CAT_MAIN, LOG_INFO, "plot: %d bytes, board %s, %lu dots lit", n,
             (board != NULL) ? "fitted" : "NOT fitted (no picture)", lit);
     }
     else if (strncmp(line, "put ", 4u) == 0)
@@ -1483,8 +1541,9 @@ static void do_command(char *line, const HdmiTiming *timing)
             "pen status, saver [1-9] (screen saver on/off, as Win+Space)");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: type TEXT, screen, menu, hw, usb, settings, "
             "cat FILE, rm FILE, shot, reboot");
-        LOG(LOG_CAT_MAIN, LOG_INFO, "commands: play FILE (into the terminal), gfx FILE (the same "
-            "inside US..CAN), put NAME / hex HEX / end (a file from the PC), get NAME (to the PC)");
+        LOG(LOG_CAT_MAIN, LOG_INFO, "commands: play FILE (into the terminal), plot FILE [BAUD] "
+            "(the same inside US..CAN, at BAUD slowly), put NAME / hex HEX / end (a file from the "
+            "PC), get NAME (to the PC)");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: sd info, sd ls, sd write, sd format, sd format "
             "quiet, sd speed KHZ, sd raw single|multi N");
     }
@@ -1938,6 +1997,7 @@ int main(void)
             usb = run_log_device(now_ms);
             run_command(timing);
             get_poll();
+            plot_poll(now_ms);
         }
 #endif
 #if RP2350PC_USB_KEYBOARD
