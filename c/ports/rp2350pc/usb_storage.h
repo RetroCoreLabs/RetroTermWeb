@@ -183,6 +183,17 @@ int usb_storage_cat(const char *name, size_t most);
 int usb_storage_remove(const char *name);
 
 /**
+ * @brief Keep a growing file small: when name on the drive in use is over most bytes, it
+ *        becomes old (an old one of that name is deleted first), and the next write starts
+ *        name afresh.
+ * @param name 8.3 name in the root folder, e.g. "LOG.TXT".
+ * @param old  8.3 name it gets, e.g. "LOG.OLD".
+ * @param most Bytes name may have.
+ * @return 0 (also when nothing had to be done), or -1.
+ */
+int usb_storage_roll(const char *name, const char *old, uint32_t most);
+
+/**
  * @brief Add a line to TEST.TXT on the drive in use, read it back and compare; the log says
  *        how it went.
  * @return 0 when the same came back, -1 otherwise.

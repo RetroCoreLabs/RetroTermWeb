@@ -661,6 +661,36 @@ int usb_storage_cat(const char *name, size_t most)
     return 0;
 }
 
+int usb_storage_roll(const char *name, const char *old, uint32_t most)
+{
+    static FILINFO info; /* static: off the 8 KB stack */
+    char path[24];
+    char old_path[24];
+    const char *const drive = volume();
+
+    if ((drive == NULL) || (name == NULL) || (old == NULL) || s_busy || s_file_open)
+    {
+        return -1;
+    }
+    (void)snprintf(path, sizeof path, "%s%s", drive, name);
+    (void)snprintf(old_path, sizeof old_path, "%s%s", drive, old);
+    s_busy = true;
+    FRESULT result = f_stat(path, &info);
+
+    if ((result != FR_OK) || (info.fsize <= (FSIZE_t)most))
+    {
+        s_busy = false;
+        return 0; /* not there, or small enough */
+    }
+    (void)f_unlink(old_path); /* the one before; FR_NO_FILE when there is none */
+    result = f_rename(path, old_path);
+    s_busy = false;
+    s_sd_dirty = true;
+    LOG(LOG_CAT_STORE, LOG_INFO, "%s over %lu bytes: now %s, FatFs result %d", name,
+        (unsigned long)most, old, (int)result);
+    return (result == FR_OK) ? 0 : -1;
+}
+
 int usb_storage_remove(const char *name)
 {
     const char *const drive = volume();

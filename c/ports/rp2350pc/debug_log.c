@@ -29,6 +29,10 @@
 #define RING_MAGIC 0x4C4F4752u /* "LOGR" */
 #define RING_BYTES (8u * 1024u)
 #define LINE_BYTES 160u
+/* LOG.TXT is kept under this size (usb_storage_roll). A choice: 4 MB holds many hours of
+   lines and is read on a PC at once. */
+#define LOG_MAX_BYTES (4u * 1024u * 1024u)
+
 /* The stick is written at most this often: each write opens, extends and closes LOG.TXT, and
    USB runs only for the stick while it does (usb_storage.c). */
 #define FLUSH_MS 500u
@@ -247,6 +251,9 @@ void debug_log_poll(unsigned now_ms)
     const uint32_t first = ((start + used) <= RING_BYTES) ? used : (RING_BYTES - start);
 
     s_flushing = true;
+    /* LOG.TXT grew to 30 MB on the card (Ronny, 11 December 2026): over LOG_MAX_BYTES it
+       becomes LOG.OLD and a new one starts, so at most twice that is kept */
+    (void)usb_storage_roll("LOG.TXT", "LOG.OLD", LOG_MAX_BYTES); /* it logs a failure */
     if (usb_storage_append("LOG.TXT", &s_ring.data[start], first) == 0)
     {
         ring_drop_written(first); /* on the stick: not written again if the second part fails */
