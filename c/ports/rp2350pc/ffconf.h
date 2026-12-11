@@ -31,8 +31,10 @@
 /* US code page: names are plain ASCII (LOG.TXT, SHOT0001.BMP). */
 #define FF_CODE_PAGE 437
 
-/* Short (8.3) names only: no long name buffer, no ffunicode.c. */
-#define FF_USE_LFN     0
+/* Long names, which exFAT needs (Ronny, 11 December 2026: "enable exfat for usb stick"); the
+   name buffer is static (1), not on the 8 KB stack of core 0 (2). ffunicode.c is built with
+   ff.c (CMakeLists.txt). */
+#define FF_USE_LFN     1
 #define FF_MAX_LFN     255
 #define FF_LFN_UNICODE 0
 #define FF_LFN_BUF     255
@@ -54,9 +56,8 @@
 #define FF_USE_TRIM 0
 
 #define FF_FS_TINY  0
-/* FAT12/16/32 only. exFAT (most sticks over 32 GB) needs long names; such a stick is reported
-   as not mounted. */
-#define FF_FS_EXFAT 0
+/* FAT12/16/32 and exFAT (most sticks over 32 GB are exFAT; Ronny's 62 GB stick is). */
+#define FF_FS_EXFAT 1
 
 /* The board has no clock: files get this fixed date. */
 #define FF_FS_NORTC   1

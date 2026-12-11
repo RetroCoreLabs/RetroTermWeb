@@ -164,12 +164,12 @@ if(RP2350PC_DEBUG)
         # ff.h includes the ffconf.h of its own folder first, so ff.c, ff.h and diskio.h are
         # copied next to ours; FatFs's own ffconf.h is not used.
         set(RT_FATFS_BUILD "${CMAKE_BINARY_DIR}/fatfs-build")
-        foreach(RT_FILE IN ITEMS ff.c ff.h diskio.h)
+        foreach(RT_FILE IN ITEMS ff.c ff.h diskio.h ffunicode.c)
             configure_file("${RT_FATFS_DIR}/source/${RT_FILE}" "${RT_FATFS_BUILD}/${RT_FILE}"
                            COPYONLY)
         endforeach()
         configure_file("${CMAKE_CURRENT_LIST_DIR}/ffconf.h" "${RT_FATFS_BUILD}/ffconf.h" COPYONLY)
-        add_library(fatfs STATIC "${RT_FATFS_BUILD}/ff.c")
+        add_library(fatfs STATIC "${RT_FATFS_BUILD}/ff.c" "${RT_FATFS_BUILD}/ffunicode.c")
         target_include_directories(fatfs PUBLIC "${RT_FATFS_BUILD}")
         target_compile_options(fatfs PRIVATE -w) # not our code (c-coding-standard 0)
         target_sources(ndtermx_rp2350pc PRIVATE usb_storage.c screenshot.c usb_log_device.c)
