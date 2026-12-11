@@ -15,6 +15,8 @@
 #include <string.h>
 #include <strings.h>
 
+#include "saver.h"
+
 #define LINE_MAX_BYTES 256
 
 void settings_defaults(AppSettings *settings)
@@ -258,7 +260,7 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     }
     if (strcmp(name, "saver") == 0)
     {
-        if ((strcmp(value, "1") == 0) || (strcmp(value, "2") == 0))
+        if ((value[0] >= '1') && (value[0] <= ('0' + SAVER_COUNT)) && (value[1] == '\0'))
         {
             settings->saver = value[0] - '0';
             return true;
@@ -481,9 +483,12 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
 
         ok = add_text(buffer, cap, &used, "pckeyboard = %s\n", k_names[settings->pckeyboard]);
     }
-    if (ok && (settings->saver == 2))
+    if (ok && (settings->saver != 1))
     {
-        ok = add_text(buffer, cap, &used, "saver = 2\n");
+        char text[16];
+
+        (void)snprintf(text, sizeof text, "saver = %d\n", settings->saver);
+        ok = add_text(buffer, cap, &used, text);
     }
     if (ok && (settings->mousespeed != SETTINGS_MOUSESPEED_DEFAULT))
     {

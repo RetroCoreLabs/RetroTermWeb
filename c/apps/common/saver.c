@@ -24,6 +24,7 @@
 #include <string.h>
 
 #include "logo_nd.h"
+#include "saver_fx.h"
 
 #define TAIL_SIZE   16
 #define MAX_V_DELAY 8
@@ -650,7 +651,12 @@ void saver_start(Saver *saver, int kind, int cols, int rows, int width, int heig
 
     memset(saver, 0, sizeof *saver);
     saver->on = true;
-    saver->kind = (kind == SAVER_LOGO) ? SAVER_LOGO : SAVER_MATRIX;
+    saver->kind = ((kind >= SAVER_MATRIX) && (kind <= SAVER_COUNT)) ? kind : SAVER_MATRIX;
+    if (saver->kind >= SAVER_STARS)
+    {
+        saver->fx = saver_fx_start(saver->kind, width, height, seed);
+        saver->kind = (saver->fx != NULL) ? saver->kind : SAVER_MATRIX;
+    }
     saver->width = width;
     saver->height = height;
     /* the logo starts at a place of the random numbers, going down to the right */
@@ -676,6 +682,8 @@ void saver_stop(Saver *saver)
     if (saver != NULL)
     {
         saver->on = false;
+        saver_fx_stop(saver->fx);
+        saver->fx = NULL;
     }
 }
 
@@ -686,6 +694,12 @@ bool saver_tick(Saver *saver, uint64_t now_ms)
         return false;
     }
     saver->steps++;
+    if (saver->fx != NULL)
+    {
+        saver->next_ms = now_ms + saver_fx_step_ms(saver->fx);
+        saver_fx_step(saver->fx);
+        return true;
+    }
     if (saver->kind == SAVER_LOGO)
     {
         /* a side, the top or the bottom turns that part of its move round */
@@ -831,7 +845,11 @@ void saver_row(const Saver *saver, int y, uint8_t *row, int row_bytes)
     {
         return;
     }
-    if (saver->kind == SAVER_LOGO)
+    if (saver->fx != NULL)
+    {
+        saver_fx_row(saver->fx, y, row, row_bytes);
+    }
+    else if (saver->kind == SAVER_LOGO)
     {
         logo_row(saver, y, row, row_bytes);
     }
@@ -839,4 +857,14 @@ void saver_row(const Saver *saver, int y, uint8_t *row, int row_bytes)
     {
         matrix_row(saver, y, row, row_bytes);
     }
+}
+
+const char *saver_name(int kind)
+{
+    static const char *const k_names[SAVER_COUNT] = {
+        "Matrix",    "ND logo",        "Starfield",  "Game of Life", "Wire shapes",
+        "Fireworks", "Northern lights", "Punched tape", "Lissajous",
+    };
+
+    return ((kind >= 1) && (kind <= SAVER_COUNT)) ? k_names[kind - 1] : k_names[0];
 }

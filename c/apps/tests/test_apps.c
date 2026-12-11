@@ -884,6 +884,32 @@ static void test_saver(void)
         saver_row(&saver, y, row, (int)sizeof row);
     }
     CHECK(memchr(row, 0, sizeof row) != NULL); /* some pixels lit, not all */
+
+    /* every saver 1 to 9 starts as itself, draws something and stops cleanly */
+    for (int kind = 1; kind <= SAVER_COUNT; kind++)
+    {
+        bool lit = false;
+
+        saver_start(&saver, kind, 80, 25, 640, 350, 99u);
+        CHECK_INT(saver.kind, kind);
+        for (uint64_t t = 99u; t < (99u + (300u * 40u)); t += 40u)
+        {
+            (void)saver_tick(&saver, t);
+        }
+        for (int y = 0; (y < 350) && !lit; y++)
+        {
+            memset(row, 0, sizeof row);
+            saver_row(&saver, y, row, (int)sizeof row);
+            for (size_t i = 0; i < sizeof row; i++)
+            {
+                lit = lit || (row[i] != 0u);
+            }
+        }
+        CHECK(lit);
+        saver_stop(&saver);
+        CHECK(saver.fx == NULL);
+    }
+    CHECK(strcmp(saver_name(7), "Northern lights") == 0);
 }
 
 /* Clear screen empties the screen, puts the cursor home and keeps the modes. */

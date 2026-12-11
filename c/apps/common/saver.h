@@ -21,14 +21,25 @@
 enum
 {
     SAVER_MATRIX = 1, /**< falling trails of letters and digits */
-    SAVER_LOGO = 2    /**< the ND logo moving about, turning at the sides (logo_nd.h) */
+    SAVER_LOGO = 2,     /**< the ND logo moving about, turning at the sides (logo_nd.h) */
+    SAVER_STARS = 3,    /**< dots flying out from the middle (saver_fx.c, as 4 to 9) */
+    SAVER_LIFE = 4,     /**< Conway's Game of Life */
+    SAVER_SHAPES = 5,   /**< wire shapes turning */
+    SAVER_FIREWORKS = 6,
+    SAVER_LIGHTS = 7,   /**< northern lights */
+    SAVER_TAPE = 8,     /**< punched paper tape */
+    SAVER_LISSAJOUS = 9,
+    SAVER_COUNT = 9     /**< the highest number */
 };
+
+struct SaverFx;
 
 /** State of the saver. */
 typedef struct
 {
     bool on;                /**< it runs: the program shows the saver, not the terminal */
-    int kind;               /**< SAVER_MATRIX or SAVER_LOGO */
+    int kind;               /**< SAVER_MATRIX .. SAVER_LISSAJOUS */
+    struct SaverFx *fx;     /**< kinds 3 to 9: the effect (saver_fx.h), owned here */
     int width;              /**< pixels of the area the logo moves in */
     int height;
     int logo_x;             /**< the logo's top left corner, pixels */
@@ -48,7 +59,8 @@ typedef struct
 /**
  * @brief Start it.
  * @param saver  The saver.
- * @param kind   SAVER_MATRIX or SAVER_LOGO; another value is SAVER_MATRIX.
+ * @param kind   SAVER_MATRIX .. SAVER_LISSAJOUS; another value, or an effect that gets no
+ *               memory, is SAVER_MATRIX. Stop a running saver first (its effect is freed there).
  * @param cols   Text columns (the terminal's, 80), for the matrix.
  * @param rows   Text rows.
  * @param width  Pixels across the area, for the logo.
@@ -67,6 +79,13 @@ void saver_start(Saver *saver, int kind, int cols, int rows, int width, int heig
  * @param row_bytes How many.
  */
 void saver_row(const Saver *saver, int y, uint8_t *row, int row_bytes);
+
+/**
+ * @brief The saver's name for menus and logs.
+ * @param kind SAVER_MATRIX .. SAVER_LISSAJOUS.
+ * @return A fixed text; "Matrix" for another value.
+ */
+const char *saver_name(int kind);
 
 /**
  * @brief Stop it; the program shows the terminal again (copy it in full: the saver's screen was

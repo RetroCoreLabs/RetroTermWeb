@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "options.h"
+#include "saver.h"
 #include "retroterm/rt_keys.h"
 #include "writer.h"
 
@@ -613,8 +614,8 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         (void)snprintf(text, cap, "Light pen test (mouse; Esc ends)");
         break;
     case ITEM_SAVER:
-        (void)snprintf(text, cap, "%-17s : %s  (Win+Space)", "Screen saver",
-                       (menu->settings.saver == 2) ? "2 ND logo" : "1 Matrix");
+        (void)snprintf(text, cap, "%-17s : %d %s  (Win+Space)", "Screen saver",
+                       menu->settings.saver, saver_name(menu->settings.saver));
         break;
     case ITEM_ALT:
         (void)snprintf(text, cap, "Config keys ...");
@@ -1131,7 +1132,7 @@ static MenuAction take_main(Menu *menu)
         menu->open = false;
         return MENU_PEN_TEST;
     case ITEM_SAVER:
-        menu->settings.saver = (menu->settings.saver == 2) ? 1 : 2; /* stays on the row */
+        menu->settings.saver = (menu->settings.saver % SAVER_COUNT) + 1; /* stays on the row */
         return MENU_SET_SAVER;
     case ITEM_ALT:
         go(menu, MENU_PAGE_ALT, 0);

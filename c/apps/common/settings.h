@@ -36,8 +36,10 @@
  *   pckeyboard = no            the layout of a PC keyboard on the RP2350pc: auto (the
  *                              default: the keyboard's country code, else Norwegian), us,
  *                              no, sv, da, de; written only when not auto
- *   saver = 2                  the screen saver of Win+Space: 1 falling letters (the default),
- *                              2 the ND logo moving about; written only when not 1
+ *   saver = 2                  the screen saver of Win+Space, 1 to 9 (saver.h): 1 falling
+ *                              letters (the default), 2 the ND logo, 3 stars, 4 Life, 5 wire
+ *                              shapes, 6 fireworks, 7 northern lights, 8 punched tape,
+ *                              9 Lissajous; written only when not 1
  *   mousespeed = 4             how far the pointer of a USB mouse on the RP2350pc goes for a
  *                              count of the mouse: 1, 2, 3 (the default), 4, 6 or 8 times;
  *                              written only when not 3
@@ -100,7 +102,7 @@ typedef struct
     bool tek_live;  /**< the 4014 picture only while its mode is on; "tekshow = live" */
     bool echo;      /**< what is typed is also fed to the terminal (local echo); "echo" */
     int pckeyboard; /**< layout of a USB keyboard on the RP2350pc, SETTINGS_PCKEYBOARD order */
-    int saver;      /**< the screen saver Win+Space starts: 1 matrix (default), 2 the ND logo */
+    int saver;      /**< the screen saver Win+Space starts, 1 to 9 (saver.h); 1 by default */
     int mousespeed; /**< pixels a USB mouse count moves the RP2350pc pointer: SETTINGS_MOUSESPEEDS */
     bool datalog;   /**< the bytes both ways are logged (data_log.h); "datalog" */
     int enter;      /**< what Return sends: 0 CR (the default), 1 LF, 2 CR LF; "enter" */
