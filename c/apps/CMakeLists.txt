@@ -114,6 +114,10 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     add_executable(test_mcp tests/test_mcp.c)
     target_link_libraries(test_mcp PRIVATE app_common test_support rt_warnings)
     add_test(NAME mcp COMMAND test_mcp)
+    # The Kermit engine: two engines sending files to each other.
+    add_executable(test_kermit tests/test_kermit.c)
+    target_link_libraries(test_kermit PRIVATE app_common test_support rt_warnings)
+    add_test(NAME kermit COMMAND test_kermit)
     # The labels of the drawn keyboard in the real font: only where ndtermx is built.
     if(TARGET ndtermx)
         add_executable(test_key_font tests/test_key_font.c ndtermx/key_font.c ndtermx/screen_font.c
