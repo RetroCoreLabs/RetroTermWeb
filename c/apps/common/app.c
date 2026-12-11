@@ -418,6 +418,53 @@ void app_set_ask(App *app, RtConnAskFn ask, void *ctx)
     }
 }
 
+/* What kind of file the first bytes say a plot file is, so that --plot refuses what is not
+   Tektronix with the reason (Ronny, 11 December 2026: "detect if they are hp-gl and refuse").
+   Returns NULL for Tektronix, or the text of the refusal. */
+static const char *plot_kind(const uint8_t *head, size_t length)
+{
+    bool tek = false;
+
+    for (size_t i = 0u; (i < length) && !tek; i++)
+    {
+        /* GS, FS, RS and US switch a Tektronix terminal to its drawing modes; ESC FF erases */
+        tek = (head[i] == 0x1Du) || (head[i] == 0x1Cu) || (head[i] == 0x1Eu) ||
+              (head[i] == 0x1Fu) || (head[i] == 0x1Bu);
+    }
+    if ((length >= 2u) && (head[0] == '%') && (head[1] == '!'))
+    {
+        return "a PostScript file (it starts with %!), not a Tektronix plot";
+    }
+    if ((length >= 4u) && (memcmp(head, "%PDF", 4u) == 0))
+    {
+        return "a PDF file, not a Tektronix plot";
+    }
+    if (tek)
+    {
+        return NULL;
+    }
+    /* HP-GL, the language of HP pen plotters: two capital letters a command, IN; SP1; PU PD PA,
+       with no control bytes. Seen as: its first non-blank bytes are a capital, a capital, then
+       ; or a digit, a sign, a comma or a capital (the next command). */
+    size_t i = 0u;
+
+    while ((i < length) && ((head[i] == ' ') || (head[i] == '\r') || (head[i] == '\n')))
+    {
+        i++;
+    }
+    if (((i + 2u) < length) && (head[i] >= 'A') && (head[i] <= 'Z') && (head[i + 1u] >= 'A') &&
+        (head[i + 1u] <= 'Z') &&
+        ((head[i + 2u] == ';') || ((head[i + 2u] >= '0') && (head[i + 2u] <= '9')) ||
+         (head[i + 2u] == '-') || (head[i + 2u] == ',') ||
+         ((head[i + 2u] >= 'A') && (head[i + 2u] <= 'Z'))))
+    {
+        return "HP-GL, the commands of an HP pen plotter (IN; SP1; PU ...), not a Tektronix "
+               "plot; ndtermx shows Tektronix 4010/4014 plots only";
+    }
+    return "not a Tektronix plot: it has none of the Tektronix drawing codes (GS, FS, RS, US or "
+           "ESC)";
+}
+
 /* --plot: into graphics as the model takes it (the VT100: CSI ? 38 h, xterm's Tektronix 4014;
    the TDV 2200: US, its graphics board when fitted), then the file's bytes. */
 static int start_plot(App *app, const char *path, char *error, size_t cap)
@@ -425,6 +472,24 @@ static int start_plot(App *app, const char *path, char *error, size_t cap)
     static const uint8_t k_vt100[] = "\x1b[?38h";
     static const uint8_t k_tdv[] = "\x1f";
     const bool vt100 = (rt_term_model(app->session.term) == RT_MODEL_VT100);
+    uint8_t head[4096];
+    FILE *const file = fopen(path, "rb");
+
+    if (file == NULL)
+    {
+        (void)snprintf(error, cap, "--plot: %s can not be read", path);
+        return -1;
+    }
+    const size_t length = fread(head, 1u, sizeof head, file);
+
+    (void)fclose(file); /* read only */
+    const char *const not_tek = plot_kind(head, length);
+
+    if (not_tek != NULL)
+    {
+        (void)snprintf(error, cap, "--plot: %s is %s", path, not_tek);
+        return -1;
+    }
 
     rt_term_feed(app->session.term, vt100 ? k_vt100 : k_tdv,
                  vt100 ? (sizeof k_vt100 - 1u) : (sizeof k_tdv - 1u));
