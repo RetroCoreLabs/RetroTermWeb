@@ -742,9 +742,21 @@ static void apply_remote_parameters(Kermit *k, const uint8_t *data, size_t lengt
 /* ------------------------------------------------------------------------------------------ */
 
 /* A NAK, or an ACK of another packet, repeats ours; anything else that is not an ACK is let
- * go. Returns true when it is the ACK we wait for. */
-static bool is_our_ack(Kermit *k, const KermitPacket *p)
+ * go. Returns true when it is the ACK we wait for.
+ *
+ * nak_next_is_ack: true in Send_File, Send_Data, Send_Eof and Send_Break. Kermit Protocol
+ * Manual, F. da Cruz, 6th ed., section 3.4 heuristic 1: a NAK for packet n+1 (modulo 64) while
+ * waiting for the ACK of packet n means the receiver got n and its ACK was lost, so it counts
+ * as that ACK. Taken as a plain NAK, packet n would be sent again until max_retries, because
+ * the receiver keeps asking for n+1. Not used for the S packet, whose ACK carries the
+ * receiver's parameters, which a NAK does not. */
+static bool is_our_ack(Kermit *k, const KermitPacket *p, bool nak_next_is_ack)
 {
+    if (nak_next_is_ack && (p->type == KERMIT_TYPE_NAK) &&
+        (p->sequence == next_sequence(k->sequence)))
+    {
+        return true;
+    }
     if ((p->type == KERMIT_TYPE_NAK) ||
         ((p->type == KERMIT_TYPE_ACK) && (p->sequence != k->sequence)))
     {
@@ -790,7 +802,7 @@ static void handle_sending_init(Kermit *k, const KermitPacket *p)
 {
     char text[KERMIT_ERROR_TEXT_MAX + 1];
 
-    if (!is_our_ack(k, p))
+    if (!is_our_ack(k, p, false))
     {
         return;
     }
@@ -829,7 +841,7 @@ static void handle_sending_init(Kermit *k, const KermitPacket *p)
 /* SendingFileHeader and SendingData: the ACK sends the next D (or Z at the end). */
 static void handle_sending_next(Kermit *k, const KermitPacket *p)
 {
-    if (!is_our_ack(k, p))
+    if (!is_our_ack(k, p, true))
     {
         return;
     }
@@ -839,7 +851,7 @@ static void handle_sending_next(Kermit *k, const KermitPacket *p)
 
 static void handle_sending_eof(Kermit *k, const KermitPacket *p)
 {
-    if (!is_our_ack(k, p))
+    if (!is_our_ack(k, p, true))
     {
         return;
     }
@@ -855,7 +867,7 @@ static void handle_sending_eof(Kermit *k, const KermitPacket *p)
 
 static void handle_sending_break(Kermit *k, const KermitPacket *p)
 {
-    if (!is_our_ack(k, p))
+    if (!is_our_ack(k, p, true))
     {
         return;
     }

@@ -832,6 +832,48 @@ static void test_receive_starts_first(void)
     CHECK(memcmp(s_b.got, k_data, sizeof k_data) == 0);
 }
 
+/* Kermit Protocol Manual, 6th ed., section 3.4 heuristic 1: in Send_File, Send_Data, Send_Eof
+ * and Send_Break a NAK for the next packet counts as the ACK of the current one (its ACK was
+ * lost), so the sender goes on without a retry. */
+static void test_nak_next_is_ack(void)
+{
+    static const uint8_t k_data[] = {'A', 'B', 'C'};
+    static const uint8_t k_next_type[] = {KERMIT_TYPE_DATA, KERMIT_TYPE_EOF, KERMIT_TYPE_BREAK};
+    uint8_t nak[16];
+
+    memset(&s_a, 0, sizeof s_a);
+    memset(&s_b, 0, sizeof s_b);
+    (void)snprintf(s_a.send_name, sizeof s_a.send_name, "nak.txt");
+    s_a.send_data = k_data;
+    s_a.send_size = sizeof k_data;
+    KermitCallbacks cb_a = callbacks_for(&s_a);
+    KermitCallbacks cb_b = callbacks_for(&s_b);
+    CHECK_INT(kermit_init(&s_ka, NULL, &cb_a), 0);
+    CHECK_INT(kermit_init(&s_kb, NULL, &cb_b), 0);
+    CHECK_INT(kermit_begin_receive(&s_kb, 0u), 0);
+    CHECK_INT(kermit_begin_send(&s_ka, "nak.txt", 0u), 0);
+    carry(&s_a, &s_kb, 0u); /* S to the receiver */
+    carry(&s_b, &s_ka, 0u); /* its ACK back: the sender sends F (packet 1) */
+    CHECK_INT(s_a.queue[3], KERMIT_TYPE_FILE_HEADER);
+
+    /* F is 1, D 2, Z 3, B 4: each is confirmed by NAK(n+1) only. */
+    for (int seq = 1; seq <= 3; seq++)
+    {
+        s_a.queue_length = 0u;
+        const int n = kermit_build_packet(&s_kb, nak, sizeof nak, (uint8_t)(seq + 1),
+                                          KERMIT_TYPE_NAK, NULL, 0u);
+        CHECK(n > 0);
+        kermit_feed(&s_ka, nak, (size_t)n, 0u);
+        CHECK_INT(s_a.queue[3], k_next_type[seq - 1]);
+        CHECK_INT(kermit_unchar(s_a.queue[2]), seq + 1);
+    }
+    const int n = kermit_build_packet(&s_kb, nak, sizeof nak, 5u, KERMIT_TYPE_NAK, NULL, 0u);
+    CHECK(n > 0);
+    kermit_feed(&s_ka, nak, (size_t)n, 0u);
+    CHECK_INT(kermit_state(&s_ka), KERMIT_COMPLETED);
+    CHECK_INT(kermit_stats(&s_ka)->retries, 0u);
+}
+
 /* ------------------------------------------------------------------------------------------ */
 /* Auto-detect (TerminalSession.cs ScanForKermitSendInit)                                      */
 /* ------------------------------------------------------------------------------------------ */
@@ -883,7 +925,8 @@ int main(int argc, char **argv)
         {"no_answer", test_no_answer},         {"scan", test_scan},
         {"repeated_data", test_repeated_data}, {"receiver_sequence", test_receiver_sequence},
         {"received_count", test_received_count}, {"receive_no_sender", test_receive_no_sender},
-        {"receive_starts_first", test_receive_starts_first}};
+        {"receive_starts_first", test_receive_starts_first},
+        {"nak_next_is_ack", test_nak_next_is_ack}};
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);
 }
