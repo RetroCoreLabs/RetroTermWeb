@@ -630,6 +630,14 @@ bool app_event(App *app, const KeyEvent *event)
         app->quit = true; /* Ctrl+F12: disconnect and end at once, also from the menu */
         return true;
     }
+    if (app->kermit_busy && is_key && (event->host == RT_HOST_ESCAPE))
+    {
+        /* Esc stops a running transfer, also with the menu open (the Files page starts one
+           with F10); the menu does not get it (Ronny, 11 December 2026). The line is the
+           transfer's, so Esc is not sent either. */
+        app->kermit_cancel_wanted = true;
+        return true;
+    }
     if (app->menu.open)
     {
         menu_sync(&app->menu, &app->session.settings, session_connected(&app->session));
@@ -640,11 +648,6 @@ bool app_event(App *app, const KeyEvent *event)
     if (app->saver.on)
     {
         app_saver(app, false); /* any key ends the saver, and is not sent */
-        return true;
-    }
-    if (app->kermit_busy && is_key && (event->host == RT_HOST_ESCAPE))
-    {
-        app->kermit_cancel_wanted = true; /* the line is the transfer's: Esc is not sent */
         return true;
     }
     if (is_key && ((event->mods & (unsigned)RT_MOD_META) != 0u) &&

@@ -777,6 +777,61 @@ static void test_no_answer(void)
     CHECK_STR(s_a.error, "Too many retries");
 }
 
+/* A receive whose host never sends: a NAK for packet 0 at each timeout, then it gives up
+ * (the C# waited for ever; Ronny, 11 December 2026). */
+static void test_receive_no_sender(void)
+{
+    uint32_t now = 0u;
+
+    memset(&s_b, 0, sizeof s_b);
+    KermitCallbacks cb = callbacks_for(&s_b);
+    CHECK_INT(kermit_init(&s_kb, NULL, &cb), 0);
+    CHECK_INT(kermit_begin_receive(&s_kb, now), 0);
+    for (int i = 0; i < 200; i++)
+    {
+        now += 1000u;
+        kermit_poll(&s_kb, now);
+    }
+    CHECK_INT(kermit_state(&s_kb), KERMIT_FAILED);
+    CHECK_INT(s_b.packets, KERMIT_DEFAULT_MAX_RETRIES);
+    CHECK_STR(s_b.error, "Too many retries");
+    /* each one a NAK (type at byte 3) for packet 0 (byte 2 is the number + 32) */
+    CHECK_INT(s_b.queue[3], KERMIT_TYPE_NAK);
+    CHECK_INT(s_b.queue[2], 32);
+}
+
+/* A receive started before the sender: one NAK goes out first, then the transfer is whole. */
+static void test_receive_starts_first(void)
+{
+    static const uint8_t k_data[] = {'h', 'i', '\n'};
+    uint32_t now = 0u;
+
+    memset(&s_a, 0, sizeof s_a);
+    memset(&s_b, 0, sizeof s_b);
+    (void)snprintf(s_a.send_name, sizeof s_a.send_name, "late.txt");
+    s_a.send_data = k_data;
+    s_a.send_size = sizeof k_data;
+    KermitCallbacks cba = callbacks_for(&s_a);
+    KermitCallbacks cbb = callbacks_for(&s_b);
+    CHECK_INT(kermit_init(&s_ka, NULL, &cba), 0);
+    CHECK_INT(kermit_init(&s_kb, NULL, &cbb), 0);
+    CHECK_INT(kermit_begin_receive(&s_kb, now), 0);
+    now += (uint32_t)KERMIT_DEFAULT_TIMEOUT * 1000u + 1u;
+    kermit_poll(&s_kb, now);
+    CHECK_INT(s_b.packets, 1); /* the NAK */
+    s_b.queue_length = 0u;     /* nobody heard it: the sender was not there yet */
+    CHECK_INT(kermit_begin_send(&s_ka, "late.txt", now), 0);
+    for (int round = 0; (round < 200) && !(kermit_is_done(&s_ka) && kermit_is_done(&s_kb));
+         round++)
+    {
+        carry(&s_a, &s_kb, now);
+        carry(&s_b, &s_ka, now);
+    }
+    CHECK_INT(kermit_state(&s_kb), KERMIT_COMPLETED);
+    CHECK_INT((int)s_b.got_length, (int)sizeof k_data);
+    CHECK(memcmp(s_b.got, k_data, sizeof k_data) == 0);
+}
+
 /* ------------------------------------------------------------------------------------------ */
 /* Auto-detect (TerminalSession.cs ScanForKermitSendInit)                                      */
 /* ------------------------------------------------------------------------------------------ */
@@ -827,7 +882,8 @@ int main(int argc, char **argv)
         {"lost_packet", test_lost_packet},     {"spoilt_packet", test_spoilt_packet},
         {"no_answer", test_no_answer},         {"scan", test_scan},
         {"repeated_data", test_repeated_data}, {"receiver_sequence", test_receiver_sequence},
-        {"received_count", test_received_count}};
+        {"received_count", test_received_count}, {"receive_no_sender", test_receive_no_sender},
+        {"receive_starts_first", test_receive_starts_first}};
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);
 }

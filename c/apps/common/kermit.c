@@ -534,6 +534,15 @@ static void retry_or_fail(Kermit *k)
         return;
     }
     k->stats.retries++;
+    if ((k->state == KERMIT_RECEIVING_INIT) && (k->last_sent_length == 0u))
+    {
+        /* A receiver that has sent nothing yet NAKs the S packet it waits for, so a sender that
+         * waits for a NAK starts, and so the wait ends after max_retries (Kermit Protocol
+         * Manual, F. da Cruz, 6th ed., "Timeouts, NAKs, and Retries"). The C# waited for ever
+         * here; fixed in both, Ronny 11 December 2026. */
+        send_packet(k, 0u, KERMIT_TYPE_NAK, NULL, 0u, false);
+        return;
+    }
     if (k->last_sent_length > 0u)
     {
         emit(k, k->last_sent, k->last_sent_length);
@@ -1122,6 +1131,7 @@ static int begin(Kermit *k, KermitState state, uint32_t now_ms)
     k->start_ms = now_ms;
     k->sequence = 0u;
     k->retry_count = 0;
+    k->last_sent_length = 0u; /* nothing of a transfer before is sent again (retry_or_fail) */
     kermit_params_from_options(&k->local_params, &k->options);
     k->state = state;
     return 0;
@@ -1155,7 +1165,12 @@ int kermit_begin_receive(Kermit *k, uint32_t now_ms)
     {
         return -1;
     }
-    return begin(k, KERMIT_RECEIVING_INIT, now_ms);
+    if (begin(k, KERMIT_RECEIVING_INIT, now_ms) != 0)
+    {
+        return -1;
+    }
+    restart_timer(k); /* the wait for S has a timeout too (retry_or_fail NAKs it) */
+    return 0;
 }
 
 int kermit_begin_serve(Kermit *k, uint32_t now_ms)
