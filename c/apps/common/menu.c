@@ -2369,11 +2369,14 @@ static int own_rows(const Menu *menu, Writer *w, int row, int col, int width)
 
 size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
 {
-    if ((menu == NULL) || (buf == NULL) || !menu->open || (rows < 6) || (cols < 20))
+    if ((menu == NULL) || (buf == NULL) || (cap == 0u) || !menu->open || (rows < 6) ||
+        (cols < 20))
     {
         return 0u;
     }
-    Writer w = {buf, cap, 0u, false};
+    /* one byte kept for the 0 at the end: callers and tests read buf as a C string, and
+       without it a shorter draw showed the end of a longer one before it */
+    Writer w = {buf, cap - 1u, 0u, false};
     const int width = (cols - 2 < BOX_WIDTH) ? (cols - 2) : BOX_WIDTH;
     const int count = item_count(menu);
     const int list = ((count + 4) > (rows - 2)) ? (rows - 6) : count; /* list rows shown */
@@ -2412,5 +2415,6 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
                         : "Up/Down, Return   Esc: back   F12: close");
     box_edge(&w, row + 2, col, width, NULL);
     writer_text(&w, ESC_TEXT "[0m");
+    buf[w.used] = '\0';
     return w.full ? 0u : w.used;
 }

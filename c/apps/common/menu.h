@@ -260,9 +260,10 @@ MenuAction menu_event(Menu *menu, const KeyEvent *event);
  * @param rows Rows the box may use from the top: those of the terminal's screen, so that the
  *             status line below it stays in sight.
  * @param cols Columns of the window.
- * @param buf  Gets the bytes.
- * @param cap  Room in buf.
- * @return Number of bytes; 0 when the menu is closed, or for a NULL pointer.
+ * @param buf  Gets the bytes, and a 0 after them.
+ * @param cap  Room in buf, the 0 included.
+ * @return Number of bytes, the 0 not counted; 0 when the menu is closed, the box did not fit,
+ *         or for a NULL pointer.
  */
 size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap);
 

@@ -834,12 +834,10 @@ static void test_menu_groups(void)
            Home the other way. */
         CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
         CHECK_INT(menu.selected, 17);
-        memset(box, 0, sizeof box); /* menu_draw writes no 0 at its end */
         CHECK(menu_draw(&menu, 12, 80, box, sizeof box) > 0u);
         CHECK(strstr(box, "Kermit auto-recv") != NULL);
         CHECK(strstr(box, "Emulation") == NULL);
         CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
-        memset(box, 0, sizeof box); /* no text of the longer draws before is left after the end */
         CHECK(menu_draw(&menu, 12, 80, box, sizeof box) > 0u);
         CHECK(strstr(box, "Emulation") != NULL);
         CHECK(strstr(box, "Data log") == NULL);
