@@ -481,6 +481,46 @@ static void menu_type(Menu *menu, const char *text)
     }
 }
 
+/* The Files page keys: those of Norton and Midnight Commander where they have one (F3 view,
+   F5 copy, F6 rename, F7 mkdir, F8 delete; Ronny, 11 December 2026), and the footer names
+   each key over its word. */
+static void test_menu_file_keys(void)
+{
+    static Menu menu;
+    static const char *const k_names[] = {"A.TXT"};
+    static const char *const k_lines[] = {"A.TXT   5"};
+    AppSettings settings;
+    char box[16384];
+
+    settings_defaults(&settings);
+    menu_sync(&menu, &settings, false);
+    menu.is_board = true;
+    menu.file_names = k_names;
+    menu.file_lines = k_lines;
+    menu.file_count = 1;
+    menu_open(&menu, MENU_PAGE_FILES);
+    CHECK(menu_draw(&menu, 24, 80, box, sizeof box) > 0u);
+    CHECK(strstr(box, "F5    F6      F7     F8      F9     F10") != NULL);
+    CHECK(strstr(box, "copy  rename  mkdir  delete  drive  kermit") != NULL);
+    CHECK_INT(menu_key(&menu, RT_HOST_F1 + 2), MENU_FILE); /* F3 */
+    CHECK_INT(menu.key, MENU_FILE_VIEW);
+    CHECK_INT(menu_key(&menu, RT_HOST_F1 + 4), MENU_FILE); /* F5 */
+    CHECK_INT(menu.key, MENU_FILE_COPY);
+    CHECK_INT(menu_key(&menu, RT_HOST_F1 + 5), MENU_NONE); /* F6: the new name is asked */
+    CHECK_INT(menu.page, MENU_PAGE_FILE_NAME);
+    CHECK_INT(menu.key, MENU_FILE_RENAME);
+    CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_F1 + 6), MENU_NONE); /* F7: the folder name is asked */
+    CHECK_INT(menu.key, MENU_FILE_MKDIR);
+    CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_F1 + 7), MENU_NONE); /* F8: the delete question */
+    CHECK_INT(menu.page, MENU_PAGE_FILE_DELETE);
+    CHECK_INT(menu.selected, 0); /* on No */
+    CHECK_INT(menu_key(&menu, RT_HOST_ESCAPE), MENU_NONE);
+    CHECK_INT(menu_key(&menu, RT_HOST_F1 + 8), MENU_FILE); /* F9 */
+    CHECK_INT(menu.key, MENU_FILE_DRIVE);
+}
+
 /* Colours: only in a program that has them (ndtermx); a set, own colours, a bad line. */
 static void test_menu_colours(void)
 {
@@ -1645,6 +1685,7 @@ int main(int argc, char **argv)
         {"menu_hosts", test_menu_hosts},
         {"menu_quit_stats", test_menu_quit_stats},
         {"menu_groups", test_menu_groups},
+        {"menu_file_keys", test_menu_file_keys},
         {"push_keys", test_push_keys},
         {"data_log", test_data_log},
         {"clear_screen", test_clear_screen},

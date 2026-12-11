@@ -1956,7 +1956,9 @@ static MenuAction file_open(Menu *menu)
 /* F1 to F8 on the Files page (MenuFile; the footer names them). */
 static MenuAction file_key(Menu *menu, int f)
 {
-    if ((f == 8) || (menu->file_count > 0))
+    /* The keys of Norton and Midnight Commander where they have one (F3 view, F5 copy,
+       F6 rename, F7 mkdir, F8 delete; Ronny, 11 December 2026), ours on the rest. */
+    if ((f == 9) || (menu->file_count > 0))
     {
         menu->slot = menu->selected;
     }
@@ -1979,6 +1981,9 @@ static MenuAction file_key(Menu *menu, int f)
         menu->open = (menu->file_count < 1);
         return (menu->file_count > 0) ? MENU_FILE : MENU_NONE;
     case 5:
+        menu->key = MENU_FILE_COPY;
+        return (menu->file_count > 0) ? MENU_FILE : MENU_NONE;
+    case 6:
         if (menu->file_count > 0)
         {
             (void)snprintf(menu->line, sizeof menu->line, "%s", chosen_file(menu));
@@ -1986,24 +1991,21 @@ static MenuAction file_key(Menu *menu, int f)
             go(menu, MENU_PAGE_FILE_NAME, 0);
         }
         return MENU_NONE;
-    case 6:
+    case 7:
+        menu->line[0] = '\0';
+        menu->key = MENU_FILE_MKDIR;
+        go(menu, MENU_PAGE_FILE_NAME, 0);
+        return MENU_NONE;
+    case 8:
         if (menu->file_count > 0)
         {
             go(menu, MENU_PAGE_FILE_DELETE, 0); /* row 0 "No": a stray Return deletes nothing */
         }
         return MENU_NONE;
-    case 7:
-        menu->key = MENU_FILE_COPY;
-        return (menu->file_count > 0) ? MENU_FILE : MENU_NONE;
-    case 8:
+    case 9:
         menu->key = MENU_FILE_DRIVE;
         menu->selected = 0;
         return MENU_FILE;
-    case 9:
-        menu->line[0] = '\0';
-        menu->key = MENU_FILE_MKDIR;
-        go(menu, MENU_PAGE_FILE_NAME, 0);
-        return MENU_NONE;
     case 10:
         menu->key = MENU_FILE_KERMIT;
         return (menu->file_count > 0) ? MENU_FILE : MENU_NONE;
@@ -2273,8 +2275,8 @@ static void files_footer(char *keys, char *names, size_t cap)
 {
     static const char *const k_keys[] = {"F1", "F2", "F3", "F4", "F5",
                                          "F6", "F7", "F8", "F9", "F10"};
-    static const char *const k_names[] = {"plot", "slow",  "view",  "send",  "rename",
-                                          "delete", "copy", "drive", "mkdir", "kermit"};
+    static const char *const k_names[] = {"plot", "slow",   "view",  "send",   "copy",
+                                          "rename", "mkdir", "delete", "drive", "kermit"};
     size_t at = 0u;
 
     for (size_t i = 0u; i < (sizeof k_keys / sizeof k_keys[0]); i++)

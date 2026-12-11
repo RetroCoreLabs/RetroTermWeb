@@ -116,12 +116,12 @@ typedef enum
     MENU_FILE_PLOT_SLOW, /**< F2: draw it as fast as a 9600 baud line brings it */
     MENU_FILE_VIEW,      /**< F3, and Return on any other file: show it (view_line) */
     MENU_FILE_SEND,      /**< F4: send it to the line, to the host */
-    MENU_FILE_RENAME,    /**< F5, then a typed name in menu.line */
-    MENU_FILE_DELETE,    /**< F6, after Yes */
-    MENU_FILE_COPY,      /**< F7: copy it to the root of the next drive that is in */
-    MENU_FILE_DRIVE,     /**< F8: show the next drive's files (sticks and card that are in) */
+    MENU_FILE_RENAME,    /**< F6, then a typed name in menu.line */
+    MENU_FILE_DELETE,    /**< F8, after Yes */
+    MENU_FILE_COPY,      /**< F5: copy it to the root of the next drive that is in */
+    MENU_FILE_DRIVE,     /**< F9: show the next drive's files (sticks and card that are in) */
     MENU_FILE_ENTER,     /**< Return on a folder, or on "..": go into it, or up */
-    MENU_FILE_MKDIR,     /**< F9, then a typed name in menu.line: a new folder here */
+    MENU_FILE_MKDIR,     /**< F7, then a typed name in menu.line: a new folder here */
     MENU_FILE_KERMIT,    /**< F10: send it to the host by Kermit */
     MENU_FILE_PICTURE    /**< Return on a .BMP: the picture on the screen, any key back */
 } MenuFile;
