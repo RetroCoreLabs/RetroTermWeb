@@ -8,9 +8,12 @@
  * through a callback by offset (as file_view.c), one row at a time, so a big picture never has
  * to be in memory. Uncompressed BMPs of 1, 4, 8, 24 and 32 bits a pixel are read (BI_RGB, and
  * BI_BITFIELDS for 32 bits with the usual masks); compressed ones (RLE, PNG, JPEG inside) are
- * refused. A 1-bit picture (the RP2350pc's own screenshots) is shown as it is, its brighter
- * colour lit, not dithered: dithering a lit colour such as amber would break its lines into
- * dots.
+ * refused. Before the dots are made the shrunk picture is sharpened and every other row is
+ * dithered right to left: without both, small text (an 8 pixel high "DITHER TEST" on grey) was
+ * lost in the dots on the RP2350pc (Ronny, 11 December 2026; the five ways tried on the PC
+ * are in the commit). A 1-bit picture (the RP2350pc's own screenshots) is shown as it is,
+ * its brighter colour lit, not dithered: dithering a lit colour such as amber would break its
+ * lines into dots.
  */
 #ifndef BMP_IMAGE_H
 #define BMP_IMAGE_H
@@ -48,6 +51,7 @@ typedef struct
     uint32_t sum[BMP_IMAGE_MAX_OUT];      /**< grey summed over the source pixels of a column */
     uint16_t count[BMP_IMAGE_MAX_OUT];
     int16_t error[2][BMP_IMAGE_MAX_OUT + 2]; /**< Floyd-Steinberg errors, this row and next */
+    uint8_t grey[3][BMP_IMAGE_MAX_OUT];      /**< shrunk rows above, at and below the one drawn */
 } BmpImageWork;
 
 /**

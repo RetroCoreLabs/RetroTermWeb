@@ -150,6 +150,39 @@ static int sum_rows(const BmpImage *image, BmpImageWork *work, int y0, int y1, i
     return 0;
 }
 
+/* Shrunk row y (0 .. out_h - 1) of the grey picture into dst: the mean of the source pixels
+   each output pixel covers. */
+static int shrunk_row(const BmpImage *image, BmpImageWork *work, int y, int out_w, int out_h,
+                      uint8_t *dst)
+{
+    const int y0 = (int)(((int64_t)y * image->height) / out_h);
+    int y1 = (int)(((int64_t)(y + 1) * image->height) / out_h);
+
+    y1 = (y1 <= y0) ? (y0 + 1) : y1;
+    if (sum_rows(image, work, y0, y1, out_w) != 0)
+    {
+        return -1;
+    }
+    for (int x = 0; x < out_w; x++)
+    {
+        dst[x] = (work->count[x] > 0u) ? (uint8_t)(work->sum[x] / work->count[x]) : 0u;
+    }
+    return 0;
+}
+
+/* Sharpened grey of pixel x of the middle row: the pixel plus its difference from the mean of
+   its four neighbours (an unsharp mask of strength 1; the PC test of 11 December 2026 kept
+   small text readable with it, and not without). */
+static int sharpened(uint8_t rows[3][BMP_IMAGE_MAX_OUT], int x, int out_w)
+{
+    const int left = (x > 0) ? rows[1][x - 1] : rows[1][x];
+    const int right = (x < (out_w - 1)) ? rows[1][x + 1] : rows[1][x];
+    const int around = (left + right + rows[0][x] + rows[2][x]) / 4;
+    const int v = rows[1][x] + (rows[1][x] - around);
+
+    return (v < 0) ? 0 : ((v > 255) ? 255 : v);
+}
+
 int bmp_image_draw(const BmpImage *image, BmpImageWork *work, uint8_t *out, int width,
                    int height, size_t stride)
 {
@@ -182,39 +215,52 @@ int bmp_image_draw(const BmpImage *image, BmpImageWork *work, uint8_t *out, int 
     const bool dither = image->bits != 1;
 
     memset(work->error, 0, sizeof work->error);
+    /* rows[0] above, rows[1] the one drawn, rows[2] below; the edge rows stand in for the
+       missing ones at the top and bottom */
+    if (shrunk_row(image, work, 0, out_w, out_h, work->grey[1]) != 0)
+    {
+        return -1;
+    }
+    memcpy(work->grey[0], work->grey[1], (size_t)out_w);
     for (int oy = 0; oy < out_h; oy++)
     {
-        const int y0 = (int)(((int64_t)oy * image->height) / out_h);
-        int y1 = (int)(((int64_t)(oy + 1) * image->height) / out_h);
-
-        y1 = (y1 <= y0) ? (y0 + 1) : y1;
-        if (sum_rows(image, work, y0, y1, out_w) != 0)
+        if (oy + 1 < out_h)
         {
-            return -1;
+            if (shrunk_row(image, work, oy + 1, out_w, out_h, work->grey[2]) != 0)
+            {
+                return -1;
+            }
+        }
+        else
+        {
+            memcpy(work->grey[2], work->grey[1], (size_t)out_w);
         }
         int16_t *const now = work->error[oy & 1];
         int16_t *const next = work->error[(oy + 1) & 1];
         uint8_t *const line = &out[(size_t)(top + oy) * stride];
+        /* every other row right to left (serpentine), so the errors do not all run one way */
+        const bool back = dither && ((oy & 1) != 0);
 
         memset(next, 0, sizeof work->error[0]);
-        for (int ox = 0; ox < out_w; ox++)
+        for (int i = 0; i < out_w; i++)
         {
-            const int mean = (work->count[ox] > 0u) ? (int)(work->sum[ox] / work->count[ox]) : 0;
+            const int ox = back ? (out_w - 1 - i) : i;
+            const int d = back ? -1 : 1; /* "ahead" in the direction of this row */
             bool lit = false;
 
             if (dither)
             {
-                /* Floyd-Steinberg: the error of each pixel goes 7/16 right, 3/16 down left,
-                   5/16 down, 1/16 down right (index + 1: error[] has room on both sides). */
-                const int want = mean + now[ox + 1];
+                /* Floyd-Steinberg: 7/16 ahead, 3/16 down behind, 5/16 down, 1/16 down ahead
+                   (index + 1: error[] has room on both sides) */
+                const int want = sharpened(work->grey, ox, out_w) + now[ox + 1];
 
                 lit = want >= 128;
                 const int err = want - (lit ? 255 : 0);
 
-                now[ox + 2] = (int16_t)(now[ox + 2] + ((err * 7) / 16));
-                next[ox] = (int16_t)(next[ox] + ((err * 3) / 16));
+                now[ox + 1 + d] = (int16_t)(now[ox + 1 + d] + ((err * 7) / 16));
+                next[ox + 1 - d] = (int16_t)(next[ox + 1 - d] + ((err * 3) / 16));
                 next[ox + 1] = (int16_t)(next[ox + 1] + ((err * 5) / 16));
-                next[ox + 2] = (int16_t)(next[ox + 2] + (err / 16));
+                next[ox + 1 + d] = (int16_t)(next[ox + 1 + d] + (err / 16));
             }
             else
             {
@@ -222,7 +268,7 @@ int bmp_image_draw(const BmpImage *image, BmpImageWork *work, uint8_t *out, int 
                 const int lit_grey = image->grey[image->lit_index];
                 const int dark_grey = image->grey[1 - image->lit_index];
 
-                lit = (mean * 2) > (lit_grey + dark_grey);
+                lit = ((int)work->grey[1][ox] * 2) > (lit_grey + dark_grey);
             }
             const uint32_t px = (uint32_t)(left + ox);
 
@@ -231,6 +277,8 @@ int bmp_image_draw(const BmpImage *image, BmpImageWork *work, uint8_t *out, int 
                 line[px >> 3u] = (uint8_t)(line[px >> 3u] | (0x80u >> (px & 7u)));
             }
         }
+        memcpy(work->grey[0], work->grey[1], (size_t)out_w);
+        memcpy(work->grey[1], work->grey[2], (size_t)out_w);
     }
     return 0;
 }
