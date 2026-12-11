@@ -622,7 +622,8 @@ int app_start(App *app, const char *program, const AppOptions *options, char *er
         session_destroy(&app->session);
         return -1;
     }
-    if ((options->plot != NULL) && (start_plot(app, options->plot, options->plot_baud, error, cap) != 0))
+    if ((options->plot != NULL) &&
+        (start_plot(app, options->plot, options->plot_baud, error, cap) != 0))
     {
         session_disconnect(&app->session);
         session_destroy(&app->session);

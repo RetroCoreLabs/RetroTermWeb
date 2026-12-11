@@ -345,7 +345,8 @@ int options_address(const char *words, RtConnAddress *address, char *error, size
 const char *options_usage(void)
 {
     return "[-m tdv2200|vt100] [-l LANGUAGE] [--telnet|--ssh|--serial] [-p PORT] "
-           "[--font rom|truetype|FILE.ttf] [--mcp PORT] [--feed FILE] [--plot FILE.plt [--baud N]] [--shot FILE.ppm] "
+           "[--font rom|truetype|FILE.ttf] [--mcp PORT] [--feed FILE] [--plot FILE.plt [--baud N]] "
+           "[--shot FILE.ppm] "
            "[ADDRESS [PORT] | --exec [PROGRAM ARGUMENTS]]";
 }
 
