@@ -70,6 +70,8 @@ typedef struct
     bool command_wanted;   /**< the command window ran menu.command (RP2350pc main.c) */
     bool format_sd;        /**< the menu asked to format the microSD card (RP2350pc main.c) */
     bool kermit_receive_wanted; /**< F12 Send "Kermit receive" was chosen (main.c) */
+    bool kermit_busy;           /**< the program says a Kermit transfer runs: Esc stops it */
+    bool kermit_cancel_wanted;  /**< Esc was pressed while kermit_busy (main.c cancels) */
     bool file_wanted;      /**< the Files page asked for menu.key on file menu.slot (main.c) */
     int video_pick;        /**< the menu picked a video mode (RP2350pc): its number in
                                 menu.video_modes plus 1; the board uses it and sets it 0 */

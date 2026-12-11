@@ -1505,6 +1505,7 @@ static bool kermit_begin(void)
         return false;
     }
     s_kermit_on = true;
+    s_app.kermit_busy = true;
     return true;
 }
 
@@ -1566,6 +1567,12 @@ static void kermit_step(void)
     {
         return;
     }
+    if (s_app.kermit_cancel_wanted)
+    {
+        s_app.kermit_cancel_wanted = false;
+        kermit_cancel(&s_kermit); /* Esc (app_event): the other side is told by an E packet */
+        kermit_said(NULL, "stopped with Esc", NULL);
+    }
     kermit_poll(&s_kermit, kermit_now());
     if (kermit_is_done(&s_kermit))
     {
@@ -1574,6 +1581,7 @@ static void kermit_step(void)
         kermit_scan_reset(&s_kermit_scan);
         s_app.menu_changed = true;
     }
+    s_app.kermit_busy = s_kermit_on;
 }
 
 /* ---- the F12 Files page (menu.c MENU_PAGE_FILES; Ronny, 11 December 2026) ---- */
