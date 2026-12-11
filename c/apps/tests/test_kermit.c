@@ -623,6 +623,45 @@ static void test_server(void)
     CHECK(received_equals((const uint8_t *)k_text, sizeof k_text - 1u));
 }
 
+/* A server with nobody talking: NAK(0) at each timeout, for ever, no retry counted (manual
+ * section 6.6 Rec_Server_Idle); then a client's send still works. */
+static void test_server_idle(void)
+{
+    static const uint8_t k_data[] = {'o', 'k'};
+    uint32_t now = 0u;
+
+    memset(&s_a, 0, sizeof s_a);
+    memset(&s_b, 0, sizeof s_b);
+    (void)snprintf(s_a.send_name, sizeof s_a.send_name, "idle.txt");
+    s_a.send_data = k_data;
+    s_a.send_size = sizeof k_data;
+    KermitCallbacks cba = callbacks_for(&s_a);
+    KermitCallbacks cbb = callbacks_for(&s_b);
+    CHECK_INT(kermit_init(&s_ka, NULL, &cba), 0);
+    CHECK_INT(kermit_init(&s_kb, NULL, &cbb), 0);
+    CHECK_INT(kermit_begin_serve(&s_kb, now), 0);
+    for (int i = 0; i < (3 * KERMIT_DEFAULT_MAX_RETRIES); i++)
+    {
+        now += (uint32_t)KERMIT_DEFAULT_TIMEOUT * 1000u + 1u;
+        kermit_poll(&s_kb, now);
+    }
+    CHECK_INT(kermit_state(&s_kb), KERMIT_SERVING);
+    CHECK_INT(s_b.packets, 3 * KERMIT_DEFAULT_MAX_RETRIES);
+    CHECK_INT(s_b.queue[3], KERMIT_TYPE_NAK);
+    CHECK_INT(s_b.queue[2], 32); /* packet 0 */
+    CHECK_INT((int)kermit_stats(&s_kb)->retries, 0);
+    s_b.queue_length = 0u; /* nobody heard them */
+    CHECK_INT(kermit_begin_send(&s_ka, "idle.txt", now), 0);
+    for (int round = 0; (round < 200) && !(kermit_is_done(&s_ka) && kermit_is_done(&s_kb));
+         round++)
+    {
+        carry(&s_a, &s_kb, now);
+        carry(&s_b, &s_ka, now);
+    }
+    CHECK_INT(kermit_state(&s_kb), KERMIT_COMPLETED);
+    CHECK(memcmp(s_b.got, k_data, sizeof k_data) == 0);
+}
+
 /* A D packet lost on the way: the sender's timeout sends it again. Both sides have the same
  * timeout, so the receiver's repeated ACK also comes; the receiver must still write each D once. */
 static void test_lost_packet(void)
@@ -926,6 +965,7 @@ int main(int argc, char **argv)
         {"repeated_data", test_repeated_data}, {"receiver_sequence", test_receiver_sequence},
         {"received_count", test_received_count}, {"receive_no_sender", test_receive_no_sender},
         {"receive_starts_first", test_receive_starts_first},
+        {"server_idle", test_server_idle},
         {"nak_next_is_ack", test_nak_next_is_ack}};
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);

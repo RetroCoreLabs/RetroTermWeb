@@ -527,6 +527,15 @@ static void complete(Kermit *k)
  * here each repeat of a packet is counted, which changes nothing on the line. */
 static void retry_or_fail(Kermit *k)
 {
+    if (k->state == KERMIT_SERVING)
+    {
+        /* A server waiting for a command NAKs packet 0 at each timeout and waits on: no retry
+         * is counted and it never gives up (Kermit Protocol Manual, F. da Cruz, 6th ed.,
+         * section 6.6, Rec_Server_Idle: "Timeout | Send NAK(0) | Rec_Server_Idle"; Ronny,
+         * 11 December 2026). */
+        send_packet(k, 0u, KERMIT_TYPE_NAK, NULL, 0u, false);
+        return;
+    }
     k->retry_count++;
     if (k->retry_count > k->options.max_retries)
     {
@@ -1191,7 +1200,12 @@ int kermit_begin_serve(Kermit *k, uint32_t now_ms)
     {
         return -1;
     }
-    return begin(k, KERMIT_SERVING, now_ms);
+    if (begin(k, KERMIT_SERVING, now_ms) != 0)
+    {
+        return -1;
+    }
+    restart_timer(k); /* the idle wait NAKs packet 0 at each timeout (retry_or_fail) */
+    return 0;
 }
 
 bool kermit_is_done(const Kermit *k)
