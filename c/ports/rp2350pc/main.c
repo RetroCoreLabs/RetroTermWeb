@@ -849,7 +849,7 @@ static void paint(uint32_t now_ms)
     if (s_app.saver_ended)
     {
         s_app.saver_ended = false;
-        s_repaint_all = true; /* the saver's screen was in s_screen: copy the terminal in full */
+        s_repaint_all = true; /* the saver drew over the picture: copy the terminal in full */
     }
     if (s_app.saver.on)
     {
@@ -863,29 +863,18 @@ static void paint(uint32_t now_ms)
         s_saver_drawn = s_app.saver.steps;
         s_pointer_moved = false;
         s_app.menu_changed = false;
-        if (s_app.saver.kind == SAVER_LOGO)
+        /* the saver on black, each row made whole and copied in one go (as compose) */
+        uint8_t made[1024 / 8];
+        const int row_bytes = s_surface.width / 8;
+
+        for (int y = 0; (y < s_surface.height) && (row_bytes <= (int)sizeof made); y++)
         {
-            /* the logo on black, each row made whole and copied in one go (as compose) */
-            uint8_t made[1024 / 8];
-            const int row_bytes = s_surface.width / 8;
-
-            for (int y = 0; (y < s_surface.height) && (row_bytes <= (int)sizeof made); y++)
-            {
-                memset(made, 0, (size_t)row_bytes);
-                saver_logo_row(&s_app.saver, y, made, row_bytes);
-                memcpy((uint8_t *)s_surface.pixels + ((size_t)y * s_surface.stride), made,
-                       (size_t)row_bytes);
-            }
-            s_gfx_sum = 0u;
-            return;
+            memset(made, 0, (size_t)row_bytes);
+            saver_row(&s_app.saver, y, made, row_bytes);
+            memcpy((uint8_t *)s_surface.pixels + ((size_t)y * s_surface.stride), made,
+                   (size_t)row_bytes);
         }
-        saver_screen(&s_app.saver, &s_screen, s_screen.model);
-        const RtLook saver_look = rt_render_look(s_screen.model);
-        const RtPaint saver_job = {.now_ms = now_ms};
-
-        (void)rt_render_paint(&s_painter, &s_screen, &saver_look, &s_term_surface, &saver_job);
-        compose(false, NULL, 0, s_surface.height); /* no menu, no graphics */
-        s_gfx_sum = 0u;                             /* the graphics come back after it */
+        s_gfx_sum = 0u; /* the graphics come back after it */
         return;
     }
     if (s_app.model_changed || s_repaint_all)

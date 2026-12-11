@@ -881,7 +881,7 @@ static void test_saver(void)
     memset(row, 0, sizeof row);
     for (int y = 0; y < 350; y++)
     {
-        saver_logo_row(&saver, y, row, (int)sizeof row);
+        saver_row(&saver, y, row, (int)sizeof row);
     }
     CHECK(memchr(row, 0, sizeof row) != NULL); /* some pixels lit, not all */
 }

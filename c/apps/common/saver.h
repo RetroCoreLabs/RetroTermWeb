@@ -38,6 +38,8 @@ typedef struct
     int cols;               /**< text columns of the screen it fills */
     int rows;               /**< text rows */
     int y[RT_MAX_COLS];     /**< each trail's row below its head, as matrix.js keeps it */
+    uint8_t grid[RT_MAX_ROWS][RT_MAX_COLS]; /**< this step's cells: 0 empty, else 1 + character
+                                                 number, bit 7 the head of a trail */
     uint32_t seed;          /**< the random numbers */
     uint64_t next_ms;       /**< when the next step is due */
     uint32_t steps;         /**< steps made, for the screen's version numbers */
@@ -57,13 +59,14 @@ void saver_start(Saver *saver, int kind, int cols, int rows, int width, int heig
                  uint64_t now_ms);
 
 /**
- * @brief OR the logo's pixels into one row of a 1-bit picture of the area (SAVER_LOGO).
+ * @brief OR the saver's pixels into one row of a 1-bit picture of the area: the logo, or the
+ *        trails in the saver's own glyphs (not the terminal's font).
  * @param saver     The saver.
  * @param y         The row, 0 at the top of the area.
  * @param row       The row's bytes, bit 7 the left pixel (RT_PIXEL_MONO1).
  * @param row_bytes How many.
  */
-void saver_logo_row(const Saver *saver, int y, uint8_t *row, int row_bytes);
+void saver_row(const Saver *saver, int y, uint8_t *row, int row_bytes);
 
 /**
  * @brief Stop it; the program shows the terminal again (copy it in full: the saver's screen was
@@ -81,7 +84,7 @@ void saver_stop(Saver *saver);
 bool saver_tick(Saver *saver, uint64_t now_ms);
 
 /**
- * @brief Fill a text screen with the saver's picture: the head of each trail in reverse, the
+ * @brief Fill a text screen with the matrix saver's picture, in letters: the head of each trail in reverse, the
  *        rest thinning out towards the tail.
  * @param saver  The saver.
  * @param screen Filled; its model, rows and cols are set, and every row's version moves on so
