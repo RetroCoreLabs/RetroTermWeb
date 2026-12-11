@@ -106,6 +106,7 @@ enum
     ITEM_KEYBOARD,   /* the drawn keyboard of ndtermx; also Shift+F11 */
     ITEM_STATUSBAR,  /* the status line on or off; also Win+B on a board */
     ITEM_SAVER,      /* which screen saver Win+Space starts; Return steps it */
+    ITEM_SAVERWAIT,  /* minutes with no key or mouse before the saver starts; Return steps it */
     ITEM_STORAGE,    /* where a board saves files: USB stick or SD card (is_board); Return flips */
     ITEM_DATALOG,    /* the bytes both ways logged to a file, on or off; last of Config for now */
     /* the first page, last */
@@ -740,6 +741,17 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
     case ITEM_PEN_TEST:
         (void)snprintf(text, cap, "Light pen test (mouse; Esc ends)");
         break;
+    case ITEM_SAVERWAIT:
+        if (menu->settings.saverwait == 0)
+        {
+            (void)snprintf(text, cap, "%-17s : off (only Win+Space)", "Saver starts");
+        }
+        else
+        {
+            (void)snprintf(text, cap, "%-17s : after %d min with no key or mouse", "Saver starts",
+                           menu->settings.saverwait);
+        }
+        break;
     case ITEM_SAVER:
         (void)snprintf(text, cap, "%-17s : %d %s  (Win+Space)", "Screen saver",
                        menu->settings.saver, saver_name(menu->settings.saver));
@@ -1304,6 +1316,19 @@ static MenuAction take_main(Menu *menu)
     case ITEM_SAVER:
         menu->settings.saver = (menu->settings.saver % SAVER_COUNT) + 1; /* stays on the row */
         return MENU_SET_SAVER;
+    case ITEM_SAVERWAIT:
+    {
+        /* the next wait, after the last the first; stays on the row */
+        static const int k_waits[] = SETTINGS_SAVERWAITS;
+        int next = k_waits[0];
+
+        for (int i = 0; i < (SETTINGS_SAVERWAIT_COUNT - 1); i++)
+        {
+            next = (menu->settings.saverwait == k_waits[i]) ? k_waits[i + 1] : next;
+        }
+        menu->settings.saverwait = next;
+        return MENU_SET_SAVER;
+    }
     case ITEM_ALT:
         go(menu, MENU_PAGE_ALT, 0);
         return MENU_NONE;

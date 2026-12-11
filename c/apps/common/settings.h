@@ -40,6 +40,9 @@
  *                              letters (the default), 2 the ND logo, 3 stars, 4 Life, 5 wire
  *                              shapes, 6 fireworks, 7 northern lights, 8 punched tape,
  *                              9 Lissajous; written only when not 1
+ *   saverwait = 10             minutes with no key or mouse before the screen saver starts by
+ *                              itself: off, 1, 2, 5, 10 (the default), 15, 30 or 60; written
+ *                              only when not 10
  *   storage = card             where the RP2350pc saves logs, screenshots and downloads when a
  *                              USB stick and an SD card are both in: stick (the default) or
  *                              card; written only when card
@@ -72,6 +75,11 @@
 /** Names of pckeyboard, in the order of PcLayout (ports/rp2350pc/pc_layout.h). */
 #define SETTINGS_PCKEYBOARD {"auto", "us", "no", "sv", "da", "de"}
 #define SETTINGS_PCKEYBOARDS 6
+/** The waits of saverwait in minutes, in the order the menu steps through them; 0 is off. */
+#define SETTINGS_SAVERWAITS        {0, 1, 2, 5, 10, 15, 30, 60}
+#define SETTINGS_SAVERWAIT_COUNT   8
+#define SETTINGS_SAVERWAIT_DEFAULT 10 /* a choice: screen burn takes hours, 10 minutes is safe */
+
 /** The speeds of mousespeed, in the order the menu steps through them. */
 #define SETTINGS_MOUSESPEEDS {1, 2, 3, 4, 6, 8}
 #define SETTINGS_MOUSESPEED_COUNT   6
@@ -106,6 +114,7 @@ typedef struct
     bool echo;      /**< what is typed is also fed to the terminal (local echo); "echo" */
     int pckeyboard; /**< layout of a USB keyboard on the RP2350pc, SETTINGS_PCKEYBOARD order */
     int saver;      /**< the screen saver Win+Space starts, 1 to 9 (saver.h); 1 by default */
+    int saverwait;  /**< minutes with no key or mouse before the saver starts; 0 never */
     int storage;    /**< where a board saves files when both are in: 0 USB stick, 1 SD card */
     int mousespeed; /**< pixels a USB mouse count moves the RP2350pc pointer: SETTINGS_MOUSESPEEDS */
     bool datalog;   /**< the bytes both ways are logged (data_log.h); "datalog" */

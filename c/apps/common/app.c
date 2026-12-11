@@ -347,6 +347,8 @@ static void menu_action(App *app, MenuAction action)
     case MENU_SET_SAVER:
         session->settings.saver = app->menu.settings.saver;
         app->saved.saver = app->menu.settings.saver;
+        session->settings.saverwait = app->menu.settings.saverwait;
+        app->saved.saverwait = app->menu.settings.saverwait;
         save_settings(app);
         break;
     case MENU_SET_STORAGE:
@@ -597,12 +599,21 @@ static bool terminal_key(App *app, const KeyEvent *event)
     return true;
 }
 
+void app_activity(App *app)
+{
+    if (app != NULL)
+    {
+        app->input_ms = app->now_ms;
+    }
+}
+
 bool app_event(App *app, const KeyEvent *event)
 {
     if ((app == NULL) || (event == NULL))
     {
         return true;
     }
+    app->input_ms = app->now_ms; /* a key: the saver wait starts again (app_tick) */
     const bool is_key = (event->kind == KEY_EVENT_KEY);
     const bool f12 = is_key && (event->host == KEY_MENU);
 
@@ -689,6 +700,13 @@ void app_tick(App *app, uint64_t now_ms)
     data_log_flush(app, now_ms, false);
     app_host_poll(app, now_ms);        /* after the pump: a wait sees the newest screen */
     pen_test_poll(&app->pen, app->session.term); /* a report taken: mark, line, arm again */
+    /* saver_width is set only by a program that draws the saver (the board); ndtermx does not
+       draw it yet, and there a saver nobody sees would only eat the next key */
+    if ((app->session.settings.saverwait > 0) && !app->saver.on && (app->saver_width > 0) &&
+        ((now_ms - app->input_ms) >= ((uint64_t)app->session.settings.saverwait * 60000u)))
+    {
+        app_saver(app, true); /* no key or mouse for "saverwait" minutes (Ronny, 11 Dec 2026) */
+    }
     (void)saver_tick(&app->saver, now_ms);       /* the program sees saver.steps move on */
     session_status(&app->session, &status);
     if (status.sent != app->sent)

@@ -35,6 +35,7 @@ void settings_defaults(AppSettings *settings)
     settings->statusbar = true;
     settings->mousespeed = SETTINGS_MOUSESPEED_DEFAULT;
     settings->saver = 1;
+    settings->saverwait = SETTINGS_SAVERWAIT_DEFAULT;
     rt_keymap_defaults(&settings->keys);
     rt_colours_defaults(&settings->colours);
     (void)snprintf(settings->font, sizeof settings->font, "rom");
@@ -264,6 +265,21 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
         {
             settings->saver = value[0] - '0';
             return true;
+        }
+        return false;
+    }
+    if (strcmp(name, "saverwait") == 0)
+    {
+        static const int k_waits[] = SETTINGS_SAVERWAITS;
+        const int wanted = (strcmp(value, "off") == 0) ? 0 : (int)strtol(value, NULL, 10);
+
+        for (int i = 0; i < SETTINGS_SAVERWAIT_COUNT; i++)
+        {
+            if ((k_waits[i] == wanted) && ((wanted != 0) || (strcmp(value, "off") == 0)))
+            {
+                settings->saverwait = wanted;
+                return true;
+            }
         }
         return false;
     }
@@ -498,6 +514,12 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
 
         (void)snprintf(text, sizeof text, "saver = %d\n", settings->saver);
         ok = add_text(buffer, cap, &used, text);
+    }
+    if (ok && (settings->saverwait != SETTINGS_SAVERWAIT_DEFAULT))
+    {
+        ok = (settings->saverwait == 0)
+                 ? add_text(buffer, cap, &used, "saverwait = off\n")
+                 : add_text(buffer, cap, &used, "saverwait = %d\n", settings->saverwait);
     }
     if (ok && (settings->storage == 1))
     {

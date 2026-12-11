@@ -204,6 +204,10 @@ static void on_mouse(uint8_t buttons, int dx, int dy, void *context)
     s_pointer_y = (s_pointer_y < 0) ? 0 : ((s_pointer_y >= height) ? (height - 1) : s_pointer_y);
     s_pointer_shown = true;
     s_pointer_moved = true;
+    if ((dx != 0) || (dy != 0) || (buttons != 0u))
+    {
+        app_activity(&s_app); /* the saver wait starts again */
+    }
     if (s_app.saver.on && ((dx != 0) || (dy != 0) || (buttons != 0u)))
     {
         app_saver(&s_app, false); /* a mouse move ends the screen saver */

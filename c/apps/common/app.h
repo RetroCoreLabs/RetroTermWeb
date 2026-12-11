@@ -75,6 +75,7 @@ typedef struct
     bool model_changed;    /**< the terminal was made again: its screen copy must be zeroed;
                                 the program sets it false */
     uint64_t now_ms;       /**< of the last app_tick */
+    uint64_t input_ms;     /**< of the last key or mouse (app_activity): the saver wait */
     uint64_t sent;         /**< bytes when last looked at, for the lamps */
     unsigned push_loads;   /**< rt_term_push_loads when last looked at */
     uint64_t received;
@@ -237,5 +238,12 @@ void app_pen_test(App *app, bool on);
  * @param on  Start (true) or stop.
  */
 void app_saver(App *app, bool on);
+
+/**
+ * @brief Tell the app the user did something that is not a key (a mouse move or click), so the
+ *        screen saver wait (setting "saverwait") starts again. Keys do this in app_event.
+ * @param app The app.
+ */
+void app_activity(App *app);
 
 #endif
