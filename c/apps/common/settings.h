@@ -36,10 +36,11 @@
  *   pckeyboard = no            the layout of a PC keyboard on the RP2350pc: auto (the
  *                              default: the keyboard's country code, else Norwegian), us,
  *                              no, sv, da, de; written only when not auto
- *   saver = 2                  the screen saver of Win+Space, 1 to 9 (saver.h): 1 falling
- *                              letters (the default), 2 the ND logo, 3 stars, 4 Life, 5 wire
- *                              shapes, 6 fireworks, 7 northern lights, 8 punched tape,
- *                              9 Lissajous; written only when not 1
+ *   saver = 2                  the screen saver, 1 to 9 (saver.h): 1 falling letters, 2 the
+ *                              ND logo, 3 stars, 4 Life, 5 wire shapes, 6 fireworks,
+ *                              7 northern lights, 8 punched tape, 9 Lissajous; or random
+ *                              (the default: any of them, a new one each 10 minutes);
+ *                              written only when not random
  *   saverwait = 10             minutes with no key or mouse before the screen saver starts by
  *                              itself: off, 1, 2, 5, 10 (the default), 15, 30 or 60; written
  *                              only when not 10
@@ -113,7 +114,7 @@ typedef struct
     bool tek_live;  /**< the 4014 picture only while its mode is on; "tekshow = live" */
     bool echo;      /**< what is typed is also fed to the terminal (local echo); "echo" */
     int pckeyboard; /**< layout of a USB keyboard on the RP2350pc, SETTINGS_PCKEYBOARD order */
-    int saver;      /**< the screen saver Win+Space starts, 1 to 9 (saver.h); 1 by default */
+    int saver;      /**< the screen saver, 1 to 9 (saver.h), or 0 random (the default) */
     int saverwait;  /**< minutes with no key or mouse before the saver starts; 0 never */
     int storage;    /**< where a board saves files when both are in: 0 USB stick, 1 SD card */
     int mousespeed; /**< pixels a USB mouse count moves the RP2350pc pointer: SETTINGS_MOUSESPEEDS */

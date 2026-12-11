@@ -26,6 +26,9 @@
 #include "menu.h"
 #include "options.h"
 #include "saver.h"
+
+/** With the setting saver = random, a new saver is picked this often (Ronny, 11 Dec 2026). */
+#define SAVER_RANDOM_MS (10u * 60u * 1000u)
 #include "pen_test.h"
 #include "session.h"
 #include "settings.h"
@@ -75,6 +78,7 @@ typedef struct
     bool model_changed;    /**< the terminal was made again: its screen copy must be zeroed;
                                 the program sets it false */
     uint64_t now_ms;       /**< of the last app_tick */
+    uint64_t saver_since_ms; /**< when the saver shown was started (random changes it) */
     uint64_t input_ms;     /**< of the last key or mouse (app_activity): the saver wait */
     uint64_t sent;         /**< bytes when last looked at, for the lamps */
     unsigned push_loads;   /**< rt_term_push_loads when last looked at */

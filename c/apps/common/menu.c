@@ -753,8 +753,16 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         }
         break;
     case ITEM_SAVER:
-        (void)snprintf(text, cap, "%-17s : %d %s  (Win+Space)", "Screen saver",
-                       menu->settings.saver, saver_name(menu->settings.saver));
+        if (menu->settings.saver == 0)
+        {
+            (void)snprintf(text, cap, "%-17s : Random, a new one each 10 min  (Win+Space)",
+                           "Screen saver");
+        }
+        else
+        {
+            (void)snprintf(text, cap, "%-17s : %d %s  (Win+Space)", "Screen saver",
+                           menu->settings.saver, saver_name(menu->settings.saver));
+        }
         break;
     case ITEM_ALT:
         (void)snprintf(text, cap, "ALT keys ..."); /* Ronny, 11 December 2026: was Config keys */
@@ -1314,7 +1322,8 @@ static MenuAction take_main(Menu *menu)
         menu->open = false;
         return MENU_PEN_TEST;
     case ITEM_SAVER:
-        menu->settings.saver = (menu->settings.saver % SAVER_COUNT) + 1; /* stays on the row */
+        /* Random (0), 1 .. SAVER_COUNT, then Random again; stays on the row */
+        menu->settings.saver = (menu->settings.saver + 1) % (SAVER_COUNT + 1);
         return MENU_SET_SAVER;
     case ITEM_SAVERWAIT:
     {

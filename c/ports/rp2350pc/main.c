@@ -1768,10 +1768,10 @@ static void do_command(char *line, const HdmiTiming *timing)
         LOG(LOG_CAT_MAIN, LOG_INFO, "pen: test %s", s_app.pen.on ? "on" : "off");
     }
     else if ((strcmp(line, "saver") == 0) ||
-             ((strncmp(line, "saver ", 6) == 0) && (line[6] >= '1') &&
+             ((strncmp(line, "saver ", 6) == 0) && (line[6] >= '0') &&
               (line[6] <= ('0' + SAVER_COUNT)) && (line[7] == '\0')))
     {
-        /* the screen saver on or off, as Win+Space; "saver N" picks which, 1 to 9 */
+        /* the screen saver on or off, as Win+Space; "saver N" picks which, 1 to 9, 0 random */
         if (line[5] == ' ')
         {
             s_app.session.settings.saver = line[6] - '0';
@@ -1903,7 +1903,7 @@ static void do_command(char *line, const HdmiTiming *timing)
             "space up down left right home end pgup pgdn ins del print, or a letter;");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands:   ctrl- alt- shift- win- in front (key alt-h)");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: mouse DX DY BUTTONS, pen (light pen test on/off), "
-            "pen status, saver [1-9] (screen saver on/off, as Win+Space)");
+            "pen status, saver [0-9] (screen saver on/off, as Win+Space; 0 random)");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: type TEXT, screen, menu, hw, usb, settings, "
             "cat FILE, rm FILE, shot, reboot");
         LOG(LOG_CAT_MAIN, LOG_INFO, "commands: play FILE (into the terminal), plot FILE [BAUD] "

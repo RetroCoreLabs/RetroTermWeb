@@ -686,6 +686,8 @@ static void keep_push_loads(App *app)
     save_settings(app);
 }
 
+static int saver_pick(App *app);
+
 void app_tick(App *app, uint64_t now_ms)
 {
     RtConnStatus status;
@@ -706,6 +708,16 @@ void app_tick(App *app, uint64_t now_ms)
         ((now_ms - app->input_ms) >= ((uint64_t)app->session.settings.saverwait * 60000u)))
     {
         app_saver(app, true); /* no key or mouse for "saverwait" minutes (Ronny, 11 Dec 2026) */
+    }
+    if (app->saver.on && (app->session.settings.saver == 0) &&
+        ((now_ms - app->saver_since_ms) >= SAVER_RANDOM_MS))
+    {
+        /* random: a new saver each 10 minutes (Ronny, 11 December 2026) */
+        saver_stop(&app->saver);
+        saver_start(&app->saver, saver_pick(app), RT_MAX_COLS < 80 ? RT_MAX_COLS : 80,
+                    RT_MAX_ROWS, app->saver_width, app->saver_height, now_ms);
+        app->saver_since_ms = now_ms;
+        app->saver_ended = true; /* the program copies in full, then draws the new one */
     }
     (void)saver_tick(&app->saver, now_ms);       /* the program sees saver.steps move on */
     session_status(&app->session, &status);
@@ -1049,6 +1061,29 @@ void app_pen_test(App *app, bool on)
     }
 }
 
+/* A saver for the setting "saver": that one, or for 0 (random) any other than the one shown
+   last. The numbers come from a small xorshift fed by the clock; nothing needs good ones. */
+static int saver_pick(App *app)
+{
+    static uint32_t s_seed;
+
+    if (app->session.settings.saver != 0)
+    {
+        return app->session.settings.saver;
+    }
+    s_seed ^= (uint32_t)app->now_ms | 1u;
+    s_seed ^= s_seed << 13u;
+    s_seed ^= s_seed >> 17u;
+    s_seed ^= s_seed << 5u;
+    int kind = 1 + (int)(s_seed % (uint32_t)SAVER_COUNT);
+
+    if (kind == app->saver.kind)
+    {
+        kind = (kind % SAVER_COUNT) + 1; /* never the same twice in a row */
+    }
+    return kind;
+}
+
 void app_saver(App *app, bool on)
 {
     if ((app == NULL) || (on == app->saver.on))
@@ -1057,8 +1092,9 @@ void app_saver(App *app, bool on)
     }
     if (on)
     {
-        saver_start(&app->saver, app->session.settings.saver, RT_MAX_COLS < 80 ? RT_MAX_COLS : 80,
+        saver_start(&app->saver, saver_pick(app), RT_MAX_COLS < 80 ? RT_MAX_COLS : 80,
                     RT_MAX_ROWS, app->saver_width, app->saver_height, app->now_ms);
+        app->saver_since_ms = app->now_ms;
     }
     else
     {

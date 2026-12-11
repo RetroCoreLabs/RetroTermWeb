@@ -34,7 +34,7 @@ void settings_defaults(AppSettings *settings)
     settings->host_count = 0;
     settings->statusbar = true;
     settings->mousespeed = SETTINGS_MOUSESPEED_DEFAULT;
-    settings->saver = 1;
+    settings->saver = 0; /* random (Ronny, 11 December 2026) */
     settings->saverwait = SETTINGS_SAVERWAIT_DEFAULT;
     rt_keymap_defaults(&settings->keys);
     rt_colours_defaults(&settings->colours);
@@ -258,6 +258,11 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     if (strcmp(name, "language") == 0)
     {
         return language_of(value, &settings->language);
+    }
+    if ((strcmp(name, "saver") == 0) && (strcmp(value, "random") == 0))
+    {
+        settings->saver = 0;
+        return true;
     }
     if (strcmp(name, "saver") == 0)
     {
@@ -508,7 +513,7 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
 
         ok = add_text(buffer, cap, &used, "pckeyboard = %s\n", k_names[settings->pckeyboard]);
     }
-    if (ok && (settings->saver != 1))
+    if (ok && (settings->saver != 0))
     {
         char text[16];
 
