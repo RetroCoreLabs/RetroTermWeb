@@ -62,7 +62,11 @@ typedef enum
     MENU_PAGE_LOG,      /**< the last log lines of a board (log_lines), for reading only */
     MENU_PAGE_PUSH,      /**< the 16 PUSH keys and what each sends */
     MENU_PAGE_PUSH_EDIT, /**< one PUSH key (slot) typed on a line, <1B> for a byte */
-    MENU_PAGE_QUIT       /**< "Disconnect and quit?" while connected; Y or N */
+    MENU_PAGE_FILES,     /**< the files of a board's stick or card (file_names); F-keys act */
+    MENU_PAGE_VIEW,      /**< one file as text or hex (view_line), for reading */
+    MENU_PAGE_FILE_NAME, /**< a new name for the chosen file, typed on a line */
+    MENU_PAGE_FILE_DELETE, /**< asks before the chosen file is deleted; Y or N */
+    MENU_PAGE_QUIT       /**< "Disconnect and quit?" while connected; Y or N; the last page */
 } MenuPage;
 
 /** What the program does after an event. */
@@ -98,8 +102,22 @@ typedef enum
                             restarts */
     MENU_TEST_GRID,    /**< show the grid test picture (RP2350pc); the menu closed */
     MENU_TEST_FRAME,   /**< show the frame-and-characters test picture (RP2350pc); menu closed */
+    MENU_FILE,         /**< do menu.key (a MenuFile) with file menu.slot (file_names) */
     MENU_QUIT          /**< end the program */
 } MenuAction;
+
+/** What MENU_FILE asks for, in menu.key (the board's file browser, Ronny 11 December 2026). */
+typedef enum
+{
+    MENU_FILE_PLOT,      /**< F1, and Return on a .PLT: draw it as Tektronix graphics */
+    MENU_FILE_PLOT_SLOW, /**< F2: draw it as fast as a 9600 baud line brings it */
+    MENU_FILE_VIEW,      /**< F3, and Return on any other file: show it (view_line) */
+    MENU_FILE_SEND,      /**< F4: send it to the line, to the host */
+    MENU_FILE_RENAME,    /**< F5, then a typed name in menu.line */
+    MENU_FILE_DELETE,    /**< F6, after Yes */
+    MENU_FILE_COPY,      /**< F7: copy it to the other drive (stick to card, card to stick) */
+    MENU_FILE_DRIVE      /**< F8: show the other drive's files */
+} MenuFile;
 
 /** The menu. Zero it before the first use. */
 typedef struct
@@ -133,6 +151,16 @@ typedef struct
     int hardware_count;          /**< how many */
     const char *const *usb_lines; /**< lines about the USB devices of a board; NULL: no row */
     int usb_count;                /**< how many */
+    const char *const *file_names; /**< 8.3 names of the files of a board's drive; NULL: no
+                                        Files row */
+    const char *const *file_lines; /**< how each is shown ("TEAPOT.PLT    9776") */
+    int file_count;                /**< how many */
+    char file_drive[24];           /**< the drive shown, for the title: "USB stick" */
+    bool (*view_line)(void *context, int line, char *out, size_t cap); /**< a line of the file
+                                                                            on MENU_PAGE_VIEW */
+    void *view_context;            /**< given to view_line */
+    int view_count;                /**< lines of that file */
+    char view_title[48];           /**< "TEAPOT.PLT, 9776 bytes, hex" */
     const char *const *log_lines; /**< the last log lines of a board; NULL: no row */
     int log_count;                /**< how many */
     const char *const *line_names; /**< the serial lines of a board for "serial:NAME,...":

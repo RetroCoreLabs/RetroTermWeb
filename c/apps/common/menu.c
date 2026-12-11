@@ -96,6 +96,7 @@ enum
     ITEM_STATS,
     ITEM_HARDWARE, /* the board's chip, memory and PSRAM, when the program gives them */
     ITEM_USB,      /* the USB devices, when the program gives them */
+    ITEM_FILES,    /* the files of the stick or card, when the program gives them */
     ITEM_FORMAT_SD, /* wipe the microSD card and make it FAT32, a board only (is_board) */
     ITEM_COMMAND,   /* the command window, a board only (is_board; Win+E opens it too) */
     ITEM_LOG,      /* the last log lines, when the program gives them */
@@ -116,6 +117,14 @@ enum
     GROUP_SCREEN,
     GROUP_INFO
 };
+
+/* The name of file menu.slot, or "" when the program gave none. */
+static const char *chosen_file(const Menu *menu)
+{
+    return ((menu->file_names != NULL) && (menu->slot >= 0) && (menu->slot < menu->file_count))
+               ? menu->file_names[menu->slot]
+               : "";
+}
 
 /* The group a row belongs to: by its place in the item list above. */
 static int item_group(int item)
@@ -241,6 +250,7 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
                                 ((item == ITEM_MONITOR) && (menu->monitor == NULL)) ||
                                 ((item == ITEM_HARDWARE) && (menu->hardware == NULL)) ||
                                 ((item == ITEM_USB) && (menu->usb_lines == NULL)) ||
+                                ((item == ITEM_FILES) && (menu->file_names == NULL)) ||
                                 ((item == ITEM_LOG) && (menu->log_lines == NULL)) ||
                                 ((item == ITEM_PCKEYBOARD) && !menu->is_board) ||
                                 ((item == ITEM_MOUSESPEED) && !menu->is_board) ||
@@ -459,6 +469,14 @@ static int item_count(const Menu *menu)
         return (menu->hardware != NULL) ? menu->hardware_count : 0;
     case MENU_PAGE_USB:
         return (menu->usb_lines != NULL) ? menu->usb_count : 0;
+    case MENU_PAGE_FILES:
+        return (menu->file_lines != NULL) ? menu->file_count : 0;
+    case MENU_PAGE_VIEW:
+        return (menu->view_line != NULL) ? menu->view_count : 0;
+    case MENU_PAGE_FILE_DELETE:
+        return 2;
+    case MENU_PAGE_FILE_NAME:
+        return 0; /* a typed line */
     case MENU_PAGE_LOG:
         return (menu->log_lines != NULL) ? menu->log_count : 0;
     case MENU_PAGE_LINE:
@@ -650,6 +668,9 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_USB:
         (void)snprintf(text, cap, "USB devices ...");
+        break;
+    case ITEM_FILES:
+        (void)snprintf(text, cap, "Files ...");
         break;
     case ITEM_FORMAT_SD:
         (void)snprintf(text, cap, "Format SD card ...");
@@ -856,6 +877,16 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
     case MENU_PAGE_USB:
         (void)snprintf(text, cap, "%s", menu->usb_lines[item]);
         break;
+    case MENU_PAGE_FILES:
+        (void)snprintf(text, cap, "%s", menu->file_lines[item]);
+        break;
+    case MENU_PAGE_VIEW:
+        (void)menu->view_line(menu->view_context, item, text, cap);
+        break;
+    case MENU_PAGE_FILE_DELETE:
+        (void)snprintf(text, cap, "%s %s", (item == 0) ? "No, keep" : "Yes, delete",
+                       chosen_file(menu));
+        break;
     case MENU_PAGE_LOG:
         (void)snprintf(text, cap, "%s", menu->log_lines[item]);
         break;
@@ -920,6 +951,10 @@ static void item_text(const Menu *menu, int item, char *text, size_t cap)
     }
 }
 
+static MenuAction file_open(Menu *menu);
+
+static MenuAction file_key(Menu *menu, int f);
+
 static const char *page_title(const Menu *menu)
 {
     /* One per MenuPage, in its order; the first page has the name of the program. */
@@ -949,6 +984,10 @@ static const char *page_title(const Menu *menu)
                                                              "Debug log",
                                                              "PUSH keys",
                                                              "PUSH key",
+                                                             "Files",
+                                                             "View",
+                                                             "Rename",
+                                                             "Delete?",
                                                              "Disconnect and quit?"};
     /* one title per page: a missing one put every later title on the wrong page (Hardware,
        9 December 2026) */
@@ -967,6 +1006,14 @@ static const char *page_title(const Menu *menu)
     if ((page == (unsigned)MENU_PAGE_MAIN) && (menu->program != NULL))
     {
         return menu->program;
+    }
+    if ((page == (unsigned)MENU_PAGE_FILES) && (menu->file_drive[0] != '\0'))
+    {
+        return menu->file_drive; /* "Files on the USB stick" */
+    }
+    if ((page == (unsigned)MENU_PAGE_VIEW) && (menu->view_title[0] != '\0'))
+    {
+        return menu->view_title;
     }
     return k_titles[(page <= (unsigned)MENU_PAGE_QUIT) ? page : 0u];
 }
@@ -1169,6 +1216,9 @@ static MenuAction take_main(Menu *menu)
         return MENU_NONE;
     case ITEM_USB:
         go(menu, MENU_PAGE_USB, 0);
+        return MENU_NONE;
+    case ITEM_FILES:
+        go(menu, MENU_PAGE_FILES, 0);
         return MENU_NONE;
     case ITEM_FORMAT_SD:
         go(menu, MENU_PAGE_FORMAT_SD, 0); /* row 0 "No": a stray Return wipes nothing */
@@ -1643,7 +1693,18 @@ static MenuAction take(Menu *menu)
     case MENU_PAGE_HARDWARE:
     case MENU_PAGE_USB:
     case MENU_PAGE_LOG:
+    case MENU_PAGE_VIEW:
         return MENU_NONE; /* for reading only; Esc goes back */
+    case MENU_PAGE_FILES:
+        return file_open(menu);
+    case MENU_PAGE_FILE_NAME:
+        go(menu, MENU_PAGE_FILES, menu->slot);
+        menu->key = MENU_FILE_RENAME;
+        return (menu->line[0] != '\0') ? MENU_FILE : MENU_NONE;
+    case MENU_PAGE_FILE_DELETE:
+        go(menu, MENU_PAGE_FILES, menu->slot);
+        menu->key = MENU_FILE_DELETE;
+        return (menu->selected == 1) ? MENU_FILE : MENU_NONE;
     case MENU_PAGE_LINE:
     case MENU_PAGE_LINE_SET:
         return take_line(menu);
@@ -1689,6 +1750,74 @@ static MenuAction take(Menu *menu)
     }
 }
 
+/* Return on a file: plot a .PLT (any case), view any other. */
+static MenuAction file_open(Menu *menu)
+{
+    if (menu->file_count < 1)
+    {
+        return MENU_NONE;
+    }
+    menu->slot = menu->selected;
+    const char *const name = chosen_file(menu);
+    const size_t length = strlen(name);
+    const bool plot = (length > 4u) && (strcasecmp(&name[length - 4u], ".PLT") == 0);
+
+    menu->slot = menu->selected;
+    menu->key = plot ? MENU_FILE_PLOT : MENU_FILE_VIEW;
+    menu->open = !plot; /* the picture is drawn under a closed menu */
+    return MENU_FILE;
+}
+
+/* F1 to F8 on the Files page (MenuFile; the footer names them). */
+static MenuAction file_key(Menu *menu, int f)
+{
+    if ((f == 8) || (menu->file_count > 0))
+    {
+        menu->slot = menu->selected;
+    }
+    switch (f)
+    {
+    case 1:
+    case 2:
+        if (menu->file_count < 1)
+        {
+            return MENU_NONE;
+        }
+        menu->key = (f == 1) ? MENU_FILE_PLOT : MENU_FILE_PLOT_SLOW;
+        menu->open = false;
+        return MENU_FILE;
+    case 3:
+        menu->key = MENU_FILE_VIEW;
+        return (menu->file_count > 0) ? MENU_FILE : MENU_NONE;
+    case 4:
+        menu->key = MENU_FILE_SEND;
+        menu->open = (menu->file_count < 1);
+        return (menu->file_count > 0) ? MENU_FILE : MENU_NONE;
+    case 5:
+        if (menu->file_count > 0)
+        {
+            (void)snprintf(menu->line, sizeof menu->line, "%s", chosen_file(menu));
+            go(menu, MENU_PAGE_FILE_NAME, 0);
+        }
+        return MENU_NONE;
+    case 6:
+        if (menu->file_count > 0)
+        {
+            go(menu, MENU_PAGE_FILE_DELETE, 0); /* row 0 "No": a stray Return deletes nothing */
+        }
+        return MENU_NONE;
+    case 7:
+        menu->key = MENU_FILE_COPY;
+        return (menu->file_count > 0) ? MENU_FILE : MENU_NONE;
+    case 8:
+        menu->key = MENU_FILE_DRIVE;
+        menu->selected = 0;
+        return MENU_FILE;
+    default:
+        return MENU_NONE;
+    }
+}
+
 /* Esc: one page back; from the first page the menu closes. */
 static MenuAction back(Menu *menu)
 {
@@ -1715,6 +1844,7 @@ static MenuAction back(Menu *menu)
                                                         [MENU_PAGE_FORMAT_SD] = ITEM_FORMAT_SD,
                                                         [MENU_PAGE_COMMAND] = ITEM_COMMAND,
                                                         [MENU_PAGE_USB] = ITEM_USB,
+                                                        [MENU_PAGE_FILES] = ITEM_FILES,
                                                         [MENU_PAGE_LOG] = ITEM_LOG,
                                                         [MENU_PAGE_QUIT] = ITEM_QUIT};
 
@@ -1735,6 +1865,12 @@ static MenuAction back(Menu *menu)
     if (menu->page == MENU_PAGE_PUSH_EDIT)
     {
         go(menu, MENU_PAGE_PUSH, menu->slot); /* left as it was */
+        return MENU_NONE;
+    }
+    if ((menu->page == MENU_PAGE_VIEW) || (menu->page == MENU_PAGE_FILE_NAME) ||
+        (menu->page == MENU_PAGE_FILE_DELETE))
+    {
+        go(menu, MENU_PAGE_FILES, menu->slot); /* back on the file */
         return MENU_NONE;
     }
     if ((menu->page == MENU_PAGE_LINE_SPEED) || (menu->page == MENU_PAGE_LINE_FRAME))
@@ -1865,7 +2001,13 @@ MenuAction menu_event(Menu *menu, const KeyEvent *event)
     {
         return back(menu);
     }
-    if ((menu->page == MENU_PAGE_QUIT) && (event->kind == KEY_EVENT_TEXT))
+    if ((menu->page == MENU_PAGE_FILES) && is_key && (event->host >= RT_HOST_F1) &&
+        (event->host <= (RT_HOST_F1 + 7)))
+    {
+        return file_key(menu, event->host - RT_HOST_F1 + 1);
+    }
+    if (((menu->page == MENU_PAGE_QUIT) || (menu->page == MENU_PAGE_FILE_DELETE)) &&
+        (event->kind == KEY_EVENT_TEXT))
     {
         const uint32_t answer = event->codepoint | 0x20u; /* lower case */
 
@@ -1880,7 +2022,7 @@ MenuAction menu_event(Menu *menu, const KeyEvent *event)
         return take(menu);
     }
     if ((menu->page == MENU_PAGE_OWN) || (menu->page == MENU_PAGE_PUSH_EDIT) ||
-        (menu->page == MENU_PAGE_COMMAND))
+        (menu->page == MENU_PAGE_COMMAND) || (menu->page == MENU_PAGE_FILE_NAME))
     {
         return connect_key_line(menu, event);
     }
@@ -2004,7 +2146,13 @@ static int own_rows(const Menu *menu, Writer *w, int row, int col, int width)
         box_row(w, row + MENU_COMMAND_ROWS, col, width, text, true);
         return MENU_COMMAND_ROWS + 1;
     }
-    if (menu->page == MENU_PAGE_PUSH_EDIT)
+    if (menu->page == MENU_PAGE_FILE_NAME)
+    {
+        (void)snprintf(text, sizeof text, "New name for %s:", chosen_file(menu));
+        box_row(w, row, col, width, text, false);
+        box_row(w, row + 1, col, width, "  (a file of the new name must not be there)", false);
+    }
+    else if (menu->page == MENU_PAGE_PUSH_EDIT)
     {
         (void)snprintf(text, sizeof text, "P%d, at most %u bytes. A control byte as hex:",
                        menu->slot + 1, (unsigned)rt_term_push_capacity(menu->slot + 1));
@@ -2032,7 +2180,8 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
     const int count = item_count(menu);
     const int list = ((count + 4) > (rows - 2)) ? (rows - 6) : count; /* list rows shown */
     const bool command = menu->page == MENU_PAGE_COMMAND;
-    const bool typing = (menu->page == MENU_PAGE_OWN) || (menu->page == MENU_PAGE_PUSH_EDIT) || command;
+    const bool typing = (menu->page == MENU_PAGE_OWN) || (menu->page == MENU_PAGE_PUSH_EDIT) ||
+                        (menu->page == MENU_PAGE_FILE_NAME) || command;
     const bool form = (menu->page == MENU_PAGE_CONNECT) || (menu->page == MENU_PAGE_HOST);
     const int height = command ? (MENU_COMMAND_ROWS + 5) : (typing ? 7 : (list + 4));
     const int top_row = (rows - height) / 2;
@@ -2059,6 +2208,9 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
                    ? "Type, then Return   Esc: leave it as it was"
                : form   ? "Up/Down   Left/Right: change   Return: type or take   Esc: back"
                : typing ? "Return: use   Esc: back   F12: close"
+               : (menu->page == MENU_PAGE_FILES)
+                   ? "F1 plot F2 slow F3 view F4 send F5 rename F6 delete F7 copy F8 drive"
+               : (menu->page == MENU_PAGE_VIEW) ? "Up/Down PgUp/PgDn Home/End   Esc: back"
                         : "Up/Down, Return   Esc: back   F12: close");
     box_edge(&w, row + 2, col, width, NULL);
     writer_text(&w, ESC_TEXT "[0m");

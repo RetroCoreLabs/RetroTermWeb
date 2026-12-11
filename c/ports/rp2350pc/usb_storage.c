@@ -979,3 +979,169 @@ int usb_storage_close(void)
     s_busy = false;
     return result;
 }
+
+/* ---- calls that name their drive (the file browser) ---- */
+
+bool usb_storage_drive_ready(int drive)
+{
+    return (drive == USB_STORAGE_STICK) ? (s_state == STICK_READY)
+                                        : ((drive == USB_STORAGE_CARD) && (s_sd_state == SD_READY));
+}
+
+/* "0:NAME" or "1:NAME"; false when the drive is not there, a call is going on, or the name
+   does not fit. */
+static bool path_on(int drive, const char *name, char *path, size_t cap)
+{
+    if (!usb_storage_drive_ready(drive) || s_busy || s_file_open || (name == NULL))
+    {
+        return false;
+    }
+    const int n = snprintf(path, cap, "%d:%s", drive, name);
+
+    return (n > 0) && ((size_t)n < cap);
+}
+
+int usb_storage_entries(int drive, UsbStorageEntry *out, int cap)
+{
+    DIR dir;
+    FILINFO info;
+    char path[4];
+    int count = 0;
+
+    if ((out == NULL) || !path_on(drive, "", path, sizeof path))
+    {
+        return -1;
+    }
+    s_busy = true;
+    if (f_opendir(&dir, path) != FR_OK)
+    {
+        s_busy = false;
+        return -1;
+    }
+    while ((count < cap) && (f_readdir(&dir, &info) == FR_OK) && (info.fname[0] != '\0'))
+    {
+        if (strlen(info.fname) >= sizeof out[count].name)
+        {
+            continue; /* too long for the list */
+        }
+        (void)snprintf(out[count].name, sizeof out[count].name, "%s", info.fname);
+        out[count].size = (uint32_t)info.fsize;
+        out[count].folder = (info.fattrib & AM_DIR) != 0u;
+        count++;
+    }
+    (void)f_closedir(&dir);
+    s_busy = false;
+    return count;
+}
+
+long usb_storage_read_on(int drive, const char *name, uint32_t offset, uint8_t *out, size_t cap)
+{
+    char path[80];
+    FIL file;
+    UINT got = 0u;
+
+    if ((out == NULL) || !path_on(drive, name, path, sizeof path))
+    {
+        return -1;
+    }
+    s_busy = true;
+    FRESULT result = f_open(&file, path, FA_READ);
+
+    if (result == FR_OK)
+    {
+        result = f_lseek(&file, (FSIZE_t)offset);
+        if (result == FR_OK)
+        {
+            result = f_read(&file, out, (UINT)cap, &got);
+        }
+        (void)f_close(&file);
+    }
+    s_busy = false;
+    return (result == FR_OK) ? (long)got : -1;
+}
+
+int usb_storage_remove_on(int drive, const char *name)
+{
+    char path[80];
+
+    if (!path_on(drive, name, path, sizeof path))
+    {
+        return -1;
+    }
+    s_busy = true;
+    const FRESULT result = f_unlink(path);
+
+    s_busy = false;
+    s_sd_dirty = true;
+    LOG(LOG_CAT_STORE, LOG_INFO, "rm %s: FatFs result %d", path, (int)result);
+    return (result == FR_OK) ? 0 : -1;
+}
+
+int usb_storage_rename_on(int drive, const char *from, const char *to)
+{
+    char old_path[80];
+    char new_path[80];
+
+    if (!path_on(drive, from, old_path, sizeof old_path) ||
+        !path_on(drive, to, new_path, sizeof new_path))
+    {
+        return -1;
+    }
+    s_busy = true;
+    /* FatFs f_rename: the new name may not carry a drive of its own other than the old one's
+       (ff.c); both are given with it */
+    const FRESULT result = f_rename(old_path, new_path);
+
+    s_busy = false;
+    s_sd_dirty = true;
+    LOG(LOG_CAT_STORE, LOG_INFO, "rename %s %s: FatFs result %d", old_path, new_path, (int)result);
+    return (result == FR_OK) ? 0 : -1;
+}
+
+long usb_storage_copy(int from, const char *name)
+{
+    static uint8_t data[512];
+    const int to = (from == USB_STORAGE_STICK) ? USB_STORAGE_CARD : USB_STORAGE_STICK;
+    char src_path[80];
+    char dst_path[80];
+    FIL src;
+    FIL dst;
+    long total = 0;
+    UINT got = 0u;
+    UINT put = 0u;
+
+    if (!path_on(from, name, src_path, sizeof src_path) ||
+        !path_on(to, name, dst_path, sizeof dst_path))
+    {
+        return -1;
+    }
+    s_busy = true;
+    FRESULT result = f_open(&src, src_path, FA_READ);
+
+    if (result == FR_OK)
+    {
+        result = f_open(&dst, dst_path, FA_WRITE | FA_CREATE_ALWAYS);
+        const bool dst_open = (result == FR_OK);
+
+        while (result == FR_OK)
+        {
+            result = f_read(&src, data, sizeof data, &got);
+            if ((result != FR_OK) || (got == 0u))
+            {
+                break;
+            }
+            result = f_write(&dst, data, got, &put);
+            result = ((result == FR_OK) && (put != got)) ? FR_DENIED : result; /* full */
+            total += (long)put;
+        }
+        const FRESULT closed = dst_open ? f_close(&dst) : FR_OK;
+
+        result = (result == FR_OK) ? closed : result;
+        (void)f_close(&src);
+    }
+    s_busy = false;
+    s_sd_dirty = true;
+    LOG(LOG_CAT_STORE, LOG_INFO, "copy %s to %s: %ld bytes, FatFs result %d", src_path, dst_path,
+        total, (int)result);
+    return (result == FR_OK) ? total : -1;
+}

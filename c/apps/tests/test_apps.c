@@ -25,6 +25,7 @@
 #include "app.h"
 #include "data_log.h"
 #include "logo_nd.h"
+#include "file_view.h"
 #include "saver.h"
 #include "pen_test.h"
 #include "menu.h"
@@ -912,6 +913,57 @@ static void test_saver(void)
     CHECK(strcmp(saver_name(7), "Northern lights") == 0);
 }
 
+/* The file viewer: a text file by lines (tabs as blanks), a file with other bytes as hex. */
+typedef struct
+{
+    const uint8_t *data;
+    size_t size;
+} MemFile;
+
+static long mem_read(void *context, uint32_t offset, uint8_t *out, size_t cap)
+{
+    const MemFile *const f = context;
+
+    if (offset >= f->size)
+    {
+        return 0;
+    }
+    const size_t n = ((f->size - offset) < cap) ? (f->size - offset) : cap;
+
+    memcpy(out, &f->data[offset], n);
+    return (long)n;
+}
+
+static void test_file_view(void)
+{
+    static const uint8_t k_text[] = "one\r\nt\two\nthree";
+    static const uint8_t k_bin[] = {0x1Du, 'A', 'B', 0x00u, 0x41u, 0x42u, 0x43u, 0x44u, 0x45u,
+                                    0x46u, 0x47u, 0x48u, 0x49u, 0x4Au, 0x4Bu, 0x4Cu, 0x7Fu};
+    MemFile text = {k_text, sizeof k_text - 1u};
+    MemFile bin = {k_bin, sizeof k_bin};
+    uint32_t starts[8];
+    FileView view;
+    char line[80];
+
+    CHECK_INT(file_view_open(&view, mem_read, &text, (uint32_t)text.size, starts, 8), 0);
+    CHECK(!view.binary);
+    CHECK_INT(view.lines, 3);
+    CHECK(file_view_line(&view, 1, line, sizeof line));
+    CHECK(strcmp(line, "t       wo") == 0);
+    CHECK(file_view_line(&view, 2, line, sizeof line));
+    CHECK(strcmp(line, "three") == 0);
+    CHECK(!file_view_line(&view, 3, line, sizeof line));
+    CHECK_INT(file_view_open(&view, mem_read, &bin, (uint32_t)bin.size, starts, 8), 0);
+    CHECK(view.binary);
+    CHECK_INT(view.lines, 2);
+    CHECK(file_view_line(&view, 0, line, sizeof line));
+    CHECK(strncmp(line, "000000 1D 41 42 00 41", 21) == 0);
+    CHECK_INT((int)strlen(line), 72); /* fits the menu box */
+    CHECK(strcmp(&line[56], ".AB.ABCDEFGHIJKL") == 0);
+    CHECK(file_view_line(&view, 1, line, sizeof line));
+    CHECK(strncmp(line, "000010 7F", 9) == 0);
+}
+
 /* Clear screen empties the screen, puts the cursor home and keeps the modes. */
 static void test_clear_screen(void)
 {
@@ -1308,6 +1360,7 @@ int main(int argc, char **argv)
         {"pen_test", test_pen_test},
         {"mouse_speed", test_mouse_speed},
         {"saver", test_saver},
+        {"file_view", test_file_view},
         {"status", test_status},
         {"session_memory", test_session_memory},
         {"settings_text", test_settings_text},

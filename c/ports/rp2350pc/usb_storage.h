@@ -26,6 +26,75 @@
  */
 int usb_storage_sd_text(char *out, size_t cap);
 
+/** The two drives, for the calls that name one (the file browser, Ronny 11 December 2026). */
+enum
+{
+    USB_STORAGE_STICK = 0, /**< FatFs drive 0: the USB stick */
+    USB_STORAGE_CARD = 1   /**< FatFs drive 1: the microSD card */
+};
+
+/** A file of a root folder (usb_storage_entries). */
+typedef struct
+{
+    char name[64]; /**< its name; a longer one is left out of the list (usb_storage_entries) */
+    uint32_t size; /**< bytes */
+    bool folder;
+} UsbStorageEntry;
+
+/**
+ * @brief Whether a drive is there and FAT.
+ * @param drive USB_STORAGE_STICK or USB_STORAGE_CARD.
+ * @return true when it can be read.
+ */
+bool usb_storage_drive_ready(int drive);
+
+/**
+ * @brief The files of a drive's root folder, in the order of the folder.
+ * @param drive USB_STORAGE_STICK or USB_STORAGE_CARD.
+ * @param out   Filled.
+ * @param cap   Room in out; more files are left out.
+ * @return Entries put in out, or -1 (no such drive, busy).
+ */
+int usb_storage_entries(int drive, UsbStorageEntry *out, int cap);
+
+/**
+ * @brief Read part of a file of a named drive (as usb_storage_read_at, which uses the drive in
+ *        use).
+ * @param drive  USB_STORAGE_STICK or USB_STORAGE_CARD.
+ * @param name   Name in the root folder.
+ * @param offset Byte to start at.
+ * @param out    Gets the bytes.
+ * @param cap    Bytes at most.
+ * @return Bytes read (0 at the end), or -1.
+ */
+long usb_storage_read_on(int drive, const char *name, uint32_t offset, uint8_t *out, size_t cap);
+
+/**
+ * @brief Delete a file of a named drive.
+ * @param drive USB_STORAGE_STICK or USB_STORAGE_CARD.
+ * @param name  8.3 name.
+ * @return 0, or -1.
+ */
+int usb_storage_remove_on(int drive, const char *name);
+
+/**
+ * @brief Give a file of a named drive a new name.
+ * @param drive USB_STORAGE_STICK or USB_STORAGE_CARD.
+ * @param from  8.3 name it has.
+ * @param to    8.3 name it gets; a file of that name must not be there.
+ * @return 0, or -1.
+ */
+int usb_storage_rename_on(int drive, const char *from, const char *to);
+
+/**
+ * @brief Copy a file from one drive to the root folder of the other, under the same name (an
+ *        old one there is replaced). It runs to the end before it returns.
+ * @param from USB_STORAGE_STICK or USB_STORAGE_CARD: the drive the file is on.
+ * @param name 8.3 name.
+ * @return Bytes copied, or -1.
+ */
+long usb_storage_copy(int from, const char *name);
+
 /**
  * @brief Log the files in the root folder of the drive in use (stick first, else card).
  * @return Entries, or -1 when no drive is mounted.
@@ -46,7 +115,7 @@ int usb_storage_read_all(const char *name, UsbStorageChunk chunk, void *context)
 
 /**
  * @brief Read part of a file of the drive in use.
- * @param name   8.3 name in the root folder.
+ * @param name   Name in the root folder.
  * @param offset Byte to start at.
  * @param out    Gets the bytes.
  * @param cap    Bytes at most.

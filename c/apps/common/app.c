@@ -307,6 +307,9 @@ static void menu_action(App *app, MenuAction action)
     case MENU_FORMAT_SD:
         app->format_sd = true; /* the board does it (ports/rp2350pc/main.c) */
         break;
+    case MENU_FILE:
+        app->file_wanted = true; /* the board does it (ports/rp2350pc/main.c, Files page) */
+        break;
     case MENU_SET_VIDEO:
         app->video_pick = app->menu.slot + 1; /* the board saves it and restarts (main.c) */
         break;

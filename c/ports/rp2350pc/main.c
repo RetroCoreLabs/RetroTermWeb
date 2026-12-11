@@ -59,6 +59,7 @@
 #include "screenshot.h"
 #include "usb_log_device.h"
 #include "usb_storage.h"
+#include "file_view.h"
 #endif
 
 /* The program's name in the status line and the menu: the same program as on the PC. */
@@ -1221,31 +1222,52 @@ static void get_poll(void)
     }
 }
 
-/* "plot FILE BAUD": a Tektronix file fed as fast as a line of BAUD would bring it (10 bits a
-   byte: 8 data, start and stop), so the picture is drawn slowly, as on a real line (Ronny,
-   11 December 2026). A pass feeds what is due by the clock, 256 bytes at most. */
-static char s_plot_name[96];
-static uint32_t s_plot_at;
-static uint32_t s_plot_bps; /* bytes a second; 0 = no slow plot going on */
-static uint32_t s_plot_start_ms;
+/* A file fed at the speed of a line, 10 bits a byte (8 data, start and stop): "plot FILE BAUD"
+   into the terminal, drawn slowly as on a real line (Ronny, 11 December 2026), or the Files
+   page's Send to the line, which then never runs ahead of the line. A pass feeds what is due
+   by the clock, 256 bytes at most. */
+static char s_stream_name[80];
+static int s_stream_drive;
+static bool s_stream_to_line;  /* to the host; else into the terminal, inside US..CAN */
+static uint32_t s_stream_at;
+static uint32_t s_stream_bps;  /* bytes a second; 0 = nothing going on */
+static uint32_t s_stream_start_ms;
 
-static void plot_poll(uint32_t now_ms)
+static void stream_start(int drive, const char *name, unsigned long baud, bool to_line)
+{
+    static const uint8_t k_us = 0x1Fu;
+
+    (void)snprintf(s_stream_name, sizeof s_stream_name, "%s", name);
+    s_stream_drive = drive;
+    s_stream_to_line = to_line;
+    s_stream_at = 0u;
+    s_stream_bps = (uint32_t)((baud >= 50u) ? (baud / 10u) : 960u);
+    s_stream_start_ms = to_ms_since_boot(get_absolute_time());
+    if (!to_line)
+    {
+        rt_term_feed(s_app.session.term, &k_us, 1u); /* graphics mode (c/docs/tektronix.md) */
+    }
+    LOG(LOG_CAT_MAIN, LOG_INFO, "%s: start %s at %lu baud", to_line ? "send" : "plot", name, baud);
+}
+
+static void stream_poll(uint32_t now_ms)
 {
     static const uint8_t k_can = 0x18u;
     uint8_t data[256];
 
-    if (s_plot_bps == 0u)
+    if (s_stream_bps == 0u)
     {
         return;
     }
-    const uint64_t due = ((uint64_t)(now_ms - s_plot_start_ms) * s_plot_bps) / 1000u;
+    const uint64_t due = ((uint64_t)(now_ms - s_stream_start_ms) * s_stream_bps) / 1000u;
 
-    if (due <= s_plot_at)
+    if (due <= s_stream_at)
     {
         return;
     }
-    const size_t want = ((due - s_plot_at) < sizeof data) ? (size_t)(due - s_plot_at) : sizeof data;
-    const long n = usb_storage_read_at(s_plot_name, s_plot_at, data, want);
+    const size_t want =
+        ((due - s_stream_at) < sizeof data) ? (size_t)(due - s_stream_at) : sizeof data;
+    const long n = usb_storage_read_on(s_stream_drive, s_stream_name, s_stream_at, data, want);
 
     if (n < 0)
     {
@@ -1253,13 +1275,212 @@ static void plot_poll(uint32_t now_ms)
     }
     if (n == 0)
     {
-        rt_term_feed(s_app.session.term, &k_can, 1u); /* the end: back to text */
-        LOG(LOG_CAT_MAIN, LOG_INFO, "plot: end %s %lu bytes", s_plot_name, (unsigned long)s_plot_at);
-        s_plot_bps = 0u;
+        if (!s_stream_to_line)
+        {
+            rt_term_feed(s_app.session.term, &k_can, 1u); /* the end: back to text */
+        }
+        LOG(LOG_CAT_MAIN, LOG_INFO, "%s: end %s %lu bytes", s_stream_to_line ? "send" : "plot",
+            s_stream_name, (unsigned long)s_stream_at);
+        s_stream_bps = 0u;
         return;
     }
-    rt_term_feed(s_app.session.term, data, (size_t)n);
-    s_plot_at += (uint32_t)n;
+    if (s_stream_to_line)
+    {
+        session_send(&s_app.session, data, (size_t)n);
+    }
+    else
+    {
+        rt_term_feed(s_app.session.term, data, (size_t)n);
+    }
+    s_stream_at += (uint32_t)n;
+}
+
+/* A plot file into the terminal at once, inside US..CAN; the bytes fed, or -1. */
+static long plot_now(int drive, const char *name)
+{
+    static const uint8_t k_us = 0x1Fu;
+    static const uint8_t k_can = 0x18u;
+    uint8_t data[512];
+    uint32_t at = 0u;
+    long n = 0;
+
+    rt_term_feed(s_app.session.term, &k_us, 1u);
+    for (;;)
+    {
+        n = usb_storage_read_on(drive, name, at, data, sizeof data);
+        if (n <= 0)
+        {
+            break;
+        }
+        rt_term_feed(s_app.session.term, data, (size_t)n);
+        at += (uint32_t)n;
+    }
+    rt_term_feed(s_app.session.term, &k_can, 1u);
+    return (n < 0) ? -1 : (long)at;
+}
+
+/* The drive the commands and the Files page use: the stick when it is in, else the card. */
+static int drive_in_use(void)
+{
+    return usb_storage_drive_ready(USB_STORAGE_STICK) ? USB_STORAGE_STICK : USB_STORAGE_CARD;
+}
+
+/* ---- the F12 Files page (menu.c MENU_PAGE_FILES; Ronny, 11 December 2026) ---- */
+
+#define FILES_MAX       128
+#define VIEW_LINES_MAX  4096 /* line starts of a text file shown; more lines are cut */
+
+static UsbStorageEntry s_files[FILES_MAX];
+static char s_file_text[FILES_MAX][MENU_LINE_MAX + 1u];
+static const char *s_file_names[FILES_MAX];
+static const char *s_file_rows[FILES_MAX];
+static int s_files_drive = -1; /* -1: not chosen yet, the drive in use */
+static bool s_files_listed;    /* listed since the Files page was opened from the menu */
+static FileView s_view;
+static uint32_t *s_view_starts; /* VIEW_LINES_MAX, malloc on first use */
+static char s_view_name[64];
+static int s_view_drive;
+
+/* The list of the drive shown, made again (after each action, and when the page opens). */
+static void files_refresh(void)
+{
+    if (s_files_drive < 0)
+    {
+        s_files_drive = drive_in_use();
+    }
+    const int n = usb_storage_entries(s_files_drive, s_files, FILES_MAX);
+    int count = 0;
+
+    for (int i = 0; i < n; i++)
+    {
+        if (s_files[i].folder)
+        {
+            continue; /* the root folder only: folders are not shown */
+        }
+        s_files[count] = s_files[i];
+        (void)snprintf(s_file_text[count], sizeof s_file_text[count], "%-50s %10lu",
+                       s_files[count].name, (unsigned long)s_files[count].size);
+        s_file_names[count] = s_files[count].name;
+        s_file_rows[count] = s_file_text[count];
+        count++;
+    }
+    s_app.menu.file_names = s_file_names;
+    s_app.menu.file_lines = s_file_rows;
+    s_app.menu.file_count = count;
+    (void)snprintf(s_app.menu.file_drive, sizeof s_app.menu.file_drive, "Files: %s%s",
+                   (s_files_drive == USB_STORAGE_STICK) ? "USB stick" : "SD card",
+                   (n < 0) ? " (none)" : "");
+    if (s_app.menu.selected >= count)
+    {
+        s_app.menu.selected = (count > 0) ? (count - 1) : 0;
+    }
+}
+
+static long view_read(void *context, uint32_t offset, uint8_t *out, size_t cap)
+{
+    (void)context;
+    return usb_storage_read_on(s_view_drive, s_view_name, offset, out, cap);
+}
+
+static bool view_line(void *context, int line, char *out, size_t cap)
+{
+    (void)context;
+    return file_view_line(&s_view, line, out, cap);
+}
+
+/* View: the file as text or hex on MENU_PAGE_VIEW. */
+static void files_view(const UsbStorageEntry *entry)
+{
+    if (s_view_starts == NULL)
+    {
+        s_view_starts = malloc(VIEW_LINES_MAX * sizeof *s_view_starts);
+    }
+    (void)snprintf(s_view_name, sizeof s_view_name, "%s", entry->name);
+    s_view_drive = s_files_drive;
+    if ((s_view_starts == NULL) ||
+        (file_view_open(&s_view, view_read, NULL, entry->size, s_view_starts, VIEW_LINES_MAX) != 0))
+    {
+        menu_message(&s_app.menu, "could not read it");
+        return;
+    }
+    s_app.menu.view_line = view_line;
+    s_app.menu.view_context = NULL;
+    s_app.menu.view_count = s_view.lines;
+    (void)snprintf(s_app.menu.view_title, sizeof s_app.menu.view_title, "%.24s, %lu bytes%s%s",
+                   entry->name, (unsigned long)entry->size, s_view.binary ? ", hex" : "",
+                   s_view.cut ? ", cut" : "");
+    s_app.menu.page = MENU_PAGE_VIEW;
+    s_app.menu.selected = 0;
+}
+
+/* What the Files page asked for (menu.key, file menu.slot). */
+static void files_act(void)
+{
+    const Menu *const m = &s_app.menu;
+    const UsbStorageEntry *const entry =
+        ((m->slot >= 0) && (m->slot < m->file_count)) ? &s_files[m->slot] : NULL;
+    const int other = (s_files_drive == USB_STORAGE_STICK) ? USB_STORAGE_CARD : USB_STORAGE_STICK;
+    char said[MENU_MESSAGE_MAX + 1u];
+
+    said[0] = '\0';
+    if ((m->key == MENU_FILE_DRIVE) || (entry == NULL))
+    {
+        s_files_drive = other;
+        files_refresh();
+        return;
+    }
+    switch ((MenuFile)m->key)
+    {
+    case MENU_FILE_PLOT:
+        LOG(LOG_CAT_MAIN, LOG_INFO, "plot: %s, %ld bytes", entry->name,
+            plot_now(s_files_drive, entry->name));
+        break;
+    case MENU_FILE_PLOT_SLOW:
+        stream_start(s_files_drive, entry->name, 9600u, false);
+        break;
+    case MENU_FILE_VIEW:
+        files_view(entry);
+        return;
+    case MENU_FILE_SEND:
+        stream_start(s_files_drive, entry->name,
+                     (m->line_baud > 0) ? (unsigned long)m->line_baud : 9600u, true);
+        break;
+    case MENU_FILE_RENAME:
+        (void)snprintf(said, sizeof said, "%s",
+                       (usb_storage_rename_on(s_files_drive, entry->name, m->line) == 0)
+                           ? "renamed"
+                           : "could not rename it");
+        break;
+    case MENU_FILE_DELETE:
+        (void)snprintf(said, sizeof said, "%s",
+                       (usb_storage_remove_on(s_files_drive, entry->name) == 0)
+                           ? "deleted"
+                           : "could not delete it");
+        break;
+    case MENU_FILE_COPY:
+    {
+        const long n = usb_storage_copy(s_files_drive, entry->name);
+
+        if (n < 0)
+        {
+            (void)snprintf(said, sizeof said, "could not copy it (is the %s in?)",
+                           (other == USB_STORAGE_CARD) ? "SD card" : "USB stick");
+        }
+        else
+        {
+            (void)snprintf(said, sizeof said, "copied %ld bytes to the %s", n,
+                           (other == USB_STORAGE_CARD) ? "SD card" : "USB stick");
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    files_refresh();
+    if (said[0] != '\0')
+    {
+        menu_message(&s_app.menu, said);
+    }
 }
 
 /* A key into the queue of the USB keyboard (on_key), so it goes the same way as a typed one. */
@@ -1446,11 +1667,9 @@ static void do_command(char *line, const HdmiTiming *timing)
     }
     else if (strncmp(line, "plot ", 5u) == 0)
     {
-        /* "plot FILE" (Ronny's name for it, 11 December 2026): a plain Tektronix file. US
-           before it starts the TDV 2200's graphics mode, CAN after it ends it
-           (c/docs/tektronix.md, U93 26FA and U32 97BF) */
-        static const uint8_t k_us = 0x1Fu;
-        static const uint8_t k_can = 0x18u;
+        /* "plot FILE [BAUD]" (Ronny's name for it, 11 December 2026): a plain Tektronix file
+           inside US..CAN, which start and end the TDV 2200's graphics mode
+           (c/docs/tektronix.md, U93 26FA and U32 97BF); with BAUD at the speed of that line */
         char *const blank = strchr(&line[5], ' ');
         const unsigned long baud = (blank != NULL) ? strtoul(blank + 1, NULL, 10) : 0u;
 
@@ -1458,20 +1677,12 @@ static void do_command(char *line, const HdmiTiming *timing)
         {
             *blank = '\0';
         }
-        rt_term_feed(s_app.session.term, &k_us, 1u);
         if ((baud >= 50u) && (baud <= 1000000u))
         {
-            /* "plot FILE BAUD": fed by plot_poll at the speed of the line */
-            (void)snprintf(s_plot_name, sizeof s_plot_name, "%s", &line[5]);
-            s_plot_at = 0u;
-            s_plot_bps = (uint32_t)(baud / 10u);
-            s_plot_start_ms = to_ms_since_boot(get_absolute_time());
-            LOG(LOG_CAT_MAIN, LOG_INFO, "plot: start %s at %lu baud", s_plot_name, baud);
+            stream_start(drive_in_use(), &line[5], baud, false);
             return;
         }
-        const int n = usb_storage_read_all(&line[5], feed_chunk, NULL);
-
-        rt_term_feed(s_app.session.term, &k_can, 1u);
+        const long n = plot_now(drive_in_use(), &line[5]);
         const RtTd720 *const board = rt_term_graphics(s_app.session.term);
         unsigned long lit = 0u;
 
@@ -1482,7 +1693,7 @@ static void do_command(char *line, const HdmiTiming *timing)
                 lit += (unsigned long)__builtin_popcount(board->dots[y][x]);
             }
         }
-        LOG(LOG_CAT_MAIN, LOG_INFO, "plot: %d bytes, board %s, %lu dots lit", n,
+        LOG(LOG_CAT_MAIN, LOG_INFO, "plot: %ld bytes, board %s, %lu dots lit", n,
             (board != NULL) ? "fitted" : "NOT fitted (no picture)", lit);
     }
     else if (strncmp(line, "put ", 4u) == 0)
@@ -1573,6 +1784,10 @@ static void paint_status(const HdmiTiming *timing)
 
         s_app.menu.log_count = debug_log_recent(s_log_rows);
         s_app.menu.log_lines = s_log_rows;
+#if RP2350PC_USB_KEYBOARD
+        s_app.menu.file_names = s_file_names; /* the Files row shows; listed when it opens */
+        s_app.menu.file_lines = s_file_rows;
+#endif
         if (s_app.menu.open && (s_app.menu.page == MENU_PAGE_COMMAND))
         {
             s_app.menu_changed = true; /* new answers show within 250 ms */
@@ -1997,7 +2212,7 @@ int main(void)
             usb = run_log_device(now_ms);
             run_command(timing);
             get_poll();
-            plot_poll(now_ms);
+            stream_poll(now_ms);
         }
 #endif
 #if RP2350PC_USB_KEYBOARD
@@ -2044,6 +2259,20 @@ int main(void)
             s_app.command_wanted = false;
             (void)snprintf(typed, sizeof typed, "%s", s_app.menu.command);
             do_command(typed, timing);
+            s_app.menu_changed = true;
+        }
+        if (s_app.menu.open && (s_app.menu.page == MENU_PAGE_FILES) &&
+            (s_app.menu.file_names == s_file_names) && !s_files_listed)
+        {
+            files_refresh(); /* the page has just opened: the files as they are now */
+            s_files_listed = true;
+            s_app.menu_changed = true;
+        }
+        s_files_listed = s_app.menu.open && (s_app.menu.page != MENU_PAGE_MAIN);
+        if (s_app.file_wanted)
+        {
+            s_app.file_wanted = false;
+            files_act();
             s_app.menu_changed = true;
         }
         if (s_app.format_sd)
