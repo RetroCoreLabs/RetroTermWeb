@@ -91,6 +91,7 @@ typedef enum
     MENU_SET_ECHO,     /**< local echo as in the menu's settings.echo */
     MENU_SET_ENTER,
     MENU_SET_MOUSESPEED,
+    MENU_SET_STORAGE,    /**< the menu's settings.storage: where a board saves files */
     MENU_SET_SAVER,      /**< the screen saver as in the menu's settings.saver */ /**< the mouse speed as in the menu's settings.mousespeed (a board) */
     MENU_SET_DATALOG,
     MENU_SET_PCKEYBOARD,

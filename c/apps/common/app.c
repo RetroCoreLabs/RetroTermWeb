@@ -349,6 +349,11 @@ static void menu_action(App *app, MenuAction action)
         app->saved.saver = app->menu.settings.saver;
         save_settings(app);
         break;
+    case MENU_SET_STORAGE:
+        session->settings.storage = app->menu.settings.storage;
+        app->saved.storage = app->menu.settings.storage;
+        save_settings(app);
+        break;
     case MENU_SET_MOUSESPEED:
         session->settings.mousespeed = app->menu.settings.mousespeed;
         app->saved.mousespeed = app->menu.settings.mousespeed;

@@ -267,6 +267,15 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
         }
         return false;
     }
+    if (strcmp(name, "storage") == 0)
+    {
+        if ((strcmp(value, "stick") == 0) || (strcmp(value, "card") == 0))
+        {
+            settings->storage = (value[0] == 'c') ? 1 : 0;
+            return true;
+        }
+        return false;
+    }
     if (strcmp(name, "mousespeed") == 0)
     {
         static const int k_speeds[] = SETTINGS_MOUSESPEEDS;
@@ -489,6 +498,10 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
 
         (void)snprintf(text, sizeof text, "saver = %d\n", settings->saver);
         ok = add_text(buffer, cap, &used, text);
+    }
+    if (ok && (settings->storage == 1))
+    {
+        ok = add_text(buffer, cap, &used, "storage = card\n");
     }
     if (ok && (settings->mousespeed != SETTINGS_MOUSESPEED_DEFAULT))
     {

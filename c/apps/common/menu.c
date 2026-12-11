@@ -77,6 +77,7 @@ enum
     ITEM_ENTER, /* what Return sends: CR, LF or CR LF */
     ITEM_PCKEYBOARD, /* the layout of the PC keyboard on a board (is_board) */
     ITEM_MOUSESPEED, /* the speed of a USB mouse on a board (is_board); Return steps it */
+    ITEM_STORAGE,  /* where a board saves files: USB stick or SD card (is_board); Return flips */
     ITEM_DATALOG, /* the bytes both ways logged to a file, on or off */
     ITEM_PUSH,  /* the PUSH keys P1 to P16, as the TDV 2200 menu (CTRL HELP twice) */
     ITEM_ALT,
@@ -254,6 +255,7 @@ static int main_items(const Menu *menu, int items[MAIN_MAX])
                                 ((item == ITEM_LOG) && (menu->log_lines == NULL)) ||
                                 ((item == ITEM_PCKEYBOARD) && !menu->is_board) ||
                                 ((item == ITEM_MOUSESPEED) && !menu->is_board) ||
+                                ((item == ITEM_STORAGE) && !menu->is_board) ||
                                 ((item == ITEM_FORMAT_SD) && !menu->is_board) ||
                                 ((item == ITEM_COMMAND) && !menu->is_board) ||
                                 ((item == ITEM_PEN_TEST) &&
@@ -606,6 +608,11 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_MOUSESPEED:
         (void)snprintf(text, cap, "%-17s : %dx", "Mouse speed", menu->settings.mousespeed);
+        break;
+    case ITEM_STORAGE:
+        (void)snprintf(text, cap, "%-17s : %s", "Save files to",
+                       (menu->settings.storage == 1) ? "SD card (stick if no card)"
+                                                     : "USB stick (card if no stick)");
         break;
     case ITEM_GROUP_SEND:
         (void)snprintf(text, cap, "Send ...");
@@ -1152,6 +1159,9 @@ static MenuAction take_main(Menu *menu)
         menu->settings.mousespeed = next;
         return MENU_SET_MOUSESPEED;
     }
+    case ITEM_STORAGE:
+        menu->settings.storage = (menu->settings.storage == 1) ? 0 : 1; /* stays on the row */
+        return MENU_SET_STORAGE;
     case ITEM_STATUSBAR:
         menu->settings.statusbar = !menu->settings.statusbar; /* the menu stays on the row */
         return MENU_SET_STATUSBAR;

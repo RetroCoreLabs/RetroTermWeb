@@ -854,13 +854,35 @@ void usb_storage_poll(void)
 }
 
 /* The drive files go to: the stick when mounted, else the card; NULL for none. */
+static int s_preferred = USB_STORAGE_STICK; /* the setting "storage" (usb_storage_prefer) */
+
+/* The drive in use: the preferred one when it is there, else the other one. */
 static const char *volume(void)
 {
-    if (s_state == STICK_READY)
+    const bool stick = s_state == STICK_READY;
+    const bool card = s_sd_state == SD_READY;
+
+    if ((s_preferred == USB_STORAGE_CARD) && card)
+    {
+        return "1:";
+    }
+    if (stick)
     {
         return "0:";
     }
-    return (s_sd_state == SD_READY) ? "1:" : NULL;
+    return card ? "1:" : NULL;
+}
+
+void usb_storage_prefer(int drive)
+{
+    s_preferred = (drive == USB_STORAGE_CARD) ? USB_STORAGE_CARD : USB_STORAGE_STICK;
+}
+
+int usb_storage_drive_in_use(void)
+{
+    const char *const drive = volume();
+
+    return (drive == NULL) ? -1 : (drive[0] - '0');
 }
 
 const char *usb_storage_drive_name(void)

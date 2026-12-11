@@ -42,6 +42,19 @@ typedef struct
 } UsbStorageEntry;
 
 /**
+ * @brief Which drive logs, screenshots and downloads go to when both are in (the setting
+ *        "storage", Ronny 11 December 2026); with only one in, that one is used.
+ * @param drive USB_STORAGE_STICK (the default) or USB_STORAGE_CARD.
+ */
+void usb_storage_prefer(int drive);
+
+/**
+ * @brief The drive in use now (usb_storage_prefer, and which drives are in).
+ * @return USB_STORAGE_STICK, USB_STORAGE_CARD, or -1 when none is in.
+ */
+int usb_storage_drive_in_use(void);
+
+/**
  * @brief Whether a drive is there and FAT.
  * @param drive USB_STORAGE_STICK or USB_STORAGE_CARD.
  * @return true when it can be read.

@@ -40,6 +40,9 @@
  *                              letters (the default), 2 the ND logo, 3 stars, 4 Life, 5 wire
  *                              shapes, 6 fireworks, 7 northern lights, 8 punched tape,
  *                              9 Lissajous; written only when not 1
+ *   storage = card             where the RP2350pc saves logs, screenshots and downloads when a
+ *                              USB stick and an SD card are both in: stick (the default) or
+ *                              card; written only when card
  *   mousespeed = 4             how far the pointer of a USB mouse on the RP2350pc goes for a
  *                              count of the mouse: 1, 2, 3 (the default), 4, 6 or 8 times;
  *                              written only when not 3
@@ -103,6 +106,7 @@ typedef struct
     bool echo;      /**< what is typed is also fed to the terminal (local echo); "echo" */
     int pckeyboard; /**< layout of a USB keyboard on the RP2350pc, SETTINGS_PCKEYBOARD order */
     int saver;      /**< the screen saver Win+Space starts, 1 to 9 (saver.h); 1 by default */
+    int storage;    /**< where a board saves files when both are in: 0 USB stick, 1 SD card */
     int mousespeed; /**< pixels a USB mouse count moves the RP2350pc pointer: SETTINGS_MOUSESPEEDS */
     bool datalog;   /**< the bytes both ways are logged (data_log.h); "datalog" */
     int enter;      /**< what Return sends: 0 CR (the default), 1 LF, 2 CR LF; "enter" */

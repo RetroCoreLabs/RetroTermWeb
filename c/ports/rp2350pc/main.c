@@ -1319,10 +1319,12 @@ static long plot_now(int drive, const char *name)
     return (n < 0) ? -1 : (long)at;
 }
 
-/* The drive the commands and the Files page use: the stick when it is in, else the card. */
+/* The drive the commands and the Files page start on: the one in use (setting "storage"). */
 static int drive_in_use(void)
 {
-    return usb_storage_drive_ready(USB_STORAGE_STICK) ? USB_STORAGE_STICK : USB_STORAGE_CARD;
+    const int drive = usb_storage_drive_in_use();
+
+    return (drive < 0) ? USB_STORAGE_STICK : drive;
 }
 
 /* ---- the F12 Files page (menu.c MENU_PAGE_FILES; Ronny, 11 December 2026) ---- */
@@ -2269,6 +2271,8 @@ int main(void)
             s_app.menu_changed = true;
         }
         s_files_listed = s_app.menu.open && (s_app.menu.page != MENU_PAGE_MAIN);
+        usb_storage_prefer((s_app.session.settings.storage == 1) ? USB_STORAGE_CARD
+                                                                 : USB_STORAGE_STICK);
         if (s_app.file_wanted)
         {
             s_app.file_wanted = false;
