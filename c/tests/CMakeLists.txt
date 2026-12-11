@@ -10,7 +10,8 @@ add_test(NAME tdv COMMAND test_tdv)
 # Tektronix: the decoder and the TD720 board picture, the cases of the C# RetroTerm tests.
 add_executable(test_tek test_tek.c)
 target_link_libraries(test_tek PRIVATE test_support)
-target_compile_definitions(test_tek PRIVATE RT_TEK_CORPUS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tektronix")
+target_compile_definitions(test_tek PRIVATE RT_TEK_CORPUS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tektronix"
+    RT_TEK_STREAMS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tek")
 add_test(NAME tek COMMAND test_tek)
 
 # The USB mouse report layout of the RP2350pc board (ports/rp2350pc/hid_mouse.c): plain C.

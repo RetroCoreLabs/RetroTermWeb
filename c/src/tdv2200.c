@@ -212,11 +212,11 @@ void rt_tdv_execute(RtTerm *t, uint8_t control)
  * leaves in its alpha mode is the board's own text (rt_td720_text). The board's other ESC
  * sequences are not built.
  */
-/* The board's ESC reader: ESC FF erases, ESC SUB starts the light pen, ESC " numbers final is
-   a board sequence (04FF keeps ten numbers, a missing one 0), ESC ` to ESC z a line pattern. */
+/* The board's ESC reader: ESC FF erases, ESC SUB starts the light pen, ESC " and ESC / with
+   numbers and a final are board sequences, ESC ` to ESC z a line pattern. */
 static void board_escape(RtTerm *t, uint8_t byte)
 {
-    if (t->board_esc == 2)
+    if ((t->board_esc == 2) || (t->board_esc == 3))
     {
         if ((byte >= '0') && (byte <= '9'))
         {
@@ -235,10 +235,27 @@ static void board_escape(RtTerm *t, uint8_t byte)
             t->board_count = (t->board_count > RT_TD720_PARAMS) ? RT_TD720_PARAMS : t->board_count;
             return;
         }
+        const bool slash = (t->board_esc == 3);
+
         t->board_esc = 0;
-        if (byte >= 0x40u)
+        if ((byte >= 0x40u) && !slash)
         {
             (void)rt_td720_sequence(&t->board, t->board_params, t->board_count, byte);
+        }
+        else if ((byte >= 0x40u) && (byte == 'd'))
+        {
+            /* ESC / n d: the writing mode, 0 draw, 1 erase, 2 invert; 3 and up ignored (board
+               02FC -> 0351 -> 07E9, as the C# reads it) */
+            (void)rt_td720_set_writing_mode(&t->board, t->board_params[0]);
+        }
+        else if (byte >= 0x40u)
+        {
+            /* ESC / numbers a, b, c: define a host line pattern (board 0318-0343) */
+            (void)rt_td720_define_pattern(&t->board, byte, t->board_params, t->board_count);
+        }
+        else
+        {
+            /* not a final: the sequence is dropped */
         }
         return;
     }
@@ -253,7 +270,10 @@ static void board_escape(RtTerm *t, uint8_t byte)
         (void)rt_td720_start_pen(&t->board); /* the keyboard cross-hair is not built */
         break;
     case '"':
-        t->board_esc = 2;
+    case '/':
+        /* ESC " numbers final and ESC / numbers final: the board's parameter sequences (04FF
+           keeps ten numbers, a missing one 0) */
+        t->board_esc = (byte == '"') ? 2 : 3;
         t->board_count = 0;
         memset(t->board_params, 0, sizeof t->board_params);
         break;

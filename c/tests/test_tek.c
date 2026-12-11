@@ -724,7 +724,8 @@ static void test_tek4014(void)
     CHECK(width > 1000); /* 1024 less one cell */
     f.sent[0] = '\0';
     /* GS BEL draws (070-5141-01 p.7-13): a line across, sent as vttest sends 12-bit points */
-    put(&f, "\x1d\x20\x60\x60\x20\x40" "\x1d\x07\x20\x63\x60\x3f\x5f");
+    put(&f, "\x1d\x20\x60\x60\x20\x40"
+            "\x1d\x07\x20\x63\x60\x3f\x5f");
     CHECK(tek4014_lit(rt_term_tek4014(f.t)) > 1000);
     /* GIN: ESC SUB, a left click at (100, 200) */
     put(&f, "\x1b\x1a");
@@ -747,6 +748,171 @@ static void test_tek4014(void)
     close_fixture(&f);
 }
 
+/* ---- C# against C: the points of every captured stream in tests/tek ----
+   tests/tek/expected-csharp.txt is written by the C# RetroTerm (CTektronixCaseWriterTests): for
+   each stream, each point its decoder hands over, as "move|draw|point X Y [dots] [pattern N]".
+   Here the same streams go through the C decoder, with the board's ESC sequences read as
+   tdv2200.c reads them (ESC " and ESC / with numbers and a final, other ESC with one byte), and
+   the lines are compared. Left out of the comparison: " pattern N" (the C# numbers its patterns
+   its own way; the patterns' dots are checked against the board ROM in test_patterns). Every
+   byte goes to the decoder, so GS starts a drawing anywhere, as the C# takes it; the real 9 S
+   sends bytes to the board only after US (U93 26FA), which the terminal tests check. */
+
+#define CS_LINE_MAX 64
+
+typedef struct
+{
+    char (*lines)[CS_LINE_MAX];
+    int count;
+    int cap;
+    bool dots;
+} CsPoints;
+
+static void cs_point(void *context, const RtTekDecoder *d, int x, int y)
+{
+    CsPoints *const out = context;
+
+    if (out->count < out->cap)
+    {
+        (void)snprintf(out->lines[out->count], CS_LINE_MAX, "%s %d %d%s",
+                       (d->mode == RT_TEK_POINT) ? "point"
+                                                 : (d->next_starts_figure ? "move" : "draw"),
+                       x, y, out->dots ? " dots" : "");
+    }
+    out->count++;
+}
+
+/* The points of one stream through the C decoder. */
+static void cs_decode(const uint8_t *b, size_t n, bool tdv, CsPoints *out)
+{
+    RtTekDecoder d;
+
+    memset(&d, 0, sizeof d);
+    d.bell_draws = !tdv; /* the 4014 draws on GS BEL, the TD720 does not */
+    rt_tek_reset(&d);
+    for (size_t i = 0u; i < n; i++)
+    {
+        const uint8_t c = (uint8_t)(b[i] & 0x7Fu);
+
+        if ((c == 0x1Bu) && ((i + 1u) < n))
+        {
+            const uint8_t k = (uint8_t)(b[i + 1u] & 0x7Fu);
+
+            if (tdv && ((k == '"') || (k == '/')))
+            {
+                int p[RT_TD720_PARAMS] = {0};
+                int np = 0;
+                size_t j = i + 2u;
+
+                while ((j < n) && (((b[j] >= '0') && (b[j] <= '9')) || (b[j] == ';')))
+                {
+                    if (b[j] == ';')
+                    {
+                        np = (np < (RT_TD720_PARAMS - 1)) ? (np + 1) : np;
+                    }
+                    else
+                    {
+                        p[np] = (p[np] * 10) + (b[j] - '0');
+                    }
+                    j++;
+                }
+                if ((k == '"') && (j < n) && (b[j] == 'h') && (p[0] == 5))
+                {
+                    out->dots = (p[1] == 1);
+                }
+                i = j;
+                continue;
+            }
+            i++; /* ESC and one byte */
+            continue;
+        }
+        (void)rt_tek_feed(&d, c, cs_point, out);
+    }
+}
+
+static void test_csharp_streams(void)
+{
+    static char expected[24000][CS_LINE_MAX];
+    static char got[24000][CS_LINE_MAX];
+    static uint8_t stream[1 << 16];
+    char path[512];
+    char line[CS_LINE_MAX];
+    char name[200] = "";
+    bool tdv = true;
+    int count = 0;
+    int files = 0;
+
+    (void)snprintf(path, sizeof path, "%s/expected-csharp.txt", RT_TEK_STREAMS_DIR);
+    FILE *const list = fopen(path, "r");
+
+    CHECK(list != NULL);
+    if (list == NULL)
+    {
+        return;
+    }
+    for (bool more = true; more;)
+    {
+        more = fgets(line, sizeof line, list) != NULL;
+        const bool next_file = !more || (strncmp(line, "file ", 5u) == 0);
+
+        if (next_file && (name[0] != '\0'))
+        {
+            /* compare the file just read */
+            (void)snprintf(path, sizeof path, "%s/%s", RT_TEK_STREAMS_DIR, name);
+            FILE *const f = fopen(path, "rb");
+            const size_t n = (f != NULL) ? fread(stream, 1u, sizeof stream, f) : 0u;
+            CsPoints out = {got, 0, (int)(sizeof got / sizeof got[0]), false};
+
+            if (f != NULL)
+            {
+                (void)fclose(f); /* read only */
+            }
+            cs_decode(stream, n, tdv, &out);
+            check_int(out.count, count, __LINE__, name);
+            int first = -1;
+
+            for (int i = 0; (i < count) && (i < out.count) && (first < 0); i++)
+            {
+                first = (strcmp(expected[i], got[i]) != 0) ? i : -1;
+            }
+            if (first >= 0)
+            {
+                printf("  %s line %d: C# \"%s\", C \"%s\"\n", name, first + 1, expected[first],
+                       got[first]);
+            }
+            check_true(first < 0, __LINE__, name);
+            files++;
+        }
+        if (!more || (line[0] == '#'))
+        {
+            continue;
+        }
+        if (next_file)
+        {
+            char kind[16] = "";
+
+            (void)sscanf(line, "file %199s %15s", name, kind);
+            tdv = strcmp(kind, "tek4014") != 0;
+            count = 0;
+            continue;
+        }
+        char *const cut = strstr(line, " pattern ");
+
+        if (cut != NULL)
+        {
+            *cut = '\0';
+        }
+        line[strcspn(line, "\r\n")] = '\0';
+        if (count < (int)(sizeof expected / sizeof expected[0]))
+        {
+            (void)snprintf(expected[count], CS_LINE_MAX, "%s", line);
+        }
+        count++;
+    }
+    (void)fclose(list);
+    CHECK_INT(files, 11);
+}
+
 int main(int argc, char **argv)
 {
     static const TestCase k_tests[] = {
@@ -765,6 +931,7 @@ int main(int argc, char **argv)
         {"light_pen", test_light_pen},
         {"dot_at", test_dot_at},
         {"tek4014", test_tek4014},
+        {"csharp_streams", test_csharp_streams},
     };
 
     return run_tests(k_tests, sizeof k_tests / sizeof k_tests[0], (argc > 1) ? argv[1] : NULL);
