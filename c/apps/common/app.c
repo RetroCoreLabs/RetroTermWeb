@@ -351,6 +351,14 @@ static void menu_action(App *app, MenuAction action)
         app->saved.saverwait = app->menu.settings.saverwait;
         save_settings(app);
         break;
+    case MENU_SET_KERMITAUTO:
+        session->settings.kermitauto = app->menu.settings.kermitauto;
+        app->saved.kermitauto = app->menu.settings.kermitauto;
+        save_settings(app);
+        break;
+    case MENU_KERMIT_RECEIVE:
+        app->kermit_receive_wanted = true; /* the board does it (ports/rp2350pc/main.c) */
+        break;
     case MENU_SET_STORAGE:
         session->settings.storage = app->menu.settings.storage;
         app->saved.storage = app->menu.settings.storage;

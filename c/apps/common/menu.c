@@ -74,6 +74,7 @@ enum
     /* Send (GROUP_SEND) */
     ITEM_SEND,
     ITEM_BREAK,
+    ITEM_KERMIT_RECEIVE, /* wait for a file from the host by Kermit, a board only */
     /* Screen (GROUP_SCREEN): actions only */
     ITEM_CLEAR,     /* clear the text screen (Ronny, 10 December 2026: under Screen) */
     ITEM_MONITOR,   /* what the monitor says of itself (EDID), when the program gives it */
@@ -108,7 +109,8 @@ enum
     ITEM_SAVER,      /* which screen saver Win+Space starts; Return steps it */
     ITEM_SAVERWAIT,  /* minutes with no key or mouse before the saver starts; Return steps it */
     ITEM_STORAGE,    /* where a board saves files: USB stick or SD card (is_board); Return flips */
-    ITEM_DATALOG,    /* the bytes both ways logged to a file, on or off; last of Config for now */
+    ITEM_DATALOG,    /* the bytes both ways logged to a file, on or off */
+    ITEM_KERMITAUTO, /* a Kermit Send-Init from the host starts a receive by itself (is_board) */
     /* the first page, last */
     ITEM_QUIT
 };
@@ -141,7 +143,7 @@ static const char *chosen_file(const Menu *menu)
    Screen; the test rows are in GROUP_TESTS. */
 static int item_group(int item)
 {
-    if ((item >= ITEM_SEND) && (item <= ITEM_BREAK))
+    if ((item >= ITEM_SEND) && (item <= ITEM_KERMIT_RECEIVE))
     {
         return GROUP_SEND;
     }
@@ -161,7 +163,7 @@ static int item_group(int item)
     {
         return GROUP_INFO;
     }
-    if ((item >= ITEM_MODEL) && (item <= ITEM_DATALOG))
+    if ((item >= ITEM_MODEL) && (item <= ITEM_KERMITAUTO))
     {
         return GROUP_CONFIG;
     }
@@ -306,6 +308,8 @@ static bool leaf_shown(const Menu *menu, int item)
                             ((item == ITEM_PCKEYBOARD) && !menu->is_board) ||
                             ((item == ITEM_MOUSESPEED) && !menu->is_board) ||
                             ((item == ITEM_STORAGE) && !menu->is_board) ||
+                            ((item == ITEM_KERMIT_RECEIVE) && !menu->is_board) ||
+                            ((item == ITEM_KERMITAUTO) && !menu->is_board) ||
                             ((item == ITEM_FORMAT_SD) && !menu->is_board) ||
                             ((item == ITEM_COMMAND) && !menu->is_board) ||
                             ((item == ITEM_PEN_TEST) &&
@@ -734,6 +738,14 @@ static void main_item(const Menu *menu, int item, char *text, size_t cap)
         break;
     case ITEM_BREAK:
         (void)snprintf(text, cap, "Send break");
+        break;
+    case ITEM_KERMIT_RECEIVE:
+        (void)snprintf(text, cap, "Kermit receive (a file from the host, to 'Save files to')");
+        break;
+    case ITEM_KERMITAUTO:
+        (void)snprintf(text, cap, "%-17s : %s", "Kermit auto-recv",
+                       menu->settings.kermitauto ? "on (a Kermit send from the host starts it)"
+                                                 : "off");
         break;
     case ITEM_CLEAR:
         (void)snprintf(text, cap, "Clear screen");
@@ -1315,6 +1327,12 @@ static MenuAction take_main(Menu *menu)
     case ITEM_BREAK:
         menu->open = false;
         return MENU_BREAK;
+    case ITEM_KERMIT_RECEIVE:
+        menu->open = false;
+        return MENU_KERMIT_RECEIVE;
+    case ITEM_KERMITAUTO:
+        menu->settings.kermitauto = !menu->settings.kermitauto; /* stays on the row */
+        return MENU_SET_KERMITAUTO;
     case ITEM_CLEAR:
         menu->open = false;
         return MENU_CLEAR;
@@ -1984,6 +2002,9 @@ static MenuAction file_key(Menu *menu, int f)
         menu->key = MENU_FILE_MKDIR;
         go(menu, MENU_PAGE_FILE_NAME, 0);
         return MENU_NONE;
+    case 10:
+        menu->key = MENU_FILE_KERMIT;
+        return (menu->file_count > 0) ? MENU_FILE : MENU_NONE;
     default:
         return MENU_NONE;
     }
@@ -2170,7 +2191,7 @@ MenuAction menu_event(Menu *menu, const KeyEvent *event)
         return back(menu);
     }
     if ((menu->page == MENU_PAGE_FILES) && is_key && (event->host >= RT_HOST_F1) &&
-        (event->host <= (RT_HOST_F1 + 8)))
+        (event->host <= (RT_HOST_F1 + 9)))
     {
         return file_key(menu, event->host - RT_HOST_F1 + 1);
     }
@@ -2384,7 +2405,7 @@ size_t menu_draw(const Menu *menu, int rows, int cols, char *buf, size_t cap)
                : form   ? "Up/Down   Left/Right: change   Return: type or take   Esc: back"
                : typing ? "Return: use   Esc: back   F12: close"
                : (menu->page == MENU_PAGE_FILES)
-                   ? "F1 plot F2 slow F3 view F4 send F5 ren F6 del F7 copy F8 drive F9 mkdir"
+                   ? "F1plot F2slow F3view F4send F5ren F6del F7copy F8drive F9mkdir F10kermit"
                : (menu->page == MENU_PAGE_VIEW) ? "Up/Down PgUp/PgDn Home/End   Esc: back"
                         : "Up/Down, Return   Esc: back   F12: close");
     box_edge(&w, row + 2, col, width, NULL);

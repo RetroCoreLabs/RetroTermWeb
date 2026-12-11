@@ -44,6 +44,9 @@
  *   saverwait = 10             minutes with no key or mouse before the screen saver starts by
  *                              itself: off, 1, 2, 5, 10 (the default), 15, 30 or 60; written
  *                              only when not 10
+ *   kermitauto = on            a Kermit Send-Init packet from the host starts a receive by
+ *                              itself (RetroTerm kermit-autodetect); off (the default, as
+ *                              RetroTerm) or on; written only when on
  *   storage = card             where the RP2350pc saves logs, screenshots and downloads when a
  *                              USB stick and an SD card are both in: stick (the default) or
  *                              card; written only when card
@@ -116,6 +119,7 @@ typedef struct
     int pckeyboard; /**< layout of a USB keyboard on the RP2350pc, SETTINGS_PCKEYBOARD order */
     int saver;      /**< the screen saver, 1 to 9 (saver.h), or 0 random (the default) */
     int saverwait;  /**< minutes with no key or mouse before the saver starts; 0 never */
+    bool kermitauto; /**< a Kermit Send-Init from the host starts a receive; off by default */
     int storage;    /**< where a board saves files when both are in: 0 USB stick, 1 SD card */
     int mousespeed; /**< pixels a USB mouse count moves the RP2350pc pointer: SETTINGS_MOUSESPEEDS */
     bool datalog;   /**< the bytes both ways are logged (data_log.h); "datalog" */

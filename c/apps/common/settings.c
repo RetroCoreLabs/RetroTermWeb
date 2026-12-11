@@ -288,6 +288,10 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
         }
         return false;
     }
+    if (strcmp(name, "kermitauto") == 0)
+    {
+        return on_off_of(value, &settings->kermitauto);
+    }
     if (strcmp(name, "storage") == 0)
     {
         if ((strcmp(value, "stick") == 0) || (strcmp(value, "card") == 0))
@@ -525,6 +529,10 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
         ok = (settings->saverwait == 0)
                  ? add_text(buffer, cap, &used, "saverwait = off\n")
                  : add_text(buffer, cap, &used, "saverwait = %d\n", settings->saverwait);
+    }
+    if (ok && settings->kermitauto)
+    {
+        ok = add_text(buffer, cap, &used, "kermitauto = on\n");
     }
     if (ok && (settings->storage == 1))
     {

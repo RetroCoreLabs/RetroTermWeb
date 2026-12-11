@@ -57,6 +57,11 @@ typedef struct
         of pen_test.c plays the host). */
     void (*answer_tap)(void *ctx, const uint8_t *data, size_t length);
     void *answer_tap_ctx; /**< given to answer_tap */
+    /** When not NULL every received piece is shown to it first; when it returns true it took
+        the bytes and the terminal does not get them (a Kermit transfer, or its Send-Init scan
+        starting one). */
+    bool (*receive_tap)(void *ctx, const uint8_t *data, size_t length);
+    void *receive_tap_ctx; /**< given to receive_tap */
 } Session;
 
 /**

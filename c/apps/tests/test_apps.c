@@ -782,7 +782,7 @@ static void test_menu_groups(void)
             "PUSH keys",   "ALT keys",          "PC keyboard",  "Mouse speed",
             "Video mode",  "Colours",           "Screen font",  "keyboard (Shift+F11)",
             "Status bar",  "Screen saver",      "Saver starts", "Save files to",
-            "Data log"};
+            "Data log",    "Kermit auto-recv"};
         const char *last = box;
 
         settings.model = RT_MODEL_TDV2200;
@@ -832,10 +832,10 @@ static void test_menu_groups(void)
         /* A short box scrolls: 12 rows show 6 list rows; End shows Data log and not Emulation,
            Home the other way. */
         CHECK_INT(menu_key(&menu, RT_HOST_END), MENU_NONE);
-        CHECK_INT(menu.selected, 16);
+        CHECK_INT(menu.selected, 17);
         memset(box, 0, sizeof box); /* menu_draw writes no 0 at its end */
         CHECK(menu_draw(&menu, 12, 80, box, sizeof box) > 0u);
-        CHECK(strstr(box, "Data log") != NULL);
+        CHECK(strstr(box, "Kermit auto-recv") != NULL);
         CHECK(strstr(box, "Emulation") == NULL);
         CHECK_INT(menu_key(&menu, RT_HOST_HOME), MENU_NONE);
         memset(box, 0, sizeof box); /* no text of the longer draws before is left after the end */

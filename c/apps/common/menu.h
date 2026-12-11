@@ -80,6 +80,8 @@ typedef enum
     MENU_SET_LANGUAGE, /**< use language */
     MENU_PRESS,        /**< press key; the menu closed */
     MENU_BREAK,        /**< send a break; the menu closed */
+    MENU_KERMIT_RECEIVE, /**< wait for a Kermit file from the host (a board); the menu closed */
+    MENU_SET_KERMITAUTO, /**< the menu's settings.kermitauto */
     MENU_CLEAR,        /**< clear the screen of the terminal; the menu closed */
     MENU_PEN_TEST,     /**< start or stop the built-in light pen test (app_pen_test) */
     MENU_SET_ALT,      /**< the key of slot (rt_keymap.h) sends key (or RT_KEYMAP_DEFAULT, _NONE) */
@@ -119,7 +121,8 @@ typedef enum
     MENU_FILE_COPY,      /**< F7: copy it to the root of the next drive that is in */
     MENU_FILE_DRIVE,     /**< F8: show the next drive's files (sticks and card that are in) */
     MENU_FILE_ENTER,     /**< Return on a folder, or on "..": go into it, or up */
-    MENU_FILE_MKDIR      /**< F9, then a typed name in menu.line: a new folder here */
+    MENU_FILE_MKDIR,     /**< F9, then a typed name in menu.line: a new folder here */
+    MENU_FILE_KERMIT     /**< F10: send it to the host by Kermit */
 } MenuFile;
 
 /** The menu. Zero it before the first use. */

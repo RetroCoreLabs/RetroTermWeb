@@ -153,6 +153,13 @@ int usb_storage_read_all(const char *name, UsbStorageChunk chunk, void *context)
 long usb_storage_read_at(const char *name, uint32_t offset, uint8_t *out, size_t cap);
 
 /**
+ * @brief Whether a file or folder of this name is on the drive in use (root folder).
+ * @param name Path from the root.
+ * @return true when it is there; false when not, or no drive, or busy.
+ */
+bool usb_storage_exists(const char *name);
+
+/**
  * @brief Make a file (an old one of that name is replaced) and open it for usb_storage_write;
  *        usb_storage_close ends it.
  * @param name 8.3 name in the root folder.

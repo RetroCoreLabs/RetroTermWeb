@@ -204,7 +204,11 @@ int session_pump(Session *session)
             break;
         }
         data_log_add(session->log, DATA_LOG_RECEIVED, buffer, (size_t)got);
-        rt_term_feed(session->term, buffer, (size_t)got);
+        if ((session->receive_tap == NULL) ||
+            !session->receive_tap(session->receive_tap_ctx, buffer, (size_t)got))
+        {
+            rt_term_feed(session->term, buffer, (size_t)got);
+        }
         came = 1;
     }
     return session->lost ? -1 : came;

@@ -60,6 +60,7 @@
 #include "usb_log_device.h"
 #include "usb_storage.h"
 #include "file_view.h"
+#include "kermit.h"
 #endif
 
 /* The program's name in the status line and the menu: the same program as on the PC. */
@@ -1331,6 +1332,250 @@ static int drive_in_use(void)
     return (drive < 0) ? USB_STORAGE_STICK : drive;
 }
 
+/* ---- Kermit send and receive (apps/common/kermit.c; Ronny, 11 December 2026) ----
+   The engine takes the line's bytes through the session's receive tap while a transfer runs;
+   with the setting kermitauto on, the tap also scans for the host's Send-Init and starts a
+   receive by itself (RetroTerm TerminalSession.ScanForKermitSendInit). A received file goes
+   to the root of the "Save files to" drive; a sent file is read from the Files page's drive. */
+
+static Kermit s_kermit;        /* about 7.7 KB: static, never on the 8 KB stack */
+static KermitScan s_kermit_scan;
+static bool s_kermit_on;       /* a transfer runs */
+static int s_kermit_drive;     /* drive of the file being sent */
+static char s_kermit_path[USB_STORAGE_PATH_MAX];
+static bool s_kermit_writing;  /* a received file is open (usb_storage_create) */
+
+static uint32_t kermit_now(void)
+{
+    return to_ms_since_boot(get_absolute_time());
+}
+
+static void kermit_send_bytes(void *context, const uint8_t *bytes, size_t length)
+{
+    (void)context;
+    session_send(&s_app.session, bytes, length);
+}
+
+static bool kermit_open_read(void *context, const char *name, uint32_t *size)
+{
+    uint8_t probe;
+
+    (void)context;
+    (void)snprintf(s_kermit_path, sizeof s_kermit_path, "%s", name);
+    if (usb_storage_read_on(s_kermit_drive, s_kermit_path, 0u, &probe, 1u) < 0)
+    {
+        return false;
+    }
+    /* the size is the end found by reading: no size call by path exists in usb_storage.h */
+    uint32_t at = 0u;
+    uint8_t chunk[256];
+    long n = 0;
+
+    while ((n = usb_storage_read_on(s_kermit_drive, s_kermit_path, at, chunk, sizeof chunk)) > 0)
+    {
+        at += (uint32_t)n;
+    }
+    *size = at;
+    return true;
+}
+
+static int kermit_read(void *context, uint32_t offset, uint8_t *buffer, size_t cap)
+{
+    (void)context;
+    const long n = usb_storage_read_on(s_kermit_drive, s_kermit_path, offset, buffer, cap);
+
+    return (n < 0) ? -1 : (int)n;
+}
+
+/* A name from the host made safe for FAT: letters, digits, '.', '-', '_' only. A file of that
+   name already there is not replaced: "-1" .. "-9" goes before the extension. */
+static bool kermit_open_write(void *context, const char *name)
+{
+    char clean[64];
+    size_t n = 0u;
+
+    (void)context;
+    for (const char *c = name; (*c != '\0') && (n < (sizeof clean - 3u)); c++)
+    {
+        const bool ok = ((*c >= 'A') && (*c <= 'Z')) || ((*c >= 'a') && (*c <= 'z')) ||
+                        ((*c >= '0') && (*c <= '9')) || (*c == '.') || (*c == '-') ||
+                        (*c == '_');
+
+        clean[n++] = ok ? *c : '_';
+    }
+    clean[n] = '\0';
+    if (n == 0u)
+    {
+        (void)snprintf(clean, sizeof clean, "KERMIT.DAT");
+    }
+    (void)snprintf(s_kermit_path, sizeof s_kermit_path, "%s", clean);
+    for (int i = 1; (i <= 9) && usb_storage_exists(s_kermit_path); i++)
+    {
+        const char *const dot = strrchr(clean, '.');
+        const int stem = (dot != NULL) ? (int)(dot - clean) : (int)strlen(clean);
+
+        (void)snprintf(s_kermit_path, sizeof s_kermit_path, "%.*s-%d%s", stem, clean, i,
+                       (dot != NULL) ? dot : "");
+    }
+    s_kermit_writing = usb_storage_create(s_kermit_path) == 0;
+    LOG(LOG_CAT_MAIN, LOG_INFO, "kermit: receive %s as %s on %s: %s", name, s_kermit_path,
+        usb_storage_drive_name(), s_kermit_writing ? "open" : "could not make it");
+    return s_kermit_writing;
+}
+
+static void kermit_write(void *context, const uint8_t *data, size_t length)
+{
+    (void)context;
+    if (s_kermit_writing && (usb_storage_write(data, length) != 0))
+    {
+        LOG(LOG_CAT_MAIN, LOG_ERROR, "kermit: write to %s failed", s_kermit_path);
+    }
+}
+
+static void kermit_close(void *context)
+{
+    (void)context;
+    if (s_kermit_writing)
+    {
+        (void)usb_storage_close(); /* a failed close is logged by usb_storage */
+        s_kermit_writing = false;
+    }
+}
+
+static void kermit_said(void *context, const char *what, const char *name)
+{
+    char text[MENU_MESSAGE_MAX + 1u];
+
+    (void)context;
+    (void)snprintf(text, sizeof text, "Kermit: %s %s", what, (name != NULL) ? name : "");
+    LOG(LOG_CAT_MAIN, LOG_INFO, "%s", text);
+    menu_message(&s_app.menu, text);
+}
+
+static void kermit_file_starting(void *context, const char *name)
+{
+    kermit_said(context, "file", name);
+}
+
+static void kermit_file_completed(void *context, const char *name)
+{
+    kermit_said(context, "done", name);
+}
+
+static void kermit_transfer_completed(void *context)
+{
+    const KermitStats *const st = kermit_stats(&s_kermit);
+
+    (void)context;
+    LOG(LOG_CAT_MAIN, LOG_INFO, "kermit: end, %lu file bytes, %lu retries, %lu ms",
+        (unsigned long)st->file_bytes, (unsigned long)st->retries, (unsigned long)st->elapsed_ms);
+}
+
+static void kermit_error(void *context, const char *message)
+{
+    kermit_said(context, "failed:", message);
+}
+
+/* Start the engine for a transfer; false when one runs already. */
+static bool kermit_begin(void)
+{
+    static const KermitCallbacks k_callbacks = {
+        .send = kermit_send_bytes,
+        .open_read = kermit_open_read,
+        .read = kermit_read,
+        .open_write = kermit_open_write,
+        .write = kermit_write,
+        .close = kermit_close,
+        .file_starting = kermit_file_starting,
+        .file_completed = kermit_file_completed,
+        .transfer_completed = kermit_transfer_completed,
+        .error = kermit_error,
+        .progress = NULL,
+    };
+    KermitOptions options;
+
+    if (s_kermit_on)
+    {
+        menu_message(&s_app.menu, "Kermit: a transfer runs already");
+        return false;
+    }
+    kermit_options_default(&options);
+    if (kermit_init(&s_kermit, &options, &k_callbacks) != 0)
+    {
+        return false;
+    }
+    s_kermit_on = true;
+    return true;
+}
+
+static void kermit_receive_start(void)
+{
+    if (!usb_storage_is_ready())
+    {
+        menu_message(&s_app.menu, "Kermit: no USB stick or SD card to save to");
+        return;
+    }
+    if (kermit_begin() && (kermit_begin_receive(&s_kermit, kermit_now()) == 0))
+    {
+        LOG(LOG_CAT_MAIN, LOG_INFO, "kermit: waiting for the host to send");
+        return;
+    }
+    s_kermit_on = false;
+}
+
+static void kermit_send_start(int drive, const char *path)
+{
+    s_kermit_drive = drive;
+    if (kermit_begin() && (kermit_begin_send(&s_kermit, path, kermit_now()) == 0))
+    {
+        LOG(LOG_CAT_MAIN, LOG_INFO, "kermit: sending %s", path);
+        return;
+    }
+    s_kermit_on = false;
+}
+
+/* The session's receive tap: line bytes to the engine while a transfer runs; with kermitauto,
+   a Send-Init from the host starts a receive and the packet itself goes to the engine. */
+static bool kermit_tap(void *context, const uint8_t *data, size_t length)
+{
+    (void)context;
+    if (s_kermit_on)
+    {
+        kermit_feed(&s_kermit, data, length, kermit_now());
+        return true;
+    }
+    if (!s_app.session.settings.kermitauto || !kermit_scan_send_init(&s_kermit_scan, data, length))
+    {
+        return false;
+    }
+    kermit_receive_start();
+    if (!s_kermit_on)
+    {
+        return false;
+    }
+    /* The S packet ended in this piece: the engine gets the piece. A packet that began in the
+       piece before was shown on the screen already; the host then sends its S again. */
+    kermit_feed(&s_kermit, data, length, kermit_now());
+    return true;
+}
+
+/* Each pass: the timeout, and the end of a transfer. */
+static void kermit_step(void)
+{
+    if (!s_kermit_on)
+    {
+        return;
+    }
+    kermit_poll(&s_kermit, kermit_now());
+    if (kermit_is_done(&s_kermit))
+    {
+        kermit_close(NULL); /* a file left open by a failed transfer */
+        s_kermit_on = false;
+        kermit_scan_reset(&s_kermit_scan);
+        s_app.menu_changed = true;
+    }
+}
+
 /* ---- the F12 Files page (menu.c MENU_PAGE_FILES; Ronny, 11 December 2026) ---- */
 
 #define FILES_MAX       128
@@ -1611,6 +1856,9 @@ static void files_act(void)
         (void)snprintf(said, sizeof said, "%s",
                        (usb_storage_remove_on(s_files_drive, path) == 0) ? "deleted"
                                                                          : "could not delete it");
+        break;
+    case MENU_FILE_KERMIT:
+        kermit_send_start(s_files_drive, path);
         break;
     case MENU_FILE_COPY:
     {
@@ -1942,6 +2190,7 @@ static void paint_status(const HdmiTiming *timing)
         s_app.menu.file_names = s_file_names; /* the Files row shows; listed when it opens */
         s_app.menu.file_lines = s_file_rows;
         s_app.menu.file_folder = s_file_folder;
+        s_app.session.receive_tap = kermit_tap;
 #endif
         if (s_app.menu.open && (s_app.menu.page == MENU_PAGE_COMMAND))
         {
@@ -2426,6 +2675,12 @@ int main(void)
         s_files_listed = s_app.menu.open && (s_app.menu.page != MENU_PAGE_MAIN);
         usb_storage_prefer((s_app.session.settings.storage == 1) ? USB_STORAGE_CARD
                                                                  : USB_STORAGE_STICK);
+        if (s_app.kermit_receive_wanted)
+        {
+            s_app.kermit_receive_wanted = false;
+            kermit_receive_start();
+        }
+        kermit_step();
         if (s_app.file_wanted)
         {
             s_app.file_wanted = false;

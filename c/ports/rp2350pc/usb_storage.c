@@ -743,6 +743,24 @@ long usb_storage_read_at(const char *name, uint32_t offset, uint8_t *out, size_t
     return (result == FR_OK) ? (long)got : -1;
 }
 
+bool usb_storage_exists(const char *name)
+{
+    static FILINFO info; /* static: off the 8 KB stack */
+    char path[USB_STORAGE_PATH_MAX + 4];
+    const char *const drive = volume();
+
+    if ((drive == NULL) || (name == NULL) || s_busy)
+    {
+        return false;
+    }
+    (void)snprintf(path, sizeof path, "%s%s", drive, name);
+    s_busy = true;
+    const bool there = f_stat(path, &info) == FR_OK;
+
+    s_busy = false;
+    return there;
+}
+
 int usb_storage_create(const char *name)
 {
     const char *const drive = volume();
