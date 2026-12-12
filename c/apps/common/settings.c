@@ -368,6 +368,10 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     {
         return on_off_of(value, &settings->statusbar);
     }
+    if (strcmp(name, "whoareyou") == 0)
+    {
+        return on_off_of(value, &settings->answers_who);
+    }
     if (strcmp(name, "xtermtek") == 0)
     {
         return on_off_of(value, &settings->xterm_tek);
@@ -485,6 +489,10 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
     if (ok && !settings->statusbar)
     {
         ok = add_text(buffer, cap, &used, "statusbar = off\n"); /* on is the default */
+    }
+    if (ok && settings->answers_who)
+    {
+        ok = add_text(buffer, cap, &used, "whoareyou = on\n"); /* off is the default */
     }
     if (ok && settings->xterm_tek)
     {

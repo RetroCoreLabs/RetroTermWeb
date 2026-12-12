@@ -13,6 +13,23 @@
 
 static const RtSwitches k_wrap = {.end_wrap = true, .extended = true, .grm = RT_GRM_SGR};
 
+/* "Who are you" (ESC Z, CSI c, CSI 0 c): the real 9 S gives no answer (host-sequences.json
+   B-esc-Z, B-csi-c, B-csi-0c); with the switch answers_who it answers as a VT100 does, for vttest
+   (Ronny, 12 December 2026). */
+static void test_who_are_you(void)
+{
+    static const RtSwitches k_answers = {.extended = true, .grm = RT_GRM_SGR, .answers_who = true};
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "\x1bZ\x1b[c\x1b[0c");
+    CHECK_STR(f.sent, "");
+    close_fixture(&f);
+    f = open_fixture(RT_MODEL_TDV2200, &k_answers);
+    put(&f, "\x1bZ\x1b[c");
+    CHECK_STR(f.sent, "\x1b[?1;2c\x1b[?1;2c");
+    close_fixture(&f);
+}
+
 /* Parameters reach the limits of 2215 7.9.3; the screen is 80 x 25 (2215 9). */
 static void test_size(void)
 {
@@ -853,6 +870,7 @@ int main(int argc, char **argv)
         {"underline_mode", test_underline_mode},
         {"attribute_mode", test_attribute_mode},
         {"extended_control", test_extended_control},
+        {"who_are_you", test_who_are_you},
         {"cursor_type", test_cursor_type},
         {"editing", test_editing},
         {"wide_line", test_wide_line},

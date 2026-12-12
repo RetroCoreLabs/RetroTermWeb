@@ -66,6 +66,7 @@ static RtTerm *make_term(Session *session, RtModel model)
     RtSwitches switches = rt_term_default_switches(model);
 
     switches.xterm_tek = session->settings.xterm_tek; /* settings "xtermtek" */
+    switches.answers_who = session->settings.answers_who; /* settings "whoareyou" */
     RtTerm *const term = (session->term_memory != NULL)
                              ? rt_term_init(session->term_memory, session->term_memory_size,
                                             model, &switches, &callbacks)

@@ -664,14 +664,18 @@ static void select_page(RtTerm *t, uint8_t final)
 }
 
 /*
- * "Who are you" (ESC [ c, ESC [ 0 c, ESC Z): the TDV 2200 answers as a VT100 does, ESC [ ? 1 ; 2 c,
- * so vttest and other VT programs find a terminal (Ronny, 10 December 2026). NOT what the real
- * 9 S does: its CSI table has no c (U93 3EDB, Ghidra) and ESC Z gives no reply (measured,
- * spec/tdv2200/host-sequences.json B-esc-Z); those spec cases now fail on purpose.
+ * "Who are you" (ESC [ c, ESC [ 0 c, ESC Z). The real 9 S gives no answer: its CSI table has no c
+ * (U93 3EDB, Ghidra) and ESC Z gives no reply (measured, spec/tdv2200/host-sequences.json
+ * B-esc-Z). With the switch answers_who on, the TDV 2200 answers as a VT100 does,
+ * ESC [ ? 1 ; 2 c, so vttest and other VT programs find a terminal (Ronny, 10 December 2026);
+ * off by default, so the terminal is the real one (Ronny, 12 December 2026).
  */
 static void who_are_you(RtTerm *t)
 {
-    rt_send(t, "\x1b[?1;2c");
+    if (t->sw.answers_who)
+    {
+        rt_send(t, "\x1b[?1;2c");
+    }
 }
 
 void rt_tdv_escape(RtTerm *t, uint8_t final)
@@ -703,7 +707,7 @@ void rt_tdv_escape(RtTerm *t, uint8_t final)
         t->active_set = 3;
         break;
     case 'Z':
-        who_are_you(t); /* the real 9 S gives none (B-esc-Z); Ronny's choice: who_are_you */
+        who_are_you(t); /* the real 9 S gives none (B-esc-Z): only with answers_who */
         break;
     case ']':
     case 'X':

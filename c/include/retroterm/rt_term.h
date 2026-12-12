@@ -158,6 +158,10 @@ typedef struct
                               ETX), so vttest's Tektronix tests run. An EXTRA: the real 9 S
                               ignores it (emu-tdv2200-9, measured). Off by default; the VT100
                               always has it. */
+    bool answers_who;    /**< TDV 2200: answer "who are you" (ESC Z, CSI c, CSI 0 c) as a VT100
+                              does, ESC [ ? 1 ; 2 c, so vttest finds a terminal. An EXTRA: the
+                              real 9 S stays silent (host-sequences.json B-esc-Z, B-csi-c). Off
+                              by default (Ronny, 12 December 2026). */
 } RtSwitches;
 
 /**

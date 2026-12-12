@@ -28,6 +28,10 @@
  *   xtermtek = on              the TDV 2200 also takes xterm's CSI ? 38 h (Tektronix 4014),
  *                              an extra the real terminal does not have; off (the default) is
  *                              written only when on (RtSwitches.xterm_tek)
+ *   whoareyou = on             the TDV 2200 answers ESC Z, CSI c and CSI 0 c as a VT100 does,
+ *                              ESC [ ? 1 ; 2 c, so vttest finds a terminal; the real one is
+ *                              silent; off by default, written only when on
+ *                              (RtSwitches.answers_who)
  *   enter = lf | crlf          what Return sends: cr (the default, as the TDV RETURN key,
  *                              keys_table.c C13), lf or crlf; written only when not cr
  *   push.5 = 44617461          a PUSH key (1 to 16) as hex pairs, the same bytes as the host's
@@ -115,6 +119,7 @@ typedef struct
     char last[SETTINGS_LAST_MAX + 1u]; /**< address of the last connect; empty: none yet */
     bool statusbar; /**< the status line and the key row are drawn; "statusbar" */
     bool xterm_tek; /**< the TDV 2200 also takes CSI ? 38 h; "xtermtek" */
+    bool answers_who; /**< the TDV 2200 answers ESC Z and CSI c as a VT100; "whoareyou" */
     bool tek_live;  /**< the 4014 picture only while its mode is on; "tekshow = live" */
     bool echo;      /**< what is typed is also fed to the terminal (local echo); "echo" */
     int pckeyboard; /**< layout of a USB keyboard on the RP2350pc, SETTINGS_PCKEYBOARD order */
