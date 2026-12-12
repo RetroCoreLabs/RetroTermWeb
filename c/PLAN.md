@@ -392,7 +392,7 @@ Then the board:
 ## Phase 10 - Kermit file transfer (Ronny, 9 December 2026)
 
 Send and receive files with Kermit, mainly to and from SINTRAN. Ported from the C# RetroTerm,
-which has it: `src/RetroTerm.Core.Protocols.Kermit/` in `/mnt/e/Dev/RCL/RetroTerm` (engine,
+which has it: `src/RetroTerm.Core.Protocols.Kermit/` in the RetroTerm repository (engine,
 packets, checksums, encoding, options, statistics), its auto-detect in
 `src/RetroTerm.Core/Session/TerminalSession.cs` (`KermitAutoDetectEnabled`,
 `ScanForKermitSendInit`) and its settings in `src/RetroTerm.Desktop/Views/PreferencesView.axaml`.

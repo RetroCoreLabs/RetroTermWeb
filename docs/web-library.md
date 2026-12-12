@@ -1,4 +1,4 @@
-# @retroterm/web
+# The web library: @retroterm/web
 
 TypeScript terminal emulator library with VT100, TDV2215, and TDV2200 support.
 
@@ -145,7 +145,6 @@ vk.show();
 
 ## Documentation
 
-- [Font Documentation](docs/fonts/README.md) — VT100, TDV2200, and TDV2215 bitmap font ROM reference, glyph exports, character set mapping
 
 ## Development
 

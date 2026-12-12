@@ -28,7 +28,7 @@ option for a plain Tektronix 4014. Code: `c/include/retroterm/rt_tek.h`, `c/src/
 `c/src/td720.c` (board), `c/tests/test_tek.c` (the cases of the C# tests).
 
 **The TDV 2200/9 S switching, from emu-tdv2200-9 (RetroCore running the real firmware), 10
-December 2026** (its file `E:\Dev\HW\Tandberg\answers-from-emu-tdv2200-9.md`; READ = firmware,
+December 2026** (its file `answers-from-emu-tdv2200-9.md` in the Tandberg folder kept outside this repository; READ = firmware,
 RUN = measured):
 - Only with set-up byte 0Bh = `G` (graphics board fitted; U93 21CB-21D1 into 5953, checked by
   U32 96D0 / 96E2); without it the bytes below are plain text.
@@ -47,7 +47,7 @@ RUN = measured):
   text there is drawn by the board in its own font (US "ABC" CAN lights 53 dots; not built in C
   yet: the C# Td720TextFont table is the source to port). ESC [ ? 38 h and ESC ETX do nothing
   with Extended Control off (Extended Control on: not measured).
-- Not known yet (asked as byte strings in `E:\Dev\HW\Tandberg\questions-for-emu-tdv2200-9-round2.md`):
+- Not known yet (asked as byte strings in `questions-for-emu-tdv2200-9-round2.md` in the Tandberg folder kept outside this repository):
   the cursor after CAN, BEL/CR/LF inside graphics, ESC [ ? 38 h, a key that ends graphics.
 
 **RetroTerm's decisions of 10 December 2026, for the C code** (details and sources in the C#

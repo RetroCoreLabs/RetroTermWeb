@@ -1,0 +1,158 @@
+# ndtermx
+
+<img src="c/assets/ndtermx.svg" alt="ndtermx icon: an amber chip with a terminal prompt on it" width="96" align="right">
+
+[![CI](https://github.com/RetroCoreLabs/ndtermx/actions/workflows/ci.yml/badge.svg)](https://github.com/RetroCoreLabs/ndtermx/actions/workflows/ci.yml)
+[![Build & Release](https://github.com/RetroCoreLabs/ndtermx/actions/workflows/build-release.yml/badge.svg)](https://github.com/RetroCoreLabs/ndtermx/actions/workflows/build-release.yml)
+[![licence](https://img.shields.io/github/license/RetroCoreLabs/ndtermx)](LICENSE)
+
+**ndtermx brings back the Tandberg TDV 2200 terminal of the Norsk Data computers: in a shell
+window, in a desktop window, in a web page, and as a small box of its own with a monitor and a
+keyboard.**
+
+[The programs](#the-programs) · [Quick start](#quick-start) · [Building](#building-from-source) · [About the TDV 2200](#about-the-tdv-2200)
+
+<!-- A 5-15 second recording of ndterm, ndtermx and the RP2350pc box showing the same SINTRAN
+     session (log-in, PED, NOTIS). To be recorded through the SINTRAN bridge.
+![ndterm, ndtermx and the RP2350pc box showing the same SINTRAN session](docs/images/readme/demo.gif)
+-->
+
+A Norsk Data machine expects a TDV 2200 at the other end of its line: the HJELP and SLUTT keys,
+the message lamps, the national characters, the graphics board. Its editors and office programs
+(PED, NOTIS) are written for that keyboard and that screen. ndtermx is that terminal, rebuilt from
+the terminal's own manuals and its own firmware, so the programs work as they did.
+
+It is one terminal library in C with three programs on top of it. They share the same screen
+code, the same keyboard map, the same menu and the same settings, so moving from one to another
+changes nothing about how the terminal behaves.
+
+## The programs
+
+| Program | What it is for | Page |
+|---|---|---|
+| **ndterm** | The terminal inside the shell window you already have (Linux, macOS, the BSDs, Windows). Nothing to install but one program. | [ndterm](docs/ndterm.md) |
+| **ndtermx** | The terminal in its own window, drawn in the TDV 2200's ROM font, with the TDV keyboard on screen and the graphics board. | [ndtermx](docs/ndtermx.md) |
+| **ndtermx RP2350pc** | The same terminal as a box of its own: an Olimex RP2350pc board, an HDMI monitor, a USB keyboard and a serial line. No PC needed. | [ndtermx RP2350pc](docs/ndtermx-rp2350pc.md) |
+
+<!-- A picture of the RP2350pc board with HDMI, keyboard and line cables in. Photo to come.
+![The Olimex RP2350pc board running ndtermx, with HDMI, keyboard and serial line connected](docs/images/readme/rp2350pc-board.jpg)
+-->
+
+## Why it exists
+
+The real TDV 2200 is rare now, and a PC terminal program that says "VT100" leaves out exactly
+what the Norsk Data programs depend on: the function keys with their own codes, the lamps the
+host switches on and off, the seven-bit national character sets, the privacy message line, the
+Tektronix-style graphics board.
+
+ndtermx answers to the host as the TDV 2200/9 S does. Its behaviour is checked against
+measurements of a real terminal's firmware: 653 host byte sequences and 1142 key presses, each
+compared cell by cell (`spec/tdv2200/`, run by `c/tests/test_tdv_spec.c`). Where the library
+differs from the measured terminal on purpose, the test names the case and the reason.
+
+## What you can use it for
+
+- **Log in to SINTRAN III** on an ND-100 or ND-500, real or emulated (nd100x, nd500x), by telnet,
+  SSH or a serial line.
+- **Use the full-screen programs** with their own keys: HJELP, SLUTT and the other TDV keys
+  are on the PC keyboard with Alt, the PUSH keys on F1 to F8 (the map:
+  [c/docs/pc-keymap.md](c/docs/pc-keymap.md)).
+- **See graphics**: the TDV 2200 graphics board and a Tektronix 4014 picture, also from a plot
+  file (`--plot`).
+- **A terminal on the desk with no PC**: the RP2350pc box takes a USB keyboard, shows the
+  screen on HDMI and talks to the host over a 3.3 V serial line.
+- **Move files** to and from the host with Kermit (RP2350pc box).
+- **Run VT100 programs** too: every program also has a VT100 mode (`-m vt100`).
+
+## Status
+
+No tagged release yet. What works today:
+
+- The TDV 2200 and VT100 terminals in the C library, with all 653 measured host sequences and
+  1142 measured key presses passing (one case differs on purpose: ESC # 6 keeps 40 cells).
+- ndterm and ndtermx, built and tested on every push on Linux. The release workflow also builds
+  them for macOS, Windows, FreeBSD, NetBSD and OpenBSD.
+- ndtermx RP2350pc on the board: HDMI picture, USB keyboard, serial line, F12 menu, files on
+  USB stick and microSD card, Kermit, screenshots and BMP pictures.
+
+Not yet tried: two USB sticks at once on the board, and Kermit over the board's serial line to
+a real host.
+
+## Prerequisites
+
+| # | Requirement | Needed for | How to check |
+|---|---|---|---|
+| P1 | CMake and a C11 compiler (gcc or clang) | every C program | `cmake --version` |
+| P2 | SDL 2 | ndtermx | `sdl2-config --version` |
+| P3 | OpenSSL (not on Windows, which uses its own crypto) | SSH connections | `openssl version` |
+| P4 | The git submodules (SDL_ttf with FreeType, libssh2) | ndtermx fonts, SSH | `git submodule status` |
+| P5 | The Raspberry Pi pico-sdk, `PICO_SDK_PATH` set | the RP2350pc build | `echo $PICO_SDK_PATH` |
+| P6 | Node.js 20 or 22 | the web library | `node --version` |
+
+## Quick start
+
+```bash
+# from the repository root
+git submodule update --init --recursive
+cmake -S c -B c/build -DCMAKE_BUILD_TYPE=Release
+cmake --build c/build
+c/build/apps/ndterm nd100 23          # telnet to a host named nd100
+c/build/apps/ndtermx --ssh user@host  # the window program, by SSH
+```
+
+F12 opens the menu in every program.
+
+## Building from source
+
+The C library, the programs and the tests:
+
+```bash
+cmake -S c -B c/build -DCMAKE_BUILD_TYPE=Debug
+cmake --build c/build
+cd c/build && ctest </dev/null
+```
+
+The RP2350pc firmware: see [ndtermx RP2350pc](docs/ndtermx-rp2350pc.md). The web library:
+`npm install`, `npm run build`, `npm test`.
+
+## Repository layout
+
+| Folder | What is in it |
+|---|---|
+| `c/` | The C library (`c/src`, `c/include/retroterm`), the connection library rtnet (`c/net`), the programs (`c/apps`), the RP2350pc firmware (`c/ports/rp2350pc`), tests and tools |
+| `c/docs/` | Notes on the C side: drawing rules, the PC key map, Tektronix graphics, the RP2350pc hardware |
+| `spec/tdv2200/` | The measured TDV 2200/9 S behaviour the tests check against (generated, never edited) |
+| `src/` | The TypeScript web library |
+| `docs/` | These pages |
+
+## Current limitations
+
+- The C programs have no version number and no release yet.
+- Printing (CSI i) gives the printed screen to the program, which does not yet write it anywhere.
+
+## About the TDV 2200
+
+The Tandberg TDV 2200 was a terminal of Norsk Data computers: a screen of 80 by 25 characters, a keyboard with keys named in Norwegian (HJELP, SLUTT, ANGRE),
+message lamps, and on the 9 S model a graphics board. Norsk Data's operating system
+SINTRAN III and its programs drive the terminal with escape sequences of their own. The
+manuals of the TDV 2215 and the firmware of a TDV 2200/9 S are the sources this project follows.
+
+## Documentation
+
+- [ndterm](docs/ndterm.md) - the shell window program
+- [ndtermx](docs/ndtermx.md) - the window program
+- [ndtermx RP2350pc](docs/ndtermx-rp2350pc.md) - the stand-alone box
+- [The web library](docs/web-library.md) - `@retroterm/web` for web pages
+- [The C library](c/README.md) - building, the comparisons with TypeScript and C#, rtnet
+- [The PC keyboard map](c/docs/pc-keymap.md) - which PC key gives which TDV key
+- [Drawing rules](c/docs/rendering.md) - how a screen becomes pixels
+- [Tektronix graphics](c/docs/tektronix.md) - the graphics board and the 4014
+- [Spec cases that differ](c/docs/tdv-spec-bugs.md) - where the library is not the measured terminal, and why
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
