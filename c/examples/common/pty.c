@@ -11,11 +11,18 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
-#include <pty.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <sys/ioctl.h>
 #include <sys/wait.h>
+/* forkpty: as in c/net/src/exec_posix.c, which says where each system declares it */
+#if defined(__APPLE__) || defined(__OpenBSD__) || defined(__NetBSD__)
+#include <util.h>
+#elif defined(__FreeBSD__) || defined(__DragonFly__)
+#include <libutil.h>
+#else
+#include <pty.h>
+#endif
 #include <unistd.h>
 
 int pty_open(Pty *pty, const char *command, const char *term, int rows, int cols)

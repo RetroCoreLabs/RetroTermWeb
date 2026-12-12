@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 #ifdef _WIN32
+#include <direct.h>  /* rmdir */
 #include <process.h> /* _getpid */
 #define getpid _getpid
 #else

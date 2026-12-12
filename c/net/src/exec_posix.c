@@ -22,7 +22,9 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#if defined(__APPLE__)
+/* forkpty is declared in util.h on macOS, OpenBSD and NetBSD, in libutil.h on FreeBSD, in pty.h
+   on Linux (the man pages of each; the BSD and macOS runners failed on pty.h, run 48963800249) */
+#if defined(__APPLE__) || defined(__OpenBSD__) || defined(__NetBSD__)
 #include <util.h>
 #elif defined(__FreeBSD__) || defined(__DragonFly__)
 #include <libutil.h>
