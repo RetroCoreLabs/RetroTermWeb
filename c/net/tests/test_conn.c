@@ -10,6 +10,8 @@
 /* posix_openpt, grantpt, unlockpt and ptsname are of X/Open; glibc shows them only when asked. */
 #define _XOPEN_SOURCE 700
 #define _DEFAULT_SOURCE
+/* macOS hides INADDR_LOOPBACK and other BSD names under _XOPEN_SOURCE unless asked */
+#define _DARWIN_C_SOURCE
 
 #include "test_support.h"
 

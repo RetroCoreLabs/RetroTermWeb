@@ -21,6 +21,7 @@
 #include <sys/ioctl.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <termios.h> /* tcsendbreak; glibc brings it in through pty.h, the BSDs do not */
 #include <unistd.h>
 /* forkpty is declared in util.h on macOS, OpenBSD and NetBSD, in libutil.h on FreeBSD, in pty.h
    on Linux (the man pages of each; the BSD and macOS runners failed on pty.h, run 48963800249) */

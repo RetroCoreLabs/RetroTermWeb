@@ -14,6 +14,11 @@
  * Sequences", SetConsoleMode); it is not in the TIKI-100 emulator, which has no console part.
  * Not compiled on Linux; the GitHub build on Windows does.
  */
+/* GetTickCount64 is declared for Windows Vista (0600h) and later; older mingw headers default
+   below that */
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0600
+#endif
 #include "tty.h"
 
 #define WIN32_LEAN_AND_MEAN
@@ -195,6 +200,11 @@ int tty_read(uint8_t *data, size_t cap)
         }
     }
     return (int)used;
+}
+
+uint64_t tty_now_ms(void)
+{
+    return (uint64_t)GetTickCount64(); /* milliseconds since start, only goes forward */
 }
 
 void tty_wait(int other, int timeout_ms)
