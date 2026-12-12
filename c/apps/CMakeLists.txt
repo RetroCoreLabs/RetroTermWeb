@@ -71,6 +71,12 @@ if(SDL2_FOUND)
     set(SDL2TTF_HARFBUZZ OFF CACHE BOOL "" FORCE)
     set(SDL2TTF_SAMPLES OFF CACHE BOOL "" FORCE)
     set(SDL2TTF_INSTALL OFF CACHE BOOL "" FORCE)
+    # The FreeType inside SDL_ttf asks for cmake_minimum_required(VERSION 3.0), which CMake 4.0
+    # and later refuse ("Compatibility with CMake < 3.5 has been removed"; the GitHub runners
+    # failed on it, run 48959383173). CMake's own page for CMAKE_POLICY_VERSION_MINIMUM says a
+    # project may set it before add_subdirectory() of outside code, so the submodule is not
+    # changed. Older CMake ignores it.
+    set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
     add_subdirectory(${NDTERMX_TTF_DIR} ${CMAKE_BINARY_DIR}/external/SDL_ttf EXCLUDE_FROM_ALL)
     target_link_libraries(ndtermx PRIVATE SDL2_ttf::SDL2_ttf-static)
     # The fonts, built into the program as byte tables so nothing is looked for on disk at run
