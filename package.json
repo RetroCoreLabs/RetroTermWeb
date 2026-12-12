@@ -24,8 +24,8 @@
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "test:all": "vitest run && vitest run --config vitest.ui.config.ts && vitest run --config vitest.e2e.config.ts",
     "typecheck": "tsc --noEmit",
-    "docs": "typedoc --out docs src/index.ts",
-    "clean": "rm -rf dist docs",
+    "docs": "typedoc --out build/typedoc src/index.ts",
+    "clean": "rm -rf dist build/typedoc",
     "prepublishOnly": "npm run clean && npm run build && npm run test:all"
   },
   "devDependencies": {
