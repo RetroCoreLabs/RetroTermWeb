@@ -423,6 +423,7 @@ void rt_term_reset(RtTerm *term)
     t->has_rect = false;
     t->message_shown = false;
     t->waiting_count = 0u;
+    t->print_waiting = false;
     t->unhandled = 0u;
     rt_touch_all(t);
     note_state(t);
@@ -618,6 +619,7 @@ void rt_term_clear_key(RtTerm *term)
         rt_set_lamp(term, lamp, RT_LAMP_OFF); /* with CLL on SYN only the SYN code does this */
     }
     rt_tdv_message_clear(term);
+    rt_tdv_print_clear(term);
     note_state(term);
 }
 

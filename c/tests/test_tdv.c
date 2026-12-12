@@ -30,6 +30,19 @@ static void test_who_are_you(void)
     close_fixture(&f);
 }
 
+/* CSI i prints the screen (U93 3526, U32 9923): CR, then each row and CR LF. With no printer
+   the terminal reads no host bytes until CLEAR, as the real one waits on its printer. */
+static void test_print_screen(void)
+{
+    Fixture f = open_fixture(RT_MODEL_TDV2200, NULL);
+
+    put(&f, "AB\x1b[i*");
+    CHECK_ROW(&f, 0, "AB"); /* no printer: the * waits */
+    rt_term_clear_key(f.t);
+    CHECK_ROW(&f, 0, "AB*");
+    close_fixture(&f);
+}
+
 /* Parameters reach the limits of 2215 7.9.3; the screen is 80 x 25 (2215 9). */
 static void test_size(void)
 {
@@ -883,6 +896,7 @@ int main(int argc, char **argv)
         {"attribute_mode", test_attribute_mode},
         {"extended_control", test_extended_control},
         {"who_are_you", test_who_are_you},
+        {"print_screen", test_print_screen},
         {"cursor_type", test_cursor_type},
         {"editing", test_editing},
         {"wide_line", test_wide_line},

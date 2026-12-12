@@ -41,6 +41,7 @@ typedef struct
     AppSettings settings;  /**< model, language and ALT keys in use */
     RtConnAddress address; /**< of the last connect, for the status line */
     uint32_t bells;        /**< BEL received; the program rings and may set it back to 0 */
+    size_t printed;        /**< bytes the terminal printed (CSI i); not yet written anywhere */
     bool lost;             /**< the host closed the connection or it failed */
     /* Counts for the statistics; the bytes of the open connection are in its RtConnStatus. */
     uint64_t sent_before;     /**< data bytes sent on connections that are closed now */

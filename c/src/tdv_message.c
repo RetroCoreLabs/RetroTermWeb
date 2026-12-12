@@ -65,12 +65,32 @@ void rt_tdv_message_end(RtTerm *t)
     rt_touch(t, last);
 }
 
-/* The CLEAR key: the line comes back and the bytes that waited are carried out. */
-void rt_tdv_message_clear(RtTerm *t)
+/* The host bytes that waited for the CLEAR key are carried out, in order. */
+static void release_waiting(RtTerm *t)
 {
     uint8_t bytes[RT_RECEIVE_BUFFER];
     size_t count = t->waiting_count;
 
+    memcpy(bytes, t->waiting, count);
+    t->waiting_count = 0u;
+    rt_term_feed(t, bytes, count);
+}
+
+/* The CLEAR key while the printer took nothing: the terminal gives up on it (U32 83E0 clears
+   5818, which ends the wait at 99C6) and reads the host's bytes again. */
+void rt_tdv_print_clear(RtTerm *t)
+{
+    if (!t->print_waiting)
+    {
+        return;
+    }
+    t->print_waiting = false;
+    release_waiting(t);
+}
+
+/* The CLEAR key: the line comes back and the bytes that waited are carried out. */
+void rt_tdv_message_clear(RtTerm *t)
+{
     if (!t->message_shown)
     {
         return;
@@ -81,7 +101,5 @@ void rt_tdv_message_clear(RtTerm *t)
     {
         rt_move_to(t, t->message_row, t->message_col);
     }
-    memcpy(bytes, t->waiting, count);
-    t->waiting_count = 0u;
-    rt_term_feed(t, bytes, count);
+    release_waiting(t);
 }

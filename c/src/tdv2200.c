@@ -678,6 +678,60 @@ static void who_are_you(RtTerm *t)
     }
 }
 
+/* One piece to the printer; false when it took nothing, and the terminal then waits for CLEAR. */
+static bool print_bytes(RtTerm *t, const uint8_t *data, size_t length)
+{
+    if ((t->cb.print != NULL) && t->cb.print(t->cb.ctx, data, length))
+    {
+        return true;
+    }
+    t->print_waiting = true; /* U32 99C6: the firmware retries until the printer takes it */
+    return false;
+}
+
+/*
+ * CSI i and CSI 0 i: print the screen, U93 3526 -> U32 9923. CR, then rows 1 to 25, each with
+ * CR LF after it (994B). The FF before and after (bits 0 and 1 of 5F2F, a set-up value) are
+ * not sent: those set-up bits are not modelled. Each cell goes as its character, a blank as a
+ * space and one outside 20h-7Eh as '?' (what the firmware sends for those is not read).
+ * CSI 5 i (printer controller mode, 3BC6) is not modelled; other numbers are ignored (3526).
+ */
+static void print_command(RtTerm *t)
+{
+    static const uint8_t k_cr = 0x0Du;
+    const int what = rt_param(t, 0, 0);
+
+    if (what != 0)
+    {
+        rt_report_sequence(t, "CSI", 'i');
+        return;
+    }
+    if (!print_bytes(t, &k_cr, 1u))
+    {
+        return;
+    }
+    for (int row = 0; row < t->rows; row++)
+    {
+        uint8_t line[RT_MAX_COLS + 2];
+        int used = 0;
+
+        for (int col = 0; col < t->cols; col++)
+        {
+            const uint32_t code = rt_cell_at(t, row, col)->codepoint;
+
+            line[used++] = (code == 0u) ? (uint8_t)' '
+                           : ((code >= 0x20u) && (code <= 0x7Eu)) ? (uint8_t)code
+                                                                  : (uint8_t)'?';
+        }
+        line[used++] = 0x0Du;
+        line[used++] = 0x0Au;
+        if (!print_bytes(t, line, (size_t)used))
+        {
+            return;
+        }
+    }
+}
+
 void rt_tdv_escape(RtTerm *t, uint8_t final)
 {
     if (t->p.inter_count > 0)
@@ -930,8 +984,15 @@ static void plain_sequence(RtTerm *t, uint8_t final)
         }
         rt_report_sequence(t, "CSI", final); /* 2215 8.7: ignored */
         break;
-    case 'g':
     case 'i':
+        if (t->model == RT_MODEL_TDV2200)
+        {
+            print_command(t);
+            break;
+        }
+        rt_vt_csi(t, final);
+        break;
+    case 'g':
         rt_vt_csi(t, final);
         break;
     default:

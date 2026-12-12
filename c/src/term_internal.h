@@ -166,6 +166,7 @@ struct RtTerm
     bool message_shown; /* terminated; the CLEAR key has to take it away */
     uint8_t waiting[RT_RECEIVE_BUFFER];
     size_t waiting_count;
+    bool print_waiting; /* TDV 2200: the printer took nothing; host bytes wait for CLEAR */
 
     uint32_t unhandled;
 };
@@ -242,6 +243,7 @@ void rt_tdv_message_start(RtTerm *t);
 void rt_tdv_message_byte(RtTerm *t, uint8_t byte);
 void rt_tdv_message_end(RtTerm *t);
 void rt_tdv_message_clear(RtTerm *t);
+void rt_tdv_print_clear(RtTerm *t);
 
 /* tdv_edit.c: editing and the attribute mode */
 void rt_tdv_refresh_fields(RtTerm *t);

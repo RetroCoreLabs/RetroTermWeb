@@ -177,6 +177,10 @@ typedef struct
     void (*title)(void *ctx, const char *text); /**< OSC 0 and 2 */
     void (*line_off)(void *ctx, const RtCell *cells, int cols); /**< line rolled off the top */
     void (*unhandled)(void *ctx, const char *name); /**< sequence that was not carried out */
+    /** The printer (TDV 2200 CSI i, print the screen): true when it took the bytes. NULL, or
+        false, is a printer that takes nothing: the terminal then reads no host bytes until
+        the CLEAR key, as the real one waits on its printer (U32 99C6). */
+    bool (*print)(void *ctx, const uint8_t *data, size_t length);
 } RtCallbacks;
 
 typedef struct RtTerm RtTerm;

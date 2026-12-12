@@ -58,11 +58,22 @@ static void on_bell(void *ctx)
     ((Session *)ctx)->bells++;
 }
 
+/* The printer of the programs: it takes the bytes and the terminal goes on (Ronny, 12 December
+   2026: print, then go on). Where printed bytes should end up (a file, a real printer) is not
+   decided yet; for now they are counted. */
+static bool on_print(void *ctx, const uint8_t *data, size_t length)
+{
+    (void)data;
+    ((Session *)ctx)->printed += length;
+    return true;
+}
+
 /* A terminal of the model of the settings, with the callbacks of this session: in the caller's
  * memory when the session has some, else allocated. */
 static RtTerm *make_term(Session *session, RtModel model)
 {
-    const RtCallbacks callbacks = {.ctx = session, .send = on_send, .bell = on_bell};
+    const RtCallbacks callbacks = {
+        .ctx = session, .send = on_send, .bell = on_bell, .print = on_print};
     RtSwitches switches = rt_term_default_switches(model);
 
     switches.xterm_tek = session->settings.xterm_tek; /* settings "xtermtek" */

@@ -630,7 +630,7 @@ static void keep_waiting(RtTerm *t, uint8_t byte)
 
 void rt_parse(RtTerm *t, uint8_t byte)
 {
-    if (t->message_shown)
+    if (t->message_shown || t->print_waiting)
     {
         keep_waiting(t, byte);
         return;
