@@ -2140,13 +2140,15 @@ static void do_command(char *line, const HdmiTiming *timing)
         LOG(LOG_CAT_MAIN, LOG_INFO, "pen: test %s", s_app.pen.on ? "on" : "off");
     }
     else if ((strcmp(line, "saver") == 0) ||
-             ((strncmp(line, "saver ", 6) == 0) && (line[6] >= '0') &&
-              (line[6] <= ('0' + SAVER_COUNT)) && (line[7] == '\0')))
+             ((strncmp(line, "saver ", 6) == 0) && (line[6] >= '0') && (line[6] <= '9')))
     {
-        /* the screen saver on or off, as Win+Space; "saver N" picks which, 1 to 9, 0 random */
+        /* the screen saver on or off, as Win+Space; "saver N" picks which, 1 to SAVER_COUNT
+           (10 Blank), 0 random */
         if (line[5] == ' ')
         {
-            s_app.session.settings.saver = line[6] - '0';
+            const long kind = strtol(&line[6], NULL, 10);
+
+            s_app.session.settings.saver = (kind <= SAVER_COUNT) ? (int)kind : 0;
         }
         app_saver(&s_app, !s_app.saver.on);
         LOG(LOG_CAT_MAIN, LOG_INFO, "saver: %s %d %s", s_app.saver.on ? "on" : "off",

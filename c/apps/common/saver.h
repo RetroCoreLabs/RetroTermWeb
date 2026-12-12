@@ -29,7 +29,9 @@ enum
     SAVER_LIGHTS = 7,   /**< northern lights */
     SAVER_TAPE = 8,     /**< punched paper tape */
     SAVER_LISSAJOUS = 9,
-    SAVER_COUNT = 9     /**< the highest number */
+    SAVER_BLANK = 10,   /**< nothing: every pixel dark (Ronny, 12 December 2026) */
+    SAVER_COUNT = 10,   /**< the highest number */
+    SAVER_DRAWN = 9     /**< the highest that draws something: random picks 1 .. this */
 };
 
 struct SaverFx;

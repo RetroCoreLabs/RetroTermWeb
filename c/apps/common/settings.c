@@ -266,9 +266,12 @@ static bool take_line(AppSettings *settings, const char *name, char *value)
     }
     if (strcmp(name, "saver") == 0)
     {
-        if ((value[0] >= '1') && (value[0] <= ('0' + SAVER_COUNT)) && (value[1] == '\0'))
+        char *end = NULL;
+        const long kind = strtol(value, &end, 10);
+
+        if ((end != value) && (*end == '\0') && (kind >= 1) && (kind <= SAVER_COUNT))
         {
-            settings->saver = value[0] - '0';
+            settings->saver = (int)kind;
             return true;
         }
         return false;

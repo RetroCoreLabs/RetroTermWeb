@@ -1175,11 +1175,12 @@ static int saver_pick(App *app)
     s_seed ^= s_seed << 13u;
     s_seed ^= s_seed >> 17u;
     s_seed ^= s_seed << 5u;
-    int kind = 1 + (int)(s_seed % (uint32_t)SAVER_COUNT);
+    /* the ones that draw something: Blank is only had by choosing it */
+    int kind = 1 + (int)(s_seed % (uint32_t)SAVER_DRAWN);
 
     if (kind == app->saver.kind)
     {
-        kind = (kind % SAVER_COUNT) + 1; /* never the same twice in a row */
+        kind = (kind % SAVER_DRAWN) + 1; /* never the same twice in a row */
     }
     return kind;
 }

@@ -652,7 +652,7 @@ void saver_start(Saver *saver, int kind, int cols, int rows, int width, int heig
     memset(saver, 0, sizeof *saver);
     saver->on = true;
     saver->kind = ((kind >= SAVER_MATRIX) && (kind <= SAVER_COUNT)) ? kind : SAVER_MATRIX;
-    if (saver->kind >= SAVER_STARS)
+    if ((saver->kind >= SAVER_STARS) && (saver->kind <= SAVER_LISSAJOUS))
     {
         saver->fx = saver_fx_start(saver->kind, width, height, seed);
         saver->kind = (saver->fx != NULL) ? saver->kind : SAVER_MATRIX;
@@ -694,6 +694,11 @@ bool saver_tick(Saver *saver, uint64_t now_ms)
         return false;
     }
     saver->steps++;
+    if (saver->kind == SAVER_BLANK)
+    {
+        saver->next_ms = now_ms + 1000u; /* nothing moves; a step a second keeps it drawn */
+        return true;
+    }
     if (saver->fx != NULL)
     {
         saver->next_ms = now_ms + saver_fx_step_ms(saver->fx);
@@ -845,6 +850,10 @@ void saver_row(const Saver *saver, int y, uint8_t *row, int row_bytes)
     {
         return;
     }
+    if (saver->kind == SAVER_BLANK)
+    {
+        return; /* no pixel set: the row stays as the caller cleared it */
+    }
     if (saver->fx != NULL)
     {
         saver_fx_row(saver->fx, y, row, row_bytes);
@@ -863,7 +872,7 @@ const char *saver_name(int kind)
 {
     static const char *const k_names[SAVER_COUNT] = {
         "Matrix",    "ND logo",        "Starfield",  "Game of Life", "Wire shapes",
-        "Fireworks", "Northern lights", "Punched tape", "Lissajous",
+        "Fireworks", "Northern lights", "Punched tape", "Lissajous",    "Blank",
     };
 
     return ((kind >= 1) && (kind <= SAVER_COUNT)) ? k_names[kind - 1] : k_names[0];

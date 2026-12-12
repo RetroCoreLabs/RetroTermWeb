@@ -36,10 +36,11 @@
  *   pckeyboard = no            the layout of a PC keyboard on the RP2350pc: auto (the
  *                              default: the keyboard's country code, else Norwegian), us,
  *                              no, sv, da, de; written only when not auto
- *   saver = 2                  the screen saver, 1 to 9 (saver.h): 1 falling letters, 2 the
+ *   saver = 2                  the screen saver, 1 to 10 (saver.h): 1 falling letters, 2 the
  *                              ND logo, 3 stars, 4 Life, 5 wire shapes, 6 fireworks,
- *                              7 northern lights, 8 punched tape, 9 Lissajous; or random
- *                              (the default: any of them, a new one each 10 minutes);
+ *                              7 northern lights, 8 punched tape, 9 Lissajous, 10 blank (no
+ *                              pixel lit); or random (the default: any of 1 to 9, a new one
+ *                              each 10 minutes);
  *                              written only when not random
  *   saverwait = 10             minutes with no key or mouse before the screen saver starts by
  *                              itself: off, 1, 2, 5, 10 (the default), 15, 30 or 60; written

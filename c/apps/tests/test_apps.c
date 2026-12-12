@@ -1112,7 +1112,7 @@ static void test_saver(void)
     CHECK(memchr(row, 0, sizeof row) != NULL); /* some pixels lit, not all */
 
     /* every saver 1 to 9 starts as itself, draws something and stops cleanly */
-    for (int kind = 1; kind <= SAVER_COUNT; kind++)
+    for (int kind = 1; kind <= SAVER_DRAWN; kind++)
     {
         bool lit = false;
 
@@ -1136,6 +1136,25 @@ static void test_saver(void)
         CHECK(saver.fx == NULL);
     }
     CHECK(strcmp(saver_name(7), "Northern lights") == 0);
+
+    /* Blank (Ronny, 12 December 2026): no pixel lit, however long it runs */
+    saver_start(&saver, SAVER_BLANK, 80, 25, 640, 350, 99u);
+    CHECK_INT(saver.kind, SAVER_BLANK);
+    CHECK(strcmp(saver_name(SAVER_BLANK), "Blank") == 0);
+    for (uint64_t t = 99u; t < (99u + (300u * 40u)); t += 40u)
+    {
+        (void)saver_tick(&saver, t);
+    }
+    for (int y = 0; y < 350; y++)
+    {
+        memset(row, 0, sizeof row);
+        saver_row(&saver, y, row, (int)sizeof row);
+        for (size_t i = 0; i < sizeof row; i++)
+        {
+            CHECK_INT(row[i], 0);
+        }
+    }
+    saver_stop(&saver);
 }
 
 /* The file viewer: a text file by lines (tabs as blanks), a file with other bytes as hex. */
