@@ -263,6 +263,9 @@ jobs:
             set -e
             ftp -o /tmp/xbase.tar.xz "https://cdn.netbsd.org/pub/NetBSD/NetBSD-$(uname -r)/$(uname -m)/binary/sets/xbase.tar.xz"
             xz -dc /tmp/xbase.tar.xz | tar -xpf - -C /
+            # NetBSD's own package server, not the mirror the VM action picks by itself: once it
+            # picked a stale one (rsync of another version, no libidn2, no gcc12; run 48993469963)
+            export PKG_PATH="https://cdn.netbsd.org/pub/pkgsrc/packages/NetBSD/$(uname -m)/$(uname -r)/All"
             /usr/sbin/pkg_add cmake SDL2
           run: |
             set -e
