@@ -66,8 +66,48 @@ typedef struct
     size_t length;
 } Sent;
 
+/*
+ * Cases where the library differs from the measured terminal on purpose, each with Ronny's
+ * decision. They are not counted as failed, but each MUST still fail: one that passes is
+ * reported, so a change to it is seen. Everything else fails the test (no tolerance).
+ */
+typedef struct
+{
+    const char *id;
+    const char *why;
+    bool seen; /* failed in this run, as it must */
+} Differs;
+
+static Differs s_differs[] = {
+    {"B-esc-23-36",
+     "ESC # 6: the TDV stores a double row as character, space over 80 cells (U93 279A-2845); "
+     "the library keeps 40 cells and a double-width row flag, which looks the same on the "
+     "screen (Ronny, 12 December 2026)",
+     false},
+};
+
+static Differs *differs_of(const char *id)
+{
+    for (size_t i = 0u; i < (sizeof s_differs / sizeof s_differs[0]); i++)
+    {
+        if (strcmp(s_differs[i].id, id) == 0)
+        {
+            return &s_differs[i];
+        }
+    }
+    return NULL;
+}
+
 static void fail(FileCount *count, const char *id, const char *what)
 {
+    Differs *const on_purpose = differs_of(id);
+
+    if (on_purpose != NULL)
+    {
+        on_purpose->seen = true;
+        printf("DIFFERS ON PURPOSE %s %s: %s\n", count->name, id, what);
+        return;
+    }
     count->failed += count->case_failed ? 0 : 1;
     count->case_failed = true;
     printf("FAIL %s %s: %s\n", count->name, id, what);
@@ -693,6 +733,12 @@ int main(void)
         printf("%-20s %5d run, %5d passed, %5d failed\n", files[i].name, files[i].run,
                files[i].run - files[i].failed, files[i].failed);
         failed += files[i].failed;
+    }
+    for (size_t i = 0u; i < (sizeof s_differs / sizeof s_differs[0]); i++)
+    {
+        printf("differs on purpose: %s %s\n", s_differs[i].id,
+               s_differs[i].seen ? "(still differs)" : "PASSES NOW: take it off the list");
+        failed += s_differs[i].seen ? 0 : 1;
     }
     return (failed == 0) ? 0 : 1;
 }

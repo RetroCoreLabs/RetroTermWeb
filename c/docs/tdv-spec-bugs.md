@@ -1,60 +1,45 @@
 # TDV 2200/9 S spec: cases the C library fails
 
-Every case of `spec/tdv2200/` (version 1.0.0) that `c/tests/test_tdv_spec.c` reports as failing,
-by id, with the first reason the test gave. These stay red until the library is fixed: the test
-has no tolerance count and no skip list (Ronny, 8 December 2026).
+Every case of `spec/tdv2200/` (version 1.0.0) is run by `c/tests/test_tdv_spec.c`. A failing case
+fails the test by its id, with no tolerance count (Ronny, 8 December 2026). The one exception is
+a short list of cases where the library differs from the measured terminal on purpose, each with
+Ronny's decision (12 December 2026). Such a case is not counted as failed, but it must keep
+failing: if it starts to pass, the test fails and says so, so the change is seen.
 
-Made from the test output on 9 December 2026 (commit after `a950e5e`):
+State on 12 December 2026:
 
     ./c/build/tests/test_tdv_spec
 
 ```
 keys.json             1142 run,  1142 passed,     0 failed
-host-sequences.json    653 run,   630 passed,    23 failed
+host-sequences.json    653 run,   653 passed,     0 failed
 pc-keymap.json         117 run,   117 passed,     0 failed
+differs on purpose: B-esc-23-36 (still differs)
 ```
 
-keys.json and pc-keymap.json have no failing case. The PC key map is described in
-`c/docs/pc-keymap.md`.
+## Differs on purpose
 
-## host-sequences.json (23 cases)
+| id | why |
+|---|---|
+| `B-esc-23-36` | ESC # 6. The TDV stores a double-width row as character, space, character, space over all 80 cells, with attribute 0Eh and the cursor column doubled (U93 279A-2845). The library keeps 40 cells and a double-width row flag. On the screen the two look the same, so changing the storage and every screen drawer gains nothing (Ronny, 12 December 2026). |
 
-None of these can be fixed from the manuals or the measurements alone: each waits on an answer
-from the firmware, asked in the Ghidra prompt (outside the repository, on Ronny's E: drive:
-`Dev/HW/Tandberg/ghidra-prompt.md`, section "Extra questions"; answers are to come in
-`Dev/HW/Tandberg/ghidra-command-lists.md`, section "Open spec cases"). The column "question"
-gives the number there.
+## Fixed on 12 December 2026, from the firmware
 
-| id | question | first reason |
-|---|---|---|
-| `A-c0-top-0E` | 3 (SO Y SI in state A) | 2000 changed cells, must be 2000; first difference: got 0,4 00/04, must be 0,4 14/0F |
-| `A-c0-mid-0E` | 3 (SO Y SI in state A) | 1040 changed cells, must be 1040; first difference: got 12,4 00/04, must be 12,4 14/0F |
-| `A-c0-top-1F` | 1 (US, 1Fh) | 5 changed cells, must be 4; first difference: got 0,4 5A/00, must be -1,-1 00/00 |
-| `A-c0-mid-1F` | 1 (US, 1Fh) | 5 changed cells, must be 4; first difference: got 12,4 5A/00, must be -1,-1 00/00 |
-| `A-so-si` | 3 (SO Y SI in state A) | 2000 changed cells, must be 2000; first difference: got 0,1 00/01, must be 0,1 11/0F |
-| `A-so-y-si` | 3 (SO Y SI in state A) | 2000 changed cells, must be 2000; first difference: got 0,0 00/04, must be 0,0 14/0F |
-| `A-high-80` | 2 (state A, bytes 80h-FFh) | 3 changed cells, must be 2; first difference: got 0,1 3F/00, must be 0,1 42/00 |
-| `A-high-81` | 2 (state A, bytes 80h-FFh) | 3 changed cells, must be 2; first difference: got 0,1 3F/00, must be 0,1 42/00 |
-| `A-high-8E` | 2 (state A, bytes 80h-FFh) | 3 changed cells, must be 2000; first difference: got 0,1 3F/00, must be 0,1 11/0F |
-| `A-high-8F` | 2 (state A, bytes 80h-FFh) | 3 changed cells, must be 2; first difference: got 0,1 3F/00, must be 0,1 42/00 |
-| `A-high-9B` | 2 (state A, bytes 80h-FFh) | 3 changed cells, must be 2; first difference: got 0,1 3F/00, must be 0,1 42/00 |
-| `A-high-A0` | 2 (state A, bytes 80h-FFh) | 3 changed cells, must be 2000; first difference: got 0,1 3F/00, must be 0,1 12/0F |
-| `A-high-C1` | 2 (state A, bytes 80h-FFh) | 3 changed cells, must be 2000; first difference: got 0,1 3F/00, must be 0,1 11/0F |
-| `A-high-DB` | 2 (state A, bytes 80h-FFh) | 3 changed cells, must be 2000; first difference: got 0,1 3F/00, must be 0,1 14/0F |
-| `A-high-E1` | 2 (state A, bytes 80h-FFh) | 3 changed cells, must be 2000; first difference: got 0,1 3F/00, must be 0,1 1F/0F |
-| `A-high-FF` | 2 (state A, bytes 80h-FFh) | 3 changed cells, must be 2; first difference: got 0,1 3F/00, must be 0,1 42/00 |
-| `A-high-9b-43` | 2 (state A, bytes 80h-FFh) | 4 changed cells, must be 3; first difference: got 0,1 3F/00, must be 0,1 43/00 |
-| `B-c0-top-1F` | 1 (US, 1Fh) | 5 changed cells, must be 4; first difference: got 0,4 5A/00, must be -1,-1 00/00 |
-| `B-c0-mid-1F` | 1 (US, 1Fh) | 5 changed cells, must be 4; first difference: got 12,4 5A/00, must be -1,-1 00/00 |
-| `B-esc-5E` | 5 (ESC ^, privacy message) | 1 changed cells, must be 1; first difference: got 24,0 00/00, must be 24,0 61/00 |
-| `B-esc-23-36` | 6 (ESC # 6) | 4 changed cells, must be 80; first difference: got 0,1 42/0E, must be 0,1 20/0E |
-| `B-esc-privacy` | 5 (ESC ^, privacy message) | 2 changed cells, must be 2; first difference: got 24,0 00/00, must be 24,0 48/00 |
-| `B-csi-69` | 4 (CSI i) | 30 changed cells, must be 30; first difference: got 1,3 2A/00, must be 1,3 4E/00 |
+The firmware is the two ROMs in the TDV 2200/9 S base unit: U93 (`965090-24 -1-.27128`, at 0000h)
+and U32 (`965094-24 -3-.2764`, at 8000h). They are kept outside this repository, in the Tandberg
+ROM archive. The addresses below are in them.
 
-## Fail on purpose: "who are you" (Ronny, 10 December 2026)
+- **"Who are you"** (`B-esc-Z`, `B-csi-c`, `B-csi-0c`, `B-esc-5A`, `B-c0-top-1B`,
+  `B-c0-mid-1B`, `B-csi-63`). The real terminal gives no answer. The VT100 answer
+  `ESC [ ? 1 ; 2 c`, which vttest needs, is now the switch `RtSwitches.answers_who` (setting
+  `whoareyou = on`), off by default.
+- **Privacy message** (`B-esc-5E`, `B-esc-privacy`). ESC ^ saves the cursor and moves it to row
+  25 (2746). Each character moves it on (28F5). An ESC inside the message is dropped and the byte
+  after it is text (28F8). ESC \ waits for the CLEAR key with the host's bytes held, and CLEAR
+  puts the cursor back (2936, 2949).
+- **CSI i** (`B-csi-69`). Prints the screen: CR, then each row followed by CR LF (U93 3526,
+  U32 9923, 994B). It goes through the `print` callback. With no printer, or one that takes
+  nothing, the terminal reads no host bytes until CLEAR, as the real one waits on its printer
+  (99C6, 83E0). The programs give a printer that takes the bytes, so for them the terminal goes on.
 
-The TDV 2200 answers ESC [ c, ESC [ 0 c and ESC Z as a VT100 does, ESC [ ? 1 ; 2 c, so vttest and
-other VT programs find a terminal. The real 9 S gives no answer (its CSI table U93 3EDB has no c;
-ESC Z measured silent), so these measured cases fail on purpose, and are not bugs to fix:
-`B-csi-c`, `B-csi-0c`, `B-csi-63`, `B-esc-Z`, `B-esc-5A`, `B-c0-top-1B`, `B-c0-mid-1B`
-(code: who_are_you in `c/src/tdv2200.c`).
+The 23 cases in state A that this page listed on 9 December all pass now.
