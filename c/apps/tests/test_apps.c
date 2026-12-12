@@ -500,8 +500,8 @@ static void test_menu_file_keys(void)
     menu.file_count = 1;
     menu_open(&menu, MENU_PAGE_FILES);
     CHECK(menu_draw(&menu, 24, 80, box, sizeof box) > 0u);
-    CHECK(strstr(box, "F5    F6      F7     F8      F9     F10") != NULL);
-    CHECK(strstr(box, "copy  rename  mkdir  delete  drive  kermit") != NULL);
+    CHECK(strstr(box, "F5    F6      F7     F8      F9        F10") != NULL);
+    CHECK(strstr(box, "copy  rename  mkdir  delete  stick/SD  kermit") != NULL);
     CHECK_INT(menu_key(&menu, RT_HOST_F1 + 2), MENU_FILE); /* F3 */
     CHECK_INT(menu.key, MENU_FILE_VIEW);
     CHECK_INT(menu_key(&menu, RT_HOST_F1 + 4), MENU_FILE); /* F5 */

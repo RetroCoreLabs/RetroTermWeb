@@ -2276,7 +2276,7 @@ static void files_footer(char *keys, char *names, size_t cap)
     static const char *const k_keys[] = {"F1", "F2", "F3", "F4", "F5",
                                          "F6", "F7", "F8", "F9", "F10"};
     static const char *const k_names[] = {"plot", "slow",   "view",  "send",   "copy",
-                                          "rename", "mkdir", "delete", "drive", "kermit"};
+                                          "rename", "mkdir", "delete", "stick/SD", "kermit"};
     size_t at = 0u;
 
     for (size_t i = 0u; i < (sizeof k_keys / sizeof k_keys[0]); i++)
