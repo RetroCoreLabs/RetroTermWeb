@@ -10,8 +10,6 @@
 /* posix_openpt, grantpt, unlockpt and ptsname are of X/Open; glibc shows them only when asked. */
 #define _XOPEN_SOURCE 700
 #define _DEFAULT_SOURCE
-/* macOS hides INADDR_LOOPBACK and other BSD names under _XOPEN_SOURCE unless asked */
-#define _DARWIN_C_SOURCE
 
 #include "test_support.h"
 
@@ -127,7 +125,7 @@ static const char *read_peer(int fd, size_t length)
 /* A listener on 127.0.0.1 with a port the system picks; returns its socket and sets the port. */
 static int listen_local(int *port)
 {
-    struct sockaddr_in at = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+    struct sockaddr_in at = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(0x7F000001u)}; /* 127.0.0.1 */
     socklen_t size = sizeof at;
     const int fd = socket(AF_INET, SOCK_STREAM, 0);
 

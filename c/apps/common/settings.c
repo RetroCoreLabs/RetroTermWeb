@@ -530,10 +530,7 @@ int settings_write(const AppSettings *settings, char *buffer, size_t cap)
     }
     if (ok && (settings->saver != 0))
     {
-        char text[16];
-
-        (void)snprintf(text, sizeof text, "saver = %d\n", settings->saver);
-        ok = add_text(buffer, cap, &used, text);
+        ok = add_text(buffer, cap, &used, "saver = %d\n", settings->saver);
     }
     if (ok && (settings->saverwait != SETTINGS_SAVERWAIT_DEFAULT))
     {

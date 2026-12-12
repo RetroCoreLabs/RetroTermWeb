@@ -52,10 +52,14 @@ if(RT_SSH)
     set(BUILD_EXAMPLES OFF)
     set(BUILD_TESTING OFF)
     set(ENABLE_ZLIB_COMPRESSION OFF)
+    # A cache entry, FORCE: libssh2 makes CRYPTO_BACKEND a cache entry itself
+    # (external/libssh2/CMakeLists.txt:292), and under the old CMP0126 that removed a plain
+    # variable of the name, so Windows fell back to OpenSSL and ndterm.exe needed
+    # libcrypto-4-x64.dll (run 48979341625).
     if(WIN32)
-        set(CRYPTO_BACKEND "WinCNG")
+        set(CRYPTO_BACKEND "WinCNG" CACHE STRING "libssh2 crypto: Windows' own" FORCE)
     else()
-        set(CRYPTO_BACKEND "OpenSSL")
+        set(CRYPTO_BACKEND "OpenSSL" CACHE STRING "libssh2 crypto" FORCE)
     endif()
     add_subdirectory("${RT_LIBSSH2_DIR}" libssh2 EXCLUDE_FROM_ALL)
     target_sources(rtnet PRIVATE src/ssh.c)
