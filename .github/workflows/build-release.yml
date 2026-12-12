@@ -250,7 +250,15 @@ jobs:
         uses: vmactions/netbsd-vm@v1
         with:
           usesh: true
-          prepare: /usr/sbin/pkg_add cmake SDL2
+          # SDL2 from the package store needs the X libraries (libxcb.so.2), which come in
+          # NetBSD's xbase set, not in the VM image: pkg_add failed with "missing required
+          # library: /usr/X11R7/lib/libxcb.so.2 ... Please make sure to install the X sets"
+          # (run 48959383173). The set of the VM's own release and machine is unpacked first.
+          prepare: |
+            set -e
+            ftp -o /tmp/xbase.tar.xz "https://cdn.netbsd.org/pub/NetBSD/NetBSD-$(uname -r)/$(uname -m)/binary/sets/xbase.tar.xz"
+            xz -dc /tmp/xbase.tar.xz | tar -xpf - -C /
+            /usr/sbin/pkg_add cmake SDL2
           run: |
             set -e
             cmake -S c -B c/build-release -DCMAKE_BUILD_TYPE=Release
