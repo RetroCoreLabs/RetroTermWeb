@@ -238,7 +238,10 @@ jobs:
         uses: vmactions/freebsd-vm@v1
         with:
           usesh: true
-          prepare: pkg install -y cmake sdl2
+          # SDL is built into ndtermx (NDTERMX_STATIC_SDL), and FreeBSD's libSDL2.a asks the linker
+          # for drm, gbm, EGL, wayland and xkbcommon, which the sdl2 package does not install:
+          # "ld: error: unable to find library -ldrm" (run 48991333516).
+          prepare: pkg install -y cmake sdl2 libdrm mesa-libs wayland libxkbcommon
           run: |
             set -e
             cmake -S c -B c/build-release -DCMAKE_BUILD_TYPE=Release
