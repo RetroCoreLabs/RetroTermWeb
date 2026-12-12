@@ -391,6 +391,15 @@ static void escape_byte(RtTerm *t, uint8_t byte)
         }
         return; /* ST where no string is open is ignored (2215 8.5) */
     }
+    if ((from == PS_STRING) && (t->model == RT_MODEL_TDV2200) && (p->string_kind == '^'))
+    {
+        /* Inside the privacy message the TDV 2200/9 S drops the ESC and takes the byte after it
+           as message text again (U93 28F8): only ESC \ ends the message. */
+        p->state = PS_STRING;
+        p->string_state = PS_GROUND;
+        rt_tdv_message_byte(t, byte);
+        return;
+    }
     if (from != PS_GROUND)
     {
         if ((from == PS_STRING) && is_tdv(t) && (p->string_kind == '^'))

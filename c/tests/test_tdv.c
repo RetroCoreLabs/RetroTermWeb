@@ -545,7 +545,19 @@ static void test_privacy_message(void)
     rt_term_clear_key(f.t);
     CHECK_ROW(&f, 24, "bottom");
     CHECK_ROW(&f, 0, "later");
-    put(&f, "\x1b^oops\x1b[2;1Hgone on");
+    /* the TDV 2200/9 S drops an ESC inside the message and keeps the byte after it as text
+       (U93 28F8); only ESC \ ends it */
+    put(&f, "\x1b^oops\x1b[2;1Hgone on\x1b\\");
+    CHECK_ROW(&f, 24, "oops[2;1Hgone on");
+    CHECK_INT(f.unhandled, 0);
+    rt_term_clear_key(f.t);
+    CHECK_ROW(&f, 24, "bottom");
+    close_fixture(&f);
+
+    /* the ND-1200 keeps the manual's rule (2215 8.5): an ESC with another byte ends the
+       message; its ROM is not read */
+    f = open_fixture(RT_MODEL_ND1200, NULL);
+    put(&f, "\x1b[25;1Hbottom\x1b^oops\x1b[2;1Hgone on");
     CHECK_ROW(&f, 24, "bottom");
     CHECK_ROW(&f, 1, "gone on");
     CHECK_INT(f.unhandled, 1);

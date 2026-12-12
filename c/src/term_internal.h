@@ -161,6 +161,8 @@ struct RtTerm
 
     RtCell message_under[RT_MAX_COLS]; /* last line while a privacy message covers it */
     RtLineSize message_size;
+    int message_row; /* TDV 2200: the cursor before ESC ^, put back by CLEAR (U93 2746, 2949) */
+    int message_col;
     bool message_shown; /* terminated; the CLEAR key has to take it away */
     uint8_t waiting[RT_RECEIVE_BUFFER];
     size_t waiting_count;
